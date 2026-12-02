@@ -8,6 +8,7 @@ import {
   FileCode2,
   FolderOpen,
   LayoutGrid,
+  Paintbrush,
   Radio,
   Search,
   Settings,
@@ -48,6 +49,7 @@ const NAV_ITEMS = [
     icon: UserCog,
   },
   { href: '/ministry/audit-logs', label: 'Audit Logs', icon: ShieldAlert },
+  { href: '/ministry/branding', label: 'Branding', icon: Paintbrush },
   { href: '/ministry/site-templates', label: 'Site Templates', icon: FileCode2 },
   { href: '/ministry/settings', label: 'Settings', icon: Settings },
 ];

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Plus, X, Globe, Trash2 } from 'lucide-react';
+import { Plus, X, Globe, Trash2, EyeOff, FileEdit } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   getSystemSiteTemplates,
@@ -10,6 +10,7 @@ import {
   updateSystemSiteTemplate,
   deleteSystemSiteTemplate,
   publishSystemSiteTemplate,
+  unpublishSystemSiteTemplate,
   getSystemSiteTemplateContent,
 } from '@/lib/api/system';
 import { toast } from 'sonner';
@@ -181,6 +182,18 @@ export default function SystemSiteTemplatesPage() {
     }
   };
 
+  const handleUnpublish = async (t: SiteTemplate) => {
+    const id = String(t.id ?? t.templateId ?? '');
+    if (!id) return;
+    try {
+      await unpublishSystemSiteTemplate(id);
+      setTemplates((prev) => prev.map((x) => (x.id ?? x.templateId) === (t.id ?? t.templateId) ? { ...x, published: false, status: 'DRAFT' } : x));
+      toast.success('Template unpublished.');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Unpublish failed.');
+    }
+  };
+
   return (
     <div className="flex flex-col gap-5">
       <div className="flex items-center justify-between">
@@ -219,7 +232,7 @@ export default function SystemSiteTemplatesPage() {
             <table className="w-full min-w-[640px] border-collapse text-[12px]">
               <thead>
                 <tr className="border-b border-[#f2f2f2] text-left text-[13px] text-[#333]">
-                  {['Name', 'Type', 'Status', 'Actions'].map((h) => (
+                  {['Name', 'Type', 'Status', 'Website Use', 'Actions'].map((h) => (
                     <th key={h} className="pb-3 font-medium">{h}</th>
                   ))}
                 </tr>
@@ -240,12 +253,23 @@ export default function SystemSiteTemplatesPage() {
                         </span>
                       </td>
                       <td className="py-4">
+                        <span className="text-[12px] text-[#666]">
+                          {String((t as Record<string, unknown>).websiteUse ?? (t as Record<string, unknown>).usedBy ?? '—')}
+                        </span>
+                      </td>
+                      <td className="py-4">
                         <div className="flex items-center gap-3 text-[12px] font-medium">
-                          <button type="button" onClick={() => setViewContent(t)} className="text-brand-gray-500 hover:text-brand-blue">View</button>
+                          <button type="button" onClick={() => setViewContent(t)} className="flex items-center gap-1 text-brand-gray-500 hover:text-brand-blue">
+                            <FileEdit className="size-3" /> Content
+                          </button>
                           <button type="button" onClick={() => setEditTemplate(t)} className="text-brand-blue hover:opacity-70">Edit</button>
-                          {!isPublished && (
+                          {!isPublished ? (
                             <button type="button" onClick={() => void handlePublish(t)} className="flex items-center gap-1 text-[#34a853] hover:opacity-70">
                               <Globe className="size-3" /> Publish
+                            </button>
+                          ) : (
+                            <button type="button" onClick={() => void handleUnpublish(t)} className="flex items-center gap-1 text-[#ff8d28] hover:opacity-70">
+                              <EyeOff className="size-3" /> Unpublish
                             </button>
                           )}
                           <button type="button" onClick={() => void handleDelete(t)} className="text-[#eb0000] hover:opacity-70">

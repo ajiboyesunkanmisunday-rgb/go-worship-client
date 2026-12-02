@@ -130,7 +130,7 @@ export function Analytics() {
       // Build 6-point monthly trend from last 6 months of payments
       const byMonth: Record<string, number> = {};
       payments.forEach((p) => {
-        const d = new Date(p.createdAt ?? p.date ?? '');
+        const d = new Date(String(p.createdAt ?? p.date ?? ''));
         if (!isNaN(d.getTime())) {
           const key = `${d.getFullYear()}-${d.getMonth()}`;
           byMonth[key] = (byMonth[key] ?? 0) + (p.amount ?? 0);
