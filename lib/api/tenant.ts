@@ -849,6 +849,10 @@ export const cancelCampaign = (campaignId: string) =>
 export const updateTenantCampaign = (campaignId: string, payload: Partial<CreateCampaignPayload>) =>
   api.put<TenantCampaign>(`/tenant/admin/notifications/campaigns/${encodeURIComponent(campaignId)}`, payload);
 
+/** DELETE /tenant/admin/notifications/campaigns/{campaignId} */
+export const deleteCampaign = (campaignId: string) =>
+  api.delete<void>(`/tenant/admin/notifications/campaigns/${encodeURIComponent(campaignId)}`);
+
 /* -------- Tenant Billing Subscription Lifecycle + Plans -------------------- */
 
 export type SubscriptionLifecycle = {

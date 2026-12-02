@@ -208,28 +208,31 @@ export function IdleTimeout({ loginPath = '/auth/login' }: { loginPath?: string 
         </div>
 
         <div className="flex flex-col gap-2">
-          <h2 className="text-[22px] font-bold">Still there?</h2>
-          <p className="text-[14px] text-[#555]">
-            You&apos;ve been inactive for a while. For your security you&apos;ll be signed out in{' '}
-            {secondsLeft} second{secondsLeft !== 1 ? 's' : ''}.
+          <h2 className="text-[22px] font-bold text-[#111]">Are you still there?</h2>
+          <p className="text-[14px] leading-relaxed text-[#555]">
+            For your security, you&apos;ll be automatically signed out in{' '}
+            <span className="font-semibold text-[#1e40af]">
+              {secondsLeft} second{secondsLeft !== 1 ? 's' : ''}
+            </span>{' '}
+            due to inactivity.
           </p>
         </div>
 
         <div className="flex w-full flex-col gap-3">
           <Button
             size="lg"
-            className="h-[48px] w-full"
+            className="h-[48px] w-full bg-[#1e3a5f] hover:bg-[#162d4a] text-white"
             onClick={staySignedIn}
           >
-            Stay signed in
+            Continue session
           </Button>
           <Button
             size="lg"
             variant="outline"
-            className="h-[48px] w-full"
+            className="h-[48px] w-full border-[#ddd] text-[#333] hover:bg-[#f5f5f5]"
             onClick={signOutNow}
           >
-            Sign out now
+            Log out
           </Button>
         </div>
       </div>

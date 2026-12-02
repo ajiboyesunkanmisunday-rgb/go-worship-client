@@ -10,6 +10,8 @@ import {
   getTenantCampaigns,
   cancelCampaign,
   updateTenantCampaign,
+  deleteCampaign,
+  sendCampaign,
   getTenantCommunicationsSent,
   getTenantCommunicationRecipients,
   type CreateCampaignPayload,
@@ -167,6 +169,26 @@ export default function MinistryCommunicationPage() {
       .catch((e: unknown) => { toast.error(e instanceof Error ? e.message : 'Could not cancel campaign.'); });
   }
 
+  function handleExecute(msg: Message) {
+    if (!msg.id) return;
+    sendCampaign(msg.id)
+      .then(() => {
+        setMessages((prev) => prev.map((m) => m.id === msg.id ? { ...m, status: 'SENT' } : m));
+        toast.success('Campaign executed.');
+      })
+      .catch((e: unknown) => { toast.error(e instanceof Error ? e.message : 'Could not execute campaign.'); });
+  }
+
+  function handleDelete(msg: Message) {
+    if (!msg.id || !confirm('Delete this campaign?')) return;
+    deleteCampaign(msg.id)
+      .then(() => {
+        setMessages((prev) => prev.filter((m) => m.id !== msg.id));
+        toast.success('Campaign deleted.');
+      })
+      .catch((e: unknown) => { toast.error(e instanceof Error ? e.message : 'Could not delete campaign.'); });
+  }
+
   const unreadCount = messages.filter((m) => !m.title.includes('READ') && (m.rate === 0 || m.rate == null)).length;
   const scheduledCount = messages.filter((m) => m.status === 'Scheduled' || m.status === 'SCHEDULED').length;
   const sentCount = messages.filter((m) => m.status === 'Sent' || m.status === 'SENT').length;
@@ -286,8 +308,15 @@ export default function MinistryCommunicationPage() {
                   <td className="py-4">
                     <span className="flex items-center gap-2">
                       <ReceiptButton highlighted={i === 0} name={m.recipients} date={m.date} />
-                      {(m.status === 'Scheduled' || m.status === 'SCHEDULED' || m.status === 'Pending') && m.id && (
+                      {(m.status === 'Scheduled' || m.status === 'SCHEDULED' || m.status === 'Pending' || m.status === 'PENDING') && m.id && (
                         <>
+                          <button
+                            type="button"
+                            onClick={() => handleExecute(m)}
+                            className="text-[11px] font-medium text-[#34a853] hover:underline"
+                          >
+                            Execute
+                          </button>
                           <button
                             type="button"
                             onClick={() => setEditingCampaign(m)}
@@ -303,6 +332,15 @@ export default function MinistryCommunicationPage() {
                             Cancel
                           </button>
                         </>
+                      )}
+                      {m.id && (m.status === 'Cancelled' || m.status === 'CANCELLED') && (
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(m)}
+                          className="text-[11px] font-medium text-[#999] hover:text-[#eb0000] hover:underline"
+                        >
+                          Delete
+                        </button>
                       )}
                     </span>
                   </td>

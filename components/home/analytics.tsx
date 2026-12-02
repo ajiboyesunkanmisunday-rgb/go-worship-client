@@ -7,6 +7,7 @@ import { getCustomerPayments } from '@/lib/api/customer';
 import { CurrencyCircleDollarIcon } from '@/icons/currency';
 import { CalendarDays, Handshake } from 'lucide-react';
 import { ReactNode, SVGProps } from 'react';
+import { Area, AreaChart, ResponsiveContainer } from 'recharts';
 
 function CardBackgroundPattern({
   width = 271,
@@ -40,39 +41,64 @@ function CardBackgroundPattern({
   );
 }
 
-/**
- * Member dashboard stat card (design 31:1361): title + icon-in-white-circle on
- * top, big value below, faint decorative circles bottom-right.
- */
 function StatCard({
   title,
   value,
   bg,
   patternColor,
   icon,
+  trend,
 }: {
   title: string;
   value: string;
   bg: string;
   patternColor: string;
   icon: ReactNode;
+  trend?: number[];
 }) {
+  const sparkData = trend && trend.length > 1 ? trend.map((v) => ({ v })) : null;
+
   return (
     <div
       className="relative flex min-h-[160px] flex-1 flex-col justify-between overflow-hidden rounded-[14px] border border-[#EDEDED] p-6 lg:min-h-[192px] lg:p-8"
       style={{ backgroundColor: bg }}
     >
-      <CardBackgroundPattern
-        color={patternColor}
-        className="absolute right-0 bottom-0"
-      />
-      <div className="relative z-1 flex w-full items-center justify-between">
+      {!sparkData && (
+        <CardBackgroundPattern
+          color={patternColor}
+          className="absolute right-0 bottom-0"
+        />
+      )}
+      <div className="relative z-[1] flex w-full items-center justify-between">
         <span className="text-[14px] font-medium lg:text-[16px]">{title}</span>
         <div className="flex size-[36px] items-center justify-center rounded-full bg-white lg:size-[45px]">
           {icon}
         </div>
       </div>
-      <p className="relative z-1 text-[28px] font-extrabold lg:text-[40px]">
+      {sparkData && (
+        <div className="pointer-events-none h-[40px] w-full">
+          <ResponsiveContainer width="100%" height={40}>
+            <AreaChart data={sparkData} margin={{ top: 2, right: 0, bottom: 0, left: 0 }}>
+              <defs>
+                <linearGradient id={`sg-${title.replace(/\s+/g, '')}`} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor={patternColor} stopOpacity={0.3} />
+                  <stop offset="100%" stopColor={patternColor} stopOpacity={0} />
+                </linearGradient>
+              </defs>
+              <Area
+                type="monotone"
+                dataKey="v"
+                stroke={patternColor}
+                strokeWidth={1.5}
+                fill={`url(#sg-${title.replace(/\s+/g, '')})`}
+                dot={false}
+                isAnimationActive={false}
+              />
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
+      )}
+      <p className="relative z-[1] text-[28px] font-extrabold lg:text-[40px]">
         {value}
       </p>
     </div>
@@ -81,6 +107,7 @@ function StatCard({
 
 export function Analytics() {
   const [totalGiven, setTotalGiven] = useState('$0');
+  const [givingTrend, setGivingTrend] = useState<number[]>([]);
   const [totalGroups, setTotalGroups] = useState(0);
   const [upcomingEvents, setUpcomingEvents] = useState(0);
   const [userName, setUserName] = useState('');
@@ -92,15 +119,25 @@ export function Analytics() {
     }).catch(() => {});
 
     getCustomerPayments(0, 100).then((page) => {
-      const sum = (page?.content ?? [])
-        .filter((p) => p.status === 'SUCCEEDED')
-        .reduce((s, p) => s + (p.amount ?? 0), 0);
-      const currency = page?.content?.[0]?.currency ?? 'USD';
+      const payments = (page?.content ?? []).filter((p) => p.status === 'SUCCEEDED');
+      const sum = payments.reduce((s, p) => s + (p.amount ?? 0), 0);
+      const currency = payments[0]?.currency ?? 'USD';
       setTotalGiven(
         sum > 0
           ? new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(sum)
           : '$0'
       );
+      // Build 6-point monthly trend from last 6 months of payments
+      const byMonth: Record<string, number> = {};
+      payments.forEach((p) => {
+        const d = new Date(p.createdAt ?? p.date ?? '');
+        if (!isNaN(d.getTime())) {
+          const key = `${d.getFullYear()}-${d.getMonth()}`;
+          byMonth[key] = (byMonth[key] ?? 0) + (p.amount ?? 0);
+        }
+      });
+      const trend = Object.values(byMonth).slice(-6);
+      if (trend.length > 1) setGivingTrend(trend);
     }).catch(() => {});
 
     getSelfGroups().then((groups) => setTotalGroups(groups.length)).catch(() => {});
@@ -128,6 +165,7 @@ export function Analytics() {
           value={totalGiven}
           bg="#E9F2FE"
           patternColor="#00479B"
+          trend={givingTrend.length > 1 ? givingTrend : undefined}
           icon={
             <CurrencyCircleDollarIcon className="size-[19px] shrink-0 lg:size-[26px]" />
           }

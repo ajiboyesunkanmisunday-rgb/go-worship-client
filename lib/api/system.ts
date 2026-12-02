@@ -794,6 +794,14 @@ export const getSystemSiteTemplateContent = (templateId: string) =>
 export const publishSystemSiteTemplate = (templateId: string) =>
   api.post<Record<string, unknown>>(`/system/site-templates/${encodeURIComponent(templateId)}/publish`);
 
+/** PUT /system/site-templates/{templateId}/content */
+export const updateSystemSiteTemplateContent = (templateId: string, payload: Record<string, unknown>) =>
+  api.put<Record<string, unknown>>(`/system/site-templates/${encodeURIComponent(templateId)}/content`, payload);
+
+/** POST /system/site-templates/{templateId}/unpublish */
+export const unpublishSystemSiteTemplate = (templateId: string) =>
+  api.post<Record<string, unknown>>(`/system/site-templates/${encodeURIComponent(templateId)}/unpublish`);
+
 /* -------- System Audit extended (/system/audit) ----------------------- */
 
 /** GET /system/audit/events/{eventId} */
