@@ -1198,6 +1198,14 @@ export const getTenantRoleById = (roleId: string) =>
 export const getTenantRoleByCode = (code: string) =>
   api.get<TenantRole>(`/tenant/admin/roles/code/${encodeURIComponent(code)}`);
 
+/** POST /tenant/admin/roles */
+export const createTenantRole = (payload: { code?: string; name: string; description?: string; type?: string }) =>
+  api.post<TenantRole>('/tenant/admin/roles', payload);
+
+/** PUT /tenant/admin/roles/{roleId} */
+export const updateTenantRole = (roleId: string, payload: Partial<{ code: string; name: string; description: string; type: string }>) =>
+  api.put<TenantRole>(`/tenant/admin/roles/${encodeURIComponent(roleId)}`, payload);
+
 /** DELETE /tenant/admin/roles/{roleId} */
 export const deleteTenantRole = (roleId: string) =>
   api.del<void>(`/tenant/admin/roles/${encodeURIComponent(roleId)}`);

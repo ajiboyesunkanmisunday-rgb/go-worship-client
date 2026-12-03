@@ -1,26 +1,27 @@
-The following backend endpoints are not yet implemented.
+The following backend endpoints are absent from the reference frontend code
+(go-worship-web) and from the backend controller registry.
 They are listed here per project standards (section 5.2).
 
 --- Write operations (throw descriptive errors; callers display the message) ---
 
 lib/api/tenant.ts — createTenantGroup        (POST /tenant/admin/groups)
 lib/api/tenant.ts — updateTenantGroup        (PUT  /tenant/admin/groups/:id)
-lib/api/tenant.ts — provisionAdminUser       (POST /tenant/admin/users/provision — tenant-side)
+lib/api/tenant.ts — provisionAdminUser       (POST /tenant/admin/users/provision — tenant-side staff provisioning)
 lib/api/auth.ts   — upgradeGuestToCustomer   (POST /tenant/admin/users/guests/upgrade-to-customer)
-components/events/register-form.tsx          (POST /tenant/events/register — no registration endpoint)
-components/sermon-admin/tag-form.tsx         (POST/PUT /tenant/admin/sermon/tags — no tags endpoint)
+components/events/register-form.tsx          (POST /tenant/events/register — no self-registration endpoint)
+components/sermon-admin/tag-form.tsx         (POST/PUT /tenant/admin/sermon/tags — no tags controller)
 
 --- Read operations (return empty silently; UI shows empty state) ---
 
-lib/api/tenant.ts — getTenantGroups          (GET /tenant/admin/groups — no groups endpoint)
+lib/api/tenant.ts — getTenantGroups          (GET /tenant/admin/groups)
 lib/api/tenant.ts — getTenantGroup           (GET /tenant/admin/groups/:id)
-lib/api/tenant.ts — getSelfGroups            (GET /self/groups — no groups endpoint)
+lib/api/tenant.ts — getSelfGroups            (GET /self/groups)
 lib/api/tenant.ts — getSelfGroupActivities   (GET /self/groups/activities)
-app/ministry/(portal)/media/uploads/page.tsx (GET /tenant/admin/media — no media endpoint)
+app/ministry/(portal)/media/uploads/page.tsx (GET /tenant/admin/media — no media controller)
 app/sermon-admin/(portal)/media/page.tsx     (GET /tenant/admin/media — same)
 app/sermon-admin/(portal)/tags/page.tsx      (GET /tenant/admin/sermon/tags)
-app/system/(portal)/plans/page.tsx           (GET /system/billing/stats — no stats endpoint)
+app/system/(portal)/plans/page.tsx           (GET /system/billing/stats — no billing stats endpoint)
 components/ministry/analytics-content.tsx    (GET /tenant/admin/analytics/:slug/trend)
 components/sermon-admin/shared.tsx           (GET /tenant/media/storage-stats)
-components/system/giving-receipt.tsx         (GET /system/transactions/:id — no transactions endpoint)
-components/system/system-settings.tsx        (GET /system/health — health/actuator not in API)
+components/system/giving-receipt.tsx         (GET /system/transactions/:id — no transactions detail endpoint)
+components/system/system-settings.tsx        (GET /system/health — no health/actuator in API)
