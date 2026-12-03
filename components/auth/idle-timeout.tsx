@@ -203,36 +203,32 @@ export function IdleTimeout({ loginPath = '/auth/login' }: { loginPath?: string 
             />
           </svg>
           <span className="absolute text-[28px] font-bold tabular-nums text-[#1e40af]">
-            {secondsLeft}
+            {`${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, '0')}`}
           </span>
         </div>
 
         <div className="flex flex-col gap-2">
           <h2 className="text-[22px] font-bold text-[#111]">Are you still there?</h2>
           <p className="text-[14px] leading-relaxed text-[#555]">
-            For your security, you&apos;ll be automatically signed out in{' '}
-            <span className="font-semibold text-[#1e40af]">
-              {secondsLeft} second{secondsLeft !== 1 ? 's' : ''}
-            </span>{' '}
-            due to inactivity.
+            For your security you will be logged out soon because there has been no activity.
           </p>
         </div>
 
-        <div className="flex w-full flex-col gap-3">
-          <Button
-            size="lg"
-            className="h-[48px] w-full bg-[#1e3a5f] hover:bg-[#162d4a] text-white"
-            onClick={staySignedIn}
-          >
-            Continue session
-          </Button>
+        <div className="flex w-full gap-3">
           <Button
             size="lg"
             variant="outline"
-            className="h-[48px] w-full border-[#ddd] text-[#333] hover:bg-[#f5f5f5]"
+            className="h-[48px] flex-1 border-[#ddd] text-[#333] hover:bg-[#f5f5f5]"
             onClick={signOutNow}
           >
             Log out
+          </Button>
+          <Button
+            size="lg"
+            className="h-[48px] flex-1 bg-[#1e3a5f] hover:bg-[#162d4a] text-white"
+            onClick={staySignedIn}
+          >
+            Continue session
           </Button>
         </div>
       </div>
