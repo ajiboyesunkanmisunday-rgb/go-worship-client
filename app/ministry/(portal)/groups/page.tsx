@@ -154,6 +154,7 @@ export default function MinistryGroupsPage() {
         headers={['Group Name', 'Category', 'Leader', 'Meeting Day & Time', 'Members', 'Status', 'Action']}
         rows={rows}
         filterAll="All groups"
+        filterOptions={['Choir', 'Youth Fellowship', "Men's Group", 'Women Group']}
       />
     </div>
   );

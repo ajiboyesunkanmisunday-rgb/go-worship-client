@@ -192,6 +192,7 @@ export default function MinistryCommunicationPage() {
   const unreadCount = messages.filter((m) => !m.title.includes('READ') && (m.rate === 0 || m.rate == null)).length;
   const scheduledCount = messages.filter((m) => m.status === 'Scheduled' || m.status === 'SCHEDULED').length;
   const sentCount = messages.filter((m) => m.status === 'Sent' || m.status === 'SENT').length;
+  const activeRecipients = messages.reduce((sum, m) => sum + (typeof m.recipientCount === 'number' ? m.recipientCount : 0), 0);
 
   const statusData = [
     { name: 'Sent', value: sentCount },
@@ -206,7 +207,7 @@ export default function MinistryCommunicationPage() {
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
         <StatCard title="Total Messages" value={String(messages.length)} variant="white" trend={[1,2,2,3,3,4,messages.length]} />
-        <StatCard title="Total Sent" value={String(sentCount)} variant="green" />
+        <StatCard title="Active Recipients" value={String(activeRecipients)} variant="green" />
         <StatCard title="Unread Messages" value={String(unreadCount)} variant="white" />
         <StatCard title="Scheduled" value={String(scheduledCount)} variant="white" />
         <ActionCard
