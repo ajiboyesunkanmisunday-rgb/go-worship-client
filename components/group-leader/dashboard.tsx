@@ -122,6 +122,7 @@ export function GroupLeaderDashboard() {
           title="Member List"
           columns={['Name', 'Phone', 'Email', 'Join Date']}
           rows={rows}
+          filterOptions={['Choir', 'Youth Fellowship', "Men's Group", 'Women Group']}
         />
       )}
     </div>

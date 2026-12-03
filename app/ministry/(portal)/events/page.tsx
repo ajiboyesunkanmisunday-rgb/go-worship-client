@@ -280,7 +280,7 @@ export default function MinistryEventsPage() {
         <table className="w-full min-w-[900px] border-collapse">
           <thead>
             <tr className="text-left text-[13px] text-[#333]">
-              {['Event Name', 'Date & Time', 'Location', 'Registrations', 'Status', 'Actions'].map((h) => (
+              {['Event Name', 'Date & Time', 'Location', 'Registrations', 'Status', 'Action'].map((h) => (
                 <th key={h} className="py-3 font-medium">{h}</th>
               ))}
             </tr>
