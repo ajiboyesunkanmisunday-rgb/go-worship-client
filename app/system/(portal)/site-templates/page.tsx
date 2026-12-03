@@ -231,9 +231,9 @@ export default function SystemSiteTemplatesPage() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] border-collapse text-[12px]">
               <thead>
-                <tr className="border-b border-[#f2f2f2] text-left text-[13px] text-[#333]">
-                  {['Name', 'Type', 'Status', 'Website Use', 'Actions'].map((h) => (
-                    <th key={h} className="pb-3 font-medium">{h}</th>
+                <tr className="border-b border-[#f2f2f2] text-left text-[11px] font-semibold uppercase tracking-wide text-[#999]">
+                  {['Name', 'Code', 'Status', 'Version', 'Website Use', 'Action'].map((h) => (
+                    <th key={h} className="pb-3 pr-4">{h}</th>
                   ))}
                 </tr>
               </thead>
@@ -243,33 +243,36 @@ export default function SystemSiteTemplatesPage() {
                   const isPublished = t.published || /published/i.test(String(t.status ?? ''));
                   return (
                     <tr key={id} className="border-t border-[#f2f2f2]">
-                      <td className="py-4 font-medium">{String(t.name ?? '—')}</td>
-                      <td className="py-4">
-                        <span className="rounded-full bg-[#f2f2f2] px-2 py-0.5 text-[11px]">{String(t.templateType ?? '—')}</span>
+                      <td className="py-4 pr-4 font-medium">{String(t.name ?? '—')}</td>
+                      <td className="py-4 pr-4">
+                        <span className="font-mono text-[11px] text-brand-gray-500">{String(t.templateType ?? '—')}</span>
                       </td>
-                      <td className="py-4">
+                      <td className="py-4 pr-4">
                         <span className={cn('rounded-full px-2.5 py-1 text-[11px] font-medium', isPublished ? 'bg-[#e7f7ee] text-[#34a853]' : 'bg-[#fff4e5] text-[#ff8d28]')}>
                           {isPublished ? 'Published' : 'Draft'}
                         </span>
                       </td>
-                      <td className="py-4">
-                        <span className="text-[12px] text-[#666]">
-                          {String((t as Record<string, unknown>).websiteUse ?? (t as Record<string, unknown>).usedBy ?? '—')}
-                        </span>
+                      <td className="py-4 pr-4 text-[12px] text-brand-gray-500">
+                        {String((t as Record<string, unknown>).version ?? (t as Record<string, unknown>).templateVersion ?? '—')}
+                      </td>
+                      <td className="py-4 pr-4 text-[12px] text-[#666]">
+                        {String((t as Record<string, unknown>).websiteUse ?? (t as Record<string, unknown>).usedBy ?? '—')}
                       </td>
                       <td className="py-4">
                         <div className="flex items-center gap-3 text-[12px] font-medium">
-                          <button type="button" onClick={() => setViewContent(t)} className="flex items-center gap-1 text-brand-gray-500 hover:text-brand-blue">
-                            <FileEdit className="size-3" /> Content
+                          <button type="button" onClick={() => setEditTemplate(t)} className="flex items-center gap-1 text-brand-blue hover:opacity-70">
+                            <FileEdit className="size-3" /> Edit visually
                           </button>
-                          <button type="button" onClick={() => setEditTemplate(t)} className="text-brand-blue hover:opacity-70">Edit</button>
-                          {!isPublished ? (
-                            <button type="button" onClick={() => void handlePublish(t)} className="flex items-center gap-1 text-[#34a853] hover:opacity-70">
-                              <Globe className="size-3" /> Publish
-                            </button>
-                          ) : (
+                          <button type="button" onClick={() => setViewContent(t)} className="text-brand-gray-500 hover:text-brand-blue">
+                            Preview
+                          </button>
+                          {isPublished ? (
                             <button type="button" onClick={() => void handleUnpublish(t)} className="flex items-center gap-1 text-[#ff8d28] hover:opacity-70">
                               <EyeOff className="size-3" /> Unpublish
+                            </button>
+                          ) : (
+                            <button type="button" onClick={() => void handlePublish(t)} className="flex items-center gap-1 text-[#34a853] hover:opacity-70">
+                              <Globe className="size-3" /> Publish
                             </button>
                           )}
                           <button type="button" onClick={() => void handleDelete(t)} className="text-[#eb0000] hover:opacity-70">

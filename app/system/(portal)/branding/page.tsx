@@ -41,6 +41,7 @@ function isPublished(t: TemplateRecord | undefined): boolean {
 
 const ASSET_SLOTS = [
   { category: 'OG_IMAGE', label: 'Landing page image', hint: 'Used as the Open Graph preview image' },
+  { category: 'SIGN_IN_BG', label: 'Sign-in background', hint: 'Background image shown on the login and sign-in screen' },
   { category: 'LOGO', label: 'Primary logo', hint: 'Main brand logo on light backgrounds' },
   { category: 'PRIMARY_LOGO', label: 'Logo on dark backgrounds', hint: 'Inverted or light logo variant' },
   { category: 'HEADER_LOGO', label: 'Header logo', hint: 'Shown in the top navigation bar' },

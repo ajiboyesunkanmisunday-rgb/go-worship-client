@@ -728,6 +728,11 @@ export type SystemPermission = {
   name?: string;
   description?: string;
   type?: string;
+  scope?: string;
+  authority?: string;
+  resource?: string;
+  httpMethod?: string;
+  endpointPattern?: string;
 };
 
 /** GET /system/permissions */

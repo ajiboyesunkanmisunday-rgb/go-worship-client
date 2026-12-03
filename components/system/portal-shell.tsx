@@ -26,6 +26,7 @@ import {
   Megaphone,
   Send,
   SendHorizontal,
+  KeyRound,
 } from 'lucide-react';
 import { NotificationsBell } from '@/components/shared/notifications-bell';
 import { TopbarSearch } from '@/components/shared/topbar-search';
@@ -87,6 +88,7 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { href: '/system/platform-users', label: 'Platform Users', icon: UsersRound },
       { href: '/system/roles', label: 'Roles & Permissions', icon: ShieldCheck },
+      { href: '/system/permissions', label: 'System Permissions', icon: KeyRound },
       { href: '/system/audit-logs', label: 'Audit Logs', icon: ScrollText },
       { href: '/system/settings', label: 'Settings', icon: Settings },
     ],
