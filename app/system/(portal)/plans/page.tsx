@@ -172,13 +172,13 @@ export default function SystemPlansPage() {
 
   useEffect(() => {
     if (tab !== 2) return;
-    setSubsLoading(true);
     const status = subFilter === 'All' ? undefined : subFilter;
-    Promise.all([
-      getSystemSubscriptions(subPage, 25, status),
-      getSystemTenants(0, 100),
-    ])
-      .then(([page, tenants]) => {
+    void (async () => {
+      try {
+        const [page, tenants] = await Promise.all([
+          getSystemSubscriptions(subPage, 25, status),
+          getSystemTenants(0, 100),
+        ]);
         const tenantMap: Record<string, string> = {};
         for (const t of tenants) {
           if (t.id) tenantMap[t.id] = t.name ?? t.slug ?? t.id;
@@ -195,9 +195,12 @@ export default function SystemPlansPage() {
           currentPeriodEnd: s.currentPeriodEnd,
           nextBillingAt:   s.nextBillingAt,
         })));
-      })
-      .catch(() => { toast.error('Could not load subscriptions.'); })
-      .finally(() => setSubsLoading(false));
+      } catch {
+        toast.error('Could not load subscriptions.');
+      } finally {
+        setSubsLoading(false);
+      }
+    })();
   }, [tab, subPage, subFilter]);
 
   function openSubDetail(row: SubRow) {
@@ -255,7 +258,7 @@ export default function SystemPlansPage() {
               <button
                 key={t}
                 type="button"
-                onClick={() => setTab(i)}
+                onClick={() => { setTab(i); if (i === 2) setSubsLoading(true); }}
                 className={cn(
                   'rounded-full px-5 py-1.5 transition-colors',
                   i === tab ? 'bg-brand-blue text-white' : 'text-brand-gray-500'

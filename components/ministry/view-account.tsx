@@ -46,11 +46,11 @@ export function ViewAccount({ id }: { id?: string } = {}) {
 
   useEffect(() => {
     if (!id) return;
-    setLoading(true);
-    Promise.all([
-      getTenantRoleById(id).catch(() => null),
-      getTenantPermissions().catch(() => []),
-    ]).then(([role, perms]) => {
+    void (async () => {
+      const [role, perms] = await Promise.all([
+        getTenantRoleById(id).catch(() => null),
+        getTenantPermissions().catch(() => []),
+      ]);
       if (role) {
         const r = role as Record<string, unknown>;
         setName(String(r['name'] ?? ''));
@@ -63,14 +63,13 @@ export function ViewAccount({ id }: { id?: string } = {}) {
           } catch { setCreatedAt(String(ts)); }
         }
       }
-      {
-        const rows: PermRow[] = perms.map((p) => ({
-          module: String((p as Record<string, unknown>)['name'] ?? (p as Record<string, unknown>)['code'] ?? ''),
-          flags: PERMS.map(() => false),
-        }));
-        setMatrix(rows);
-      }
-    }).finally(() => setLoading(false));
+      const rows: PermRow[] = perms.map((p) => ({
+        module: String((p as Record<string, unknown>)['name'] ?? (p as Record<string, unknown>)['code'] ?? ''),
+        flags: PERMS.map(() => false),
+      }));
+      setMatrix(rows);
+      setLoading(false);
+    })();
   }, [id]);
 
   const handleDelete = () => {

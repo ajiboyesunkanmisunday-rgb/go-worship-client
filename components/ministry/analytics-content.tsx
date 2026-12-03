@@ -69,11 +69,7 @@ export function AnalyticsContent() {
       .catch(() => {});
   }, []);
 
-  useEffect(() => {
-    if (tab === 'Finance') return;
-    setTabTrend([]);
-    // /tenant/admin/analytics/:slug/trend not in backend API — disabled.
-  }, [tab]);
+  // tabTrend remains empty: /tenant/admin/analytics/:slug/trend not in backend API.
 
   const chartData =
     tab === 'Finance'

@@ -599,7 +599,6 @@ export default function SystemRolesPage() {
   const [permCodeResult, setPermCodeResult] = useState<SystemPermission | null>(null);
 
   const loadAll = useCallback(() => {
-    setLoading(true);
     getSystemRoles()
       .then((arr) => {
         setRoles(arr.map((r) => ({

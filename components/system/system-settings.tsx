@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/ui/password-input';
@@ -255,18 +255,9 @@ function SecurityPanel() {
 }
 
 function SystemHealthPanel() {
-  const [services, setServices] = useState<ServiceHealth[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [checkedAt, setCheckedAt] = useState<Date | null>(null);
-
-  const refresh = useCallback(async () => {
-    setLoading(true);
-    // /system/health and /actuator/health not in backend API — disabled.
-    setCheckedAt(new Date());
-    setLoading(false);
-  }, []);
-
-  useEffect(() => { refresh(); }, [refresh]);
+  const [services] = useState<ServiceHealth[]>([]);
+  // /system/health and /actuator/health not in backend API — disabled.
+  const [checkedAt] = useState<Date>(() => new Date());
 
   const overallOk = services.every((s) => s.status === 'ok');
   const anyDown   = services.some((s) => s.status === 'down');
@@ -292,10 +283,9 @@ function SystemHealthPanel() {
           variant="outline"
           size="sm"
           className="gap-2"
-          onClick={refresh}
-          disabled={loading}
+          disabled
         >
-          <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
+          <RefreshCw className="h-3.5 w-3.5" />
           Refresh
         </Button>
       </div>

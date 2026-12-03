@@ -230,7 +230,7 @@ export function RegisterChurchForm() {
             <div>
               <h1 className="text-[24px] font-bold">Register your church</h1>
               <p className="mt-1 text-[14px] text-brand-gray-500">
-                Set up your church's presence on Go-Worship.
+                Set up your church&apos;s presence on Go-Worship.
               </p>
             </div>
 

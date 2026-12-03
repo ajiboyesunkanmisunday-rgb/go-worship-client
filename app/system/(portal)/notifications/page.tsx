@@ -34,7 +34,6 @@ export default function SystemNotificationsPage() {
   const [tab, setTab] = useState<Tab>('all');
 
   const load = () => {
-    setLoading(true);
     getInAppInbox(0, 50, 'NOTIFICATION')
       .then((data) => setItems(data))
       .catch(() => setItems([]))
@@ -47,12 +46,14 @@ export default function SystemNotificationsPage() {
 
   const archive = (item: InAppCommunication) => {
     if (!item.receiptId) return;
-    archiveInAppReceipt(item.receiptId).then(load).catch(() => {});
+    setLoading(true);
+    archiveInAppReceipt(item.receiptId).then(load).catch(() => setLoading(false));
   };
 
   const toggleRead = (item: InAppCommunication) => {
     if (!item.receiptId) return;
-    markInAppReceiptRead(item.receiptId).then(load).catch(() => {});
+    setLoading(true);
+    markInAppReceiptRead(item.receiptId).then(load).catch(() => setLoading(false));
   };
 
   return (

@@ -124,18 +124,17 @@ export default function MinistryAuditLogsPage() {
   const [detailExtra, setDetailExtra] = useState<Partial<LogRow>>({});
 
   useEffect(() => {
-    if (!selected?.id) { setDetailExtra({}); return; }
-    getTenantAuditEventById(selected.id)
-      .then((e) => {
-        if (!e || typeof e !== 'object') return;
-        const r = e as Record<string, unknown>;
-        setDetailExtra({
-          ipAddress: String(r['ipAddress'] ?? r['ip'] ?? ''),
-          userAgent: String(r['userAgent'] ?? r['agent'] ?? ''),
-          metadata: r['metadata'] ? JSON.stringify(r['metadata']).slice(0, 200) : '',
-        });
-      })
-      .catch(() => {});
+    (async () => {
+      if (!selected?.id) { setDetailExtra({}); return; }
+      const e = await getTenantAuditEventById(selected.id).catch(() => null);
+      if (!e || typeof e !== 'object') return;
+      const r = e as Record<string, unknown>;
+      setDetailExtra({
+        ipAddress: String(r['ipAddress'] ?? r['ip'] ?? ''),
+        userAgent: String(r['userAgent'] ?? r['agent'] ?? ''),
+        metadata: r['metadata'] ? JSON.stringify(r['metadata']).slice(0, 200) : '',
+      });
+    })();
   }, [selected?.id]);
 
   useEffect(() => {

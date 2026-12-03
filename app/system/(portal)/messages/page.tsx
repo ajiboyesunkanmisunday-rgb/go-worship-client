@@ -34,7 +34,6 @@ export default function SystemMessagesPage() {
   const [tab, setTab] = useState<Tab>('all');
 
   const load = () => {
-    setLoading(true);
     getInAppInbox(0, 50, 'MESSAGE')
       .then((data) => setItems(data))
       .catch(() => setItems([]))
@@ -47,13 +46,15 @@ export default function SystemMessagesPage() {
 
   const toggle = (item: InAppCommunication) => {
     if (!item.receiptId) return;
+    setLoading(true);
     const fn = item.read ? markInAppReceiptRead : markInAppReceiptRead;
-    fn(item.receiptId).then(load).catch(() => {});
+    fn(item.receiptId).then(load).catch(() => setLoading(false));
   };
 
   const archive = (item: InAppCommunication) => {
     if (!item.receiptId) return;
-    archiveInAppReceipt(item.receiptId).then(load).catch(() => {});
+    setLoading(true);
+    archiveInAppReceipt(item.receiptId).then(load).catch(() => setLoading(false));
   };
 
   return (

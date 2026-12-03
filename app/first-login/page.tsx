@@ -31,12 +31,11 @@ function FirstLoginInner() {
     if (consumed.current) return;
     consumed.current = true;
 
-    if (!token) {
-      setError('This link is missing its access token.');
-      return;
-    }
-
     (async () => {
+      if (!token) {
+        setError('This link is missing its access token.');
+        return;
+      }
       try {
         const data = await consumeFirstLoginToken(token);
         const qs = new URLSearchParams({ firstLogin: '1' });
