@@ -63,6 +63,7 @@ function fmt(n: number | string): string {
 function SectionBlock({ section }: { section: DashboardSection }) {
   const subtitle = SECTION_SUBTITLES[section.type] ?? '';
   const hasMetrics = section.metrics.length > 0;
+  const hasActions = (section.actions?.length ?? 0) > 0;
   const chartPoints = section.series.flatMap((s) =>
     s.points.map((pt) => {
       const label = pt.timestamp
@@ -77,20 +78,38 @@ function SectionBlock({ section }: { section: DashboardSection }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <p className="text-[16px] font-bold">{section.title}</p>
-        {subtitle && <p className="mt-0.5 text-[13px] text-brand-gray-500">{subtitle}</p>}
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <p className="text-[16px] font-bold">{section.title}</p>
+          {subtitle && <p className="mt-0.5 text-[13px] text-brand-gray-500">{subtitle}</p>}
+        </div>
+        {hasActions && (
+          <div className="flex shrink-0 flex-wrap gap-2">
+            {section.actions!.map((action) => (
+              <button
+                key={action.code}
+                type="button"
+                className="rounded-full border border-brand-blue/30 px-3 py-1 text-[12px] text-brand-blue transition-colors hover:bg-brand-blue/5"
+              >
+                {action.label}{action.requiresMfa ? ' – MFA' : ''}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       {hasMetrics && (
         <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-          {section.metrics.map((m, i) => (
-            <StatCard
-              key={m.code}
-              title={m.label}
-              value={m.formattedValue || fmt(m.value)}
-              variant={i === 0 ? 'blue' : 'white'}
-            />
-          ))}
+          {section.metrics.map((m, i) => {
+            const isUnavailable = m.status === 'NOT_AVAILABLE' || m.status === 'UNAVAILABLE';
+            return (
+              <StatCard
+                key={m.code}
+                title={m.label}
+                value={isUnavailable ? 'NOT AVAILABLE' : (m.formattedValue || fmt(m.value))}
+                variant={i === 0 ? 'blue' : 'white'}
+              />
+            );
+          })}
         </div>
       )}
       {hasChart && (
@@ -213,15 +232,35 @@ export function SystemDashboard() {
     loadFamily(familyCode);
   };
 
+  const dateRangeLabel = (() => {
+    const end = new Date();
+    const start = new Date(end);
+    start.setDate(end.getDate() - 30);
+    const fmt2 = (d: Date) =>
+      d.toLocaleDateString('en-US', { month: 'short', day: '2-digit' });
+    return `${fmt2(start)} – ${fmt2(end)}`;
+  })();
+
   return (
     <div className="flex flex-col gap-5">
-      <div>
-        <h1 className="text-[26px] font-bold lg:text-[32px]">
-          Hello, {adminName} 👋
-        </h1>
-        <p className="mt-1 text-[14px] text-brand-gray-500">
-          Go Worship
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-[26px] font-bold lg:text-[32px]">
+            Hello, {adminName} 👋
+          </h1>
+          <p className="mt-1 text-[14px] text-brand-gray-500">
+            Go Worship
+          </p>
+        </div>
+        <div className="flex items-center gap-3">
+          <span className="text-[13px] text-brand-gray-500">{dateRangeLabel}</span>
+          <button
+            type="button"
+            className="rounded-full border border-[#e5e5e5] px-4 py-1.5 text-[13px] text-brand-gray-500 transition-colors hover:border-brand-blue/40 hover:text-brand-blue"
+          >
+            Restyle charts
+          </button>
+        </div>
       </div>
 
       <div className="flex flex-wrap gap-2 text-[13px]">

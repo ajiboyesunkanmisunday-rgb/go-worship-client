@@ -18,6 +18,8 @@ import {
   FileText,
   Paintbrush,
   Library,
+  Plus,
+  Minus,
 } from 'lucide-react';
 import { NotificationsBell } from '@/components/shared/notifications-bell';
 import { TopbarSearch } from '@/components/shared/topbar-search';
@@ -26,35 +28,77 @@ import { CommunicationProvider } from '@/components/shared/communications-provid
 import { FloatingChatDock } from '@/components/shared/floating-chat-dock';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useState } from 'react';
 
-const NAV_ITEMS = [
-  // Nav matches the design's 9-item System sidebar (778:38441). There is no
-  // "Subscriptions" item in the design — plan/subscription management lives
-  // under Plans & Billing — so it was removed here. Labels match the design:
-  // "Tenants Management" and "Support management" (not "Tenants"/"Support").
-  { href: '/system/dashboard', label: 'Dashboard', icon: LayoutGrid },
-  { href: '/system/tenants', label: 'Tenants Management', icon: Building2 },
-  { href: '/system/transactions', label: 'Transactions', icon: ArrowLeftRight },
-  { href: '/system/plans', label: 'Plans & Billing', icon: ReceiptText },
-  { href: '/system/payment-gateways', label: 'Payment Gateways', icon: CreditCard },
-  { href: '/system/platform-users', label: 'Platform Users', icon: UsersRound },
-  { href: '/system/roles', label: 'Roles & Permissions', icon: ShieldCheck },
-  { href: '/system/analytics', label: 'Analytics', icon: ChartNoAxesColumn },
-  { href: '/system/audit-logs', label: 'Audit Logs', icon: ScrollText },
-  { href: '/system/communication', label: 'Communications', icon: MessageSquare },
-  { href: '/system/support', label: 'Support management', icon: LifeBuoy },
-  { href: '/system/branding', label: 'Platform Branding', icon: Paintbrush },
-  { href: '/system/template-library', label: 'Template library', icon: Library },
-  { href: '/system/site-templates', label: 'Installed templates', icon: FileCode2 },
-  { href: '/system/site-pages', label: 'Website Information', icon: FileText },
-  { href: '/system/settings', label: 'Settings', icon: Settings },
+type NavItem = { href: string; label: string; icon: React.ComponentType<{ className?: string }> };
+type NavGroup = { number: string; label: string; items: NavItem[] };
+
+const NAV_GROUPS: NavGroup[] = [
+  {
+    number: '01',
+    label: 'WORKSPACE',
+    items: [
+      { href: '/system/dashboard', label: 'Dashboard', icon: LayoutGrid },
+      { href: '/system/tenants', label: 'Tenants Management', icon: Building2 },
+      { href: '/system/analytics', label: 'Analytics', icon: ChartNoAxesColumn },
+    ],
+  },
+  {
+    number: '02',
+    label: 'PAYMENTS & BILLING',
+    items: [
+      { href: '/system/transactions', label: 'Transactions', icon: ArrowLeftRight },
+      { href: '/system/plans', label: 'Plans & Billing', icon: ReceiptText },
+      { href: '/system/payment-gateways', label: 'Payment Gateways', icon: CreditCard },
+    ],
+  },
+  {
+    number: '03',
+    label: 'WEBSITE & DESIGN',
+    items: [
+      { href: '/system/branding', label: 'Platform Branding', icon: Paintbrush },
+      { href: '/system/template-library', label: 'Template library', icon: Library },
+      { href: '/system/site-templates', label: 'Installed templates', icon: FileCode2 },
+      { href: '/system/site-pages', label: 'Website Information', icon: FileText },
+    ],
+  },
+  {
+    number: '04',
+    label: 'COMMUNICATIONS',
+    items: [
+      { href: '/system/communication', label: 'Communications', icon: MessageSquare },
+      { href: '/system/support', label: 'Support management', icon: LifeBuoy },
+    ],
+  },
+  {
+    number: '05',
+    label: 'ADMINISTRATION & SECURITY',
+    items: [
+      { href: '/system/platform-users', label: 'Platform Users', icon: UsersRound },
+      { href: '/system/roles', label: 'Roles & Permissions', icon: ShieldCheck },
+      { href: '/system/audit-logs', label: 'Audit Logs', icon: ScrollText },
+      { href: '/system/settings', label: 'Settings', icon: Settings },
+    ],
+  },
 ];
 
 function Sidebar() {
   const pathname = usePathname();
+
+  // Auto-expand the group that contains the active route
+  const activeGroupIndex = NAV_GROUPS.findIndex((g) =>
+    g.items.some((item) => pathname.startsWith(item.href))
+  );
+  const [openGroups, setOpenGroups] = useState<Record<number, boolean>>(
+    activeGroupIndex >= 0 ? { [activeGroupIndex]: true } : { 0: true }
+  );
+
+  const toggle = (idx: number) =>
+    setOpenGroups((prev) => ({ ...prev, [idx]: !prev[idx] }));
+
   return (
-    <aside className="sticky top-0 hidden h-screen w-[220px] shrink-0 flex-col gap-6 bg-[#152242] p-4 lg:flex">
-      <div className="flex items-center gap-2 px-2 pt-2">
+    <aside className="sticky top-0 hidden h-screen w-[220px] shrink-0 flex-col bg-[#152242] lg:flex">
+      <div className="flex items-center gap-2 px-5 py-5">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/leadremit-logo-white.svg"
@@ -63,23 +107,52 @@ function Sidebar() {
         />
       </div>
 
-      <nav className="flex flex-col gap-1">
-        {NAV_ITEMS.map((item) => {
-          const isActive = pathname.startsWith(item.href);
+      <nav className="flex flex-1 flex-col overflow-y-auto pb-4">
+        {NAV_GROUPS.map((group, idx) => {
+          const isOpen = !!openGroups[idx];
+          const hasActive = group.items.some((item) => pathname.startsWith(item.href));
           return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={cn(
-                'flex h-[44px] items-center gap-3 rounded-[6px] px-3 text-[13px] no-underline transition-colors',
-                isActive
-                  ? 'bg-white font-medium text-[#152242]'
-                  : 'text-white/70 hover:bg-white/10'
+            <div key={group.number}>
+              <button
+                type="button"
+                onClick={() => toggle(idx)}
+                className={cn(
+                  'flex w-full items-center justify-between px-5 py-3 text-left transition-colors',
+                  hasActive ? 'text-white' : 'text-white/50 hover:text-white/80'
+                )}
+              >
+                <span className="text-[11px] font-semibold tracking-wide">
+                  {group.number} {group.label}
+                </span>
+                {isOpen
+                  ? <Minus className="size-[14px] shrink-0" />
+                  : <Plus className="size-[14px] shrink-0" />
+                }
+              </button>
+
+              {isOpen && (
+                <div className="flex flex-col pb-1">
+                  {group.items.map((item) => {
+                    const isActive = pathname.startsWith(item.href);
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        className={cn(
+                          'flex h-[40px] items-center gap-3 pl-8 pr-4 text-[12px] no-underline transition-colors',
+                          isActive
+                            ? 'bg-white/15 font-medium text-white'
+                            : 'text-white/60 hover:bg-white/8 hover:text-white/90'
+                        )}
+                      >
+                        <item.icon className="size-[15px] shrink-0" />
+                        {item.label}
+                      </Link>
+                    );
+                  })}
+                </div>
               )}
-            >
-              <item.icon className="size-[18px] shrink-0" />
-              {item.label}
-            </Link>
+            </div>
           );
         })}
       </nav>

@@ -28,8 +28,9 @@ function str(v: unknown, fallback = ''): string {
 export type DashboardSection = {
   type: string;
   title: string;
-  metrics: Array<{ code: string; label: string; value: number; formattedValue: string }>;
+  metrics: Array<{ code: string; label: string; value: number; formattedValue: string; status?: string }>;
   series: Array<{ points: Array<{ timestamp?: string; label?: string; value: number }> }>;
+  actions?: Array<{ code: string; label: string; requiresMfa?: boolean }>;
 };
 
 export type UnifiedDashboardStats = {
@@ -138,6 +139,7 @@ export async function getUnifiedDashboard(
             label: String(m['label'] ?? m['code'] ?? ''),
             value: n,
             formattedValue: formatted,
+            status: str(m['status'] as unknown) || undefined,
           };
         }),
         series: (Array.isArray(sec['series']) ? (sec['series'] as R[]) : []).map((s) => ({
@@ -149,6 +151,13 @@ export async function getUnifiedDashboard(
             })
           ),
         })),
+        actions: (Array.isArray(sec['actions']) ? (sec['actions'] as R[]) : [])
+          .map((a) => ({
+            code: String(a['code'] ?? ''),
+            label: String(a['label'] ?? ''),
+            requiresMfa: a['requiresMfa'] === true,
+          }))
+          .filter((a) => a.code),
       }))
       .filter((s) => s.metrics.length > 0 || s.series.some((sr) => sr.points.length > 0));
 
