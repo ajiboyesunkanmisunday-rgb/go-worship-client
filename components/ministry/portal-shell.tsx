@@ -3,19 +3,28 @@
 import { cn } from '@/lib/utils';
 import {
   BarChart3,
+  Bell,
   CalendarDays,
   DollarSign,
   FileCode2,
   FolderOpen,
+  Globe,
+  Inbox,
   LayoutGrid,
+  Library,
+  Lock,
+  MessageCircle,
+  Minus,
   Paintbrush,
-  Radio,
-  Search,
+  Plus,
+  ScrollText,
+  Send,
+  SendHorizontal,
   Settings,
-  ShieldAlert,
-  UserCog,
-  UserRound,
+  ShieldCheck,
   Users,
+  UserRound,
+  Zap,
 } from 'lucide-react';
 import { NotificationsBell } from '@/components/shared/notifications-bell';
 import { TopbarSearch } from '@/components/shared/topbar-search';
@@ -30,66 +39,148 @@ import { RoleSwitcher } from '@/components/shared/role-switcher';
 import { useState, useEffect } from 'react';
 import { getTenantBranding } from '@/lib/api/tenant';
 
-const NAV_ITEMS = [
-  { href: '/ministry/dashboard', label: 'Dashboard', icon: LayoutGrid },
-  { href: '/ministry/finance', label: 'Finance', icon: DollarSign },
-  { href: '/ministry/groups', label: 'Groups', icon: Users },
-  { href: '/ministry/members', label: 'Members', icon: UserRound },
-  { href: '/ministry/events', label: 'Events', icon: CalendarDays },
+type NavItem = { href: string; label: string; icon: React.ComponentType<{ className?: string }> };
+type NavGroup = { number: string; label: string; items: NavItem[] };
+
+const NAV_GROUPS: NavGroup[] = [
   {
-    href: '/ministry/communication',
-    label: 'Communication',
-    icon: Radio,
+    number: '01',
+    label: 'WORKSPACE',
+    items: [
+      { href: '/ministry/dashboard', label: 'Overview', icon: LayoutGrid },
+      { href: '/ministry/analytics', label: 'Analytics', icon: BarChart3 },
+    ],
   },
-  { href: '/ministry/media', label: 'Media', icon: FolderOpen },
-  { href: '/ministry/analytics', label: 'Analytics', icon: BarChart3 },
   {
-    href: '/ministry/admin-management',
-    label: 'Admin Management',
-    icon: UserCog,
+    number: '02',
+    label: 'COMMUNITY & SERVICES',
+    items: [
+      { href: '/ministry/groups', label: 'Groups', icon: Users },
+      { href: '/ministry/members', label: 'Members', icon: UserRound },
+      { href: '/ministry/events', label: 'Events', icon: CalendarDays },
+      { href: '/ministry/media', label: 'Media', icon: FolderOpen },
+    ],
   },
-  { href: '/ministry/audit-logs', label: 'Audit Logs', icon: ShieldAlert },
-  { href: '/ministry/branding', label: 'Branding', icon: Paintbrush },
-  { href: '/ministry/site-templates', label: 'Site Templates', icon: FileCode2 },
-  { href: '/ministry/settings', label: 'Settings', icon: Settings },
+  {
+    number: '03',
+    label: 'PAYMENTS & BILLING',
+    items: [
+      { href: '/ministry/finance', label: 'Finance', icon: DollarSign },
+    ],
+  },
+  {
+    number: '04',
+    label: 'WEBSITE & DESIGN',
+    items: [
+      { href: '/ministry/custom-domain', label: 'Custom domain', icon: Globe },
+      { href: '/ministry/branding', label: 'Branding', icon: Paintbrush },
+      { href: '/ministry/template-library', label: 'Template library', icon: Library },
+      { href: '/ministry/site-templates', label: 'Installed templates', icon: FileCode2 },
+    ],
+  },
+  {
+    number: '05',
+    label: 'COMMUNICATIONS',
+    items: [
+      { href: '/ministry/messages', label: 'Messages', icon: Inbox },
+      { href: '/ministry/notifications', label: 'Notifications', icon: Bell },
+      { href: '/ministry/live-chat', label: 'Live Chat', icon: MessageCircle },
+      { href: '/ministry/communication', label: 'Send notification', icon: Send },
+      { href: '/ministry/communications-sent', label: 'Sent broadcasts', icon: SendHorizontal },
+      { href: '/ministry/notification-campaigns', label: 'Notification campaigns', icon: Zap },
+    ],
+  },
+  {
+    number: '06',
+    label: 'ADMINISTRATION & SECURITY',
+    items: [
+      { href: '/ministry/admin-management', label: 'Users', icon: Users },
+      { href: '/ministry/roles', label: 'Roles', icon: ShieldCheck },
+      { href: '/ministry/security/mfa', label: 'MFA & security', icon: Lock },
+      { href: '/ministry/audit-logs', label: 'Audit logs', icon: ScrollText },
+      { href: '/ministry/settings', label: 'Settings', icon: Settings },
+    ],
+  },
 ];
 
 function Sidebar() {
   const pathname = usePathname();
 
-  return (
-    <aside className="sticky top-0 hidden h-screen w-[210px] shrink-0 flex-col gap-4 border-r border-[#ededed] bg-white p-4 lg:flex">
-      <RoleSwitcher />
+  const activeGroupIndex = NAV_GROUPS.findIndex((g) =>
+    g.items.some((item) => pathname.startsWith(item.href))
+  );
+  const [openGroups, setOpenGroups] = useState<Record<number, boolean>>(
+    activeGroupIndex >= 0 ? { [activeGroupIndex]: true } : { 0: true }
+  );
 
-      <nav className="flex flex-1 flex-col gap-1">
-        {NAV_ITEMS.map((item) => {
-          const isActive = pathname.startsWith(item.href);
+  const toggle = (idx: number) =>
+    setOpenGroups((prev) => ({ ...prev, [idx]: !prev[idx] }));
+
+  return (
+    <aside className="sticky top-0 hidden h-screen w-[220px] shrink-0 flex-col border-r border-[#ededed] bg-white lg:flex">
+      <div className="px-4 py-4">
+        <RoleSwitcher />
+      </div>
+
+      <nav className="flex flex-1 flex-col overflow-y-auto pb-4">
+        {NAV_GROUPS.map((group, idx) => {
+          const isOpen = !!openGroups[idx];
+          const hasActive = group.items.some((item) => pathname.startsWith(item.href));
           return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={cn(
-                'flex h-[44px] items-center gap-3 rounded-[6px] px-3 text-[13px] no-underline transition-colors',
-                isActive
-                  ? 'bg-brand-blue font-medium text-white'
-                  : 'text-[#343434] hover:bg-brand-blue/5'
+            <div key={group.number}>
+              <button
+                type="button"
+                onClick={() => toggle(idx)}
+                className={cn(
+                  'flex w-full items-center justify-between px-4 py-2.5 text-left transition-colors',
+                  hasActive ? 'text-[#333]' : 'text-[#999] hover:text-[#555]'
+                )}
+              >
+                <span className="text-[10px] font-semibold tracking-wider uppercase">
+                  {group.number} {group.label}
+                </span>
+                {isOpen
+                  ? <Minus className="size-[12px] shrink-0" />
+                  : <Plus className="size-[12px] shrink-0" />
+                }
+              </button>
+
+              {isOpen && (
+                <div className="flex flex-col pb-1">
+                  {group.items.map((item) => {
+                    const isActive = pathname.startsWith(item.href);
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        className={cn(
+                          'flex h-[38px] items-center gap-2.5 pl-7 pr-4 text-[12px] no-underline transition-colors',
+                          isActive
+                            ? 'bg-brand-blue/10 font-medium text-brand-blue'
+                            : 'text-[#555] hover:bg-[#f5f5f5] hover:text-[#333]'
+                        )}
+                      >
+                        <item.icon className="size-[14px] shrink-0" />
+                        {item.label}
+                      </Link>
+                    );
+                  })}
+                </div>
               )}
-            >
-              <item.icon className="size-[18px] shrink-0" />
-              {item.label}
-            </Link>
+            </div>
           );
         })}
       </nav>
 
-      <NeedHelpPill />
+      <div className="border-t border-[#ededed] p-4">
+        <NeedHelpPill />
+      </div>
     </aside>
   );
 }
 
 function Topbar() {
   const [orgName, setOrgName] = useState('');
-  const [orgLocation, setOrgLocation] = useState('');
 
   useEffect(() => {
     getTenantBranding()
@@ -115,9 +206,6 @@ function Topbar() {
           />
           <div className="hidden flex-col md:flex">
             <p className="text-[13px] font-bold">{orgName}</p>
-            <span className="text-[12px] text-brand-gray-500">
-              {orgLocation}
-            </span>
           </div>
         </div>
 

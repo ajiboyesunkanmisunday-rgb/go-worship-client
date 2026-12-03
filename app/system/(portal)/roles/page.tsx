@@ -326,7 +326,7 @@ function RoleDetailDrawer({
                     className="flex h-[38px] items-center gap-2 rounded-[8px] bg-brand-blue px-5 text-[13px] font-medium text-white disabled:opacity-50"
                   >
                     {saving && <Loader2 className="size-4 animate-spin" />}
-                    {saving ? 'Saving…' : 'Save Changes'}
+                    {saving ? 'Saving…' : 'Save permission assignments'}
                   </button>
                 </>
               ) : (

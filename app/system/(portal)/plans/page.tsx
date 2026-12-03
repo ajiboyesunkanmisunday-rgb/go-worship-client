@@ -2,7 +2,7 @@
 
 import { StatCard } from '@/components/ministry/shared';
 import { cn } from '@/lib/utils';
-import { Check, Pencil, Plus, X } from 'lucide-react';
+import { Check, Download, Pencil, Plus, X } from 'lucide-react';
 import Link from 'next/link';
 import React, { useState, useEffect } from 'react';
 import {
@@ -23,6 +23,8 @@ type Plan = {
   cycle: string;
   blurb: string;
   features: string[];
+  active: boolean;
+  publicPlan: boolean;
   highlight?: boolean;
 };
 
@@ -64,61 +66,6 @@ function fmtDate(iso?: string) {
   catch { return iso; }
 }
 
-function PlanCard({ plan }: { plan: Plan }) {
-  const hi = plan.highlight;
-  return (
-    <div
-      className={cn(
-        'relative flex flex-col gap-4 rounded-[14px] p-6',
-        hi ? 'bg-brand-blue text-white' : 'border border-[#ededed] bg-white'
-      )}
-    >
-      <Link
-        href={`/system/plans/${plan.id}/edit`}
-        aria-label={`Edit ${plan.name}`}
-        className={cn(
-          'absolute right-5 top-5 flex size-8 items-center justify-center rounded-full transition-colors',
-          hi ? 'bg-white/15 text-white hover:bg-white/25' : 'bg-[#f2f2f2] text-[#333] hover:bg-[#e6e6e6]'
-        )}
-      >
-        <Pencil className="size-3.5" />
-      </Link>
-
-      <p className={cn('text-[15px] font-medium', hi ? 'text-white/80' : 'text-brand-gray-500')}>
-        {plan.name}
-      </p>
-
-      <p className="text-[30px] font-bold leading-none">
-        {plan.price}
-        <span className={cn('text-[13px] font-normal', hi ? 'text-white/70' : 'text-brand-gray-500')}>
-          {' '}
-          {plan.cycle}
-        </span>
-      </p>
-
-      <p className={cn('text-[12px]', hi ? 'text-white/80' : 'text-brand-gray-500')}>
-        {plan.blurb}
-      </p>
-
-      <div className={cn('h-px w-full', hi ? 'bg-white/20' : 'bg-[#ededed]')} />
-
-      <p className="text-[13px] font-semibold">Features You&apos;ll Love:</p>
-      <ul className="flex flex-col gap-2">
-        {plan.features.map((f) => (
-          <li key={f} className="flex items-start gap-2 text-[12px]">
-            <Check
-              className={cn(
-                'mt-0.5 size-3.5 shrink-0',
-                hi ? 'text-white' : 'text-[#34a853]'
-              )}
-            />
-            <span className={hi ? 'text-white/90' : 'text-[#333]'}>{f}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
 
 /** System → Plans & Billing (board 778:38441). */
 export default function SystemPlansPage() {
@@ -161,6 +108,8 @@ export default function SystemPlansPage() {
             cycle,
             blurb: String(p.description ?? ''),
             features,
+            active: p.active !== false,
+            publicPlan: p.publicPlan === true,
             highlight: i === 1,
           };
         }).filter((p) => p.name);
@@ -279,14 +228,65 @@ export default function SystemPlansPage() {
         </div>
 
         {tab === 0 ? (
-          <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-3">
+          <div className="mt-6 overflow-x-auto">
             {loading ? (
-              <p className="col-span-3 py-8 text-center text-[13px] text-brand-gray-400">Loading plans…</p>
+              <p className="py-8 text-center text-[13px] text-brand-gray-400">Loading plans…</p>
             ) : plans.length === 0 ? (
-              <p className="col-span-3 py-8 text-center text-[13px] text-brand-gray-400">No subscription plans found.</p>
-            ) : plans.map((p) => (
-              <PlanCard key={p.id} plan={p} />
-            ))}
+              <p className="py-8 text-center text-[13px] text-brand-gray-400">No subscription plans found.</p>
+            ) : (
+              <table className="w-full min-w-[640px] border-collapse text-[13px]">
+                <thead>
+                  <tr className="bg-[#f7f9fc] text-left text-[12px] text-brand-gray-500">
+                    <th className="rounded-l-[8px] px-4 py-3 font-medium">Plan</th>
+                    <th className="px-4 py-3 font-medium">Price</th>
+                    <th className="px-4 py-3 font-medium">Billing cycle</th>
+                    <th className="px-4 py-3 font-medium">Status</th>
+                    <th className="px-4 py-3 font-medium">Visibility</th>
+                    <th className="rounded-r-[8px] px-4 py-3 font-medium">Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {plans.map((p) => (
+                    <tr key={p.id} className="border-t border-[#f2f2f2] hover:bg-[#fafafa]">
+                      <td className="px-4 py-3 font-medium text-[#1a1a1a]">{p.name}</td>
+                      <td className="px-4 py-3 text-[#333]">{p.price}</td>
+                      <td className="px-4 py-3 capitalize text-brand-gray-500">
+                        {p.cycle.replace(/^\//, '')}
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className={cn(
+                          'rounded-full px-2.5 py-1 text-[11px] font-medium',
+                          p.active
+                            ? 'bg-[#eafaf0] text-[#22a45d]'
+                            : 'bg-[#f2f2f2] text-brand-gray-500',
+                        )}>
+                          {p.active ? 'Active' : 'Inactive'}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className={cn(
+                          'rounded-full px-2.5 py-1 text-[11px] font-medium',
+                          p.publicPlan
+                            ? 'bg-[#e9f0ff] text-brand-blue'
+                            : 'bg-[#f2f2f2] text-brand-gray-500',
+                        )}>
+                          {p.publicPlan ? 'Public' : 'Private'}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3">
+                        <Link
+                          href={`/system/plans/${p.id}/edit`}
+                          className="flex w-fit items-center gap-1.5 rounded-[6px] bg-[#f2f2f2] px-3 py-1.5 text-[11px] font-medium text-[#333] hover:bg-[#e6e6e6]"
+                        >
+                          <Pencil className="size-3" />
+                          Edit
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
           </div>
         ) : tab === 1 ? (
           <div className="mt-6 overflow-x-auto">
@@ -322,23 +322,49 @@ export default function SystemPlansPage() {
         ) : (
           /* Subscriptions tab */
           <div className="mt-6">
-            {/* Status filter pills */}
-            <div className="mb-4 flex flex-wrap gap-2">
-              {['All', 'ACTIVE', 'TRIAL', 'PAST_DUE', 'SUSPENDED', 'EXPIRED', 'CANCELLED'].map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  onClick={() => { setSubFilter(s); setSubPage(0); }}
-                  className={cn(
-                    'rounded-full px-3 py-1 text-[11px] font-medium transition-colors',
-                    subFilter === s
-                      ? 'bg-brand-blue text-white'
-                      : 'bg-[#f2f2f2] text-brand-gray-500 hover:bg-[#e6e6e6]'
-                  )}
-                >
-                  {s === 'All' ? 'All' : s.toLowerCase().replace(/_/g, ' ')}
-                </button>
-              ))}
+            {/* Top bar: status filter + CSV download */}
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap gap-2">
+                {['All', 'ACTIVE', 'TRIAL', 'PAST_DUE', 'SUSPENDED', 'EXPIRED', 'CANCELLED'].map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    onClick={() => { setSubFilter(s); setSubPage(0); }}
+                    className={cn(
+                      'rounded-full px-3 py-1 text-[11px] font-medium transition-colors',
+                      subFilter === s
+                        ? 'bg-brand-blue text-white'
+                        : 'bg-[#f2f2f2] text-brand-gray-500 hover:bg-[#e6e6e6]'
+                    )}
+                  >
+                    {s === 'All' ? 'All' : s.toLowerCase().replace(/_/g, ' ')}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  if (!subs.length) return;
+                  const headers = ['Church', 'Status', 'Trial', 'Auto-renew', 'Period ends', 'Next billing'];
+                  const rows = subs.map((r) => [
+                    r.tenantName,
+                    r.status,
+                    r.inTrial ? 'Yes' : 'No',
+                    r.autoRenew ? 'Yes' : 'No',
+                    r.currentPeriodEnd ?? '',
+                    r.nextBillingAt ?? '',
+                  ]);
+                  const csv = [headers, ...rows].map((row) => row.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+                  const a = document.createElement('a');
+                  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+                  a.download = 'subscriptions.csv';
+                  a.click();
+                }}
+                className="flex items-center gap-1.5 rounded-[8px] border border-[#e0e0e0] px-3 py-1.5 text-[12px] font-medium text-[#333] hover:bg-[#f5f5f5]"
+              >
+                <Download className="size-3.5" />
+                Download CSV
+              </button>
             </div>
 
             {subsLoading ? (
@@ -374,7 +400,7 @@ export default function SystemPlansPage() {
                             onClick={() => openSubDetail(row)}
                             className="rounded-[6px] bg-[#f2f2f2] px-3 py-1.5 text-[11px] font-medium text-[#333] hover:bg-[#e6e6e6]"
                           >
-                            View
+                            View History
                           </button>
                         </td>
                       </tr>
