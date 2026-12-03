@@ -12,7 +12,6 @@ import {
   LayoutGrid,
   ScrollText,
   Settings,
-  LifeBuoy,
   ShieldCheck,
   FileCode2,
   FileText,
@@ -20,6 +19,13 @@ import {
   Library,
   Plus,
   Minus,
+  Bell,
+  Inbox,
+  MessageCircle,
+  Globe,
+  Megaphone,
+  Send,
+  SendHorizontal,
 } from 'lucide-react';
 import { NotificationsBell } from '@/components/shared/notifications-bell';
 import { TopbarSearch } from '@/components/shared/topbar-search';
@@ -66,8 +72,13 @@ const NAV_GROUPS: NavGroup[] = [
     number: '04',
     label: 'COMMUNICATIONS',
     items: [
-      { href: '/system/communication', label: 'Communications', icon: MessageSquare },
-      { href: '/system/support', label: 'Support management', icon: LifeBuoy },
+      { href: '/system/enquiries', label: 'Website enquiries', icon: Globe },
+      { href: '/system/messages', label: 'Messages', icon: Inbox },
+      { href: '/system/notifications', label: 'Notifications', icon: Bell },
+      { href: '/system/live-chat', label: 'Live Chat', icon: MessageCircle },
+      { href: '/system/announcements', label: 'Announcements', icon: Megaphone },
+      { href: '/system/communication', label: 'Send notification', icon: Send },
+      { href: '/system/communications-sent', label: 'Sent broadcasts', icon: SendHorizontal },
     ],
   },
   {

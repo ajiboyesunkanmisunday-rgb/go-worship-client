@@ -114,8 +114,8 @@ export default function SystemCommunicationPage() {
           <Send className="size-5 text-brand-blue" />
         </span>
         <div>
-          <h1 className="text-[26px] font-bold lg:text-[32px]">Communications</h1>
-          <p className="mt-1 text-[14px] text-brand-gray-500">Send platform-wide messages to tenants</p>
+          <h1 className="text-[26px] font-bold lg:text-[32px]">Send notification</h1>
+          <p className="mt-1 text-[14px] text-brand-gray-500">Send platform-wide notifications to tenants</p>
         </div>
       </div>
 
