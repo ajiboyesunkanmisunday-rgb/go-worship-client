@@ -197,7 +197,7 @@ export default function SystemSiteTemplatesPage() {
   return (
     <div className="flex flex-col gap-5">
       <div className="flex items-center justify-between">
-        <h1 className="text-[26px] font-bold lg:text-[32px]">Site Templates</h1>
+        <h1 className="text-[26px] font-bold lg:text-[32px]">Installed templates</h1>
         <button
           type="button"
           onClick={() => setCreateOpen(true)}

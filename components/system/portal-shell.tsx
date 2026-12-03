@@ -17,6 +17,7 @@ import {
   FileCode2,
   FileText,
   Paintbrush,
+  Library,
 } from 'lucide-react';
 import { NotificationsBell } from '@/components/shared/notifications-bell';
 import { TopbarSearch } from '@/components/shared/topbar-search';
@@ -43,7 +44,8 @@ const NAV_ITEMS = [
   { href: '/system/communication', label: 'Communications', icon: MessageSquare },
   { href: '/system/support', label: 'Support management', icon: LifeBuoy },
   { href: '/system/branding', label: 'Platform Branding', icon: Paintbrush },
-  { href: '/system/site-templates', label: 'Site Templates', icon: FileCode2 },
+  { href: '/system/template-library', label: 'Template library', icon: Library },
+  { href: '/system/site-templates', label: 'Installed templates', icon: FileCode2 },
   { href: '/system/site-pages', label: 'Website Information', icon: FileText },
   { href: '/system/settings', label: 'Settings', icon: Settings },
 ];

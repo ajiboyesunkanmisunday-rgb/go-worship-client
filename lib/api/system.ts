@@ -916,6 +916,62 @@ export const getSystemSupportTicketsOpen = (page = 0, size = 20) =>
 export const getSystemSupportTicket = (id: string) =>
   api.get<SupportTicket>(`/system/support/ticket/${encodeURIComponent(id)}`);
 
+/* -------- System Template Library (/system/template-library) ----------- */
+
+export type TemplateLibraryItem = {
+  id?: string;
+  templateId?: string;
+  name?: string;
+  description?: string;
+  collection?: string;
+  providerType?: string;
+  version?: string;
+  tags?: string[];
+  features?: string[];
+  previewImageUrl?: string;
+  status?: string;
+  installed?: boolean;
+  createdAt?: string;
+};
+
+/** GET /system/template-library */
+export const getSystemTemplateLibrary = (params?: {
+  search?: string;
+  collection?: string;
+  sort?: string;
+  page?: number;
+  size?: number;
+}) => {
+  const q = new URLSearchParams();
+  if (params?.search) q.set('search', params.search);
+  if (params?.collection && params.collection !== 'all') q.set('collection', params.collection);
+  if (params?.sort) q.set('sort', params.sort);
+  if (params?.page != null) q.set('page', String(params.page));
+  if (params?.size != null) q.set('size', String(params.size));
+  const qs = q.toString();
+  return api.get<unknown>(`/system/template-library${qs ? `?${qs}` : ''}`);
+};
+
+/** GET /system/template-library/{templateId} */
+export const getSystemTemplateLibraryItem = (templateId: string) =>
+  api.get<TemplateLibraryItem>(`/system/template-library/${encodeURIComponent(templateId)}`);
+
+/** POST /system/template-library/{templateId}/install */
+export const installSystemTemplateLibraryItem = (templateId: string) =>
+  api.post<Record<string, unknown>>(`/system/template-library/${encodeURIComponent(templateId)}/install`);
+
+/** DELETE /system/template-library/{templateId} */
+export const removeSystemTemplateLibraryItem = (templateId: string) =>
+  api.del<unknown>(`/system/template-library/${encodeURIComponent(templateId)}`);
+
+/** POST /system/template-library/upload */
+export const uploadSystemTemplateLibraryItem = (payload: Record<string, unknown>) =>
+  api.post<TemplateLibraryItem>('/system/template-library/upload', payload);
+
+/** GET /system/template-library/{templateId}/preview */
+export const getSystemTemplateLibraryPreview = (templateId: string) =>
+  api.get<Record<string, unknown>>(`/system/template-library/${encodeURIComponent(templateId)}/preview`);
+
 /** POST /system/support/tickets/{id}/reply */
 export const replySystemSupportTicket = (id: string, payload: { content: string }) =>
   api.post<unknown>(`/system/support/tickets/${encodeURIComponent(id)}/reply`, payload);
