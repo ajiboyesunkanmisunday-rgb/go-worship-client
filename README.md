@@ -1,6 +1,6 @@
 # Go Worship — Client
 
-Next.js 15 App Router front end for the Go Worship platform. Runs as a BFF-proxied SPA: server-side API routes under `app/bff/` forward requests to the backend at `api.go-worship.com`.
+Next.js 16 App Router front end for the Go Worship platform. Runs as a BFF-proxied SPA: server-side API routes under `app/bff/` forward requests to the backend at `api.go-worship.com`.
 
 ## Stack
 
@@ -35,7 +35,7 @@ All runtime config is via environment variables. Copy `.env.example` to `.env.lo
 | `API_TENANT_ID` | Yes | System owner tenant ID |
 | `LOGIN_HMAC_SECRET` | Yes | HMAC key for signed BFF login requests |
 | `COOKIE_SECURE` | Yes | `true` (HTTPS/production), `false` (HTTP/local) |
-| `BIND_HOST` | Yes | `127.0.0.1` (DO, behind nginx), `0.0.0.0` (direct) |
+| `BIND_HOST` | Yes (`.env` only) | `127.0.0.1` on DO (nginx proxies by container name); `0.0.0.0` for direct access. Must be in `.env`, not `.env.local` — Compose reads it from the shell environment file before `env_file` is applied. |
 
 ## Docker
 
@@ -49,7 +49,7 @@ The container name is `go-worship-web` and listens on port 3000.
 
 ## Deploying to DigitalOcean
 
-The DO server runs nginx (host-level) which terminates SSL and proxies to `127.0.0.1:3000`.
+The DO server runs nginx inside a Docker container (`go-worship-nginx`) on the `go-worship_go-worship-net` network. It terminates SSL and proxies `go-worship.com` to `go-worship-web:3000` by container hostname. The `go-worship-web` container joins that same network via the `go-worship-net` external network declared in `docker-compose.yml`.
 
 **One-time setup on the DO server:**
 
