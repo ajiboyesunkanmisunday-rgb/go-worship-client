@@ -11,6 +11,7 @@ services:
     environment:
       NODE_ENV: production
       COOKIE_SECURE: "${COOKIE_SECURE:-false}"
+      HOSTNAME: "0.0.0.0"
     env_file:
       - .env.local
     networks:
