@@ -74,6 +74,7 @@ async function proxy(req: NextRequest, path: string[]) {
     if (!HOP_BY_HOP.has(k.toLowerCase())) inbound.set(k, v);
   });
   inbound.set('Accept', 'application/json');
+  inbound.set('X-Requested-With', 'XMLHttpRequest');
   inbound.delete('cookie');
 
   // /public/* endpoints require an Origin header — the backend's CORS filter
