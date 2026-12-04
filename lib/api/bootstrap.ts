@@ -7,8 +7,43 @@ export type SiteBranding = {
   primaryColor?: string;
   secondaryColor?: string;
   accentColor?: string;
+  backgroundColor?: string;
+  surfaceColor?: string;
+  textColor?: string;
+  mutedTextColor?: string;
+  borderColor?: string;
   fontFamily?: string;
   organizationName?: string;
+  tagline?: string;
+};
+
+export type SiteNavItem = {
+  label: string;
+  route: string;
+};
+
+export type SitePlatformLanding = {
+  hero?: {
+    eyebrow?: string;
+    title?: string;
+    description?: string;
+  };
+  features?: Array<{ title: string; description: string }>;
+  detailsTitle?: string;
+  actions?: SiteNavItem[];
+  nextSteps?: {
+    eyebrow?: string;
+    title?: string;
+    description?: string;
+    actions?: SiteNavItem[];
+  };
+};
+
+export type SiteFooterConfig = {
+  headline?: string;
+  description?: string;
+  links?: SiteNavItem[];
+  poweredByText?: string;
 };
 
 export type SiteAuthentication = {
@@ -34,6 +69,9 @@ export type SiteContext = {
   authentication?: SiteAuthentication;
   registration?: SiteRegistration;
   subscriptionAccess?: SubscriptionAccess;
+  navigation?: SiteNavItem[];
+  platformLanding?: SitePlatformLanding;
+  footer?: SiteFooterConfig;
 };
 
 type R = Record<string, unknown>;
@@ -72,6 +110,63 @@ async function _fetchSiteContextRaw(upstreamBase: string): Promise<SiteContext |
     );
     const reg = ((d.registration ?? d.register ?? {}) as R);
 
+    // Extract template content from siteTemplate.content
+    const tmpl = ((d.siteTemplate as R)?.content ?? {}) as R;
+    const appShell = ((tmpl.applicationShell ?? {}) as R);
+    const tmplViews = ((tmpl.views ?? {}) as R);
+    const platLanding = ((tmplViews.platformLanding ?? {}) as R);
+    const platHero = ((platLanding.hero ?? {}) as R);
+    const platNextSteps = ((platLanding.nextSteps ?? {}) as R);
+    const tmplFooter = ((appShell.footer ?? {}) as R);
+    const tmplNav = Array.isArray(appShell.navigation)
+      ? (appShell.navigation as Array<R>)
+      : [];
+    // portalBranding.navigation is a shorter/simpler nav set
+    const portalBranding = ((d.portalBranding ?? {}) as R);
+    const portalNav = Array.isArray(portalBranding.navigation)
+      ? (portalBranding.navigation as Array<R>)
+      : [];
+    const nav = (portalNav.length ? portalNav : tmplNav)
+      .map((n) => ({ label: String(n.label ?? ''), route: String(n.route ?? '/') }));
+
+    function mapRoute(r: string): string {
+      if (r === '/login') return '/auth/login';
+      if (r.startsWith('/register')) return '/auth/signup';
+      return r;
+    }
+
+    function interpolate(s: string | undefined, name: string): string | undefined {
+      if (!s) return s;
+      return s.replace(/\{\{tenantName\}\}/g, name).replace(/\{\{brandName\}\}/g, name);
+    }
+
+    const orgName = str(raw.organizationName ?? raw.name) ?? str(d.tenantDisplayName ?? d.displayName ?? d.name) ?? 'Go Worship';
+
+    const platFeatures = Array.isArray(platLanding.features)
+      ? (platLanding.features as Array<R>).map((f) => ({
+          title: String(f.title ?? ''),
+          description: String(f.description ?? ''),
+        }))
+      : [];
+    const platActions = Array.isArray(platLanding.actions)
+      ? (platLanding.actions as Array<R>).map((a) => ({
+          label: String(a.label ?? ''),
+          route: mapRoute(String(a.route ?? '/')),
+        }))
+      : [];
+    const platNextActions = Array.isArray(platNextSteps.actions)
+      ? (platNextSteps.actions as Array<R>).map((a) => ({
+          label: String(a.label ?? ''),
+          route: mapRoute(String(a.route ?? '/')),
+        }))
+      : [];
+    const footerLinks = Array.isArray(tmplFooter.links)
+      ? (tmplFooter.links as Array<R>).map((l) => ({
+          label: String(l.label ?? ''),
+          route: mapRoute(String(l.route ?? '/')),
+        }))
+      : [];
+
     const ctxRaw = str(d.contextType ?? d.context);
     const contextType: SiteContext['contextType'] =
       ctxRaw === 'SYSTEM_OWNER' || ctxRaw === 'TENANT' ? ctxRaw :
@@ -89,7 +184,7 @@ async function _fetchSiteContextRaw(upstreamBase: string): Promise<SiteContext |
       contextType,
       tenantId: str(d.tenantId),
       tenantSlug: str(d.tenantSlug ?? d.slug),
-      displayName: str(d.displayName ?? d.name),
+      displayName: str(d.displayName ?? d.name ?? d.tenantDisplayName),
       subscriptionAccess,
       branding: {
         logoUrl: str(raw.logoUrl ?? raw.logo),
@@ -97,8 +192,14 @@ async function _fetchSiteContextRaw(upstreamBase: string): Promise<SiteContext |
         primaryColor: str(raw.primaryColor ?? raw.primary),
         secondaryColor: str(raw.secondaryColor ?? raw.secondary),
         accentColor: str(raw.accentColor ?? raw.accent),
-        fontFamily: str(raw.fontFamily ?? raw.font),
-        organizationName: str(raw.organizationName ?? raw.name),
+        backgroundColor: str(raw.backgroundColor),
+        surfaceColor: str(raw.surfaceColor),
+        textColor: str(raw.textColor),
+        mutedTextColor: str(raw.mutedTextColor),
+        borderColor: str(raw.borderColor),
+        fontFamily: str(raw.primaryFont ?? raw.fontFamily ?? raw.font),
+        organizationName: orgName,
+        tagline: str(raw.tagline),
       },
       authentication: {
         customerPasswordLogin: bool(auth.customerPasswordLogin),
@@ -109,6 +210,33 @@ async function _fetchSiteContextRaw(upstreamBase: string): Promise<SiteContext |
       registration: {
         customerRegistration: bool(reg.customerRegistration),
         tenantRegistration: bool(reg.tenantRegistration),
+      },
+      navigation: nav.length
+        ? nav.map((n) => ({ ...n, route: mapRoute(n.route) }))
+        : undefined,
+      platformLanding: platFeatures.length
+        ? {
+            hero: {
+              eyebrow: str(platHero.eyebrow),
+              title: str(platHero.title),
+              description: str(platHero.description),
+            },
+            features: platFeatures,
+            detailsTitle: str(platLanding.detailsTitle),
+            actions: platActions,
+            nextSteps: {
+              eyebrow: str(platNextSteps.eyebrow),
+              title: str(platNextSteps.title),
+              description: str(platNextSteps.description),
+              actions: platNextActions,
+            },
+          }
+        : undefined,
+      footer: {
+        headline: interpolate(str(tmplFooter.headline), orgName),
+        description: interpolate(str(tmplFooter.description), orgName),
+        links: footerLinks,
+        poweredByText: str(tmplFooter.poweredByText),
       },
     };
   } catch {
