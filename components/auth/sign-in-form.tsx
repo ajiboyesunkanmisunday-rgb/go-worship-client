@@ -117,26 +117,32 @@ function SignInFormInner({
   const tenantId = searchParams.get('tenant');
   // Set by the route proxy when an unauthenticated user is bounced to login.
   const nextPath = searchParams.get('next') ?? searchParams.get('from');
+  // Extract as primitives so effects can use stable string deps instead of the
+  // searchParams object reference, which changes on every render in Next.js 16.
+  const reason = searchParams.get('reason');
+  const ctxRef = searchParams.get('ctx');
   const [rememberMe, setRememberMe] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
   const [sessionBanner, setSessionBanner] = useState<string | null>(null);
 
+  // Prime auth infrastructure once on mount — none of these affect UI state.
   useEffect(() => {
-    const reason = searchParams.get('reason');
+    getAuthStatus().catch(() => {});
+    getAuthRoutes().catch(() => {});
+    getPublicAuthCentralWorkspaceContext().catch(() => {});
+    getPublicAuthCentralCustomDomainContext().catch(() => {});
+  }, []);
+
+  // Set session-expiry banner and handle central-auth ?ctx= redirect.
+  // Uses primitive string deps so this only re-runs when the actual param values change.
+  useEffect(() => {
     if (reason === 'idle') {
       setSessionBanner('You were signed out due to inactivity. Please sign in again.');
     } else if (reason === 'unauthorized') {
       setSessionBanner('Your session has expired. Please sign in again.');
     }
-    // Prime auth infrastructure on mount — none of these affect UI state.
-    getAuthStatus().catch(() => {});
-    getAuthRoutes().catch(() => {});
-    getPublicAuthCentralWorkspaceContext().catch(() => {});
-    getPublicAuthCentralCustomDomainContext().catch(() => {});
-    // Handle central-auth context redirect when ?ctx= is present.
-    const ctxRef = searchParams.get('ctx');
     if (ctxRef) {
       getPublicAuthCentralContext(ctxRef)
         .then((ctx) => {
@@ -148,7 +154,7 @@ function SignInFormInner({
         })
         .catch(() => {});
     }
-  }, [searchParams]);
+  }, [reason, ctxRef]);
 
   const handleGoogleSignIn = async () => {
     setFormError(null);
