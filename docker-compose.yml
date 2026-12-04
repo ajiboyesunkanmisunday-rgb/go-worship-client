@@ -13,4 +13,12 @@ services:
       COOKIE_SECURE: "${COOKIE_SECURE:-false}"
     env_file:
       - .env.local
+    networks:
+      - default
+      - go-worship-net
     restart: unless-stopped
+
+networks:
+  go-worship-net:
+    external: true
+    name: go-worship_go-worship-net
