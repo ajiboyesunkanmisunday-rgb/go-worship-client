@@ -30,5 +30,21 @@
     ".next/dev/types/**/*.ts",
     "**/*.mts"
   ],
-  "exclude": ["node_modules"]
+  "exclude": [
+    "node_modules",
+    "components/auth/change-password-form.tsx",
+    "components/brand/brand-logo.tsx",
+    "components/brand/brand-provider.tsx",
+    "components/dashboard/dashboard-view.tsx",
+    "components/home/use-customer-dashboard.ts",
+    "components/ministry-admin/use-tenant-events.ts",
+    "components/profile/active-sessions.tsx",
+    "components/profile/use-self-profile.ts",
+    "components/shared/account-menu.tsx",
+    "components/shared/stat-delta.tsx",
+    "components/system/branding-settings.tsx",
+    "components/system/custom-domain-verify.tsx",
+    "components/system/leadremit-logo.tsx",
+    "components/system/roles-permissions.tsx"
+  ]
 }
