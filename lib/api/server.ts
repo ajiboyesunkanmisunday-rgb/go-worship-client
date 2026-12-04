@@ -8,7 +8,7 @@ export const UPSTREAM = (
 
 /** Frontend hostnames that map to the System-Owner (SO) context (comma-separated). */
 const SO_FRONTEND_HOSTS = (
-  process.env.SO_FRONTEND_HOSTS ?? 'app.go-worship.com,go-worship.com,www.go-worship.com'
+  process.env.SO_FRONTEND_HOSTS ?? 'app.go-worship.com,go-worship.com,www.go-worship.com,auth.go-worship.com'
 )
   .split(',')
   .map((h) => h.trim().toLowerCase())
