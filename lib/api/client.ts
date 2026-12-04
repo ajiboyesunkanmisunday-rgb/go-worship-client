@@ -74,7 +74,10 @@ export async function apiFetch<T = unknown>(
         // Let the IdleTimeout component show the countdown before redirecting,
         // mirroring the DO deployment behaviour where the user can click Stay.
         window.dispatchEvent(new CustomEvent('gw:session-expired'));
-      } else {
+      } else if (pathname !== loginPath) {
+        // Skip redirect when already on the login page — preflight calls on the
+        // login form can return 401 for unauthenticated users; redirecting from
+        // login back to login causes a continuous page-reload loop.
         window.location.replace(`${loginPath}?reason=${reason}`);
       }
       // Throw so the caller's error boundary handles the in-flight state.
