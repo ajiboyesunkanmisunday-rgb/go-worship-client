@@ -115,6 +115,7 @@ function SignInFormInner({
   const searchParams = useSearchParams();
   // Set by /first-login after consuming the invitation link.
   const tenantId = searchParams.get('tenant');
+  const isFirstLogin = searchParams.get('firstLogin') === '1';
   // Set by the route proxy when an unauthenticated user is bounced to login.
   const nextPath = searchParams.get('next') ?? searchParams.get('from');
   // Extract as primitives so effects can use stable string deps instead of the
@@ -313,6 +314,11 @@ function SignInFormInner({
     <AuthLayout imgSrc={imgSrc} imgAlt={imgAlt ?? 'Church'} logoSrc={logoSrc} imgClassName={imgClassName} flat={flat}>
       {sessionBanner && (
         <FormAlert variant="warning" className="mb-4">{sessionBanner}</FormAlert>
+      )}
+      {isFirstLogin && (
+        <FormAlert variant="info" className="mb-4">
+          Enter the temporary password from your invitation email to continue setting up your account.
+        </FormAlert>
       )}
       <div className={`mx-auto flex w-full flex-col gap-${flat ? '7' : '6'} ${flat ? 'max-w-[430px] items-center' : 'max-w-[460px] items-start lg:items-center'}`}>
         {!hideBrandLogo && (
