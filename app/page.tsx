@@ -10,12 +10,12 @@ export default async function Home() {
   const upstream = resolveUpstreamFromHeaders(hdrs);
   const context = await fetchSiteContext(upstream);
 
-  if (context?.contextType === 'TENANT') {
-    return <ChurchLandingPage context={context} />;
+  if (context?.contextType === 'SYSTEM_OWNER') {
+    return <SystemLandingPage context={context} />;
   }
 
-  if (context?.contextType === 'SYSTEM_OWNER') {
-    return <SystemLandingPage />;
+  if (context?.contextType === 'TENANT') {
+    return <ChurchLandingPage context={context} />;
   }
 
   return redirect('/auth/login');
