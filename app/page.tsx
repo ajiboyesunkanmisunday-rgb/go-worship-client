@@ -3,6 +3,7 @@ import { headers } from 'next/headers';
 import { fetchSiteContext } from '@/lib/api/bootstrap';
 import { resolveUpstreamFromHeaders } from '@/lib/api/server';
 import { ChurchLandingPage } from '@/components/landing/church-landing-page';
+import { SystemLandingPage } from '@/components/landing/system-landing-page';
 
 export default async function Home() {
   const hdrs = await headers();
@@ -11,6 +12,10 @@ export default async function Home() {
 
   if (context?.contextType === 'TENANT') {
     return <ChurchLandingPage context={context} />;
+  }
+
+  if (context?.contextType === 'SYSTEM_OWNER') {
+    return <SystemLandingPage />;
   }
 
   return redirect('/auth/login');
