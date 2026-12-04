@@ -4,7 +4,7 @@ Next.js 15 App Router front end for the Go Worship platform. Runs as a BFF-proxi
 
 ## Stack
 
-- **Framework**: Next.js 15 (App Router, standalone output)
+- **Framework**: Next.js 16 (App Router, standalone output)
 - **UI**: React 19, Tailwind CSS v4, shadcn/ui (new-york)
 - **Auth**: JWT via BFF cookies, Google OAuth, TOTP MFA
 - **Build**: Docker (multi-stage, non-root)
@@ -54,24 +54,28 @@ The DO server runs nginx (host-level) which terminates SSL and proxies to `127.0
 **One-time setup on the DO server:**
 
 ```bash
-# Clone the repo
-git clone git@github.com:ajiboyesunkanmisunday-rgb/go-worship-client.git /var/www/go-worship-client
-cd /var/www/go-worship-client
+# Clone the repo (deploy user has no write access to /var/www)
+git clone https://github.com/ajiboyesunkanmisunday-rgb/go-worship-client.git ~/go-worship-client
+cd ~/go-worship-client
 
-# Create .env.local with production values
+# Create .env.local with runtime secrets (injected into the container)
 cp .env.example .env.local
 # Edit .env.local:
+#   NEXT_PUBLIC_USE_LIVE_API=true
 #   COOKIE_SECURE=true
-#   BIND_HOST=127.0.0.1
-#   NEXT_PUBLIC_GOOGLE_CLIENT_ID=1028269465568-le67sfbemmqskcce29otu746pt1hh3ss.apps.googleusercontent.com
+#   NEXT_PUBLIC_GOOGLE_CLIENT_ID=<from secrets>
 #   API_TENANT_ID=<from secrets>
 #   LOGIN_HMAC_SECRET=<from secrets>
+
+# Create .env for docker compose variable interpolation (BIND_HOST is used in
+# ports:, which is evaluated by compose before env_file is applied)
+echo "BIND_HOST=127.0.0.1" > .env
 ```
 
 **Deploy / redeploy:**
 
 ```bash
-cd /var/www/go-worship-client
+cd ~/go-worship-client
 git pull
 docker compose up --build -d
 ```
