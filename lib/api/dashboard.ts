@@ -28,7 +28,7 @@ function str(v: unknown, fallback = ''): string {
 export type DashboardSection = {
   type: string;
   title: string;
-  metrics: Array<{ code: string; label: string; value: number; formattedValue: string; status?: string }>;
+  metrics: Array<{ code: string; label: string; value: number; formattedValue: string; status?: string; trend?: number[] }>;
   series: Array<{ points: Array<{ timestamp?: string; label?: string; value: number }> }>;
   actions?: Array<{ code: string; label: string; requiresMfa?: boolean }>;
 };
@@ -120,10 +120,18 @@ export async function getUnifiedDashboard(
 
     /* Map to DashboardSection[] */
     const rawSections: DashboardSection[] = backendSections
-      .map((sec) => ({
+      .map((sec) => {
+        // Extract section-level series points for sparkline fallback
+        const secSeriesAll = Array.isArray(sec['series']) ? (sec['series'] as R[]) : [];
+        const sectionSparkFallback: number[] = secSeriesAll.length > 0
+          ? (Array.isArray((secSeriesAll[0] as R)['points']) ? ((secSeriesAll[0] as R)['points'] as R[]) : [])
+              .map((pt) => num(pt['value']))
+          : [];
+
+        return {
         type: String(sec['type'] ?? sec['key'] ?? ''),
         title: String(sec['title'] ?? sec['key'] ?? ''),
-        metrics: (Array.isArray(sec['metrics']) ? (sec['metrics'] as R[]) : []).map((m) => {
+        metrics: (Array.isArray(sec['metrics']) ? (sec['metrics'] as R[]) : []).map((m, mi) => {
           const v = m['value'];
           const n = num(v);
           const unit = str(m['unit'] as unknown);
@@ -134,12 +142,33 @@ export async function getUnifiedDashboard(
               : unit === 'CURRENCY'
                 ? new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(n)
                 : String(v ?? n));
+
+          // Per-metric series if the backend provides it on the metric object
+          let trend: number[] | undefined;
+          const mSeries = Array.isArray(m['series']) ? (m['series'] as R[]) : [];
+          if (mSeries.length > 0) {
+            const pts = Array.isArray((mSeries[0] as R)['points']) ? ((mSeries[0] as R)['points'] as R[]) : [];
+            const vals = pts.map((pt) => num(pt['value']));
+            if (vals.length > 1) trend = vals;
+          }
+          // Fall back to the section's corresponding series by metric index
+          if (!trend && secSeriesAll.length > mi) {
+            const pts = Array.isArray((secSeriesAll[mi] as R)['points']) ? ((secSeriesAll[mi] as R)['points'] as R[]) : [];
+            const vals = pts.map((pt) => num(pt['value']));
+            if (vals.length > 1) trend = vals;
+          }
+          // Fall back to first section-level series for all metrics
+          if (!trend && sectionSparkFallback.length > 1) {
+            trend = sectionSparkFallback;
+          }
+
           return {
             code: String(m['code'] ?? ''),
             label: String(m['label'] ?? m['code'] ?? ''),
             value: n,
             formattedValue: formatted,
             status: str(m['status'] as unknown) || undefined,
+            trend,
           };
         }),
         series: (Array.isArray(sec['series']) ? (sec['series'] as R[]) : []).map((s) => ({
@@ -158,7 +187,8 @@ export async function getUnifiedDashboard(
             requiresMfa: a['requiresMfa'] === true,
           }))
           .filter((a) => a.code),
-      }))
+        };
+      })
       .filter((s) => s.metrics.length > 0 || s.series.some((sr) => sr.points.length > 0));
 
     const availableFamilies =

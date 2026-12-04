@@ -107,6 +107,7 @@ function SectionBlock({ section }: { section: DashboardSection }) {
                 title={m.label}
                 value={isUnavailable ? 'NOT AVAILABLE' : (m.formattedValue || fmt(m.value))}
                 variant={i === 0 ? 'blue' : 'white'}
+                trend={m.trend}
               />
             );
           })}
