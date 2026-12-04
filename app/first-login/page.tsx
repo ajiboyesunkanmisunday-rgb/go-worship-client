@@ -77,7 +77,17 @@ function FirstLoginInner() {
       const data = await consumeFirstLoginToken(token!);
       const qs = new URLSearchParams({ firstLogin: '1' });
       if (data.tenantId) qs.set('tenant', data.tenantId);
-      router.replace(`/auth/login?${qs.toString()}`);
+      // Use the backend-supplied login URL when present. If absent, users with
+      // no tenantId are system-level accounts that belong at /system/login.
+      let loginBase: string;
+      if (data.loginUrl) {
+        loginBase = new URL(data.loginUrl, window.location.origin).pathname;
+      } else if (!data.tenantId) {
+        loginBase = '/system/login';
+      } else {
+        loginBase = '/auth/login';
+      }
+      router.replace(`${loginBase}?${qs.toString()}`);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not reach the server. Please try again.');
       setBusy(false);
