@@ -371,21 +371,59 @@ function InfoRow({ label, value }: { label: string; value: string }) {
   );
 }
 
+function toRoleCode(name: string): string {
+  return name.trim().toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_|_$/g, '');
+}
+
+const ROLE_TYPE_OPTIONS = [
+  { value: 'SYSTEM_SUPER_ADMIN', label: 'System Super Admin', scope: 'SYSTEM_OWNER' },
+  { value: 'SYSTEM_ADMIN', label: 'System Admin', scope: 'SYSTEM_OWNER' },
+  { value: 'SYSTEM_SUPPORT', label: 'System Support', scope: 'SYSTEM_OWNER' },
+  { value: 'SYSTEM_AUDITOR', label: 'System Auditor', scope: 'SYSTEM_OWNER' },
+  { value: 'TENANT_ADMIN', label: 'Tenant Admin', scope: 'TENANT' },
+  { value: 'TENANT_MANAGER', label: 'Tenant Manager', scope: 'TENANT' },
+  { value: 'TENANT_SUPPORT', label: 'Tenant Support', scope: 'TENANT' },
+  { value: 'TENANT_AUDITOR', label: 'Tenant Auditor', scope: 'TENANT' },
+  { value: 'CUSTOMER_USER', label: 'Customer User', scope: 'CUSTOMER' },
+  { value: 'CUSTOMER_GUEST', label: 'Customer Guest', scope: 'CUSTOMER' },
+];
+
 function CreateRoleModal({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated: () => void }) {
   const [name, setName] = useState('');
+  const [code, setCode] = useState('');
   const [description, setDescription] = useState('');
-  const [type, setType] = useState('');
+  const [authorityScope, setAuthorityScope] = useState('TENANT');
+  const [roleType, setRoleType] = useState('TENANT_MANAGER');
   const [saving, setSaving] = useState(false);
+
+  const handleNameChange = (v: string) => {
+    setName(v);
+    setCode(toRoleCode(v));
+  };
+
+  const filteredTypes = ROLE_TYPE_OPTIONS.filter((o) => o.scope === authorityScope);
+
+  const handleScopeChange = (scope: string) => {
+    setAuthorityScope(scope);
+    const first = ROLE_TYPE_OPTIONS.find((o) => o.scope === scope);
+    if (first) setRoleType(first.value);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return;
+    if (!name.trim() || !code.trim() || !roleType) return;
     setSaving(true);
     try {
-      const payload: SystemRolePayload = { name: name.trim(), description: description.trim() || undefined, type: type.trim() || undefined };
+      const payload: SystemRolePayload = {
+        name: name.trim(),
+        code: code.trim(),
+        description: description.trim() || undefined,
+        authorityScope,
+        roleType,
+      };
       await createSystemRole(payload);
       toast.success('Role created.');
-      setName(''); setDescription(''); setType('');
+      setName(''); setCode(''); setDescription(''); setAuthorityScope('TENANT'); setRoleType('TENANT_MANAGER');
       onCreated();
       onClose();
     } catch (err) {
@@ -399,7 +437,7 @@ function CreateRoleModal({ open, onClose, onCreated }: { open: boolean; onClose:
     <Dialog.Root open={open} onOpenChange={(v) => { if (!v) onClose(); }}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40" />
-        <Dialog.Content className="fixed top-1/2 left-1/2 z-50 w-[92%] max-w-[440px] -translate-x-1/2 -translate-y-1/2 rounded-[16px] bg-white p-7">
+        <Dialog.Content className="fixed top-1/2 left-1/2 z-50 w-[92%] max-w-[440px] -translate-x-1/2 -translate-y-1/2 rounded-[16px] bg-white p-7 max-h-[90vh] overflow-y-auto">
           <div className="flex items-center justify-between">
             <Dialog.Title className="text-[18px] font-bold">Create Role</Dialog.Title>
             <Dialog.Close className="flex size-8 items-center justify-center rounded-full border border-[#ddd]"><X className="size-4" /></Dialog.Close>
@@ -407,17 +445,33 @@ function CreateRoleModal({ open, onClose, onCreated }: { open: boolean; onClose:
           <form onSubmit={(e) => void handleSubmit(e)} className="mt-5 flex flex-col gap-4">
             <div className="flex flex-col gap-1.5">
               <label className="text-[13px] font-medium">Role Name <span className="text-[#eb0000]">*</span></label>
-              <input value={name} onChange={(e) => setName(e.target.value)} required className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue" placeholder="e.g. Content Manager" />
+              <input value={name} onChange={(e) => handleNameChange(e.target.value)} required className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue" placeholder="e.g. Content Manager" />
             </div>
             <div className="flex flex-col gap-1.5">
-              <label className="text-[13px] font-medium">Type</label>
-              <input value={type} onChange={(e) => setType(e.target.value)} className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue" placeholder="e.g. System, Custom" />
+              <label className="text-[13px] font-medium">Code <span className="text-[#eb0000]">*</span></label>
+              <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} required className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] font-mono outline-none focus:border-brand-blue" placeholder="e.g. CONTENT_MANAGER" />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label className="text-[13px] font-medium">Authority Scope <span className="text-[#eb0000]">*</span></label>
+              <select value={authorityScope} onChange={(e) => handleScopeChange(e.target.value)} className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue bg-white">
+                <option value="TENANT">Tenant</option>
+                <option value="SYSTEM_OWNER">System Owner</option>
+                <option value="CUSTOMER">Customer</option>
+              </select>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label className="text-[13px] font-medium">Role Type <span className="text-[#eb0000]">*</span></label>
+              <select value={roleType} onChange={(e) => setRoleType(e.target.value)} className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue bg-white">
+                {filteredTypes.map((o) => (
+                  <option key={o.value} value={o.value}>{o.label}</option>
+                ))}
+              </select>
             </div>
             <div className="flex flex-col gap-1.5">
               <label className="text-[13px] font-medium">Description</label>
               <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={2} className="rounded-[8px] border border-[#ddd] px-3 py-2 text-[13px] outline-none focus:border-brand-blue resize-none" placeholder="Short description of this role" />
             </div>
-            <button type="submit" disabled={saving || !name.trim()} className="mt-1 flex h-[44px] items-center justify-center gap-2 rounded-[8px] bg-brand-blue text-[13px] font-medium text-white disabled:opacity-50">
+            <button type="submit" disabled={saving || !name.trim() || !code.trim()} className="mt-1 flex h-[44px] items-center justify-center gap-2 rounded-[8px] bg-brand-blue text-[13px] font-medium text-white disabled:opacity-50">
               {saving && <Loader2 className="size-4 animate-spin" />}
               {saving ? 'Creating…' : 'Create Role'}
             </button>

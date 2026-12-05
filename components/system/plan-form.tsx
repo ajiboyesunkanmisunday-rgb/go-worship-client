@@ -34,7 +34,7 @@ export function PlanForm({ mode, id }: { mode: 'create' | 'edit'; id?: string })
   const isEdit = mode === 'edit';
   const back = '/system/plans';
   const [result, setResult] = useState<'success' | 'error' | null>(null);
-  const [plan, setPlan] = useState({ name: '', price: '', users: '' });
+  const [plan, setPlan] = useState({ name: '', price: '', users: '', code: '', currency: 'USD', billingCycle: 'MONTHLY', description: '' });
   const [formKey, setFormKey] = useState(0);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
@@ -46,11 +46,18 @@ export function PlanForm({ mode, id }: { mode: 'create' | 'edit'; id?: string })
           name: String(d.name ?? ''),
           price: String(d.price ?? ''),
           users: String(d.maxUsers ?? ''),
+          code: String(d.code ?? ''),
+          currency: String(d.currency ?? 'USD'),
+          billingCycle: String(d.billingCycle ?? 'MONTHLY'),
+          description: String(d.description ?? ''),
         });
         setFormKey((k) => k + 1);
       })
       .catch(() => {});
   }, [isEdit, id]);
+
+  const toPlanCode = (name: string) =>
+    name.trim().toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_|_$/g, '');
 
   const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -59,14 +66,21 @@ export function PlanForm({ mode, id }: { mode: 'create' | 'edit'; id?: string })
     if (!fd.get('name')) errors.name = 'Plan name is required';
     if (!fd.get('price')) errors.price = 'Monthly price is required';
     if (!fd.get('users')) errors.users = 'Max users is required';
+    if (!fd.get('currency')) errors.currency = 'Currency is required';
+    if (!fd.get('billingCycle')) errors.billingCycle = 'Billing cycle is required';
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
       return;
     }
     setFieldErrors({});
+    const name = String(fd.get('name') ?? '');
     const payload = {
-      name: String(fd.get('name') ?? ''),
+      name,
+      code: isEdit ? String(fd.get('code') ?? '') : toPlanCode(name),
+      description: String(fd.get('description') ?? '') || undefined,
       price: Number(fd.get('price') ?? 0),
+      currency: String(fd.get('currency') ?? 'USD'),
+      billingCycle: String(fd.get('billingCycle') ?? 'MONTHLY'),
       maxUsers: Number(fd.get('users') ?? 0),
     };
     try {
@@ -119,8 +133,55 @@ export function PlanForm({ mode, id }: { mode: 'create' | 'edit'; id?: string })
             />
           </Field>
 
+          {isEdit && (
+            <Field label="Plan Code" error={fieldErrors.code}>
+              <Input
+                name="code"
+                className="h-[48px]"
+                placeholder="e.g PROFESSIONAL"
+                defaultValue={plan.code}
+                readOnly
+              />
+            </Field>
+          )}
+
+          <Field label="Description" error={fieldErrors.description}>
+            <Input
+              name="description"
+              className="h-[48px]"
+              placeholder="Short description of this plan"
+              defaultValue={isEdit ? plan.description : undefined}
+            />
+          </Field>
+
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Field label={<>Monthly Price&#42;</>} error={fieldErrors.price}>
+            <Field label={<>Currency&#42;</>} error={fieldErrors.currency}>
+              <select
+                name="currency"
+                className="h-[48px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                defaultValue={isEdit ? plan.currency : 'USD'}
+              >
+                <option value="USD">USD — US Dollar</option>
+                <option value="GBP">GBP — British Pound</option>
+                <option value="EUR">EUR — Euro</option>
+                <option value="NGN">NGN — Nigerian Naira</option>
+              </select>
+            </Field>
+            <Field label={<>Billing Cycle&#42;</>} error={fieldErrors.billingCycle}>
+              <select
+                name="billingCycle"
+                className="h-[48px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                defaultValue={isEdit ? plan.billingCycle : 'MONTHLY'}
+              >
+                <option value="MONTHLY">Monthly</option>
+                <option value="QUARTERLY">Quarterly</option>
+                <option value="YEARLY">Yearly</option>
+              </select>
+            </Field>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Field label={<>Price&#42;</>} error={fieldErrors.price}>
               <Input
                 name="price"
                 type="number"

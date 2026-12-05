@@ -2,7 +2,18 @@
 
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { Check, Loader2, Mail, MessageSquare, ShieldCheck, Smartphone } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowUp,
+  Check,
+  Loader2,
+  Mail,
+  MessageSquare,
+  ShieldCheck,
+  Smartphone,
+  ToggleLeft,
+  ToggleRight,
+} from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -46,35 +57,35 @@ function otpauthUri(secret?: string, provided?: string): string | null {
   )}&issuer=${encodeURIComponent(issuer)}`;
 }
 
-const METHODS: {
+const METHOD_DEFS: {
   key: MfaMethod;
   title: string;
-  subtitle: string;
   desc: string;
   badge?: string;
   icon: typeof Mail;
+  defaultPriority: number;
 }[] = [
   {
     key: 'TOTP',
     title: 'Authenticator app',
-    subtitle: 'Most secure',
     desc: 'Use Google Authenticator, Authy, or 1Password to generate one-time codes.',
     icon: Smartphone,
+    defaultPriority: 1,
   },
   {
     key: 'OTP_EMAIL',
     title: 'Email code',
-    subtitle: 'Send code by email',
-    desc: 'We\'ll email a one-time verification code each time you sign in.',
+    desc: 'A one-time verification code is sent to your email each time you sign in.',
     icon: Mail,
+    defaultPriority: 2,
   },
   {
     key: 'OTP_SMS',
     title: 'Text message (SMS)',
-    subtitle: 'Coming soon',
     desc: 'Receive a one-time code by text message to your phone.',
     badge: 'Coming soon',
     icon: MessageSquare,
+    defaultPriority: 3,
   },
 ];
 
@@ -92,7 +103,7 @@ export function MfaManager() {
       const res = await getMfaSettings();
       setSettings(res.data ?? null);
     } catch {
-      // Not available — stay as not configured.
+      // Not available.
     } finally {
       setLoading(false);
     }
@@ -103,9 +114,20 @@ export function MfaManager() {
   const enrolled = new Set<string>(settings?.enrolledMethods ?? []);
   if (settings?.totpEnrolled) enrolled.add('TOTP');
   const anyEnabled = (settings?.mfaEnabled ?? false) || enrolled.size > 0;
-  const enrolledList = METHODS.filter((m) => enrolled.has(m.key));
-  const preferred = settings?.preferredMethod ?? enrolledList[0]?.key ?? '';
-  const primaryMethod = preferred && enrolled.has(preferred) ? preferred : (enrolledList[0]?.key ?? '');
+  const preferredMethod = settings?.preferredMethod ?? null;
+
+  // Build ordered method list: preferred first, then by defaultPriority
+  const orderedMethods = [...METHOD_DEFS].sort((a, b) => {
+    const aEnrolled = enrolled.has(a.key);
+    const bEnrolled = enrolled.has(b.key);
+    if (aEnrolled && !bEnrolled) return -1;
+    if (!aEnrolled && bEnrolled) return 1;
+    if (a.key === preferredMethod) return -1;
+    if (b.key === preferredMethod) return 1;
+    return a.defaultPriority - b.defaultPriority;
+  });
+
+  const enrolledOrdered = orderedMethods.filter((m) => enrolled.has(m.key));
 
   async function startEnrol(method: 'OTP_EMAIL' | 'TOTP') {
     setBusy(`begin:${method}`);
@@ -175,20 +197,20 @@ export function MfaManager() {
     setBusy(`disable:${method}`);
     try {
       await disableMfaEnrollment(method);
-      toast.success('Method removed');
+      toast.success('Method disabled');
       await refresh();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Could not remove that method');
+      toast.error(e instanceof Error ? e.message : 'Could not disable that method');
     } finally {
       setBusy(null);
     }
   }
 
-  async function makePreferred(method: string) {
+  async function makePreferred(method: MfaMethod) {
     setBusy(`prefer:${method}`);
     try {
       await updateMfaPreferences({ enabled: true, preferredMethod: method });
-      toast.success('Preferred method updated');
+      toast.success('Priority updated — this method will be used first at sign-in');
       await refresh();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Could not update preference');
@@ -197,9 +219,18 @@ export function MfaManager() {
     }
   }
 
+  async function movePriority(method: MfaMethod, direction: 'up' | 'down') {
+    // Swap this method's preferred status with its neighbour
+    const currentIdx = enrolledOrdered.findIndex((m) => m.key === method);
+    const targetIdx = direction === 'up' ? currentIdx - 1 : currentIdx + 1;
+    if (targetIdx < 0 || targetIdx >= enrolledOrdered.length) return;
+    const targetMethod = enrolledOrdered[targetIdx];
+    // Make the target the new preferred if moving up, or move self up
+    await makePreferred(direction === 'up' ? method : targetMethod.key);
+  }
+
   function handleSelect(key: MfaMethod) {
-    const isSms = key === 'OTP_SMS';
-    if (isSms) return;
+    if (key === 'OTP_SMS') return;
     if (enrolled.has(key)) return;
     if (selected === key) {
       setSelected(null);
@@ -225,7 +256,7 @@ export function MfaManager() {
         ) : null}
       </div>
       <p className="mt-1 text-[13px] text-brand-gray-500">
-        Add a second step when signing in, so a password alone isn&apos;t enough.
+        Add a second verification step at sign-in. When multiple methods are active, sign-in uses the highest-priority one.
       </p>
 
       {loading ? (
@@ -233,212 +264,290 @@ export function MfaManager() {
           <Loader2 className="size-4 animate-spin" aria-hidden="true" /> Loading your security settings…
         </div>
       ) : (
-        <div className="mt-6 flex flex-col gap-3">
-          {METHODS.map((m) => {
-            const on = enrolled.has(m.key);
-            const isSelected = selected === m.key;
-            const isSms = m.key === 'OTP_SMS';
-            const isPreferred = primaryMethod === m.key && on;
-            const Icon = m.icon;
-            const totpBlocked = m.key === 'TOTP' && totpUnavailable && !on;
+        <>
+          {/* Active methods — priority list */}
+          {enrolledOrdered.length > 0 && (
+            <div className="mt-5">
+              <p className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-brand-gray-500">
+                Active methods — priority order
+              </p>
+              <div className="flex flex-col gap-2">
+                {enrolledOrdered.map((m, idx) => {
+                  const isPreferred = m.key === preferredMethod || (idx === 0 && !preferredMethod);
+                  const Icon = m.icon;
+                  const isFirst = idx === 0;
+                  const isLast = idx === enrolledOrdered.length - 1;
 
-            return (
-              <div key={m.key} className="flex flex-col">
-                {/* Method card */}
-                <button
-                  type="button"
-                  disabled={isSms || !!busy}
-                  onClick={() => handleSelect(m.key)}
-                  className={cn(
-                    'flex w-full items-center gap-4 rounded-[12px] border p-4 text-left transition-all',
-                    isSms
-                      ? 'cursor-default border-[#ededed] bg-[#fafafa] opacity-70'
-                      : on
-                        ? 'border-[#22a45d]/30 bg-[#f0faf4] cursor-default'
-                        : isSelected
-                          ? 'border-brand-blue bg-[#f0f4ff] shadow-sm'
-                          : 'border-[#ededed] bg-white hover:border-brand-blue/40 hover:bg-[#f8f9ff]'
-                  )}
-                >
-                  {/* Radio indicator */}
-                  {!on && !isSms && (
-                    <span
+                  return (
+                    <div
+                      key={m.key}
                       className={cn(
-                        'flex size-5 shrink-0 items-center justify-center rounded-full border-2 transition-all',
-                        isSelected
-                          ? 'border-brand-blue bg-brand-blue'
-                          : 'border-[#d1d5db] bg-white'
+                        'flex items-center gap-3 rounded-[12px] border p-4 transition-all',
+                        isPreferred
+                          ? 'border-brand-blue/30 bg-[#f0f4ff]'
+                          : 'border-[#ededed] bg-white'
                       )}
                     >
-                      {isSelected && <span className="size-2 rounded-full bg-white" />}
-                    </span>
-                  )}
+                      {/* Priority badge */}
+                      <div
+                        className={cn(
+                          'flex size-7 shrink-0 items-center justify-center rounded-full text-[12px] font-bold',
+                          isPreferred
+                            ? 'bg-brand-blue text-white'
+                            : 'bg-[#f2f2f2] text-brand-gray-500'
+                        )}
+                      >
+                        {idx + 1}
+                      </div>
 
-                  {/* Enrolled check */}
-                  {on && (
-                    <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[#22a45d]">
-                      <Check className="size-3 text-white" aria-hidden="true" />
-                    </span>
-                  )}
+                      {/* Icon */}
+                      <span
+                        className={cn(
+                          'flex size-9 shrink-0 items-center justify-center rounded-[9px]',
+                          isPreferred ? 'bg-brand-blue/10 text-brand-blue' : 'bg-[#f2f2f2] text-brand-gray-500'
+                        )}
+                      >
+                        <Icon className="size-4" aria-hidden="true" />
+                      </span>
 
-                  {/* Icon */}
-                  <span
-                    className={cn(
-                      'flex size-10 shrink-0 items-center justify-center rounded-[10px]',
-                      on
-                        ? 'bg-[#e7f7ee] text-[#22a45d]'
-                        : isSelected
-                          ? 'bg-brand-blue/10 text-brand-blue'
-                          : 'bg-[#f2f2f2] text-brand-gray-500'
-                    )}
-                  >
-                    <Icon className="size-5" aria-hidden="true" />
-                  </span>
+                      {/* Text */}
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="text-[14px] font-semibold text-[#111]">{m.title}</span>
+                          {isPreferred && (
+                            <span className="rounded-full bg-brand-blue px-2 py-0.5 text-[10px] font-semibold text-white">
+                              Preferred
+                            </span>
+                          )}
+                          <span className="flex items-center gap-1 rounded-full bg-[#e7f7ee] px-2 py-0.5 text-[10px] font-medium text-[#22a45d]">
+                            <Check className="size-2.5" /> Active
+                          </span>
+                        </div>
+                        <p className="mt-0.5 text-[12px] text-brand-gray-500">{m.desc}</p>
+                      </div>
 
-                  {/* Text */}
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-[15px] font-semibold text-[#111]">{m.title}</span>
-                      {m.subtitle && !on && !isSms && (
-                        <span className="text-[12px] text-brand-gray-500">· {m.subtitle}</span>
-                      )}
-                      {on && isPreferred && (
-                        <span className="rounded-full bg-[#eef1ff] px-2 py-0.5 text-[10px] font-medium text-brand-blue">
-                          Preferred
-                        </span>
-                      )}
-                      {m.badge && (
-                        <span className="rounded-full bg-[#fff4e5] px-2.5 py-0.5 text-[11px] font-medium text-[#ff8d28]">
-                          {m.badge}
-                        </span>
-                      )}
-                      {on && (
-                        <span className="text-[12px] font-medium text-[#22a45d]">· Enabled</span>
-                      )}
-                    </div>
-                    <p className="mt-0.5 text-[13px] leading-snug text-brand-gray-500">{m.desc}</p>
-                    {totpBlocked && (
-                      <p className="mt-1 text-[12px] font-medium text-[#b45309]">
-                        Temporarily unavailable — use Email code for now.
-                      </p>
-                    )}
-                  </div>
-
-                  {/* Right actions for enrolled methods */}
-                  {on && (
-                    <div className="ml-auto flex shrink-0 items-center gap-2">
-                      {enrolled.size > 1 && m.key !== 'OTP_SMS' && !isPreferred && (
+                      {/* Controls */}
+                      <div className="ml-auto flex shrink-0 flex-col items-end gap-1.5">
+                        {/* Priority arrows */}
+                        {enrolledOrdered.length > 1 && (
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              disabled={isFirst || !!busy}
+                              onClick={() => void movePriority(m.key, 'up')}
+                              title="Move up (higher priority)"
+                              className="flex size-6 items-center justify-center rounded border border-[#e5e5e5] bg-white text-brand-gray-500 hover:border-brand-blue/40 hover:text-brand-blue disabled:cursor-not-allowed disabled:opacity-30"
+                            >
+                              <ArrowUp className="size-3" />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isLast || !!busy}
+                              onClick={() => void movePriority(m.key, 'down')}
+                              title="Move down (lower priority)"
+                              className="flex size-6 items-center justify-center rounded border border-[#e5e5e5] bg-white text-brand-gray-500 hover:border-brand-blue/40 hover:text-brand-blue disabled:cursor-not-allowed disabled:opacity-30"
+                            >
+                              <ArrowDown className="size-3" />
+                            </button>
+                          </div>
+                        )}
+                        {/* Disable button */}
                         <button
                           type="button"
                           disabled={!!busy}
-                          onClick={(e) => { e.stopPropagation(); makePreferred(m.key); }}
-                          className="rounded-[6px] border border-[#e5e5e5] bg-white px-3 py-1.5 text-[12px] font-medium text-brand-gray-500 transition-colors hover:border-brand-blue/30 hover:text-brand-blue disabled:opacity-50"
+                          onClick={() => void disable(m.key as 'OTP_EMAIL' | 'TOTP')}
+                          className="flex items-center gap-1 rounded-[6px] border border-[#e5e5e5] bg-white px-2.5 py-1 text-[11px] font-medium text-brand-gray-500 transition-colors hover:border-[#f9b8b8] hover:bg-[#fff5f5] hover:text-red-500 disabled:opacity-50"
                         >
-                          {busy === `prefer:${m.key}` ? 'Saving…' : 'Make preferred'}
+                          {busy === `disable:${m.key}` ? (
+                            <Loader2 className="size-3 animate-spin" />
+                          ) : (
+                            <ToggleLeft className="size-3" />
+                          )}
+                          {busy === `disable:${m.key}` ? 'Disabling…' : 'Disable'}
                         </button>
-                      )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Add more methods */}
+          <div className="mt-5">
+            <p className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-brand-gray-500">
+              {enrolledOrdered.length > 0 ? 'Add another method' : 'Choose a method to enable'}
+            </p>
+            <div className="flex flex-col gap-2">
+              {orderedMethods
+                .filter((m) => !enrolled.has(m.key))
+                .map((m) => {
+                  const isSelected = selected === m.key;
+                  const isSms = m.key === 'OTP_SMS';
+                  const Icon = m.icon;
+                  const totpBlocked = m.key === 'TOTP' && totpUnavailable;
+
+                  return (
+                    <div key={m.key} className="flex flex-col">
                       <button
                         type="button"
-                        disabled={!!busy}
-                        onClick={(e) => { e.stopPropagation(); disable(m.key as 'OTP_EMAIL' | 'TOTP'); }}
-                        className="rounded-[6px] border border-[#e5e5e5] bg-white px-3 py-1.5 text-[12px] font-medium text-red-500 transition-colors hover:border-red-200 hover:bg-red-50 disabled:opacity-50"
+                        disabled={isSms || !!busy}
+                        onClick={() => handleSelect(m.key)}
+                        className={cn(
+                          'flex w-full items-center gap-3 rounded-[12px] border p-4 text-left transition-all',
+                          isSms
+                            ? 'cursor-default border-[#ededed] bg-[#fafafa] opacity-60'
+                            : isSelected
+                              ? 'border-brand-blue bg-[#f0f4ff] shadow-sm'
+                              : 'border-[#ededed] bg-white hover:border-brand-blue/40 hover:bg-[#f8f9ff]'
+                        )}
                       >
-                        {busy === `disable:${m.key}` ? 'Removing…' : 'Remove'}
-                      </button>
-                    </div>
-                  )}
-                </button>
-
-                {/* Inline enrollment panel — expands when card is selected */}
-                {isSelected && !on && !isSms && (
-                  <div className="mt-1 rounded-b-[12px] border border-t-0 border-brand-blue bg-[#f8faff] px-5 py-4">
-                    {enrolling?.method === m.key ? (
-                      <>
-                        {m.key === 'TOTP' ? (
-                          <div className="flex flex-col gap-3">
-                            <div>
-                              <p className="text-[14px] font-semibold text-[#111]">
-                                Add this account to your authenticator app
-                              </p>
-                              <p className="mt-0.5 text-[13px] text-brand-gray-500">
-                                Scan the QR code with Google Authenticator, Authy, or 1Password,
-                                then enter the 6-digit code it shows.
-                              </p>
-                            </div>
-
-                            {enrolling.qrCodeUrl ? (
-                              <div className="flex w-fit justify-center rounded-[10px] bg-white p-3 shadow-sm">
-                                <img src={enrolling.qrCodeUrl} width={160} height={160} alt="QR code for authenticator app" />
-                              </div>
-                            ) : otpauthUri(enrolling.secret, enrolling.otpauth) ? (
-                              <div className="flex w-fit justify-center rounded-[10px] bg-white p-3 shadow-sm">
-                                <QRCodeSVG
-                                  value={otpauthUri(enrolling.secret, enrolling.otpauth)!}
-                                  size={160}
-                                  level="M"
-                                />
-                              </div>
-                            ) : null}
-
-                            {enrolling.secret && (
-                              <div>
-                                <p className="text-[12px] text-brand-gray-500">Can&apos;t scan? Enter this key manually:</p>
-                                <code className="mt-1 block break-all rounded-[8px] bg-white px-3 py-2 font-mono text-[13px] tracking-wide shadow-sm">
-                                  {enrolling.secret}
-                                </code>
-                              </div>
+                        {/* Radio */}
+                        {!isSms && (
+                          <span
+                            className={cn(
+                              'flex size-4 shrink-0 items-center justify-center rounded-full border-2 transition-all',
+                              isSelected ? 'border-brand-blue bg-brand-blue' : 'border-[#d1d5db] bg-white'
                             )}
-                          </div>
-                        ) : (
-                          <p className="text-[14px] font-semibold text-[#111]">Enter the code we just sent to your email</p>
+                          >
+                            {isSelected && <span className="size-1.5 rounded-full bg-white" />}
+                          </span>
                         )}
 
-                        <div className="mt-4 flex flex-wrap items-center gap-2">
-                          <Input
-                            value={code}
-                            onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 8))}
-                            placeholder="123456"
-                            inputMode="numeric"
-                            className="h-[44px] w-[140px] text-center tracking-[0.3em]"
-                            aria-label="Verification code"
-                          />
-                          <Button
-                            disabled={busy === 'complete' || code.trim().length < 4}
-                            onClick={confirmEnrol}
-                          >
-                            {busy === 'complete' ? 'Verifying…' : 'Verify & enable'}
-                          </Button>
-                          <Button
-                            variant="outline"
-                            disabled={busy === 'complete'}
-                            onClick={() => { setEnrolling(null); setCode(''); }}
-                          >
-                            Cancel
-                          </Button>
-                        </div>
-                      </>
-                    ) : (
-                      <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div>
-                          <p className="text-[14px] font-semibold text-[#111]">
-                            Set up {m.title.toLowerCase()}
-                          </p>
-                          <p className="text-[13px] text-brand-gray-500">{m.desc}</p>
-                        </div>
-                        <Button
-                          disabled={!!busy || totpBlocked}
-                          onClick={() => startEnrol(m.key as 'OTP_EMAIL' | 'TOTP')}
+                        {/* Icon */}
+                        <span
+                          className={cn(
+                            'flex size-9 shrink-0 items-center justify-center rounded-[9px]',
+                            isSelected ? 'bg-brand-blue/10 text-brand-blue' : 'bg-[#f2f2f2] text-brand-gray-500'
+                          )}
                         >
-                          {busy === `begin:${m.key}` ? 'Starting…' : 'Continue'}
-                        </Button>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
+                          <Icon className="size-4" aria-hidden="true" />
+                        </span>
+
+                        {/* Text */}
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-[14px] font-semibold text-[#111]">{m.title}</span>
+                            {m.key === 'TOTP' && !isSms && (
+                              <span className="rounded-full bg-[#eef1ff] px-2 py-0.5 text-[10px] font-medium text-brand-blue">
+                                Most secure
+                              </span>
+                            )}
+                            {m.badge && (
+                              <span className="rounded-full bg-[#fff4e5] px-2 py-0.5 text-[10px] font-medium text-[#ff8d28]">
+                                {m.badge}
+                              </span>
+                            )}
+                          </div>
+                          <p className="mt-0.5 text-[12px] leading-snug text-brand-gray-500">{m.desc}</p>
+                          {totpBlocked && (
+                            <p className="mt-1 text-[11px] font-medium text-[#b45309]">
+                              Temporarily unavailable — use Email code for now.
+                            </p>
+                          )}
+                        </div>
+
+                        {!isSms && (
+                          <ToggleRight
+                            className={cn(
+                              'ml-auto size-5 shrink-0 transition-colors',
+                              isSelected ? 'text-brand-blue' : 'text-[#d1d5db]'
+                            )}
+                          />
+                        )}
+                      </button>
+
+                      {/* Inline enrollment panel */}
+                      {isSelected && !isSms && (
+                        <div className="mt-1 rounded-b-[12px] border border-t-0 border-brand-blue bg-[#f8faff] px-5 py-4">
+                          {enrolling?.method === m.key ? (
+                            <>
+                              {m.key === 'TOTP' ? (
+                                <div className="flex flex-col gap-3">
+                                  <div>
+                                    <p className="text-[14px] font-semibold text-[#111]">
+                                      Add this account to your authenticator app
+                                    </p>
+                                    <p className="mt-0.5 text-[13px] text-brand-gray-500">
+                                      Scan the QR code, then enter the 6-digit code it shows.
+                                    </p>
+                                  </div>
+
+                                  {enrolling.qrCodeUrl ? (
+                                    <div className="flex w-fit justify-center rounded-[10px] bg-white p-3 shadow-sm">
+                                      <img src={enrolling.qrCodeUrl} width={160} height={160} alt="QR code for authenticator app" />
+                                    </div>
+                                  ) : otpauthUri(enrolling.secret, enrolling.otpauth) ? (
+                                    <div className="flex w-fit justify-center rounded-[10px] bg-white p-3 shadow-sm">
+                                      <QRCodeSVG
+                                        value={otpauthUri(enrolling.secret, enrolling.otpauth)!}
+                                        size={160}
+                                        level="M"
+                                      />
+                                    </div>
+                                  ) : null}
+
+                                  {enrolling.secret && (
+                                    <div>
+                                      <p className="text-[12px] text-brand-gray-500">Can&apos;t scan? Enter this key manually:</p>
+                                      <code className="mt-1 block break-all rounded-[8px] bg-white px-3 py-2 font-mono text-[13px] tracking-wide shadow-sm">
+                                        {enrolling.secret}
+                                      </code>
+                                    </div>
+                                  )}
+                                </div>
+                              ) : (
+                                <p className="text-[14px] font-semibold text-[#111]">Enter the code we just sent to your email</p>
+                              )}
+
+                              <div className="mt-4 flex flex-wrap items-center gap-2">
+                                <Input
+                                  value={code}
+                                  onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 8))}
+                                  placeholder="123456"
+                                  inputMode="numeric"
+                                  className="h-[44px] w-[140px] text-center tracking-[0.3em]"
+                                  aria-label="Verification code"
+                                />
+                                <Button
+                                  disabled={busy === 'complete' || code.trim().length < 4}
+                                  onClick={confirmEnrol}
+                                >
+                                  {busy === 'complete' ? 'Verifying…' : 'Verify & enable'}
+                                </Button>
+                                <Button
+                                  variant="outline"
+                                  disabled={busy === 'complete'}
+                                  onClick={() => { setEnrolling(null); setCode(''); }}
+                                >
+                                  Cancel
+                                </Button>
+                              </div>
+                            </>
+                          ) : (
+                            <div className="flex flex-wrap items-center justify-between gap-3">
+                              <div>
+                                <p className="text-[14px] font-semibold text-[#111]">
+                                  Set up {m.title.toLowerCase()}
+                                </p>
+                                <p className="text-[13px] text-brand-gray-500">{m.desc}</p>
+                              </div>
+                              <Button
+                                disabled={!!busy || totpBlocked}
+                                onClick={() => startEnrol(m.key as 'OTP_EMAIL' | 'TOTP')}
+                              >
+                                {busy === `begin:${m.key}` ? 'Starting…' : 'Continue'}
+                              </Button>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+            </div>
+          </div>
+        </>
       )}
     </div>
   );

@@ -682,10 +682,11 @@ export type SystemRole = {
 };
 
 export type SystemRolePayload = {
-  code?: string;
+  code: string;
   name: string;
   description?: string;
-  type?: string;
+  authorityScope: string;
+  roleType: string;
 };
 
 /** GET /system/roles */
