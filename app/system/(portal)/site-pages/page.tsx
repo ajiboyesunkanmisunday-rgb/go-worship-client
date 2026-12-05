@@ -180,17 +180,15 @@ export default function SystemSitePagesPage() {
                 >
                   Edit content
                 </Link>
-                {pub && (
-                  <a
-                    href={`/${def.slug}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex size-[36px] shrink-0 items-center justify-center rounded-[8px] border border-[#eee] text-[#666] transition-colors hover:border-brand-blue hover:text-brand-blue"
-                    title="View public page"
-                  >
-                    <ExternalLink className="size-4" />
-                  </a>
-                )}
+                <a
+                  href={`/${def.slug}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex size-[36px] shrink-0 items-center justify-center rounded-[8px] border border-[#eee] text-[#666] transition-colors hover:border-brand-blue hover:text-brand-blue"
+                  title="View public page"
+                >
+                  <ExternalLink className="size-4" />
+                </a>
               </div>
             </div>
           );

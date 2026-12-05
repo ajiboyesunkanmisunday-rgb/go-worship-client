@@ -56,6 +56,7 @@ export default function SitePageEditPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
+  const [backendUnavailable, setBackendUnavailable] = useState(false);
 
   const getTemplateId = (t: TemplateRecord | null): string =>
     String(t?.id ?? t?.templateId ?? '');
@@ -88,8 +89,17 @@ export default function SitePageEditPage() {
         setTemplate(null);
         setContent('');
       }
-    } catch {
-      toast.error('Failed to load page.');
+    } catch (err) {
+      const status = (err as { status?: number }).status;
+      const msg = err instanceof Error ? err.message : '';
+      const inaccessible =
+        status === 403 || (status !== undefined && status >= 500) ||
+        msg.includes('403') || msg.toLowerCase().includes('forbidden');
+      if (inaccessible) {
+        setBackendUnavailable(true);
+      } else {
+        toast.error('Failed to load page.');
+      }
     } finally {
       setLoading(false);
     }
@@ -215,6 +225,23 @@ export default function SitePageEditPage() {
       {loading ? (
         <div className="rounded-[16px] bg-white p-10 text-center text-[13px] text-[#999]">
           Loading…
+        </div>
+      ) : backendUnavailable ? (
+        <div className="rounded-[16px] border border-[#f5c842]/40 bg-[#fffbeb] p-8">
+          <p className="text-[15px] font-semibold text-[#92650a]">Content management unavailable</p>
+          <p className="mt-2 text-[13px] text-[#92650a]">
+            The backend API for this feature returned an access error. The public page is served
+            as a built-in route and is always available at the link below.
+          </p>
+          <a
+            href={`/${pageType}`}
+            target="_blank"
+            rel="noreferrer"
+            className="mt-4 inline-flex items-center gap-2 text-[13px] font-medium text-brand-blue hover:underline"
+          >
+            <Globe className="size-4" />
+            View public {meta.label} page
+          </a>
         </div>
       ) : (
         <div className="rounded-[16px] bg-white p-6">

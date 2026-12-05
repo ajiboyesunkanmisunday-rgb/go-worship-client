@@ -131,9 +131,18 @@ export default function SystemBrandingPage() {
   const [templates, setTemplates] = useState<TemplateRecord[]>([]);
   const [saving, setSaving] = useState(false);
   const [toggling, setToggling] = useState<string | null>(null);
+  const [backendUnavailable, setBackendUnavailable] = useState(false);
 
   const reload = useCallback(() => {
-    getSystemBranding().then(setBranding).catch(() => {});
+    getSystemBranding()
+      .then(setBranding)
+      .catch((err) => {
+        const status = (err as { status?: number }).status;
+        const msg = err instanceof Error ? err.message : '';
+        if (status === 403 || (status !== undefined && status >= 500) || msg.includes('403') || msg.toLowerCase().includes('forbidden')) {
+          setBackendUnavailable(true);
+        }
+      });
     getSystemBrandingAssets().then(setAssets).catch(() => {});
     getSystemSiteTemplates()
       .then((data) => setTemplates(Array.isArray(data) ? (data as TemplateRecord[]) : []))
@@ -221,6 +230,16 @@ export default function SystemBrandingPage() {
           Manage public-facing brand identity, policy pages, and media assets.
         </p>
       </div>
+
+      {backendUnavailable && (
+        <div className="rounded-[12px] border border-[#f5c842]/40 bg-[#fffbeb] px-6 py-4">
+          <p className="text-[14px] font-semibold text-[#92650a]">Branding API unavailable</p>
+          <p className="mt-1 text-[13px] text-[#92650a]">
+            The backend returned an access error for the branding configuration. Changes cannot be
+            saved until this is resolved. The form below shows the current local state only.
+          </p>
+        </div>
+      )}
 
       {/* Policies section */}
       <section className="flex flex-col gap-4">
