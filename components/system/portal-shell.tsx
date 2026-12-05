@@ -107,7 +107,7 @@ function Sidebar() {
   );
 
   const toggle = (idx: number) =>
-    setOpenGroups((prev) => ({ ...prev, [idx]: !prev[idx] }));
+    setOpenGroups((prev) => ({ [idx]: !prev[idx] }));
 
   return (
     <aside className="sticky top-0 hidden h-screen w-[220px] shrink-0 flex-col bg-[#152242] lg:flex">

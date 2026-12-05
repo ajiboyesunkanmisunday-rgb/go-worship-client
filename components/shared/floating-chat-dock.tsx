@@ -190,6 +190,61 @@ export function FloatingChatDock() {
   const [error, setError] = useState('');
   const mounted = useRef(true);
 
+  // Drag state — resets to bottom-right on every page load (not persisted)
+  const [pos, setPos] = useState({ bottom: 24, right: 24 });
+  const [isDragging, setIsDragging] = useState(false);
+  const dragRef = useRef<{
+    startX: number;
+    startY: number;
+    startBottom: number;
+    startRight: number;
+  } | null>(null);
+  const wasDraggedRef = useRef(false);
+
+  const handlePointerDown = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      const target = e.target as HTMLElement;
+      // Never intercept text inputs
+      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') return;
+      // When open: only drag from the header; skip header action buttons
+      if (open) {
+        if (!target.closest('[data-drag-handle]')) return;
+        if (target.closest('button')) return;
+      }
+
+      wasDraggedRef.current = false;
+      dragRef.current = {
+        startX: e.clientX,
+        startY: e.clientY,
+        startBottom: pos.bottom,
+        startRight: pos.right,
+      };
+      e.currentTarget.setPointerCapture(e.pointerId);
+    },
+    [open, pos.bottom, pos.right],
+  );
+
+  const handlePointerMove = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (!dragRef.current) return;
+      const dx = e.clientX - dragRef.current.startX;
+      const dy = e.clientY - dragRef.current.startY;
+      if (!wasDraggedRef.current && Math.abs(dx) <= 4 && Math.abs(dy) <= 4) return;
+      wasDraggedRef.current = true;
+      setIsDragging(true);
+      setPos({
+        right: Math.max(8, Math.min(window.innerWidth - 64, dragRef.current.startRight - dx)),
+        bottom: Math.max(8, Math.min(window.innerHeight - 64, dragRef.current.startBottom - dy)),
+      });
+    },
+    [],
+  );
+
+  const handlePointerUp = useCallback(() => {
+    dragRef.current = null;
+    setIsDragging(false);
+  }, []);
+
   const loadConversations = useCallback(async () => {
     try {
       const data = await getInAppConversations();
@@ -265,9 +320,12 @@ export function FloatingChatDock() {
 
   return (
     <div
-      className={cn(
-        'fixed bottom-6 right-6 z-50 flex flex-col items-end gap-2',
-      )}
+      style={{ bottom: pos.bottom, right: pos.right }}
+      className={cn('fixed z-50 flex flex-col items-end gap-2', isDragging && 'select-none')}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={handlePointerUp}
     >
       {open && (
         <div
@@ -278,9 +336,15 @@ export function FloatingChatDock() {
               : 'h-[380px] w-[420px] max-w-[calc(100vw-3rem)]',
           )}
         >
-          {/* Header */}
-          <header className="flex items-center justify-between gap-2 border-b border-[#f0f0f0] bg-brand-blue px-3 py-2.5">
-            <p className="text-[13px] font-semibold text-white">Chat</p>
+          {/* Header — drag handle when open */}
+          <header
+            data-drag-handle
+            className={cn(
+              'flex items-center justify-between gap-2 border-b border-[#f0f0f0] bg-brand-blue px-3 py-2.5',
+              isDragging ? 'cursor-grabbing' : 'cursor-grab',
+            )}
+          >
+            <p className="pointer-events-none text-[13px] font-semibold text-white">Chat</p>
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
@@ -323,13 +387,19 @@ export function FloatingChatDock() {
         </div>
       )}
 
-      {/* Launcher button */}
+      {/* Launcher button — drag + click (click suppressed after a drag) */}
       <button
         type="button"
         aria-label={`Open chat${unreadChats > 0 ? `, ${unreadChats} unread` : ''}`}
         aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
-        className="relative flex size-14 items-center justify-center rounded-full bg-brand-blue text-white shadow-[0_4px_16px_rgba(0,117,255,0.4)] transition-transform hover:scale-105 active:scale-95"
+        onClick={() => {
+          if (wasDraggedRef.current) return;
+          setOpen((v) => !v);
+        }}
+        className={cn(
+          'relative flex size-14 items-center justify-center rounded-full bg-brand-blue text-white shadow-[0_4px_16px_rgba(0,117,255,0.4)] transition-transform',
+          isDragging ? 'cursor-grabbing' : 'cursor-grab hover:scale-105 active:scale-95',
+        )}
       >
         {open ? (
           <X className="size-5" />
