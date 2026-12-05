@@ -472,8 +472,8 @@ function PaymentsPanel() {
             <h2 className="text-[18px] font-bold">{editing ? 'Edit Gateway' : 'Add Payment Gateway'}</h2>
             <div className="mt-5 flex flex-col gap-4">
               {([
-                { key: 'gatewayType', label: 'Gateway Type *', placeholder: 'e.g. PAYSTACK, STRIPE' },
-                { key: 'environment', label: 'Environment', placeholder: 'live or test' },
+                { key: 'gatewayType', label: 'Gateway Type *', placeholder: 'STRIPE, PAYPAL, LEADREMIT_PAY' },
+                { key: 'environment', label: 'Environment', placeholder: 'LOCAL, STAGING, SANDBOX, PRODUCTION' },
                 { key: 'displayName', label: 'Display Name', placeholder: 'Optional label' },
                 { key: 'publicKey', label: 'Public Key', placeholder: 'pk_...' },
                 { key: 'secretKey', label: 'Secret Key', placeholder: 'sk_...' },
@@ -642,18 +642,34 @@ export function SystemSettings() {
       .catch(() => {});
   }, []);
 
+  const BRANDING_KEYS = new Set<string>([
+    'title', 'name', 'shortName', 'windowTitle', 'status', 'themeMode',
+    'primaryColor', 'secondaryColor', 'accentColor', 'backgroundColor',
+    'surfaceColor', 'textColor', 'mutedTextColor', 'borderColor',
+    'successColor', 'warningColor', 'errorColor', 'primaryFont', 'secondaryFont',
+    'tagline', 'description', 'homeUrl', 'supportEmail', 'supportUrl',
+    'termsUrl', 'privacyUrl', 'docsUrl', 'twitterHandle',
+  ]);
+
   const onSave = async () => {
     if (!formRef.current) return;
     const fd = new FormData(formRef.current);
+    const raw: ConfigMap = {};
+    fd.forEach((v, k) => { raw[k] = String(v); });
     const payload: ConfigMap = {};
-    fd.forEach((v, k) => { payload[k] = String(v); });
-    if (tab === 'Branding') {
-      try {
-        await updateSystemBranding(payload as SystemBrandingUpdatePayload);
-        toast.success('Branding settings saved');
-      } catch (e) {
-        toast.error(e instanceof Error ? e.message : 'Failed to save branding settings');
-      }
+    for (const [k, v] of Object.entries(raw)) {
+      if (BRANDING_KEYS.has(k) && v.trim() !== '') payload[k] = v;
+    }
+    if (Object.keys(payload).length === 0) {
+      toast.info('No configurable fields on this tab are supported by the current API.');
+      return;
+    }
+    try {
+      await updateSystemBranding(payload as SystemBrandingUpdatePayload);
+      const label = tab === 'Branding' ? 'Branding settings' : tab === 'Email' ? 'Email settings' : tab === 'SMS' ? 'SMS settings' : 'Platform settings';
+      toast.success(`${label} saved`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Failed to save settings');
     }
   };
 
@@ -694,10 +710,10 @@ export function SystemSettings() {
       <form key={formKey} ref={formRef} onSubmit={(e) => e.preventDefault()}>
       {tab === 'General' && (
         <Section title="Platform Settings">
-          <Field name="platformName" label="Platform Name" required placeholder="Go Worship Platform" defaultValue={config['platformName'] ?? config['general.platformName'] ?? config['platform.name']} />
-          <Field name="supportEmail" label="Support Email" required placeholder="support@example.com" defaultValue={config['supportEmail'] ?? config['general.supportEmail']} />
-          <Field name="platformUrl" label="Platform URL" required placeholder="https://go-worship.com" defaultValue={config['platformUrl'] ?? config['general.platformUrl'] ?? config['platform.url']} />
-          <Field name="timezone" label="Default Timezone" required placeholder="America/New_York" defaultValue={config['timezone'] ?? config['general.timezone']} />
+          <Field name="name" label="Platform Name" required placeholder="GoWorship" defaultValue={config['name'] ?? config['title']} />
+          <Field name="supportEmail" label="Support Email" required placeholder="support@example.com" defaultValue={config['supportEmail']} />
+          <Field name="homeUrl" label="Platform URL" required placeholder="https://go-worship.com" defaultValue={config['homeUrl']} />
+          <Field name="tagline" label="Tagline" placeholder="Connecting churches worldwide" defaultValue={config['tagline']} />
         </Section>
       )}
 
@@ -721,11 +737,17 @@ export function SystemSettings() {
 
       {tab === 'Branding' && (
         <div className="flex flex-col gap-5">
-          <Section title="Platform Branding">
-            <Field name="logoUrl" label="Logo URL" placeholder="https://cdn.example.com/logo.png" defaultValue={config['logoUrl'] ?? config['branding.logoUrl']} />
-            <Field name="faviconUrl" label="Favicon URL" placeholder="https://cdn.example.com/favicon.ico" defaultValue={config['faviconUrl'] ?? config['branding.faviconUrl']} />
-            <Field name="primaryColor" label="Primary Color" placeholder="#1a56db" defaultValue={config['primaryColor'] ?? config['branding.primaryColor']} />
-            <Field name="secondaryColor" label="Secondary Color" placeholder="#ffffff" defaultValue={config['secondaryColor'] ?? config['branding.secondaryColor']} />
+          <Section title="Colours">
+            <Field name="primaryColor" label="Primary Color" placeholder="#1a56db" defaultValue={config['primaryColor']} />
+            <Field name="secondaryColor" label="Secondary Color" placeholder="#ffffff" defaultValue={config['secondaryColor']} />
+            <Field name="accentColor" label="Accent Color" placeholder="#f59e0b" defaultValue={config['accentColor']} />
+            <Field name="backgroundColor" label="Background Color" placeholder="#f8fafc" defaultValue={config['backgroundColor']} />
+          </Section>
+          <Section title="Typography">
+            <Field name="primaryFont" label="Primary Font" placeholder="Inter" defaultValue={config['primaryFont']} />
+            <Field name="secondaryFont" label="Secondary Font" placeholder="Georgia" defaultValue={config['secondaryFont']} />
+            <Field name="shortName" label="Short Name" placeholder="GW" defaultValue={config['shortName']} />
+            <Field name="windowTitle" label="Browser Tab Title" placeholder="GoWorship" defaultValue={config['windowTitle']} />
           </Section>
           <BrandingAssetsPanel />
         </div>

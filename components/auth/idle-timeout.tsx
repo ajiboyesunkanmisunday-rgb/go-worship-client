@@ -90,7 +90,16 @@ export function IdleTimeout({ loginPath = '/auth/login' }: { loginPath?: string 
     };
 
     const reset = () => {
-      if (warningActive.current) return; // don't cancel the warning on activity
+      if (warningActive.current) {
+        // Backend already expired the session — activity cannot save it.
+        if (sessionExpiredOnServer.current) return;
+        // User became active while the warning was showing — dismiss it.
+        warningActive.current = false;
+        setWarning(false);
+        if (countdownInterval.current) clearInterval(countdownInterval.current);
+        // Refresh lastActivity on the backend immediately.
+        getProfile().catch(() => {});
+      }
       clearTimers();
       warnTimer.current = setTimeout(startCountdown, IDLE_MS - WARN_MS);
       idleTimer.current = setTimeout(signOut, IDLE_MS);

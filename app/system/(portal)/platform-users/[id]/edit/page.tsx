@@ -63,8 +63,8 @@ export default function SystemPlatformUserEditPage() {
     ]).then(([u, userRoles]) => {
       if (u) {
         setUser(u as SystemUser);
-        const su = u as SystemUser;
-        setFullName(su.name || '');
+        const su = u as SystemUser & { displayName?: string };
+        setFullName(su.displayName || su.name || '');
         setEmail(su.email || '');
       }
       const codes = (Array.isArray(userRoles) ? userRoles : []).map(

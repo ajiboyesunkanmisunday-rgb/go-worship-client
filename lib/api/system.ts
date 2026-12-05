@@ -404,8 +404,7 @@ export const updateSystemPaymentGateway = (providerId: string, payload: Partial<
 /** PATCH /system/payment-gateways/{providerId}/active */
 export const setSystemPaymentGatewayActive = (providerId: string, active: boolean) =>
   api.patch<SystemPaymentGateway>(
-    `/system/payment-gateways/${encodeURIComponent(providerId)}/active`,
-    { active }
+    `/system/payment-gateways/${encodeURIComponent(providerId)}/active?active=${active}`
   );
 
 /* -------- System Branding (/system/branding) -------------------------------- */

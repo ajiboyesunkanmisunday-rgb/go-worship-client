@@ -119,10 +119,12 @@ function RoleDetailDrawer({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState(false);
 
   const load = useCallback(() => {
     if (!roleId) return;
     setLoading(true);
+    setLoadError(false);
     Promise.all([
       getSystemRole(roleId),
       getSystemPermissions(),
@@ -150,13 +152,13 @@ function RoleDetailDrawer({
         }
       }
       setAssigned(ids);
-    }).catch(() => { toast.error('Could not load role details.'); })
+    }).catch(() => { setLoadError(true); })
     .finally(() => setLoading(false));
   }, [roleId]);
 
   useEffect(() => {
     if (open) load();
-    else { setRole(null); setEditing(false); setAssigned(new Set()); }
+    else { setRole(null); setEditing(false); setAssigned(new Set()); setLoadError(false); }
   }, [open, load]);
 
   const togglePerm = (permId: string) => {
@@ -229,6 +231,23 @@ function RoleDetailDrawer({
             {loading ? (
               <div className="flex flex-1 items-center justify-center">
                 <Loader2 className="size-7 animate-spin text-brand-blue" />
+              </div>
+            ) : loadError ? (
+              <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
+                <div className="flex size-12 items-center justify-center rounded-full bg-[#fde8e8]">
+                  <X className="size-5 text-[#eb0000]" />
+                </div>
+                <p className="text-[15px] font-semibold text-[#333]">Role details unavailable</p>
+                <p className="text-[13px] text-brand-gray-500">
+                  The server could not return this role's details. This is a backend issue and cannot be resolved here.
+                </p>
+                <button
+                  type="button"
+                  onClick={load}
+                  className="mt-1 rounded-[8px] border border-[#ddd] px-4 py-2 text-[13px] text-[#555] hover:bg-[#f5f5f5]"
+                >
+                  Retry
+                </button>
               </div>
             ) : (
               <div className="flex flex-1 flex-col gap-0 overflow-y-auto px-6 py-5">

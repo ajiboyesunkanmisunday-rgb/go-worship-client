@@ -87,7 +87,8 @@ export function EditTenantForm({ id }: { id: string }) {
       await updateSystemTenant(id, payload);
       setDone(true);
     } catch (err) {
-      setSubmitError(err instanceof Error ? err.message : 'Save failed.');
+      const msg = err instanceof Error ? err.message : 'Save failed.';
+      setSubmitError(msg.includes('404') ? 'Tenant updates are not available at this time.' : msg);
     } finally {
       setSubmitting(false);
     }

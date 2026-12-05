@@ -16,6 +16,18 @@ import { ConfirmModal } from '@/components/shared/confirm-modal';
 import { toast } from 'sonner';
 import Link from 'next/link';
 
+function mapRoleCode(code: string): string {
+  switch (code.toUpperCase()) {
+    case 'SUPER_SYSTEM_ADMIN':
+    case 'SUPER_ADMIN':     return 'Super Admin';
+    case 'SYSTEM_ADMIN':
+    case 'SYSTEM':          return 'Admin';
+    case 'SYSTEM_SUPPORT':  return 'Support';
+    case 'SYSTEM_AUDITOR':  return 'Auditor';
+    default:                return code || 'Admin';
+  }
+}
+
 const ROLE_STYLE: Record<string, string> = {
   'Super Admin': 'bg-[#fde8e8] text-[#eb0000]',
   Admin:         'bg-[#fff4e5] text-[#ff8d28]',
@@ -49,8 +61,30 @@ export default function SystemPlatformUserDetailPage() {
       getSystemUser(id).catch(() => null),
       getSystemUserRoles(id).catch(() => []),
     ]).then(([u, r]) => {
-      if (u) setUser(u as SystemUser);
-      if (Array.isArray(r)) setRoles(r.map((x) => String((x as Record<string,unknown>).name ?? (x as Record<string,unknown>).code ?? x)));
+      if (u) {
+        const raw = u as SystemUser & { displayName?: string; userType?: string; lastActivityAt?: string };
+        const mapped: SystemUser = {
+          id: raw.id,
+          name: raw.displayName || raw.name || raw.email || '',
+          email: raw.email,
+          role: raw.role || mapRoleCode(raw.userType ?? ''),
+          status: ((raw.status as string) === 'ACTIVE' ? 'Active' : (raw.status as string) === 'INACTIVE' ? 'Inactive' : raw.status) as 'Active' | 'Inactive',
+          lastLogin: raw.lastLogin || raw.lastActivityAt || '',
+          createdAt: raw.createdAt ? new Date(raw.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : '',
+        };
+        setUser(mapped);
+      }
+      if (Array.isArray(r)) {
+        const rawUserType = ((u as Record<string, unknown>)?.['userType'] ?? '') as string;
+        const names = r.map((x) => {
+          const rec = typeof x === 'object' && x !== null ? x as Record<string, unknown> : {};
+          const code = String(rec.name ?? rec.displayName ?? rec.code ?? rec.roleCode ?? x);
+          const mapped = mapRoleCode(code);
+          // If the mapping returned the input unchanged it's an opaque ID; fall back to userType.
+          return mapped !== code ? mapped : (rawUserType ? mapRoleCode(rawUserType) : code);
+        });
+        setRoles(names);
+      }
     }).finally(() => setLoading(false));
   }, [id]);
 
