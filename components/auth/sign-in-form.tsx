@@ -127,39 +127,9 @@ function SignInFormInner({
   const [submitting, setSubmitting] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
   const [sessionBanner, setSessionBanner] = useState<string | null>(null);
-  const [redirecting, setRedirecting] = useState(false);
 
-  // Central auth redirect for platform hosts (go-worship.com, app.go-worship.com, etc.).
-  // These hosts cannot mint reCAPTCHA tokens the backend accepts — only auth.go-worship.com
-  // is in RECAPTCHA_ALLOWED_HOSTNAMES. Redirect to the central auth host so the backend's
-  // own login page handles the credential exchange and sets domain-scoped cookies.
+  // Prime auth infrastructure once on mount — none of these affect UI state.
   useEffect(() => {
-    const hostname = window.location.hostname.toLowerCase();
-    const centralAuthHost = (
-      process.env.NEXT_PUBLIC_CENTRAL_AUTH_HOST ?? 'auth.go-worship.com'
-    ).toLowerCase();
-    const platformHosts = new Set(
-      (
-        process.env.NEXT_PUBLIC_PLATFORM_HOSTS ??
-        'go-worship.com,www.go-worship.com,app.go-worship.com'
-      )
-        .split(',')
-        .map((h) => h.trim().toLowerCase())
-        .filter(Boolean)
-    );
-
-    if (platformHosts.has(hostname) && hostname !== centralAuthHost) {
-      setRedirecting(true);
-      const target = new URL(`https://${centralAuthHost}`);
-      target.pathname = window.location.pathname;
-      target.search = window.location.search;
-      target.hash = window.location.hash;
-      target.searchParams.set('centralSource', 'platform');
-      window.location.replace(target.toString());
-      return;
-    }
-
-    // Prime auth infrastructure once on mount — none of these affect UI state.
     getAuthStatus().catch(() => {});
     getAuthRoutes().catch(() => {});
     getPublicAuthCentralWorkspaceContext().catch(() => {});
@@ -307,8 +277,6 @@ function SignInFormInner({
       setSubmitting(false);
     }
   };
-
-  if (redirecting) return null;
 
   return (
     <AuthLayout imgSrc={imgSrc} imgAlt={imgAlt ?? 'Church'} logoSrc={logoSrc} imgClassName={imgClassName} flat={flat}>
