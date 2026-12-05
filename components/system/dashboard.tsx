@@ -3,9 +3,11 @@
 import { StatCard } from '@/components/ministry/shared';
 import { ChartContainer, type ChartConfig } from '@/components/ui/chart';
 import { cn } from '@/lib/utils';
+import { ArrowUpRight } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
-import { Area, AreaChart, Bar, BarChart, XAxis, YAxis } from 'recharts';
-import { type SystemStats, getSystemStats, getSystemAuditEventsRecent, getSystemBillingPlans } from '@/lib/api/system';
+import { Area, AreaChart, Bar, BarChart, Cell, Pie, PieChart, XAxis, YAxis } from 'recharts';
+import { ResponsiveContainer } from 'recharts';
+import { type SystemStats, getSystemStats, getSystemAuditEventsRecent } from '@/lib/api/system';
 import { getUnifiedDashboard, type DashboardSection } from '@/lib/api/dashboard';
 
 /* Family codes from the API map to human-readable tab labels. */
@@ -128,11 +130,61 @@ function SectionBlock({ section }: { section: DashboardSection }) {
   );
 }
 
+const PIE_COLORS = ['#243f84', '#f59e0b', '#e5e9f5'];
+
+function TenantStatusPie({ active, trial, total }: { active: number; trial: number; total: number }) {
+  const other = Math.max(0, total - active - trial);
+  const slices = [
+    { name: 'Active', value: active, color: PIE_COLORS[0] },
+    { name: 'Trial',  value: trial,  color: PIE_COLORS[1] },
+    { name: 'Other',  value: other,  color: PIE_COLORS[2] },
+  ].filter((s) => s.value > 0);
+  const displaySlices = slices.length > 0 ? slices : [{ name: 'None', value: 1, color: '#e5e9f5' }];
+
+  return (
+    <div className="relative flex min-h-[135px] flex-col justify-between rounded-[14px] bg-white p-5">
+      <div className="flex items-start justify-between">
+        <span className="text-[15px] text-[#333]">Tenant Status</span>
+        <span className="flex size-8 items-center justify-center rounded-full bg-brand-blue/10">
+          <ArrowUpRight className="size-4 text-brand-blue" />
+        </span>
+      </div>
+      <div className="flex items-center gap-3">
+        <div className="h-[70px] w-[70px] shrink-0">
+          <ResponsiveContainer width="100%" height="100%">
+            <PieChart>
+              <Pie
+                data={displaySlices}
+                cx="50%" cy="50%"
+                innerRadius={20} outerRadius={33}
+                paddingAngle={displaySlices.length > 1 ? 3 : 0}
+                dataKey="value"
+                isAnimationActive={false}
+              >
+                {displaySlices.map((s) => <Cell key={s.name} fill={s.color} />)}
+              </Pie>
+            </PieChart>
+          </ResponsiveContainer>
+        </div>
+        <div className="flex flex-col gap-1 text-[11px]">
+          {slices.length > 0 ? slices.map((s) => (
+            <div key={s.name} className="flex items-center gap-1.5">
+              <span className="size-2 shrink-0 rounded-full" style={{ background: s.color }} />
+              <span className="text-brand-gray-500">{s.name} <strong>{s.value}</strong></span>
+            </div>
+          )) : (
+            <span className="text-brand-gray-500 text-[11px]">No tenants yet</span>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function SystemDashboard() {
   const [rawSections, setRawSections] = useState<DashboardSection[]>([]);
   const [trendData, setTrendData] = useState<{ month: string; value: number }[]>([]);
   const [activity, setActivity] = useState<{ title: string; meta: string }[]>([]);
-  const [plans, setPlans] = useState<[string, string][]>([]);
   const [adminName, setAdminName] = useState('Admin');
   const [dashFamily, setDashFamily] = useState('PLATFORM');
   const [families, setFamilies] = useState<string[]>(DEFAULT_FAMILIES);
@@ -217,15 +269,6 @@ export function SystemDashboard() {
       })
       .catch(() => {});
 
-    // Plan distribution
-    getSystemBillingPlans()
-      .then((arr) => {
-        const mapped: [string, string][] = arr
-          .map((p) => [String(p.name ?? ''), '0'] as [string, string])
-          .filter(([name]) => name);
-        setPlans(mapped);
-      })
-      .catch(() => {});
   }, [loadFamily]);
 
   const handleTabChange = (familyCode: string) => {
@@ -348,17 +391,11 @@ export function SystemDashboard() {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <StatCard title="Trial Tenants"    value={fmt(stats.trialTenants)}    variant="white" />
         <StatCard title="Overdue Payments" value={fmt(stats.overduePayments)} variant="white" />
-        <div className="rounded-[14px] bg-white p-5">
-          <p className="text-[14px] text-brand-gray-500">Plan Distribution</p>
-          <div className="mt-3 flex flex-col gap-2 text-[13px]">
-            {plans.map(([plan, n]) => (
-              <div key={plan} className="flex items-center justify-between">
-                <span className="text-brand-gray-500">{plan}</span>
-                <span className="font-semibold">{n}</span>
-              </div>
-            ))}
-          </div>
-        </div>
+        <TenantStatusPie
+          active={stats.activeTenants}
+          trial={stats.trialTenants}
+          total={stats.totalTenants}
+        />
       </div>
     </div>
   );
