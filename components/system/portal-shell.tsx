@@ -24,6 +24,11 @@ import {
   Fingerprint,
   Lock,
   Banknote,
+  Globe,
+  Library,
+  FileText,
+  Settings,
+  LifeBuoy,
   Plus,
   Minus,
   Menu,
@@ -64,18 +69,22 @@ const NAV_GROUPS: NavGroup[] = [
     label: 'WEBSITE & DESIGN',
     items: [
       { href: '/system/branding', label: 'Platform branding', icon: Paintbrush },
-      { href: '/system/site-templates', label: 'Platform site templates', icon: FileCode2 },
+      { href: '/system/template-library', label: 'Template library', icon: Library },
+      { href: '/system/site-templates', label: 'Installed templates', icon: FileCode2 },
+      { href: '/system/site-pages', label: 'Website information', icon: FileText },
     ],
   },
   {
     label: 'COMMUNICATIONS',
     items: [
+      { href: '/system/enquiries', label: 'Website enquiries', icon: Globe },
       { href: '/system/messages', label: 'Messages', icon: Inbox },
       { href: '/system/notifications', label: 'Notifications', icon: Bell },
       { href: '/system/live-chat', label: 'Live Chat', icon: MessageCircle },
       { href: '/system/announcements', label: 'Announcements', icon: Megaphone },
       { href: '/system/communication', label: 'Send notification', icon: Send },
       { href: '/system/communications-sent', label: 'Sent broadcasts', icon: SendHorizontal },
+      { href: '/system/support', label: 'Support management', icon: LifeBuoy },
     ],
   },
   {
@@ -87,6 +96,7 @@ const NAV_GROUPS: NavGroup[] = [
       { href: '/system/audit-logs', label: 'Platform audit', icon: ScrollText },
       { href: '/system/mfa-security', label: 'MFA & security', icon: Fingerprint },
       { href: '/system/password-policy', label: 'Password policy', icon: Lock },
+      { href: '/system/settings', label: 'Settings', icon: Settings },
     ],
   },
 ];
