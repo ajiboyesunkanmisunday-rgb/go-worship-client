@@ -38,10 +38,15 @@ function PermissionDetailModal({
   onClose: () => void;
 }) {
   const [perm, setPerm] = useState<SystemPermission | null>(null);
+  const [fetchError, setFetchError] = useState(false);
 
   useEffect(() => {
     if (!permId || !open) return;
-    getSystemPermissionById(permId).then(setPerm).catch(() => {});
+    setFetchError(false);
+    setPerm(null);
+    getSystemPermissionById(permId)
+      .then(setPerm)
+      .catch(() => setFetchError(true));
   }, [permId, open]);
 
   return (
@@ -55,7 +60,11 @@ function PermissionDetailModal({
               <X className="size-4" />
             </Dialog.Close>
           </div>
-          {!perm ? (
+          {fetchError ? (
+            <p className="py-8 text-center text-[13px] text-brand-gray-500">
+              Could not load permission details.
+            </p>
+          ) : !perm ? (
             <p className="py-8 text-center text-[13px] text-brand-gray-500">Loading…</p>
           ) : (
             <div className="mt-5 flex flex-col gap-0">
