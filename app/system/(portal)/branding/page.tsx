@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
-import { FileText, Upload, Trash2, Check, Eye, EyeOff } from 'lucide-react';
+import { Upload, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   getSystemBranding,
@@ -27,11 +27,11 @@ type TemplateRecord = Record<string, unknown> & {
 };
 
 const PAGE_DEFS = [
-  { key: 'terms', templateType: 'TERMS', label: 'Terms and Conditions' },
-  { key: 'privacy', templateType: 'PRIVACY', label: 'Privacy Notice' },
-  { key: 'support', templateType: 'SUPPORT', label: 'Support' },
-  { key: 'documentation', templateType: 'DOCUMENTATION', label: 'Documentation' },
-  { key: 'downloads', templateType: 'DOWNLOADS', label: 'Downloads' },
+  { key: 'terms', templateType: 'TERMS', label: 'Terms and Conditions', description: 'Legal terms governing use of the platform.' },
+  { key: 'privacy', templateType: 'PRIVACY', label: 'Privacy Notice', description: 'How personal data is collected and processed.' },
+  { key: 'support', templateType: 'SUPPORT', label: 'Support', description: 'Help resources and support contact information.' },
+  { key: 'documentation', templateType: 'DOCUMENTATION', label: 'Documentation', description: 'Guides and reference documentation for users.' },
+  { key: 'downloads', templateType: 'DOWNLOADS', label: 'Downloads', description: 'Downloadable assets, apps, and materials.' },
 ];
 
 function isPublished(t: TemplateRecord | undefined): boolean {
@@ -44,9 +44,9 @@ const ASSET_SLOTS = [
   { category: 'SIGN_IN_BG', label: 'Sign-in background', hint: 'Background image shown on the login and sign-in screen' },
   { category: 'LOGO', label: 'Primary logo', hint: 'Main brand logo on light backgrounds' },
   { category: 'PRIMARY_LOGO', label: 'Logo on dark backgrounds', hint: 'Inverted or light logo variant' },
-  { category: 'HEADER_LOGO', label: 'Header logo', hint: 'Shown in the top navigation bar' },
+  { category: 'HEADER_LOGO', label: 'Logo mark', hint: 'Compact mark or symbol version of the logo' },
   { category: 'FAVICON', label: 'Browser favicon', hint: 'Small icon shown in browser tabs (.ico, .png)' },
-  { category: 'ICON', label: 'App icon', hint: 'Apple touch icon and home screen icon' },
+  { category: 'ICON', label: 'Apple touch icon (PNG)', hint: 'Home screen icon for iOS and Android devices' },
 ];
 
 function AssetSlot({
@@ -255,44 +255,60 @@ export default function SystemBrandingPage() {
                 key={def.key}
                 className="flex flex-col gap-3 rounded-[12px] border border-[#eee] bg-white p-4"
               >
-                <div className="flex items-center gap-2">
-                  <div className="flex size-8 shrink-0 items-center justify-center rounded-[8px] bg-[#f0f4ff]">
-                    <FileText className="size-4 text-brand-blue" />
-                  </div>
+                <div className="flex items-start justify-between gap-2">
+                  <p className="text-[13px] font-semibold leading-snug text-[#111]">{def.label}</p>
                   <button
                     type="button"
+                    role="switch"
+                    aria-checked={pub}
                     disabled={busy}
                     onClick={() => void handleToggle(def)}
                     className={cn(
-                      'ml-auto flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors',
-                      pub
-                        ? 'bg-[#e7f7ee] text-[#34a853] hover:bg-[#d4f1df]'
-                        : 'bg-[#f5f5f5] text-[#666] hover:bg-[#eee]',
-                      busy && 'opacity-50'
+                      'relative mt-0.5 h-5 w-9 shrink-0 rounded-full transition-colors focus-visible:outline-none disabled:opacity-50',
+                      pub ? 'bg-[#34a853]' : 'bg-[#ddd]'
                     )}
                   >
-                    {pub ? <><Check className="size-3" /> Published</> : <><EyeOff className="size-3" /> Not public</>}
+                    <span
+                      className={cn(
+                        'absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-transform',
+                        pub ? 'translate-x-4' : 'translate-x-0.5'
+                      )}
+                    />
                   </button>
                 </div>
-                <p className="text-[13px] font-semibold text-[#111]">{def.label}</p>
-                <div className="mt-auto flex items-center gap-2">
+
+                <p className="text-[12px] leading-relaxed text-[#888]">{def.description}</p>
+
+                <div className="mt-auto flex items-center gap-4">
                   <Link
                     href={`/system/site-pages/edit/${def.key}`}
-                    className="flex h-[32px] flex-1 items-center justify-center rounded-[6px] bg-brand-blue text-[11px] font-medium text-white transition-opacity hover:opacity-90"
+                    className="text-[12px] font-medium text-brand-blue hover:opacity-70"
                   >
-                    Manage page
+                    Edit content
                   </Link>
-                  {pub && (
-                    <a
-                      href={`/${def.key}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="flex h-[32px] items-center justify-center rounded-[6px] border border-[#eee] px-3 text-[11px] font-medium text-[#666] transition-colors hover:border-brand-blue hover:text-brand-blue"
-                    >
-                      <Eye className="size-3.5" />
-                    </a>
-                  )}
+                  <a
+                    href={`/${def.key}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-[12px] font-medium text-[#666] hover:text-brand-blue"
+                  >
+                    Show page
+                  </a>
                 </div>
+
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void handleToggle(def)}
+                  className={cn(
+                    'flex h-[32px] w-full items-center justify-center rounded-[6px] border text-[11px] font-medium transition-colors disabled:opacity-50',
+                    pub
+                      ? 'border-[#34a853]/30 bg-[#e7f7ee] text-[#34a853] hover:bg-[#d4f1df]'
+                      : 'border-[#ddd] bg-[#f9f9f9] text-[#666] hover:bg-[#f0f0f0]'
+                  )}
+                >
+                  {pub ? 'Published · switch off' : 'Turn public · switch on'}
+                </button>
               </div>
             );
           })}

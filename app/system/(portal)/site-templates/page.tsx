@@ -232,7 +232,7 @@ export default function SystemSiteTemplatesPage() {
             <table className="w-full min-w-[640px] border-collapse text-[12px]">
               <thead>
                 <tr className="border-b border-[#f2f2f2] text-left text-[11px] font-semibold uppercase tracking-wide text-[#999]">
-                  {['Name', 'Code', 'Status', 'Version', 'Website Use', 'Action'].map((h) => (
+                  {['Name', 'Code', 'Status', 'Version', 'Default', 'Action'].map((h) => (
                     <th key={h} className="pb-3 pr-4">{h}</th>
                   ))}
                 </tr>
@@ -256,7 +256,7 @@ export default function SystemSiteTemplatesPage() {
                         {String((t as Record<string, unknown>).version ?? (t as Record<string, unknown>).templateVersion ?? '—')}
                       </td>
                       <td className="py-4 pr-4 text-[12px] text-[#666]">
-                        {String((t as Record<string, unknown>).websiteUse ?? (t as Record<string, unknown>).usedBy ?? '—')}
+                        {String((t as Record<string, unknown>).isDefault ?? (t as Record<string, unknown>).default ?? '—')}
                       </td>
                       <td className="py-4">
                         <div className="flex items-center gap-3 text-[12px] font-medium">

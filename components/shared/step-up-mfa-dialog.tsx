@@ -34,8 +34,6 @@ type Props = {
   onError?: (message: string) => void;
 };
 
-type Phase = 'choose' | 'waiting' | 'enter_code';
-
 const METHOD_LABELS: Record<string, string> = {
   TOTP: 'Authenticator app',
   OTP_EMAIL: 'Email code',
@@ -45,36 +43,30 @@ const METHOD_LABELS: Record<string, string> = {
 export function StepUpMfaDialog({ challenge, onSuccess, onClose, onError }: Props) {
   const methods = challenge.allowedMethods ?? ['TOTP'];
   const [method, setMethod] = useState(methods[0] ?? 'TOTP');
-  const [phase, setPhase] = useState<Phase>(
-    methods.length <= 1 ? 'waiting' : 'choose'
-  );
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
+  const [requesting, setRequesting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [started, setStarted] = useState(false);
 
-  // Auto-begin if there's only one method
-  const handleBegin = async (m: string) => {
-    setMethod(m);
+  if (!started) {
+    setStarted(true);
+    stepUpBeginMfa({ mfaSessionId: challenge.mfaSessionId, method })
+      .catch((e) => setError(e instanceof Error ? e.message : 'Failed to start verification'));
+  }
+
+  const handleRequestNew = async () => {
     setError(null);
-    setPhase('waiting');
-    setBusy(true);
+    setCode('');
+    setRequesting(true);
     try {
-      await stepUpBeginMfa({ mfaSessionId: challenge.mfaSessionId, method: m });
-      setPhase('enter_code');
+      await stepUpBeginMfa({ mfaSessionId: challenge.mfaSessionId, method });
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to start challenge');
-      setPhase('choose');
+      setError(e instanceof Error ? e.message : 'Failed to request new code');
     } finally {
-      setBusy(false);
+      setRequesting(false);
     }
   };
-
-  // Auto-begin on mount when single method
-  const [started, setStarted] = useState(false);
-  if (!started && methods.length <= 1) {
-    setStarted(true);
-    handleBegin(methods[0] ?? 'TOTP');
-  }
 
   const handleVerify = async () => {
     if (code.length < 6) return;
@@ -109,72 +101,74 @@ export function StepUpMfaDialog({ challenge, onSuccess, onClose, onError }: Prop
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Confirm with two-factor code"
+      aria-label="Verify sensitive action"
       className="fixed inset-0 z-[9998] flex items-center justify-center bg-black/40 backdrop-blur-sm"
     >
-      <div className="mx-4 flex w-full max-w-[400px] flex-col gap-5 rounded-[20px] bg-white p-8 shadow-xl">
-        <h2 className="text-[20px] font-bold">Security verification required</h2>
-        <p className="text-[13px] text-[#666]">
-          This action requires a two-factor code to complete.
-        </p>
+      <div className="mx-4 flex w-full max-w-[420px] flex-col gap-5 rounded-[20px] bg-white p-8 shadow-xl">
+        <div>
+          <h2 className="text-[20px] font-bold">Verify sensitive action</h2>
+          <p className="mt-1.5 text-[13px] text-[#666]">
+            Verify this action with your enrolled authentication method. Your provisioning form stays open.
+          </p>
+        </div>
 
-        {phase === 'choose' && methods.length > 1 && (
-          <div className="flex flex-col gap-3">
-            {methods.map((m) => (
-              <button
-                key={m}
-                type="button"
-                disabled={busy}
-                onClick={() => handleBegin(m)}
-                className={`flex items-center rounded-[10px] border px-4 py-3 text-[14px] font-medium transition-colors hover:bg-[#f5f5f5] disabled:opacity-50 ${
-                  m === method ? 'border-brand-blue' : 'border-[#e5e7eb]'
-                }`}
-              >
-                {METHOD_LABELS[m] ?? m}
-              </button>
-            ))}
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-1.5">
+            <label className="text-[13px] font-medium text-[#333]">Verification method</label>
+            <select
+              value={method}
+              onChange={(e) => { setMethod(e.target.value); setCode(''); setError(null); }}
+              className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
+            >
+              {methods.map((m) => (
+                <option key={m} value={m}>{METHOD_LABELS[m] ?? m}</option>
+              ))}
+            </select>
           </div>
-        )}
 
-        {phase === 'waiting' && (
-          <p className="text-[13px] text-[#888]">Starting verification…</p>
-        )}
-
-        {phase === 'enter_code' && (
-          <div className="flex flex-col gap-4">
-            <p className="text-[13px] text-[#666]">
-              {method === 'TOTP'
-                ? 'Enter the 6-digit code from your authenticator app.'
-                : 'Enter the 6-digit code sent to your email.'}
-            </p>
+          <div className="flex flex-col gap-1.5">
+            <label className="text-[13px] font-medium text-[#333]">
+              {method === 'TOTP' ? 'Enter the code from your authenticator.' : 'Enter the code sent to you.'}
+            </label>
             <input
               type="text"
               inputMode="numeric"
               maxLength={6}
               value={code}
               onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
-              placeholder="000000"
-              className="h-[52px] rounded-[8px] border border-[#d0d0d0] px-4 text-[22px] font-bold tracking-[0.3em] text-center"
+              placeholder="Verification code"
+              className="h-[52px] rounded-[8px] border border-[#d0d0d0] px-4 text-[22px] font-bold tracking-[0.3em] text-center outline-none focus:border-brand-blue"
               autoFocus
             />
           </div>
-        )}
+        </div>
 
         {error && <FormAlert variant="error">{error}</FormAlert>}
 
-        <div className="flex gap-3">
-          {phase === 'enter_code' && (
-            <Button
-              className="flex-1"
-              disabled={busy || code.length < 6}
-              onClick={handleVerify}
-            >
-              {busy ? 'Verifying…' : 'Confirm'}
-            </Button>
-          )}
-          <Button variant="outline" className="flex-1" onClick={onClose} disabled={busy}>
-            Cancel
+        <div className="flex flex-col gap-2">
+          <Button
+            className="w-full"
+            disabled={busy || code.length < 6}
+            onClick={handleVerify}
+          >
+            {busy ? 'Verifying…' : 'Verify and continue'}
           </Button>
+          <Button
+            variant="outline"
+            className="w-full"
+            disabled={busy || requesting}
+            onClick={() => void handleRequestNew()}
+          >
+            {requesting ? 'Requesting…' : 'Request a new code'}
+          </Button>
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={busy}
+            className="mt-1 text-[13px] text-[#888] hover:text-[#333] disabled:opacity-50"
+          >
+            Cancel
+          </button>
         </div>
       </div>
     </div>
