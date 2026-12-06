@@ -24,6 +24,8 @@ import {
   Fingerprint,
   Lock,
   Banknote,
+  Plus,
+  Minus,
   Menu,
   X,
 } from 'lucide-react';
@@ -37,52 +39,108 @@ import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 
 type NavItem = { href: string; label: string; icon: React.ComponentType<{ className?: string }> };
+type NavGroup = { label: string; items: NavItem[] };
 
-const NAV_ITEMS: NavItem[] = [
-  { href: '/system/dashboard', label: 'Overview', icon: LayoutGrid },
-  { href: '/system/tenants', label: 'Merchants & tenants', icon: Building2 },
-  { href: '/system/analytics', label: 'Analytics', icon: ChartNoAxesColumn },
-  { href: '/system/transactions', label: 'Transactions', icon: ArrowLeftRight },
-  { href: '/system/payment-gateways', label: 'Gateway governance', icon: CreditCard },
-  { href: '/system/platform-users', label: 'System users', icon: UsersRound },
-  { href: '/system/roles', label: 'System roles', icon: ShieldCheck },
-  { href: '/system/permissions', label: 'System permissions', icon: KeyRound },
-  { href: '/system/branding', label: 'Platform branding', icon: Paintbrush },
-  { href: '/system/plans', label: 'Billing plans', icon: ReceiptText },
-  { href: '/system/tenant-subscriptions', label: 'Tenant subscriptions', icon: Layers },
-  { href: '/system/site-templates', label: 'Platform site templates', icon: FileCode2 },
-  { href: '/system/audit-logs', label: 'Platform audit', icon: ScrollText },
-  { href: '/system/mfa-security', label: 'MFA & security', icon: Fingerprint },
-  { href: '/system/password-policy', label: 'Password policy', icon: Lock },
-  { href: '/system/settlements', label: 'Settlements', icon: Banknote },
-  { href: '/system/messages', label: 'Messages', icon: Inbox },
-  { href: '/system/notifications', label: 'Notifications', icon: Bell },
-  { href: '/system/live-chat', label: 'Live Chat', icon: MessageCircle },
-  { href: '/system/announcements', label: 'Announcements', icon: Megaphone },
-  { href: '/system/communication', label: 'Send notification', icon: Send },
-  { href: '/system/communications-sent', label: 'Sent broadcasts', icon: SendHorizontal },
+const NAV_GROUPS: NavGroup[] = [
+  {
+    label: 'WORKSPACE',
+    items: [
+      { href: '/system/dashboard', label: 'Overview', icon: LayoutGrid },
+      { href: '/system/tenants', label: 'Merchants & tenants', icon: Building2 },
+      { href: '/system/analytics', label: 'Analytics', icon: ChartNoAxesColumn },
+    ],
+  },
+  {
+    label: 'PAYMENTS & BILLING',
+    items: [
+      { href: '/system/transactions', label: 'Transactions', icon: ArrowLeftRight },
+      { href: '/system/payment-gateways', label: 'Gateway governance', icon: CreditCard },
+      { href: '/system/plans', label: 'Billing plans', icon: ReceiptText },
+      { href: '/system/tenant-subscriptions', label: 'Tenant subscriptions', icon: Layers },
+      { href: '/system/settlements', label: 'Settlements', icon: Banknote },
+    ],
+  },
+  {
+    label: 'WEBSITE & DESIGN',
+    items: [
+      { href: '/system/branding', label: 'Platform branding', icon: Paintbrush },
+      { href: '/system/site-templates', label: 'Platform site templates', icon: FileCode2 },
+    ],
+  },
+  {
+    label: 'COMMUNICATIONS',
+    items: [
+      { href: '/system/messages', label: 'Messages', icon: Inbox },
+      { href: '/system/notifications', label: 'Notifications', icon: Bell },
+      { href: '/system/live-chat', label: 'Live Chat', icon: MessageCircle },
+      { href: '/system/announcements', label: 'Announcements', icon: Megaphone },
+      { href: '/system/communication', label: 'Send notification', icon: Send },
+      { href: '/system/communications-sent', label: 'Sent broadcasts', icon: SendHorizontal },
+    ],
+  },
+  {
+    label: 'ADMINISTRATION & SECURITY',
+    items: [
+      { href: '/system/platform-users', label: 'System users', icon: UsersRound },
+      { href: '/system/roles', label: 'System roles', icon: ShieldCheck },
+      { href: '/system/permissions', label: 'System permissions', icon: KeyRound },
+      { href: '/system/audit-logs', label: 'Platform audit', icon: ScrollText },
+      { href: '/system/mfa-security', label: 'MFA & security', icon: Fingerprint },
+      { href: '/system/password-policy', label: 'Password policy', icon: Lock },
+    ],
+  },
 ];
 
-function NavContent({ pathname, onLinkClick }: { pathname: string; onLinkClick?: () => void }) {
+function NavContent({
+  pathname,
+  openGroups,
+  toggle,
+  onLinkClick,
+}: {
+  pathname: string;
+  openGroups: Record<string, boolean>;
+  toggle: (label: string) => void;
+  onLinkClick?: () => void;
+}) {
   return (
     <nav className="flex flex-1 flex-col overflow-y-auto pb-4">
-      {NAV_ITEMS.map((item) => {
-        const isActive = pathname.startsWith(item.href);
+      {NAV_GROUPS.map((group) => {
+        const isOpen = openGroups[group.label] ?? true;
         return (
-          <Link
-            key={item.href}
-            href={item.href}
-            onClick={onLinkClick}
-            className={cn(
-              'flex h-[40px] items-center gap-3 px-5 text-[12px] no-underline transition-colors',
-              isActive
-                ? 'bg-white/15 font-medium text-white'
-                : 'text-white/60 hover:bg-white/8 hover:text-white/90'
-            )}
-          >
-            <item.icon className="size-[15px] shrink-0" />
-            {item.label}
-          </Link>
+          <div key={group.label}>
+            <button
+              type="button"
+              onClick={() => toggle(group.label)}
+              className="flex w-full items-center justify-between px-5 py-2 text-[10px] font-semibold tracking-wider text-white/40 hover:text-white/60"
+            >
+              {group.label}
+              {isOpen ? (
+                <Minus className="size-[11px] shrink-0" />
+              ) : (
+                <Plus className="size-[11px] shrink-0" />
+              )}
+            </button>
+            {isOpen &&
+              group.items.map((item) => {
+                const isActive = pathname.startsWith(item.href);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={onLinkClick}
+                    className={cn(
+                      'flex h-[40px] items-center gap-3 px-5 text-[12px] no-underline transition-colors',
+                      isActive
+                        ? 'bg-white/15 font-medium text-white'
+                        : 'text-white/60 hover:bg-white/8 hover:text-white/90'
+                    )}
+                  >
+                    <item.icon className="size-[15px] shrink-0" />
+                    {item.label}
+                  </Link>
+                );
+              })}
+          </div>
         );
       })}
     </nav>
@@ -91,6 +149,11 @@ function NavContent({ pathname, onLinkClick }: { pathname: string; onLinkClick?:
 
 function Sidebar() {
   const pathname = usePathname();
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() =>
+    Object.fromEntries(NAV_GROUPS.map((g) => [g.label, true]))
+  );
+  const toggle = (label: string) =>
+    setOpenGroups((prev) => ({ ...prev, [label]: !prev[label] }));
 
   return (
     <aside className="sticky top-0 hidden h-screen w-[220px] shrink-0 flex-col bg-[#152242] lg:flex">
@@ -98,7 +161,7 @@ function Sidebar() {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/leadremit-logo-white.svg" alt="Leadremit" className="h-[26px] w-auto" />
       </div>
-      <NavContent pathname={pathname} />
+      <NavContent pathname={pathname} openGroups={openGroups} toggle={toggle} />
     </aside>
   );
 }
@@ -138,6 +201,11 @@ function MobileDrawer({
   onClose: () => void;
 }) {
   const pathname = usePathname();
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() =>
+    Object.fromEntries(NAV_GROUPS.map((g) => [g.label, true]))
+  );
+  const toggle = (label: string) =>
+    setOpenGroups((prev) => ({ ...prev, [label]: !prev[label] }));
 
   if (!open) return null;
 
@@ -163,7 +231,12 @@ function MobileDrawer({
             <X className="size-4" />
           </button>
         </div>
-        <NavContent pathname={pathname} onLinkClick={onClose} />
+        <NavContent
+          pathname={pathname}
+          openGroups={openGroups}
+          toggle={toggle}
+          onLinkClick={onClose}
+        />
       </div>
     </>
   );
