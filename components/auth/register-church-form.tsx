@@ -172,6 +172,7 @@ export function RegisterChurchForm() {
       await registerTenant({
         tenant: {
           name: churchName,
+          legalName: churchName,
           slug: slug,
           billingEmail: billingEmail,
           subDomain: slug,

@@ -13,6 +13,8 @@ import {
   LayoutGrid,
   Library,
   Lock,
+  Megaphone,
+  Menu,
   MessageCircle,
   Minus,
   Paintbrush,
@@ -24,6 +26,7 @@ import {
   ShieldCheck,
   Users,
   UserRound,
+  X,
   Zap,
 } from 'lucide-react';
 import { NotificationsBell } from '@/components/shared/notifications-bell';
@@ -85,6 +88,7 @@ const NAV_GROUPS: NavGroup[] = [
       { href: '/ministry/messages', label: 'Messages', icon: Inbox },
       { href: '/ministry/notifications', label: 'Notifications', icon: Bell },
       { href: '/ministry/live-chat', label: 'Live Chat', icon: MessageCircle },
+      { href: '/ministry/announcements', label: 'Announcements', icon: Megaphone },
       { href: '/ministry/communication', label: 'Send notification', icon: Send },
       { href: '/ministry/communications-sent', label: 'Sent broadcasts', icon: SendHorizontal },
       { href: '/ministry/notification-campaigns', label: 'Notification campaigns', icon: Zap },
@@ -103,16 +107,79 @@ const NAV_GROUPS: NavGroup[] = [
   },
 ];
 
+function NavContent({
+  pathname,
+  openGroups,
+  toggle,
+  onLinkClick,
+}: {
+  pathname: string;
+  openGroups: Record<number, boolean>;
+  toggle: (idx: number) => void;
+  onLinkClick?: () => void;
+}) {
+  return (
+    <nav className="flex flex-1 flex-col overflow-y-auto pb-4">
+      {NAV_GROUPS.map((group, idx) => {
+        const isOpen = !!openGroups[idx];
+        const hasActive = group.items.some((item) => pathname.startsWith(item.href));
+        return (
+          <div key={group.number}>
+            <button
+              type="button"
+              onClick={() => toggle(idx)}
+              className={cn(
+                'flex w-full items-center justify-between px-4 py-2.5 text-left transition-colors',
+                hasActive ? 'text-[#333]' : 'text-[#999] hover:text-[#555]'
+              )}
+            >
+              <span className="text-[10px] font-semibold tracking-wider uppercase">
+                {group.number} {group.label}
+              </span>
+              {isOpen
+                ? <Minus className="size-[12px] shrink-0" />
+                : <Plus className="size-[12px] shrink-0" />
+              }
+            </button>
+
+            {isOpen && (
+              <div className="flex flex-col pb-1">
+                {group.items.map((item) => {
+                  const isActive = pathname.startsWith(item.href);
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={onLinkClick}
+                      className={cn(
+                        'flex h-[38px] items-center gap-2.5 pl-7 pr-4 text-[12px] no-underline transition-colors',
+                        isActive
+                          ? 'bg-brand-blue/10 font-medium text-brand-blue'
+                          : 'text-[#555] hover:bg-[#f5f5f5] hover:text-[#333]'
+                      )}
+                    >
+                      <item.icon className="size-[14px] shrink-0" />
+                      {item.label}
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </nav>
+  );
+}
+
 function Sidebar() {
   const pathname = usePathname();
-
   const activeGroupIndex = NAV_GROUPS.findIndex((g) =>
     g.items.some((item) => pathname.startsWith(item.href))
   );
   const [openGroups, setOpenGroups] = useState<Record<number, boolean>>(
     activeGroupIndex >= 0 ? { [activeGroupIndex]: true } : { 0: true }
   );
-
   const toggle = (idx: number) =>
     setOpenGroups((prev) => ({ ...prev, [idx]: !prev[idx] }));
 
@@ -121,57 +188,7 @@ function Sidebar() {
       <div className="px-4 py-4">
         <RoleSwitcher />
       </div>
-
-      <nav className="flex flex-1 flex-col overflow-y-auto pb-4">
-        {NAV_GROUPS.map((group, idx) => {
-          const isOpen = !!openGroups[idx];
-          const hasActive = group.items.some((item) => pathname.startsWith(item.href));
-          return (
-            <div key={group.number}>
-              <button
-                type="button"
-                onClick={() => toggle(idx)}
-                className={cn(
-                  'flex w-full items-center justify-between px-4 py-2.5 text-left transition-colors',
-                  hasActive ? 'text-[#333]' : 'text-[#999] hover:text-[#555]'
-                )}
-              >
-                <span className="text-[10px] font-semibold tracking-wider uppercase">
-                  {group.number} {group.label}
-                </span>
-                {isOpen
-                  ? <Minus className="size-[12px] shrink-0" />
-                  : <Plus className="size-[12px] shrink-0" />
-                }
-              </button>
-
-              {isOpen && (
-                <div className="flex flex-col pb-1">
-                  {group.items.map((item) => {
-                    const isActive = pathname.startsWith(item.href);
-                    return (
-                      <Link
-                        key={item.href}
-                        href={item.href}
-                        className={cn(
-                          'flex h-[38px] items-center gap-2.5 pl-7 pr-4 text-[12px] no-underline transition-colors',
-                          isActive
-                            ? 'bg-brand-blue/10 font-medium text-brand-blue'
-                            : 'text-[#555] hover:bg-[#f5f5f5] hover:text-[#333]'
-                        )}
-                      >
-                        <item.icon className="size-[14px] shrink-0" />
-                        {item.label}
-                      </Link>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </nav>
-
+      <NavContent pathname={pathname} openGroups={openGroups} toggle={toggle} />
       <div className="border-t border-[#ededed] p-4">
         <NeedHelpPill />
       </div>
@@ -179,7 +196,48 @@ function Sidebar() {
   );
 }
 
-function Topbar() {
+function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const pathname = usePathname();
+  const activeGroupIndex = NAV_GROUPS.findIndex((g) =>
+    g.items.some((item) => pathname.startsWith(item.href))
+  );
+  const [openGroups, setOpenGroups] = useState<Record<number, boolean>>(
+    activeGroupIndex >= 0 ? { [activeGroupIndex]: true } : { 0: true }
+  );
+  const toggle = (idx: number) =>
+    setOpenGroups((prev) => ({ ...prev, [idx]: !prev[idx] }));
+
+  if (!open) return null;
+
+  return (
+    <>
+      <div
+        className="fixed inset-0 z-40 bg-black/40 lg:hidden"
+        onClick={onClose}
+        aria-hidden="true"
+      />
+      <div className="fixed inset-y-0 left-0 z-50 flex w-[260px] flex-col border-r border-[#ededed] bg-white lg:hidden">
+        <div className="flex items-center justify-between px-4 py-4">
+          <RoleSwitcher />
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close navigation menu"
+            className="flex size-8 items-center justify-center rounded-full text-[#555] hover:bg-[#f5f5f5]"
+          >
+            <X className="size-4" />
+          </button>
+        </div>
+        <NavContent pathname={pathname} openGroups={openGroups} toggle={toggle} onLinkClick={onClose} />
+        <div className="border-t border-[#ededed] p-4">
+          <NeedHelpPill />
+        </div>
+      </div>
+    </>
+  );
+}
+
+function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
   const [orgName, setOrgName] = useState('');
 
   useEffect(() => {
@@ -191,8 +249,18 @@ function Topbar() {
   }, []);
 
   return (
-    <header className="flex h-[64px] items-center justify-between gap-4 border-b border-[#ededed] bg-white px-6">
-      <TopbarSearch />
+    <header className="flex h-[64px] items-center justify-between gap-4 border-b border-[#ededed] bg-white px-4 lg:px-6">
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          onClick={onMenuClick}
+          aria-label="Open navigation menu"
+          className="flex size-9 items-center justify-center rounded-[8px] text-[#555] hover:bg-[#f5f5f5] lg:hidden"
+        >
+          <Menu className="size-5" />
+        </button>
+        <TopbarSearch />
+      </div>
 
       <div className="flex items-center gap-5">
         <NotificationsBell />
@@ -219,12 +287,15 @@ function Topbar() {
 }
 
 export function PortalShell({ children }: { children: React.ReactNode }) {
+  const [drawerOpen, setDrawerOpen] = useState(false);
+
   return (
     <CommunicationProvider>
       <div className="flex min-h-screen w-full bg-white">
         <Sidebar />
+        <MobileDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
         <div className="flex min-w-0 flex-1 flex-col">
-          <Topbar />
+          <Topbar onMenuClick={() => setDrawerOpen(true)} />
           <main className="flex-1 bg-[#fbfcff] p-4 lg:p-6">{children}</main>
         </div>
         <FloatingChatDock />

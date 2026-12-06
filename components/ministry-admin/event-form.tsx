@@ -8,11 +8,17 @@ import {
 } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
 import { SheetPage } from '@/components/ui/sheet-page';
+import {
+  StepUpMfaDialog,
+  isStepUpChallenge,
+  type StepUpMfaChallengeResponse,
+} from '@/components/shared/step-up-mfa-dialog';
 import { ArrowLeft, Pencil, UploadCloud } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { FormEvent, useState } from 'react';
-import { createTenantEvent } from '@/lib/api/tenant';
+import { createTenantEvent, type EventType } from '@/lib/api/tenant';
 import { toast } from 'sonner';
+import { ApiError } from '@/lib/api/client';
 
 function Field({
   label,
@@ -48,39 +54,54 @@ export function EventForm({ backPath }: { backPath?: string } = {}) {
 
   const [submitting, setSubmitting] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [challenge, setChallenge] = useState<StepUpMfaChallengeResponse | null>(null);
 
   const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
     const errors: Record<string, string> = {};
     if (!fd.get('name')) errors.name = 'Event name is required';
-    if (!fd.get('hostName')) errors.hostName = 'Host name is required';
     if (!fd.get('datetime')) errors.datetime = 'Date and time are required';
     if (!fd.get('location')) errors.location = 'Location is required';
-    if (!fd.get('requiresRegistration')) errors.requiresRegistration = 'Please select an option';
+    if (!fd.get('registrationRequired')) errors.registrationRequired = 'Please select an option';
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
       return;
     }
     setFieldErrors({});
+    setSubmitError(null);
+
+    // Build ISO startAt from datetime-local input
     const dtRaw = String(fd.get('datetime') ?? '');
-    const [eventDate, eventTime] = dtRaw.includes('T') ? dtRaw.split('T') : [dtRaw, ''];
+    const startAt = dtRaw ? new Date(dtRaw).toISOString() : undefined;
+
+    const eventTypeRaw = String(fd.get('eventType') ?? '');
     const payload = {
       name: String(fd.get('name') ?? ''),
-      hostName: String(fd.get('hostName') ?? ''),
-      eventDate,
-      eventTime,
-      type: String(fd.get('type') ?? ''),
+      ...(eventTypeRaw ? { eventType: eventTypeRaw as EventType } : {}),
       location: String(fd.get('location') ?? ''),
-      requiresRegistration: fd.get('requiresRegistration') === 'yes',
-      description: String(fd.get('description') ?? ''),
+      ...(startAt ? { startAt } : {}),
+      registrationRequired: fd.get('registrationRequired') === 'yes',
+      description: String(fd.get('description') ?? '') || undefined,
+      status: 'DRAFT' as const,
     };
+
     try {
       setSubmitting(true);
-      await createTenantEvent(payload);
-      router.push(back);
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Failed to create event. Please try again.');
+      const data = await createTenantEvent(payload);
+      if (isStepUpChallenge(data)) {
+        setChallenge(data as StepUpMfaChallengeResponse);
+      } else {
+        toast.success('Event created');
+        router.push(back);
+      }
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setSubmitError(err.message);
+      } else {
+        setSubmitError('Failed to create event. Please try again.');
+      }
     } finally {
       setSubmitting(false);
     }
@@ -118,10 +139,6 @@ export function EventForm({ backPath }: { backPath?: string } = {}) {
             <PencilInput name="name" placeholder="Enter event name" />
           </Field>
 
-          <Field label={<>Host Name&#42;</>} error={fieldErrors.hostName}>
-            <PencilInput name="hostName" placeholder="Enter host name" />
-          </Field>
-
           <Field label={<>Date &amp; Time&#42;</>} error={fieldErrors.datetime}>
             <Input
               name="datetime"
@@ -132,11 +149,14 @@ export function EventForm({ backPath }: { backPath?: string } = {}) {
           </Field>
 
           <Field label="Event Type">
-            <NativeSelect name="type" className="h-[48px]" defaultValue="">
+            <NativeSelect name="eventType" className="h-[48px]" defaultValue="">
               <NativeSelectOption value="">Select event type</NativeSelectOption>
-              <NativeSelectOption value="online">Online</NativeSelectOption>
-              <NativeSelectOption value="onsite">Onsite</NativeSelectOption>
-              <NativeSelectOption value="both">Both</NativeSelectOption>
+              <NativeSelectOption value="SERVICE">Service</NativeSelectOption>
+              <NativeSelectOption value="GROUP_MEETING">Group Meeting</NativeSelectOption>
+              <NativeSelectOption value="CONFERENCE">Conference</NativeSelectOption>
+              <NativeSelectOption value="TRAINING">Training</NativeSelectOption>
+              <NativeSelectOption value="OUTREACH">Outreach</NativeSelectOption>
+              <NativeSelectOption value="OTHER">Other</NativeSelectOption>
             </NativeSelect>
           </Field>
 
@@ -144,8 +164,8 @@ export function EventForm({ backPath }: { backPath?: string } = {}) {
             <PencilInput name="location" placeholder="Add Location" />
           </Field>
 
-          <Field label={<>Does Event Require Registration?&#42;</>} error={fieldErrors.requiresRegistration}>
-            <NativeSelect name="requiresRegistration" className="h-[48px]" defaultValue="">
+          <Field label={<>Does Event Require Registration?&#42;</>} error={fieldErrors.registrationRequired}>
+            <NativeSelect name="registrationRequired" className="h-[48px]" defaultValue="">
               <NativeSelectOption value="">Select</NativeSelectOption>
               <NativeSelectOption value="yes">Yes</NativeSelectOption>
               <NativeSelectOption value="no">No</NativeSelectOption>
@@ -163,6 +183,10 @@ export function EventForm({ backPath }: { backPath?: string } = {}) {
             </div>
           </Field>
 
+          {submitError && (
+            <p className="text-[13px] text-destructive">{submitError}</p>
+          )}
+
           <Button size="lg" type="submit" className="mt-1 h-[52px] w-full" disabled={submitting}>
             {submitting ? 'Creating…' : 'Create Event'}
           </Button>
@@ -173,6 +197,26 @@ export function EventForm({ backPath }: { backPath?: string } = {}) {
           </Button>
         </form>
       </div>
+
+      {challenge && (
+        <StepUpMfaDialog
+          challenge={challenge}
+          onSuccess={() => {
+            setChallenge(null);
+            toast.success('Event created');
+            router.push(back);
+          }}
+          onClose={() => setChallenge(null)}
+          onError={(msg) => {
+            setChallenge(null);
+            if (msg?.includes('ILLEGAL_STATE') || msg?.includes('No executor')) {
+              setSubmitError('Event creation is not available in the current backend version.');
+            } else {
+              setSubmitError(msg ?? 'Verification failed. Please try again.');
+            }
+          }}
+        />
+      )}
     </SheetPage>
   );
 }

@@ -258,7 +258,7 @@ function SecurityTab() {
         </div>
       )}
 
-      <TwoFactorModal open={twoFactor} onOpenChange={setTwoFactor} />
+      <TwoFactorModal open={twoFactor} onOpenChange={setTwoFactor} onEnrolled={() => { setTwoFactor(false); }} />
 
       {authCapabilities && Object.keys(authCapabilities).length > 0 && (
         <div className="mt-5 rounded-[12px] border border-[#f0f0f0] p-4">

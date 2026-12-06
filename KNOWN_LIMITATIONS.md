@@ -8,6 +8,7 @@ The following features are not yet available because the corresponding backend e
 | — | `createTenantGroup` (`lib/api/tenant.ts`) | `POST /tenant/admin/groups` | Group creation not yet exposed |
 | — | `updateTenantGroup` (`lib/api/tenant.ts`) | `PUT /tenant/admin/groups/:id` | Group editing not yet exposed |
 | TN-006 | `provisionTenantUser` (`lib/api/tenant.ts`) | `POST /tenant/admin/users/provision` | Admin user provisioning pending |
+| — | `createTenantEvent` (`lib/api/tenant.ts`) | `POST /tenant/events` | Backend requires MFA step-up but has no executor registered for `TENANT_EVENT_CREATE` — creation is blocked until backend wires the action executor |
 | — | `upgradeGuestToCustomer` (`lib/api/auth.ts`) | `POST /tenant/admin/users/guests/upgrade-to-customer` | Guest upgrade flow pending |
 
 ## UI placeholders pending backend support

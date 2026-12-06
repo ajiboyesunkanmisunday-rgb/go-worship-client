@@ -66,7 +66,6 @@ export function AddMember() {
         email,
         username: email,
         displayName: fullName,
-        sendInviteEmail: true,
         profile: { fullName, email, phone: phone || undefined },
       });
 

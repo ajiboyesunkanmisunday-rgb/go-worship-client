@@ -325,12 +325,17 @@ export default function SystemTemplateLibraryPage() {
   const [uploadOpen, setUploadOpen] = useState(false);
   const [previewItem, setPreviewItem] = useState<TemplateLibraryItem | null>(null);
 
+  const [apiUnavailable, setApiUnavailable] = useState(false);
+
   const reload = useCallback(async () => {
     setLoading(true);
+    setApiUnavailable(false);
     try {
       const data = await getSystemTemplateLibrary({ search, collection, sort });
       setItems(Array.isArray(data) ? (data as TemplateLibraryItem[]) : []);
-    } catch {
+    } catch (err) {
+      const is404 = err instanceof Error && (err.message.includes('404') || err.message.includes('Not Found'));
+      setApiUnavailable(is404);
       setItems([]);
     } finally {
       setLoading(false);
@@ -451,8 +456,17 @@ export default function SystemTemplateLibraryPage() {
       ) : items.length === 0 ? (
         <div className="rounded-[14px] bg-white border border-[#EDEDED] py-16 text-center">
           <BookOpen className="mx-auto mb-3 size-10 text-[#9AA4B2]" />
-          <p className="text-[14px] font-medium text-[#333]">No templates found</p>
-          <p className="mt-1 text-[13px] text-[#666]">Try adjusting your search or filters, or upload a new template.</p>
+          {apiUnavailable ? (
+            <>
+              <p className="text-[14px] font-medium text-[#333]">Template library not yet available</p>
+              <p className="mt-1 text-[13px] text-[#666]">The backend template library API is not active. Contact the backend team to enable this feature.</p>
+            </>
+          ) : (
+            <>
+              <p className="text-[14px] font-medium text-[#333]">No templates found</p>
+              <p className="mt-1 text-[13px] text-[#666]">Try adjusting your search or filters, or upload a new template.</p>
+            </>
+          )}
         </div>
       ) : (
         <>

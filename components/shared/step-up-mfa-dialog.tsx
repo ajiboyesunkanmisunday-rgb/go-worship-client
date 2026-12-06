@@ -31,6 +31,7 @@ type Props = {
   challenge: StepUpMfaChallengeResponse;
   onSuccess(): void;
   onClose(): void;
+  onError?: (message: string) => void;
 };
 
 type Phase = 'choose' | 'waiting' | 'enter_code';
@@ -41,7 +42,7 @@ const METHOD_LABELS: Record<string, string> = {
   OTP_SMS: 'SMS code',
 };
 
-export function StepUpMfaDialog({ challenge, onSuccess, onClose }: Props) {
+export function StepUpMfaDialog({ challenge, onSuccess, onClose, onError }: Props) {
   const methods = challenge.allowedMethods ?? ['TOTP'];
   const [method, setMethod] = useState(methods[0] ?? 'TOTP');
   const [phase, setPhase] = useState<Phase>(
@@ -90,7 +91,12 @@ export function StepUpMfaDialog({ challenge, onSuccess, onClose }: Props) {
       onSuccess();
     } catch (e) {
       if (e instanceof ApiError && e.status === 409) {
-        setError('The action could not be completed. Close this dialog and try again.');
+        const msg = (e.body as Record<string, string> | null)?.message ?? '';
+        if (onError) {
+          onError(msg || 'ILLEGAL_STATE');
+        } else {
+          setError('The action could not be completed. Close this dialog and try again.');
+        }
       } else {
         setError(e instanceof Error ? e.message : 'Invalid code');
       }

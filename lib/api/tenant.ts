@@ -77,36 +77,39 @@ export type TenantEvent = {
 };
 
 function mapEvent(row: R): TenantEvent {
+  const startAt = fieldOf(row, ['startAt', 'eventDate', 'date', 'startDate', 'startTime']);
   return {
     id: fieldOf(row, ['id', 'eventId']),
     name: fieldOf(row, ['name', 'title', 'eventName', 'displayName']),
-    eventDate: fieldOf(row, ['eventDate', 'date', 'startDate', 'startTime']).split('T')[0] || '',
-    eventTime: fieldOf(row, ['eventTime', 'time', 'startTime']).split('T')[1]?.substring(0, 5) || '',
+    eventDate: startAt.split('T')[0] || '',
+    eventTime: startAt.includes('T') ? startAt.split('T')[1]?.substring(0, 5) : '',
     location: fieldOf(row, ['location', 'venue', 'address']),
-    type: fieldOf(row, ['type', 'category', 'eventType']),
+    type: fieldOf(row, ['eventType', 'type', 'category']),
     status: fieldOf(row, ['status', 'eventStatus']),
     registrations: Number(fieldOf(row, ['registrationCount', 'registrations', 'attendees', 'totalRegistrations']) || 0),
     createdAt: fmtDate(fieldOf(row, ['createdAt', 'createdDate'])),
   };
 }
 
+export type EventType = 'SERVICE' | 'GROUP_MEETING' | 'CONFERENCE' | 'TRAINING' | 'OUTREACH' | 'OTHER';
+export type EventStatus = 'DRAFT' | 'PUBLISHED' | 'IN_PROGRESS' | 'COMPLETED' | 'ARCHIVED' | 'CANCELED';
+
 export type CreateEventPayload = {
   name: string;
-  hostName?: string;
-  eventDate?: string;
-  eventTime?: string;
-  type?: string;
-  location?: string;
-  requiresRegistration?: boolean;
+  eventType?: EventType;
   description?: string;
-  capacity?: number;
-  status?: string;
-  [key: string]: unknown;
+  location?: string;
+  startAt?: string;
+  endAt?: string;
+  registrationRequired?: boolean;
+  maxCapacity?: number;
+  status?: EventStatus;
+  reminderHours?: number;
 };
 
 /** POST /tenant/events */
-export async function createTenantEvent(payload: CreateEventPayload): Promise<void> {
-  await api.post('/tenant/events', payload);
+export async function createTenantEvent(payload: CreateEventPayload): Promise<unknown> {
+  return api.post<unknown>('/tenant/events', payload);
 }
 
 /** GET /tenant/events */
@@ -345,7 +348,6 @@ export type ProvisionTenantMemberPayload = {
   email: string;
   username?: string;
   displayName: string;
-  sendInviteEmail?: boolean;
   profile?: {
     fullName?: string;
     email?: string;
