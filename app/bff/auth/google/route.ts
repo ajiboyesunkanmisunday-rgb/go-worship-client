@@ -48,23 +48,31 @@ export async function POST(req: NextRequest) {
   const timestamp = Date.now();
   const nonce = hex16();
 
-  const upstream = await upstreamFetch(
-    '/auth/google',
-    {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-        'X-Captcha-Token': captchaToken,
-        'X-Captcha-Action': 'google_login',
-        'X-Captcha-Ts': String(timestamp),
-        'X-Captcha-Nonce': nonce,
-        'X-Correlation-Id': hex16(),
+  let upstream: Response;
+  try {
+    upstream = await upstreamFetch(
+      '/auth/google',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          'X-Captcha-Token': captchaToken,
+          'X-Captcha-Action': 'google_login',
+          'X-Captcha-Ts': String(timestamp),
+          'X-Captcha-Nonce': nonce,
+          'X-Correlation-Id': hex16(),
+        },
+        body: JSON.stringify({ idToken, timestamp, nonce, rememberMe: !!rememberMe }),
       },
-      body: JSON.stringify({ idToken, timestamp, nonce, rememberMe: !!rememberMe }),
-    },
-    upstreamBase
-  );
+      upstreamBase
+    );
+  } catch {
+    return NextResponse.json(
+      { message: 'Service temporarily unavailable. Please try again.' },
+      { status: 503 }
+    );
+  }
 
   const data = await readJson(upstream);
 

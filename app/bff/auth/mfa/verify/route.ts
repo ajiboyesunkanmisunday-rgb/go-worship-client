@@ -41,15 +41,23 @@ export async function POST(req: NextRequest) {
   }
 
   const upstreamBase = resolveUpstreamFromHeaders(req.headers);
-  const upstream = await upstreamFetch(
-    '/auth/mfa/verify',
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify(payload),
-    },
-    upstreamBase
-  );
+  let upstream: Response;
+  try {
+    upstream = await upstreamFetch(
+      '/auth/mfa/verify',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(payload),
+      },
+      upstreamBase
+    );
+  } catch {
+    return NextResponse.json(
+      { message: 'Service temporarily unavailable. Please try again.' },
+      { status: 503 }
+    );
+  }
 
   const data = await readJson(upstream);
 

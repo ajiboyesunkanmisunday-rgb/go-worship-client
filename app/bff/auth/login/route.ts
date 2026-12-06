@@ -78,15 +78,23 @@ export async function POST(req: NextRequest) {
     headers['X-Tenant-Signature'] = sig;
   }
 
-  const upstream = await upstreamFetch(
-    '/auth/login',
-    {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({ username: identifier, password, rememberMe: !!rememberMe, timestamp: captchaTs, nonce: hex16() }),
-    },
-    upstreamBase
-  );
+  let upstream: Response;
+  try {
+    upstream = await upstreamFetch(
+      '/auth/login',
+      {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ username: identifier, password, rememberMe: !!rememberMe, timestamp: captchaTs, nonce: hex16() }),
+      },
+      upstreamBase
+    );
+  } catch {
+    return NextResponse.json(
+      { message: 'Service temporarily unavailable. Please try again in a moment.' },
+      { status: 503 }
+    );
+  }
 
   const data = await readJson(upstream);
 

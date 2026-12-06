@@ -40,15 +40,23 @@ export async function POST(req: NextRequest) {
   const resolvedTenant = tenantId ?? process.env.API_TENANT_ID;
   if (resolvedTenant) headers['X-Tenant-Id'] = resolvedTenant;
 
-  const upstream = await upstreamFetch(
-    '/auth/forgot-password',
-    {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({ email }),
-    },
-    upstreamBase
-  );
+  let upstream: Response;
+  try {
+    upstream = await upstreamFetch(
+      '/auth/forgot-password',
+      {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ email }),
+      },
+      upstreamBase
+    );
+  } catch {
+    return NextResponse.json(
+      { message: 'Service temporarily unavailable. Please try again.' },
+      { status: 503 }
+    );
+  }
 
   const data = await readJson(upstream);
 

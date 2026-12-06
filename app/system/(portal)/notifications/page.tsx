@@ -31,12 +31,15 @@ export default function SystemNotificationsPage() {
   const { summary } = useCommunications();
   const [items, setItems] = useState<InAppCommunication[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
   const [tab, setTab] = useState<Tab>('all');
 
   const load = () => {
+    setLoading(true);
+    setError(false);
     getInAppInbox(0, 50, 'NOTIFICATION')
       .then((data) => setItems(data))
-      .catch(() => setItems([]))
+      .catch(() => { setItems([]); setError(true); })
       .finally(() => setLoading(false));
   };
 
@@ -101,6 +104,8 @@ export default function SystemNotificationsPage() {
 
         {loading ? (
           <p className="py-10 text-center text-[13px] text-brand-gray-400">Loading…</p>
+        ) : error ? (
+          <p className="py-10 text-center text-[13px] text-brand-gray-400">Could not load notifications. Try refreshing.</p>
         ) : displayed.length === 0 ? (
           <p className="py-10 text-center text-[13px] text-brand-gray-400">Nothing here yet.</p>
         ) : (

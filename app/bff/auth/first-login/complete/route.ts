@@ -40,15 +40,23 @@ export async function POST(req: NextRequest) {
   if (tenantId) headers['X-Tenant-Id'] = tenantId;
 
   const upstreamBase = resolveUpstreamFromHeaders(req.headers);
-  const upstream = await upstreamFetch('/auth/first-login/password/complete', {
-    method: 'POST',
-    headers,
-    body: JSON.stringify({
-      challengeToken,
-      newPassword,
-      confirmPassword,
-    }),
-  }, upstreamBase);
+  let upstream: Response;
+  try {
+    upstream = await upstreamFetch('/auth/first-login/password/complete', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        challengeToken,
+        newPassword,
+        confirmPassword,
+      }),
+    }, upstreamBase);
+  } catch {
+    return NextResponse.json(
+      { message: 'Service temporarily unavailable. Please try again.' },
+      { status: 503 }
+    );
+  }
 
   const data = await readJson(upstream);
 

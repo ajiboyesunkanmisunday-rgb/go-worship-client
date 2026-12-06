@@ -25,14 +25,22 @@ export async function POST(req: NextRequest) {
   }
 
   const upstreamBase = resolveUpstreamFromHeaders(req.headers);
-  const upstream = await upstreamFetch('/auth/first-login/link/consume', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-Correlation-Id': randomUUID(),
-    },
-    body: JSON.stringify({ token }),
-  }, upstreamBase);
+  let upstream: Response;
+  try {
+    upstream = await upstreamFetch('/auth/first-login/link/consume', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Correlation-Id': randomUUID(),
+      },
+      body: JSON.stringify({ token }),
+    }, upstreamBase);
+  } catch {
+    return NextResponse.json(
+      { message: 'Service temporarily unavailable. Please try again.' },
+      { status: 503 }
+    );
+  }
 
   const data = await readJson(upstream);
 

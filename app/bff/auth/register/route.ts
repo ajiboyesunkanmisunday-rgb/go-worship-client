@@ -41,23 +41,31 @@ export async function POST(req: NextRequest) {
   const timestamp = Date.now();
   const nonce = hex16();
 
-  const upstream = await upstreamFetch(
-    '/public/customers/register',
-    {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-        'X-Captcha-Token': captchaToken,
-        'X-Captcha-Action': 'register',
-        'X-Captcha-Ts': String(timestamp),
-        'X-Captcha-Nonce': nonce,
-        'X-Correlation-Id': hex16(),
+  let upstream: Response;
+  try {
+    upstream = await upstreamFetch(
+      '/public/customers/register',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          'X-Captcha-Token': captchaToken,
+          'X-Captcha-Action': 'register',
+          'X-Captcha-Ts': String(timestamp),
+          'X-Captcha-Nonce': nonce,
+          'X-Correlation-Id': hex16(),
+        },
+        body: JSON.stringify(provisionPayload),
       },
-      body: JSON.stringify(provisionPayload),
-    },
-    upstreamBase
-  );
+      upstreamBase
+    );
+  } catch {
+    return NextResponse.json(
+      { message: 'Service temporarily unavailable. Please try again.' },
+      { status: 503 }
+    );
+  }
 
   const data = await readJson(upstream);
 

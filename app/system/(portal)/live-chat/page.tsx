@@ -30,18 +30,21 @@ export default function SystemLiveChatPage() {
   const [selected, setSelected] = useState<string | undefined>();
   const [messages, setMessages] = useState<InAppCommunication[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [messagesLoading, setMessagesLoading] = useState(false);
+  const [sendError, setSendError] = useState('');
   const [reply, setReply] = useState('');
   const [sending, setSending] = useState(false);
 
   const loadConversations = () => {
     setLoading(true);
+    setLoadError(false);
     getInAppConversations()
       .then((data) => {
         setConversations(data);
         if (!selected && data.length > 0) setSelected(data[0].id);
       })
-      .catch(() => setConversations([]))
+      .catch(() => { setConversations([]); setLoadError(true); })
       .finally(() => setLoading(false));
   };
 
@@ -68,10 +71,13 @@ export default function SystemLiveChatPage() {
     e.preventDefault();
     if (!selected || !reply.trim()) return;
     setSending(true);
+    setSendError('');
     try {
       await sendInAppMessage(selected, { body: reply.trim() });
       setReply('');
       loadMessages(selected);
+    } catch {
+      setSendError('Failed to send. Please try again.');
     } finally {
       setSending(false);
     }
@@ -110,6 +116,8 @@ export default function SystemLiveChatPage() {
           <div className="flex flex-1 flex-col overflow-y-auto">
             {loading ? (
               <p className="p-4 text-[12px] text-brand-gray-400">Loading…</p>
+            ) : loadError ? (
+              <p className="p-4 text-[12px] text-brand-gray-400">Could not load. Tap refresh.</p>
             ) : conversations.length === 0 ? (
               <p className="p-4 text-[12px] text-brand-gray-400">No conversations yet.</p>
             ) : (
@@ -182,6 +190,9 @@ export default function SystemLiveChatPage() {
                 )}
               </div>
 
+              {sendError && (
+                <p className="px-5 pb-1 text-[12px] text-red-500">{sendError}</p>
+              )}
               {!selectedConv?.closed && (
                 <form
                   onSubmit={(e) => void handleSend(e)}

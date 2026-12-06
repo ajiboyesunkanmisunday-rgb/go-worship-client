@@ -5,6 +5,7 @@ import { Inbox, RefreshCw } from 'lucide-react';
 import {
   getInAppInbox,
   markInAppReceiptRead,
+  markInAppReceiptUnread,
   archiveInAppReceipt,
   type InAppCommunication,
 } from '@/lib/api/auth';
@@ -31,12 +32,15 @@ export default function SystemMessagesPage() {
   const { summary } = useCommunications();
   const [items, setItems] = useState<InAppCommunication[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
   const [tab, setTab] = useState<Tab>('all');
 
   const load = () => {
+    setLoading(true);
+    setError(false);
     getInAppInbox(0, 50, 'MESSAGE')
       .then((data) => setItems(data))
-      .catch(() => setItems([]))
+      .catch(() => { setItems([]); setError(true); })
       .finally(() => setLoading(false));
   };
 
@@ -47,7 +51,7 @@ export default function SystemMessagesPage() {
   const toggle = (item: InAppCommunication) => {
     if (!item.receiptId) return;
     setLoading(true);
-    const fn = item.read ? markInAppReceiptRead : markInAppReceiptRead;
+    const fn = item.read ? markInAppReceiptUnread : markInAppReceiptRead;
     fn(item.receiptId).then(load).catch(() => setLoading(false));
   };
 
@@ -102,6 +106,8 @@ export default function SystemMessagesPage() {
 
         {loading ? (
           <p className="py-10 text-center text-[13px] text-brand-gray-400">Loading…</p>
+        ) : error ? (
+          <p className="py-10 text-center text-[13px] text-brand-gray-400">Could not load messages. Try refreshing.</p>
         ) : displayed.length === 0 ? (
           <p className="py-10 text-center text-[13px] text-brand-gray-400">Nothing here yet.</p>
         ) : (
