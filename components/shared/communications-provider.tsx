@@ -62,6 +62,7 @@ export function CommunicationProvider({ children }: { children: ReactNode }) {
       setStatus(attempts > 0 ? 'reconnecting' : 'connecting');
       void refresh();
 
+      const connectStart = Date.now();
       source = new EventSource(inAppStreamUrl(), { withCredentials: true });
 
       source.onopen = () => {
@@ -80,6 +81,13 @@ export function CommunicationProvider({ children }: { children: ReactNode }) {
         if (!mounted) return;
         source?.close();
         source = null;
+        const elapsed = Date.now() - connectStart;
+        // If the connection fails immediately (< 500ms), it's likely a 4xx
+        // from the server — stop retrying and rely on the 30s poll.
+        if (elapsed < 500 && attempts >= 2) {
+          setStatus('offline');
+          return;
+        }
         setStatus('reconnecting');
         const delay = Math.min(30000, 1000 * 2 ** Math.min(attempts++, 5));
         retryTimeout = setTimeout(connect, delay);
