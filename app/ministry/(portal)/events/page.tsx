@@ -120,7 +120,8 @@ export default function MinistryEventsPage() {
   const [modalLoading, setModalLoading] = useState(false);
   const [expandedRegId, setExpandedRegId] = useState<string | null>(null);
   const [expandedRegDetail, setExpandedRegDetail] = useState<EventRegistration | null>(null);
-  const [editForm, setEditForm] = useState<Partial<CreateEventPayload>>({});
+  type EditFormState = { name?: string; location?: string; eventDate?: string; eventTime?: string };
+  const [editForm, setEditForm] = useState<EditFormState>({});
   const [editSaving, setEditSaving] = useState(false);
   const [attendeeId, setAttendeeId] = useState('');
   const [detailEventData, setDetailEventData] = useState<TenantEvent | null>(null);
@@ -175,7 +176,12 @@ export default function MinistryEventsPage() {
     if (modal?.type !== 'edit') return;
     setEditSaving(true);
     try {
-      await updateTenantEvent(modal.event.id, editForm);
+      const { eventDate, eventTime, ...rest } = editForm;
+      const startAt = eventDate
+        ? new Date(`${eventDate}T${eventTime ?? '00:00'}`).toISOString()
+        : undefined;
+      const payload: Partial<CreateEventPayload> = { ...rest, ...(startAt ? { startAt } : {}) };
+      await updateTenantEvent(modal.event.id, payload);
       setEvents((prev) => prev.map((e) => e.id === modal.event.id ? { ...e, ...editForm } : e));
       toast.success('Event updated.');
       setModal(null);
