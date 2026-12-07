@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Plus, X, Globe, Trash2, EyeOff, FileEdit } from 'lucide-react';
+import { Plus, X, Globe, Trash2, Eye, Archive, FilePlus, BookOpen } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   getSystemSiteTemplates,
@@ -15,14 +15,27 @@ import {
 } from '@/lib/api/system';
 import { toast } from 'sonner';
 import * as Dialog from '@radix-ui/react-dialog';
+import Link from 'next/link';
 
 type SiteTemplate = Record<string, unknown> & {
   id?: string;
   templateId?: string;
   name?: string;
+  code?: string;
   templateType?: string;
   status?: string;
   published?: boolean;
+  version?: string;
+  templateVersion?: string;
+  isDefault?: boolean;
+  websiteUse?: string;
+};
+
+type ResolvedTemplate = Record<string, unknown> & {
+  name?: string;
+  code?: string;
+  version?: string;
+  templateVersion?: string;
 };
 
 function TemplateForm({
@@ -37,7 +50,7 @@ function TemplateForm({
   const [form, setForm] = useState({
     name: String(initial?.name ?? ''),
     templateType: String(initial?.templateType ?? ''),
-    description: String(initial?.description ?? ''),
+    description: String((initial as Record<string, unknown>)?.description ?? ''),
   });
   const [saving, setSaving] = useState(false);
 
@@ -128,10 +141,17 @@ function ContentModal({ template, onClose }: { template: SiteTemplate; onClose: 
   );
 }
 
+function statusLabel(t: SiteTemplate): 'DRAFT' | 'PUBLISHED' | 'ACTIVE' {
+  const s = String(t.status ?? '').toUpperCase();
+  if (t.isDefault || t.websiteUse === 'ACTIVE' || s === 'ACTIVE') return 'ACTIVE';
+  if (t.published || s === 'PUBLISHED') return 'PUBLISHED';
+  return 'DRAFT';
+}
+
 export default function SystemSiteTemplatesPage() {
   const [templates, setTemplates] = useState<SiteTemplate[]>([]);
   const [loadError, setLoadError] = useState('');
-  const [resolved, setResolved] = useState<Record<string, unknown> | null>(null);
+  const [resolved, setResolved] = useState<ResolvedTemplate | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [editTemplate, setEditTemplate] = useState<SiteTemplate | null>(null);
   const [viewContent, setViewContent] = useState<SiteTemplate | null>(null);
@@ -148,7 +168,9 @@ export default function SystemSiteTemplatesPage() {
 
   useEffect(() => {
     reload();
-    getResolvedSystemSiteTemplate().then((r) => setResolved(r as Record<string, unknown>)).catch(() => {});
+    getResolvedSystemSiteTemplate()
+      .then((r) => setResolved(r as ResolvedTemplate))
+      .catch(() => {});
   }, []);
 
   const handleCreate = async (payload: Record<string, unknown>) => {
@@ -180,7 +202,13 @@ export default function SystemSiteTemplatesPage() {
     if (!id) return;
     try {
       await publishSystemSiteTemplate(id);
-      setTemplates((prev) => prev.map((x) => (x.id ?? x.templateId) === (t.id ?? t.templateId) ? { ...x, published: true, status: 'PUBLISHED' } : x));
+      setTemplates((prev) =>
+        prev.map((x) =>
+          (x.id ?? x.templateId) === (t.id ?? t.templateId)
+            ? { ...x, published: true, status: 'PUBLISHED' }
+            : x
+        )
+      );
       toast.success('Template published.');
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Publish failed.');
@@ -192,54 +220,106 @@ export default function SystemSiteTemplatesPage() {
     if (!id) return;
     try {
       await unpublishSystemSiteTemplate(id);
-      setTemplates((prev) => prev.map((x) => (x.id ?? x.templateId) === (t.id ?? t.templateId) ? { ...x, published: false, status: 'DRAFT' } : x));
+      setTemplates((prev) =>
+        prev.map((x) =>
+          (x.id ?? x.templateId) === (t.id ?? t.templateId)
+            ? { ...x, published: false, status: 'DRAFT' }
+            : x
+        )
+      );
       toast.success('Template unpublished.');
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Unpublish failed.');
     }
   };
 
+  const activeTemplate = templates.find((t) => statusLabel(t) === 'ACTIVE');
+  const activeVersion = String(
+    activeTemplate?.version ?? activeTemplate?.templateVersion ?? resolved?.version ?? resolved?.templateVersion ?? ''
+  );
+  const activeName = String(activeTemplate?.name ?? resolved?.name ?? '');
+  const activeCode = String(activeTemplate?.code ?? activeTemplate?.templateType ?? resolved?.code ?? '');
+
   return (
     <div className="flex flex-col gap-5">
+      {/* Header */}
       <div className="flex items-center justify-between">
-        <h1 className="text-[26px] font-bold lg:text-[32px]">Installed templates</h1>
+        <div>
+          <h1 className="text-[26px] font-bold lg:text-[32px]">Platform site templates</h1>
+          <p className="mt-1 text-[13px] text-brand-gray-500">
+            Published template content controls the layout, navigation and styles visitors see.
+          </p>
+        </div>
         <button
           type="button"
           onClick={() => setCreateOpen(true)}
           className="flex items-center gap-2 rounded-[8px] bg-brand-blue px-4 py-2 text-[13px] font-medium text-white hover:opacity-90"
         >
-          <Plus className="size-4" /> New Template
+          <Plus className="size-4" /> Add template
         </button>
       </div>
 
-      {resolved && (
+      {/* Browse template library */}
+      <div className="flex items-center justify-between rounded-[14px] bg-white px-5 py-4">
+        <p className="text-[13px] text-brand-gray-500">
+          Install a design from the library, then edit and publish your draft here.
+        </p>
+        <Link
+          href="/system/template-library"
+          className="flex items-center gap-2 rounded-[8px] border border-[#ddd] px-4 py-2 text-[13px] font-medium hover:bg-[#f6f8fc] transition-colors"
+        >
+          <BookOpen className="size-4" /> Browse template library
+        </Link>
+      </div>
+
+      {/* Current website template */}
+      {(activeName || resolved) && (
         <div className="rounded-[14px] bg-white p-5">
-          <p className="text-[13px] font-semibold mb-2">Resolved Active Template</p>
-          <div className="flex flex-wrap gap-4 text-[12px]">
-            {Object.entries(resolved)
-              .filter(([, v]) => v != null && v !== '' && typeof v !== 'object')
-              .slice(0, 6)
-              .map(([k, v]) => (
-                <div key={k} className="flex flex-col gap-0.5">
-                  <span className="text-[10px] text-brand-gray-500 capitalize">{k.replace(/([A-Z])/g, ' $1')}</span>
-                  <span className="font-medium">{String(v)}</span>
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-brand-gray-500 mb-3">
+            Current website template
+          </p>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div>
+                <p className="text-[15px] font-semibold">{activeName || '—'}</p>
+                <div className="mt-0.5 flex items-center gap-2">
+                  {activeVersion && (
+                    <span className="text-[12px] text-brand-gray-500">Version {activeVersion}</span>
+                  )}
+                  {activeCode && (
+                    <span className="text-[12px] text-brand-gray-500">· {activeCode}</span>
+                  )}
+                  <span className="rounded-full bg-[#e7f7ee] px-2.5 py-0.5 text-[11px] font-medium text-[#34a853]">
+                    Platform template
+                  </span>
                 </div>
-              ))}
+              </div>
+            </div>
+            <a
+              href="/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-2 rounded-[8px] border border-[#ddd] px-4 py-2 text-[13px] font-medium hover:bg-[#f6f8fc] transition-colors"
+            >
+              <Eye className="size-4" /> Preview active website
+            </a>
           </div>
         </div>
       )}
 
+      {/* Installed templates table */}
       <div className="rounded-[14px] bg-white p-6">
+        <p className="mb-4 text-[13px] font-semibold text-[#333]">Installed templates</p>
         {loadError ? (
           <p className="py-8 text-center text-[13px] text-red-500">{loadError}</p>
         ) : templates.length === 0 ? (
           <p className="py-8 text-center text-[13px] text-brand-gray-500">No site templates configured.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] border-collapse text-[12px]">
+            <table className="w-full min-w-[700px] border-collapse text-[12px]">
               <thead>
                 <tr className="border-b border-[#f2f2f2] text-left text-[11px] font-semibold uppercase tracking-wide text-[#999]">
-                  {['Name', 'Code', 'Status', 'Version', 'Default', 'Action'].map((h) => (
+                  {['Name', 'Code', 'Status', 'Version', 'Website Use', 'Action'].map((h) => (
                     <th key={h} className="pb-3 pr-4">{h}</th>
                   ))}
                 </tr>
@@ -247,44 +327,130 @@ export default function SystemSiteTemplatesPage() {
               <tbody>
                 {templates.map((t, i) => {
                   const id = String(t.id ?? t.templateId ?? i);
-                  const isPublished = t.published || /published/i.test(String(t.status ?? ''));
+                  const st = statusLabel(t);
+                  const isActive = st === 'ACTIVE';
+                  const isPublished = st === 'PUBLISHED';
+
                   return (
                     <tr key={id} className="border-t border-[#f2f2f2]">
-                      <td className="py-4 pr-4 font-medium">{String(t.name ?? '—')}</td>
                       <td className="py-4 pr-4">
-                        <span className="font-mono text-[11px] text-brand-gray-500">{String(t.templateType ?? '—')}</span>
+                        <div>
+                          <p className="font-medium">{String(t.name ?? '—')}</p>
+                          {isActive && (
+                            <p className="text-[11px] text-brand-gray-500 mt-0.5">Default template · protected</p>
+                          )}
+                        </div>
                       </td>
                       <td className="py-4 pr-4">
-                        <span className={cn('rounded-full px-2.5 py-1 text-[11px] font-medium', isPublished ? 'bg-[#e7f7ee] text-[#34a853]' : 'bg-[#fff4e5] text-[#ff8d28]')}>
-                          {isPublished ? 'Published' : 'Draft'}
+                        <span className="font-mono text-[11px] text-brand-gray-500">
+                          {String(t.code ?? t.templateType ?? '—')}
+                        </span>
+                      </td>
+                      <td className="py-4 pr-4">
+                        <span className={cn(
+                          'rounded-full px-2.5 py-1 text-[11px] font-medium',
+                          isActive
+                            ? 'bg-[#e8f0fe] text-[#1a73e8]'
+                            : isPublished
+                            ? 'bg-[#e7f7ee] text-[#34a853]'
+                            : 'bg-[#fff4e5] text-[#ff8d28]'
+                        )}>
+                          {isActive ? 'Active' : isPublished ? 'Published' : 'Draft'}
                         </span>
                       </td>
                       <td className="py-4 pr-4 text-[12px] text-brand-gray-500">
-                        {String((t as Record<string, unknown>).version ?? (t as Record<string, unknown>).templateVersion ?? '—')}
+                        {String(t.version ?? t.templateVersion ?? '—')}
                       </td>
                       <td className="py-4 pr-4 text-[12px] text-[#666]">
-                        {String((t as Record<string, unknown>).isDefault ?? (t as Record<string, unknown>).default ?? '—')}
+                        {isActive ? 'Active website' : isPublished ? 'Inactive' : 'Not active'}
                       </td>
                       <td className="py-4">
-                        <div className="flex items-center gap-3 text-[12px] font-medium">
-                          <button type="button" onClick={() => setEditTemplate(t)} className="flex items-center gap-1 text-brand-blue hover:opacity-70">
-                            <FileEdit className="size-3" /> Edit visually
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] font-medium">
+                          <button
+                            type="button"
+                            onClick={() => setEditTemplate(t)}
+                            className="text-brand-blue hover:opacity-70"
+                          >
+                            Edit visually
                           </button>
-                          <button type="button" onClick={() => setViewContent(t)} className="text-brand-gray-500 hover:text-brand-blue">
+                          <button
+                            type="button"
+                            onClick={() => setViewContent(t)}
+                            className="text-brand-gray-500 hover:text-brand-blue"
+                          >
                             Preview
                           </button>
-                          {isPublished ? (
-                            <button type="button" onClick={() => void handleUnpublish(t)} className="flex items-center gap-1 text-[#ff8d28] hover:opacity-70">
-                              <EyeOff className="size-3" /> Unpublish
-                            </button>
-                          ) : (
-                            <button type="button" onClick={() => void handlePublish(t)} className="flex items-center gap-1 text-[#34a853] hover:opacity-70">
-                              <Globe className="size-3" /> Publish
+                          <button
+                            type="button"
+                            onClick={() => setViewContent(t)}
+                            className="text-brand-gray-500 hover:text-brand-blue"
+                          >
+                            View/edit content
+                          </button>
+
+                          {/* Status-dependent actions */}
+                          {st === 'DRAFT' && (
+                            <button
+                              type="button"
+                              onClick={() => void handlePublish(t)}
+                              className="flex items-center gap-1 text-[#34a853] hover:opacity-70"
+                            >
+                              <Globe className="size-3" /> Publish as default
                             </button>
                           )}
-                          <button type="button" onClick={() => void handleDelete(t)} className="text-[#eb0000] hover:opacity-70">
-                            <Trash2 className="size-3.5" />
+                          {st === 'PUBLISHED' && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => void handlePublish(t)}
+                                className="flex items-center gap-1 text-[#34a853] hover:opacity-70"
+                              >
+                                <FilePlus className="size-3" /> Create new version
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => void handleUnpublish(t)}
+                                className="flex items-center gap-1 text-[#ff8d28] hover:opacity-70"
+                              >
+                                <Eye className="size-3" /> Unpublish
+                              </button>
+                            </>
+                          )}
+                          {isActive && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => void handlePublish(t)}
+                                className="flex items-center gap-1 text-[#34a853] hover:opacity-70"
+                              >
+                                <FilePlus className="size-3" /> Create new version
+                              </button>
+                              <button
+                                type="button"
+                                disabled
+                                className="flex items-center gap-1 text-[#ccc] cursor-not-allowed"
+                              >
+                                <Eye className="size-3" /> Unpublish
+                              </button>
+                            </>
+                          )}
+
+                          <button
+                            type="button"
+                            className="flex items-center gap-1 text-brand-gray-500 hover:opacity-70"
+                          >
+                            <Archive className="size-3" /> Archive
                           </button>
+
+                          {!isActive && (
+                            <button
+                              type="button"
+                              onClick={() => void handleDelete(t)}
+                              className="flex items-center gap-1 text-[#eb0000] hover:opacity-70"
+                            >
+                              <Trash2 className="size-3.5" /> Delete
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -302,7 +468,7 @@ export default function SystemSiteTemplatesPage() {
           <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40" />
           <Dialog.Content className="fixed top-1/2 left-1/2 z-50 w-[94%] max-w-[500px] max-h-[90vh] overflow-y-auto -translate-x-1/2 -translate-y-1/2 rounded-[16px] bg-white p-7">
             <div className="flex items-center justify-between">
-              <Dialog.Title className="text-[18px] font-bold">New Site Template</Dialog.Title>
+              <Dialog.Title className="text-[18px] font-bold">Add Template</Dialog.Title>
               <Dialog.Close className="flex size-8 items-center justify-center rounded-full border border-[#ddd]"><X className="size-4" /></Dialog.Close>
             </div>
             <TemplateForm onSave={handleCreate} onClose={() => setCreateOpen(false)} />
@@ -322,7 +488,9 @@ export default function SystemSiteTemplatesPage() {
             {editTemplate && (
               <TemplateForm
                 initial={editTemplate}
-                onSave={(payload) => handleUpdate(String(editTemplate.id ?? editTemplate.templateId ?? ''), payload)}
+                onSave={(payload) =>
+                  handleUpdate(String(editTemplate.id ?? editTemplate.templateId ?? ''), payload)
+                }
                 onClose={() => setEditTemplate(null)}
               />
             )}

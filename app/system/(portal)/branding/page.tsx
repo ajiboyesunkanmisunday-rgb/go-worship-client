@@ -421,6 +421,103 @@ export default function SystemBrandingPage() {
         </form>
       </section>
 
+      {/* Public contact details */}
+      <section className="flex flex-col gap-4">
+        <h2 className="text-[18px] font-bold">Public contact details</h2>
+        <form
+          onSubmit={(e) => void handleSave(e)}
+          className="rounded-[16px] border border-[#eee] bg-white p-6"
+        >
+          <p className="mb-5 text-[13px] text-brand-gray-500">
+            These details belong to the main account, not a campus. They appear on Contact Us and in the
+            website footer independently of the installed template.
+          </p>
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+            <div className="flex flex-col gap-1.5">
+              <label className="text-[13px] font-medium">Footer headline</label>
+              <input
+                value={branding.tagline ?? ''}
+                onChange={set('tagline')}
+                className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
+                placeholder="Short tagline shown in the footer"
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label className="text-[13px] font-medium">Public email</label>
+              <input
+                type="email"
+                value={branding.supportEmail ?? ''}
+                onChange={set('supportEmail')}
+                className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
+                placeholder="support@example.com"
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label className="text-[13px] font-medium">Public phone</label>
+              <input
+                type="tel"
+                value={branding.phone ?? ''}
+                onChange={set('phone')}
+                className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
+                placeholder="+1 (555) 000-0000"
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label className="text-[13px] font-medium">Public address</label>
+              <textarea
+                value={branding.address ?? ''}
+                onChange={set('address')}
+                rows={3}
+                className="resize-none rounded-[8px] border border-[#ddd] px-3 py-2.5 text-[13px] outline-none focus:border-brand-blue"
+                placeholder="Street, City, State, Country"
+              />
+            </div>
+            <div className="flex flex-col gap-1.5 md:col-span-2">
+              <label className="text-[13px] font-medium">Account description</label>
+              <textarea
+                value={branding.description ?? ''}
+                onChange={set('description')}
+                rows={3}
+                className="resize-none rounded-[8px] border border-[#ddd] px-3 py-2.5 text-[13px] outline-none focus:border-brand-blue"
+                placeholder="Describe the platform for public pages"
+              />
+            </div>
+            <div className="flex flex-col gap-1.5 md:col-span-2">
+              <label className="text-[13px] font-medium">Social links</label>
+              <textarea
+                value={branding.socialLinks ?? ''}
+                onChange={set('socialLinks')}
+                rows={4}
+                className="resize-none rounded-[8px] border border-[#ddd] px-3 py-2.5 text-[13px] outline-none focus:border-brand-blue"
+                placeholder={'Facebook=https://facebook.com/example\nInstagram=https://instagram.com/example'}
+              />
+              <p className="text-[11px] text-brand-gray-500">One per line in the format Label=https://address</p>
+            </div>
+          </div>
+          <div className="mt-5 flex items-center gap-2">
+            <input
+              id="accept-enquiries"
+              type="checkbox"
+              checked={!!branding.acceptEnquiries}
+              onChange={(e) => setBranding((p) => ({ ...p, acceptEnquiries: e.target.checked }))}
+              className="size-4 rounded border-[#ddd] accent-brand-blue"
+            />
+            <label htmlFor="accept-enquiries" className="text-[13px]">
+              Accept website enquiries in the admin inbox
+            </label>
+          </div>
+          <div className="mt-5">
+            <button
+              type="submit"
+              disabled={saving}
+              className="flex h-[42px] w-full items-center justify-center rounded-[8px] bg-brand-blue text-[13px] font-medium text-white disabled:opacity-50 hover:opacity-90"
+            >
+              {saving ? 'Saving…' : 'Save public contact details'}
+            </button>
+          </div>
+        </form>
+      </section>
+
       {/* Brand colors */}
       <section className="flex flex-col gap-4">
         <h2 className="text-[18px] font-bold">Brand colors</h2>

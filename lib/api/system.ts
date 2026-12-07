@@ -435,6 +435,10 @@ export type SystemBrandingFull = {
   privacyUrl?: string;
   docsUrl?: string;
   twitterHandle?: string;
+  phone?: string;
+  address?: string;
+  socialLinks?: string;
+  acceptEnquiries?: boolean;
   assets?: SystemBrandingAsset[];
   updatedAt?: string;
 };
