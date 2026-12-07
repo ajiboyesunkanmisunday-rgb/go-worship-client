@@ -78,10 +78,19 @@ async function proxy(req: NextRequest, path: string[]) {
   inbound.set('X-Requested-With', 'XMLHttpRequest');
   inbound.delete('cookie');
 
-  // /public/* endpoints require an Origin header — the backend's CORS filter
-  // rejects requests without one. Setting the upstream's own origin satisfies
-  // it as a same-origin request (no CORS risk). (2026-10-06 BFF fix.)
-  if (path[0] === 'public') {
+  // Forward the browser's host as Origin so the backend can apply the correct
+  // scope check (SYSTEM_OWNER vs tenant). NGINX at api.go-worship.com overwrites
+  // X-Forwarded-Host, so Origin is the only host-identifying header that reaches
+  // the backend. www.go-worship.com is in CORS_ORIGIN_APP so the CORS filter
+  // accepts it; other known frontend hosts must be listed there too.
+  const proxyBrowserHost = (
+    req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? ''
+  ).split(':')[0].toLowerCase().trim();
+  if (proxyBrowserHost) {
+    inbound.set('Origin', `https://${proxyBrowserHost}`);
+  } else {
+    // No browser host — set upstream's own origin so the CORS filter doesn't
+    // reject the request (same as the previous /public-only behaviour).
     try {
       inbound.set('Origin', new URL(upstreamBase).origin);
     } catch {
