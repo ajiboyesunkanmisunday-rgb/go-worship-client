@@ -41,6 +41,13 @@ const HOP_BY_HOP = new Set([
   // authed writes through the proxy — 2026-08-27).
   'origin',
   'referer',
+  // Strip x-forwarded-host set by NGINX on the frontend.
+  // app.go-worship.com is a registered frontend domain for a specific tenant
+  // (not the system-owner tenant). Forwarding it causes the backend to resolve
+  // the wrong tenant and return TENANT_DOMAIN_NOT_FOUND when the SO admin JWT
+  // tenant doesn't match. We set the correct X-Forwarded-Host explicitly below
+  // for /system/* paths; other paths use only Host: api.go-worship.com.
+  'x-forwarded-host',
 ]);
 
 /** Trades the refresh cookie for a new token pair. Returns null on failure. */
