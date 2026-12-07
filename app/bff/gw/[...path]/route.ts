@@ -83,6 +83,14 @@ async function proxy(req: NextRequest, path: string[]) {
   inbound.set('X-Requested-With', 'XMLHttpRequest');
   inbound.delete('cookie');
 
+  // For system-level paths, inject the platform tenant ID when the
+  // browser-host domain is not registered as a tenant domain. The backend
+  // resolves the tenant from X-Tenant-Id when present, falling back to
+  // the domain lookup — so this is safe alongside JWT-based auth.
+  if (path[0] === 'system' && process.env.API_TENANT_ID && !inbound.has('x-tenant-id')) {
+    inbound.set('X-Tenant-Id', process.env.API_TENANT_ID);
+  }
+
   // /public/* endpoints require an Origin header — the backend's CORS filter
   // rejects requests without one. Setting the upstream's own origin satisfies
   // it as a same-origin request (no CORS risk). (2026-10-06 BFF fix.)
