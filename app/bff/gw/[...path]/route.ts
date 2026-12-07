@@ -69,6 +69,15 @@ async function proxy(req: NextRequest, path: string[]) {
   const upstreamBase = resolveUpstreamFromHeaders(req.headers);
   const url = `${upstreamBase}${API_PREFIX}/${path.join('/')}${search}`;
 
+  // The backend identifies the domain context from X-Tenant-Domain on every
+  // request. Extract the browser's hostname from the incoming Host header
+  // before stripping it, then forward it as X-Tenant-Domain so the backend
+  // receives the same value that the reference frontend sends via
+  // getTenantDomainHeader().
+  const browserHost = (
+    req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? ''
+  ).split(':')[0].toLowerCase().trim();
+
   const inbound = new Headers();
   req.headers.forEach((v, k) => {
     if (!HOP_BY_HOP.has(k.toLowerCase())) inbound.set(k, v);
@@ -76,6 +85,10 @@ async function proxy(req: NextRequest, path: string[]) {
   inbound.set('Accept', 'application/json');
   inbound.set('X-Requested-With', 'XMLHttpRequest');
   inbound.delete('cookie');
+
+  if (browserHost && !inbound.has('x-tenant-domain')) {
+    inbound.set('X-Tenant-Domain', browserHost);
+  }
 
   // /public/* endpoints require an Origin header — the backend's CORS filter
   // rejects requests without one. Setting the upstream's own origin satisfies
