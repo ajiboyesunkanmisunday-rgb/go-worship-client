@@ -369,9 +369,7 @@ export type SystemPaymentGateway = {
   gatewayType?: string;
   environment?: string;
   displayName?: string;
-  publicKey?: string;
-  secretKey?: string;
-  webhookSecret?: string;
+  capabilities?: string;
   active?: boolean;
   platformDefault?: boolean;
 };
@@ -380,9 +378,6 @@ export type CreatePaymentGatewayPayload = {
   gatewayType: string;
   environment?: string;
   displayName?: string;
-  publicKey?: string;
-  secretKey?: string;
-  webhookSecret?: string;
   active?: boolean;
   platformDefault?: boolean;
 };

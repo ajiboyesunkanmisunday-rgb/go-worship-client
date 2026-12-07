@@ -38,9 +38,6 @@ function GatewayForm({ initial, onSave, onClose }: GatewayFormProps) {
     gatewayType: initial?.gatewayType ?? '',
     environment: initial?.environment ?? 'PRODUCTION',
     displayName: initial?.displayName ?? '',
-    publicKey: initial?.publicKey ?? '',
-    secretKey: initial?.secretKey ?? '',
-    webhookSecret: initial?.webhookSecret ?? '',
     active: initial?.active ?? true,
     platformDefault: initial?.platformDefault ?? false,
   });
@@ -75,15 +72,6 @@ function GatewayForm({ initial, onSave, onClose }: GatewayFormProps) {
         <select value={form.environment ?? 'PRODUCTION'} onChange={(e) => set('environment', e.target.value)} className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue bg-white">
           {ENVIRONMENTS.map((e) => <option key={e} value={e}>{e}</option>)}
         </select>
-      </Field>
-      <Field label="Public Key">
-        <input value={form.publicKey ?? ''} onChange={(e) => set('publicKey', e.target.value)} className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue" placeholder="pk_..." />
-      </Field>
-      <Field label="Secret Key">
-        <input type="password" value={form.secretKey ?? ''} onChange={(e) => set('secretKey', e.target.value)} className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue" placeholder="sk_..." />
-      </Field>
-      <Field label="Webhook Secret">
-        <input type="password" value={form.webhookSecret ?? ''} onChange={(e) => set('webhookSecret', e.target.value)} className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue" placeholder="whsec_..." />
       </Field>
       <label className="flex items-center gap-2 text-[13px]">
         <input type="checkbox" checked={!!form.active} onChange={(e) => set('active', e.target.checked)} className="size-4 accent-brand-blue" />
