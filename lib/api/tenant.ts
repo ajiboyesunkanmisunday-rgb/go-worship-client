@@ -1357,25 +1357,31 @@ export type TenantSermon = {
   mediaObjectKey?: string;
   mediaUrl?: string;
   notesObjectKey?: string;
+  notesUrl?: string;
   thumbnailObjectKey?: string;
   thumbnailUrl?: string;
   sermonDate?: string;
   status?: string;
+  published?: boolean;
+  visibility?: string;
+  serviceType?: string;
   publishedAt?: string;
   createdAt?: string;
 };
 
 export type SermonPayload = {
-  seriesId?: string;
-  campusId?: string;
+  seriesId?: string | null;
+  campusId?: string | null;
   title: string;
   description?: string;
   speakerName?: string;
   scriptureReference?: string;
-  mediaObjectKey?: string;
-  notesObjectKey?: string;
-  thumbnailObjectKey?: string;
+  mediaObjectKey?: string | null;
+  notesObjectKey?: string | null;
+  thumbnailObjectKey?: string | null;
   sermonDate?: string;
+  visibility?: string;
+  serviceType?: string;
 };
 
 /** GET /tenant/admin/content/sermons */
@@ -1400,6 +1406,29 @@ export const updateTenantSermon = (sermonId: string, payload: Partial<SermonPayl
 export const deleteTenantSermon = (sermonId: string) =>
   api.del<unknown>(`/tenant/admin/content/sermons/${encodeURIComponent(sermonId)}`);
 
+/**
+ * POST /tenant/admin/content/sermons/{sermonId}/assets/{kind}
+ * kind: "audio" | "video" | "notes" | "thumbnail"
+ * Returns { objectKey: string } — assign to mediaObjectKey / notesObjectKey / thumbnailObjectKey.
+ */
+export async function uploadTenantSermonAsset(
+  sermonId: string,
+  kind: 'audio' | 'video' | 'notes' | 'thumbnail',
+  file: File
+): Promise<{ objectKey: string }> {
+  const fd = new FormData();
+  fd.append('file', file);
+  const res = await fetch(
+    `/bff/gw/tenant/admin/content/sermons/${encodeURIComponent(sermonId)}/assets/${encodeURIComponent(kind)}`,
+    { method: 'POST', body: fd, credentials: 'include' }
+  );
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    throw new Error((body as { message?: string })?.message || `Upload failed (${res.status})`);
+  }
+  return res.json() as Promise<{ objectKey: string }>;
+}
+
 /** PATCH /tenant/admin/content/sermons/{sermonId}/publish */
 export const publishTenantSermon = (sermonId: string) =>
   api.patch<TenantSermon>(`/tenant/admin/content/sermons/${encodeURIComponent(sermonId)}/publish`);
@@ -1407,6 +1436,46 @@ export const publishTenantSermon = (sermonId: string) =>
 /** PATCH /tenant/admin/content/sermons/{sermonId}/unpublish */
 export const unpublishTenantSermon = (sermonId: string) =>
   api.patch<TenantSermon>(`/tenant/admin/content/sermons/${encodeURIComponent(sermonId)}/unpublish`);
+
+/* -------- Tenant Content: Live Streams (/tenant/admin/content/live-streams) */
+
+export type TenantLiveStream = {
+  id?: string;
+  title?: string;
+  description?: string;
+  playerUrl?: string;
+  startAt?: string;
+  endAt?: string;
+  status?: string;
+  visibility?: string;
+  createdAt?: string;
+};
+
+export type LiveStreamPayload = {
+  title: string;
+  description?: string;
+  playerUrl: string;
+  startAt: string;
+  endAt?: string | null;
+  status?: string;
+  visibility?: string;
+};
+
+/** GET /tenant/admin/content/live-streams?page={page} */
+export const getTenantLiveStreams = (page = 0) =>
+  api.get<{ content: TenantLiveStream[]; totalPages?: number; totalElements?: number }>(`/tenant/admin/content/live-streams?page=${page}`);
+
+/** POST /tenant/admin/content/live-streams */
+export const createTenantLiveStream = (payload: LiveStreamPayload) =>
+  api.post<TenantLiveStream>('/tenant/admin/content/live-streams', payload);
+
+/** PUT /tenant/admin/content/live-streams/{id} */
+export const updateTenantLiveStream = (id: string, payload: LiveStreamPayload) =>
+  api.put<TenantLiveStream>(`/tenant/admin/content/live-streams/${encodeURIComponent(id)}`, payload);
+
+/** DELETE /tenant/admin/content/live-streams/{id} */
+export const deleteTenantLiveStream = (id: string) =>
+  api.del<unknown>(`/tenant/admin/content/live-streams/${encodeURIComponent(id)}`);
 
 /* -------- Tenant Single Donation (/tenant/donations/{donationId}) ----- */
 
@@ -1440,13 +1509,19 @@ export const getTenantPermissionByCode = (code: string) =>
 
 /* -------- Tenant Custom Domain (/tenant/admin/organization/custom-domain) */
 
+export type CustomDomainDnsRecord = { type: string; name: string; value: string };
+
 export type CustomDomainStatusResponse = {
-  customDomain?: string;
+  domain?: string;
   claimId?: string;
   status?: string;
+  provisioningMode?: string;
+  nextAction?: string;
+  requiredDnsRecords?: CustomDomainDnsRecord[];
   dnsTarget?: string;
   verifiedAt?: string;
   expiresAt?: string;
+  message?: string;
 };
 
 /** GET /tenant/admin/organization/custom-domain/status */
@@ -1454,7 +1529,7 @@ export const getTenantCustomDomainStatus = () =>
   api.get<CustomDomainStatusResponse>('/tenant/admin/organization/custom-domain/status');
 
 /** POST /tenant/admin/organization/custom-domain/prepare */
-export const prepareTenantCustomDomain = (payload: { customDomain: string }) =>
+export const prepareTenantCustomDomain = (payload: { domain: string }) =>
   api.post<CustomDomainStatusResponse>('/tenant/admin/organization/custom-domain/prepare', payload);
 
 /** POST /tenant/admin/organization/custom-domain/{claimId}/verify */

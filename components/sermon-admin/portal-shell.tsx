@@ -7,7 +7,7 @@ import {
   FolderOpen,
   LayoutGrid,
   ListVideo,
-  Search,
+  Radio,
   Tag,
 } from 'lucide-react';
 import { NotificationsBell } from '@/components/shared/notifications-bell';
@@ -26,6 +26,7 @@ const NAV_ITEMS = [
   { href: '/sermon-admin/dashboard', label: 'Dashboard', icon: LayoutGrid },
   { href: '/sermon-admin/series', label: 'Series List', icon: ListVideo },
   { href: '/sermon-admin/sermons', label: 'Sermons List', icon: FileText },
+  { href: '/sermon-admin/live-streams', label: 'Live Streams', icon: Radio },
   { href: '/sermon-admin/tags', label: 'Tags', icon: Tag },
   { href: '/sermon-admin/media', label: 'Media Library', icon: FolderOpen },
   { href: '/sermon-admin/profile', label: 'Profile', icon: CircleUser },

@@ -8,10 +8,16 @@ import {
 } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
 import { SheetPage } from '@/components/ui/sheet-page';
-import { ArrowLeft, Pencil, UploadCloud } from 'lucide-react';
+import { ArrowLeft, Pencil, UploadCloud, CheckCircle2, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { FormEvent, useState, useEffect } from 'react';
-import { getTenantSeries, getTenantSermonById, createTenantSermon, updateTenantSermon } from '@/lib/api/tenant';
+import { FormEvent, useState, useEffect, useRef } from 'react';
+import {
+  getTenantSeries,
+  getTenantSermonById,
+  createTenantSermon,
+  updateTenantSermon,
+  uploadTenantSermonAsset,
+} from '@/lib/api/tenant';
 import { toast } from 'sonner';
 
 function Field({
@@ -32,7 +38,6 @@ function Field({
   );
 }
 
-/** Input with the small pencil affordance shown in the design. */
 function PencilInput(props: React.ComponentProps<typeof Input>) {
   return (
     <div className="relative">
@@ -42,28 +47,88 @@ function PencilInput(props: React.ComponentProps<typeof Input>) {
   );
 }
 
-function DropZone({ hint }: { hint: string }) {
+type FileKind = 'audio' | 'video' | 'notes' | 'thumbnail';
+
+const FILE_SLOTS: { kind: FileKind; label: string; accept: string; maxMb: number }[] = [
+  { kind: 'audio', label: 'Audio recording', accept: 'audio/mpeg,audio/mp4,audio/wav,audio/x-wav', maxMb: 250 },
+  { kind: 'video', label: 'Video recording', accept: 'video/mp4,video/webm', maxMb: 250 },
+  { kind: 'notes', label: 'Message notes (PDF)', accept: 'application/pdf', maxMb: 10 },
+  { kind: 'thumbnail', label: 'Cover image', accept: 'image/jpeg,image/png', maxMb: 10 },
+];
+
+function FileSlot({
+  slot,
+  file,
+  uploading,
+  done,
+  onFile,
+  disabled,
+}: {
+  slot: (typeof FILE_SLOTS)[number];
+  file: File | null;
+  uploading: boolean;
+  done: boolean;
+  onFile: (f: File | null) => void;
+  disabled: boolean;
+}) {
+  const ref = useRef<HTMLInputElement>(null);
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-1 rounded-[8px] border border-dashed border-[#cdcdcd] px-3 py-6 text-center">
-      <UploadCloud className="size-5 text-brand-gray-500" />
-      <p className="text-[10px] leading-tight text-brand-gray-500">{hint}</p>
+    <div className="flex flex-col gap-1.5">
+      <span className="text-[13px] font-medium text-[#333]">{slot.label}</span>
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => ref.current?.click()}
+        className="flex flex-1 flex-col items-center justify-center gap-1 rounded-[8px] border border-dashed border-[#cdcdcd] px-3 py-5 text-center transition-colors hover:border-brand-blue disabled:opacity-50"
+      >
+        {done ? (
+          <CheckCircle2 className="size-5 text-[#22a45d]" />
+        ) : uploading ? (
+          <Loader2 className="size-5 animate-spin text-brand-blue" />
+        ) : (
+          <UploadCloud className="size-5 text-brand-gray-500" />
+        )}
+        <p className="text-[11px] text-brand-gray-500">
+          {done ? 'Uploaded' : file ? file.name : `Choose file · up to ${slot.maxMb} MB`}
+        </p>
+      </button>
+      <input
+        ref={ref}
+        type="file"
+        accept={slot.accept}
+        className="hidden"
+        onChange={(e) => {
+          const f = e.target.files?.[0] ?? null;
+          if (!f) return;
+          if (f.size > slot.maxMb * 1024 * 1024) {
+            toast.error(`File exceeds the ${slot.maxMb} MB limit.`);
+            return;
+          }
+          onFile(f);
+          e.target.value = '';
+        }}
+      />
     </div>
   );
 }
 
-
-const EMPTY_SERMON = { title: '', speaker: '', date: '', description: '', link: '' };
+const EMPTY = {
+  title: '',
+  speaker: '',
+  date: '',
+  description: '',
+  seriesId: '',
+  visibility: 'PUBLIC',
+  serviceType: 'SUNDAY_SERVICE',
+  scriptureReference: '',
+};
 
 const COPY = {
-  add: { title: 'Add New Sermon', submit: 'Publish Sermon' },
-  edit: { title: 'Edit Sermon', submit: 'Publish Sermon' },
-  upload: { title: 'Upload Sermon', submit: 'Upload Media' },
+  add: { title: 'Add New Sermon', submit: 'Save Sermon' },
+  edit: { title: 'Edit Sermon', submit: 'Save Changes' },
+  upload: { title: 'Upload Sermon', submit: 'Save & Upload' },
 } as const;
 
-/**
- * Sermon slide-over — Add (133:9664), Edit (134:9931) and
- * Upload Sermon / media (154:14638).
- */
 export function SermonForm({
   mode,
   backTo,
@@ -77,21 +142,26 @@ export function SermonForm({
   const isEdit = mode === 'edit';
   const copy = COPY[mode];
   const back = backTo ?? '/sermon-admin/sermons';
-  const [sermon, setSermon] = useState(EMPTY_SERMON);
+
+  const [fields, setFields] = useState(EMPTY);
   const [formKey, setFormKey] = useState(0);
   const [seriesOpts, setSeriesOpts] = useState<{ value: string; label: string }[]>([]);
-  const [fieldErrors, setFieldErrors] = useState<{ title?: string; speaker?: string }>({});
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<keyof typeof EMPTY, string>>>({});
+  const [busy, setBusy] = useState(false);
+
+  // audio and video are mutually exclusive — only one can be set
+  const [files, setFiles] = useState<Partial<Record<FileKind, File>>>({});
+  const [uploading, setUploading] = useState<Partial<Record<FileKind, boolean>>>({});
+  const [uploaded, setUploaded] = useState<Partial<Record<FileKind, boolean>>>({});
 
   useEffect(() => {
     getTenantSeries()
       .then((arr) => {
-        const opts = arr
-          .map((s) => ({
-            value: String(s.id ?? s.seriesId ?? ''),
-            label: String(s.title ?? ''),
-          }))
-          .filter((o) => o.label);
-        setSeriesOpts(opts);
+        setSeriesOpts(
+          arr
+            .map((s) => ({ value: String(s.id ?? s.seriesId ?? ''), label: String(s.title ?? '') }))
+            .filter((o) => o.label)
+        );
       })
       .catch(() => {});
 
@@ -100,12 +170,15 @@ export function SermonForm({
         .then((d) => {
           const rawDate = String(d.sermonDate ?? d.createdAt ?? '');
           const date = rawDate ? rawDate.split('T')[0] : '';
-          setSermon({
+          setFields({
             title: String(d.title ?? ''),
             speaker: String(d.speakerName ?? ''),
             date,
             description: String(d.description ?? ''),
-            link: '',
+            seriesId: String(d.seriesId ?? ''),
+            visibility: String(d.visibility ?? 'PUBLIC'),
+            serviceType: String(d.serviceType ?? 'SUNDAY_SERVICE'),
+            scriptureReference: String(d.scriptureReference ?? ''),
           });
           setFormKey((k) => k + 1);
         })
@@ -113,43 +186,83 @@ export function SermonForm({
     }
   }, [isEdit, id]);
 
+  const setFile = (kind: FileKind, f: File | null) => {
+    setFiles((prev) => {
+      const next = { ...prev };
+      if (!f) {
+        delete next[kind];
+        return next;
+      }
+      // audio and video are mutually exclusive
+      if (kind === 'audio') delete next.video;
+      if (kind === 'video') delete next.audio;
+      next[kind] = f;
+      return next;
+    });
+    setUploaded((prev) => ({ ...prev, [kind]: false }));
+  };
+
   const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const fd = new FormData(e.currentTarget);
-    const errors: { title?: string; speaker?: string } = {};
-    if (!fd.get('title')) errors.title = 'Sermon title is required';
-    if (!fd.get('speaker')) errors.speaker = 'Speaker name is required';
+    const errors: Partial<Record<keyof typeof EMPTY, string>> = {};
+    if (!fields.title.trim()) errors.title = 'Sermon title is required';
+    if (!fields.speaker.trim()) errors.speaker = 'Speaker name is required';
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
       return;
     }
     setFieldErrors({});
-    const payload = {
-      title: fd.get('title') as string,
-      speakerName: fd.get('speaker') as string,
-      sermonDate: fd.get('date') as string,
-      description: fd.get('description') as string,
-      seriesId: fd.get('series') as string || undefined,
-    };
+    setBusy(true);
+
+    let sermonId = id;
     try {
+      const payload = {
+        title: fields.title.trim(),
+        speakerName: fields.speaker.trim(),
+        sermonDate: fields.date || undefined,
+        description: fields.description || undefined,
+        seriesId: fields.seriesId || null,
+        visibility: fields.visibility,
+        serviceType: fields.serviceType,
+        scriptureReference: fields.scriptureReference || undefined,
+      };
+
       if (isEdit && id) {
         await updateTenantSermon(id, payload);
       } else {
-        await createTenantSermon(payload);
+        const created = await createTenantSermon(payload);
+        sermonId = String(created.id ?? '');
       }
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Failed to save sermon. Please try again.');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to save sermon.');
+      setBusy(false);
       return;
     }
+
+    // Upload any attached files
+    if (sermonId) {
+      for (const slot of FILE_SLOTS) {
+        const file = files[slot.kind];
+        if (!file) continue;
+        setUploading((prev) => ({ ...prev, [slot.kind]: true }));
+        try {
+          await uploadTenantSermonAsset(sermonId!, slot.kind, file);
+          setUploaded((prev) => ({ ...prev, [slot.kind]: true }));
+        } catch (err) {
+          toast.error(`${slot.label} upload failed: ${err instanceof Error ? err.message : 'Unknown error'}`);
+        } finally {
+          setUploading((prev) => ({ ...prev, [slot.kind]: false }));
+        }
+      }
+    }
+
+    setBusy(false);
+    toast.success(isEdit ? 'Sermon updated.' : 'Sermon saved.');
     router.push(back);
   };
 
   return (
-    <SheetPage
-      className="w-full max-w-[665px]!"
-      backLink={back}
-      title={copy.title}
-    >
+    <SheetPage className="w-full max-w-[665px]!" backLink={back} title={copy.title}>
       <div className="flex h-full w-full flex-col gap-6 overflow-y-auto px-6 pt-[64px] pb-10 md:px-[60px]">
         <button
           type="button"
@@ -162,27 +275,34 @@ export function SermonForm({
 
         <div className="text-center">
           <h1 className="text-[24px] font-bold">{copy.title}</h1>
-          {mode !== 'upload' && (
-            <p className="mt-1 text-[13px] text-brand-gray-500">
-              Create and update sermon content.
-            </p>
-          )}
+          <p className="mt-1 text-[13px] text-brand-gray-500">Create and update sermon content.</p>
         </div>
 
         <form key={formKey} className="flex flex-col gap-5" onSubmit={onSubmit}>
-          <Field label={<>Sermon Title&#42;</>} error={fieldErrors.title}>
+          <Field label={<>Sermon Title *</>} error={fieldErrors.title}>
             <PencilInput
               name="title"
               placeholder="Enter title"
-              defaultValue={isEdit ? sermon.title : undefined}
+              value={fields.title}
+              onChange={(e) => setFields((f) => ({ ...f, title: e.target.value }))}
             />
           </Field>
 
-          <Field label={<>Speaker name&#42;</>} error={fieldErrors.speaker}>
+          <Field label={<>Speaker name *</>} error={fieldErrors.speaker}>
             <PencilInput
               name="speaker"
               placeholder="Enter speaker name"
-              defaultValue={isEdit ? sermon.speaker : undefined}
+              value={fields.speaker}
+              onChange={(e) => setFields((f) => ({ ...f, speaker: e.target.value }))}
+            />
+          </Field>
+
+          <Field label="Scripture reference">
+            <PencilInput
+              name="scriptureReference"
+              placeholder="e.g. John 3:16"
+              value={fields.scriptureReference}
+              onChange={(e) => setFields((f) => ({ ...f, scriptureReference: e.target.value }))}
             />
           </Field>
 
@@ -191,24 +311,47 @@ export function SermonForm({
               name="date"
               type="date"
               className="h-[48px]"
-              defaultValue={isEdit ? sermon.date : undefined}
+              value={fields.date}
+              onChange={(e) => setFields((f) => ({ ...f, date: e.target.value }))}
             />
           </Field>
 
-          <Field label="Description / Summary">
-            <div className="relative">
-              <Textarea
-                name="description"
-                className="min-h-[110px] pr-9"
-                placeholder="Enter brief description"
-                defaultValue={isEdit ? sermon.description : undefined}
-              />
-              <Pencil className="pointer-events-none absolute right-3 bottom-3 size-3.5 text-brand-gray-400" />
-            </div>
-          </Field>
+          <div className="grid grid-cols-2 gap-4">
+            <Field label="Audience">
+              <NativeSelect
+                name="visibility"
+                className="h-[48px]"
+                value={fields.visibility}
+                onChange={(e) => setFields((f) => ({ ...f, visibility: e.target.value }))}
+              >
+                <NativeSelectOption value="PUBLIC">Everyone (public)</NativeSelectOption>
+                <NativeSelectOption value="INTERNAL_ONLY">Signed-in members only</NativeSelectOption>
+              </NativeSelect>
+            </Field>
+
+            <Field label="Service type">
+              <NativeSelect
+                name="serviceType"
+                className="h-[48px]"
+                value={fields.serviceType}
+                onChange={(e) => setFields((f) => ({ ...f, serviceType: e.target.value }))}
+              >
+                {['SUNDAY_SERVICE', 'MIDWEEK_SERVICE', 'SPECIAL_SERVICE', 'CONFERENCE', 'OTHER'].map((v) => (
+                  <NativeSelectOption key={v} value={v}>
+                    {v.replace(/_/g, ' ')}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            </Field>
+          </div>
 
           <Field label="Assign Series">
-            <NativeSelect name="series" className="h-[48px]" defaultValue="">
+            <NativeSelect
+              name="series"
+              className="h-[48px]"
+              value={fields.seriesId}
+              onChange={(e) => setFields((f) => ({ ...f, seriesId: e.target.value }))}
+            >
               <NativeSelectOption value="">No series</NativeSelectOption>
               {seriesOpts.map((o) => (
                 <NativeSelectOption key={o.value} value={o.value}>
@@ -218,36 +361,44 @@ export function SermonForm({
             </NativeSelect>
           </Field>
 
-          <Field label="Upload Audio">
-            <DropZone hint="Drag or drop Audio Recommended size: 50mb" />
+          <Field label="Description / Summary">
+            <div className="relative">
+              <Textarea
+                name="description"
+                className="min-h-[110px] pr-9"
+                placeholder="Enter brief description"
+                value={fields.description}
+                onChange={(e) => setFields((f) => ({ ...f, description: e.target.value }))}
+              />
+              <Pencil className="pointer-events-none absolute right-3 bottom-3 size-3.5 text-brand-gray-400" />
+            </div>
           </Field>
 
-          <Field label="Upload cover image">
-            <DropZone hint="Drag or drop image Recommended size: 20mb" />
-            <p className="mt-1 text-right text-[10px] text-[#22a45d]">
-              ⊙ Recommended size: 20mb
-            </p>
-          </Field>
+          <p className="text-[12px] text-brand-gray-500">
+            Attach a recording below. Choose either audio or video — not both.
+          </p>
 
-          <Field label="Attach YouTube/Vimeo link">
-            <PencilInput
-              name="link"
-              placeholder="Enter Sermon Youtube link"
-              defaultValue={isEdit ? sermon.link : undefined}
-            />
-          </Field>
+          <div className="grid grid-cols-2 gap-3">
+            {FILE_SLOTS.map((slot) => (
+              <FileSlot
+                key={slot.kind}
+                slot={slot}
+                file={files[slot.kind] ?? null}
+                uploading={!!uploading[slot.kind]}
+                done={!!uploaded[slot.kind]}
+                onFile={(f) => setFile(slot.kind, f)}
+                disabled={busy}
+              />
+            ))}
+          </div>
 
-          <label className="flex items-center gap-2 text-[13px]">
-            <input type="radio" className="size-3.5 accent-brand-blue" />
-            Schedule Publish Date
-          </label>
-
-          <Button size="lg" type="submit" className="mt-1 h-[52px] w-full">
+          <Button size="lg" type="submit" disabled={busy} className="mt-1 h-[52px] w-full">
+            {busy && <Loader2 className="mr-2 size-4 animate-spin" />}
             {copy.submit}
           </Button>
           <Button asChild size="lg" variant="outline" className="h-[52px] w-full">
             <button type="button" onClick={() => router.push(back)}>
-              Save as Draft
+              Cancel
             </button>
           </Button>
         </form>

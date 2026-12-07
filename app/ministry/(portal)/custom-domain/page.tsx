@@ -55,7 +55,7 @@ export default function CustomDomainPage() {
     if (!domain.trim()) return;
     setWorking(true);
     try {
-      const result = await prepareTenantCustomDomain({ customDomain: domain.trim() });
+      const result = await prepareTenantCustomDomain({ domain: domain.trim() });
       setData(result as DomainStatus);
       toast.success('DNS records prepared. Add them at your DNS provider.');
     } catch (e) {

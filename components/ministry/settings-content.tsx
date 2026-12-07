@@ -1449,7 +1449,7 @@ function CustomDomainTab() {
 
   useEffect(() => {
     getTenantCustomDomainStatus()
-      .then((s) => { setStatus(s); setDomain(s.customDomain ?? ''); })
+      .then((s) => { setStatus(s); setDomain(s.domain ?? ''); })
       .catch(() => {})
       .finally(() => setLoading(false));
   }, []);
@@ -1458,7 +1458,7 @@ function CustomDomainTab() {
     if (!domain.trim()) return;
     setPreparing(true);
     try {
-      const res = await prepareTenantCustomDomain({ customDomain: domain.trim() });
+      const res = await prepareTenantCustomDomain({ domain: domain.trim() });
       setStatus(res);
       toast.success('Domain prepared. Add the DNS record shown below.');
     } catch (e) {
@@ -1518,7 +1518,7 @@ function CustomDomainTab() {
             <CheckCircle2 className="size-5 shrink-0 text-[#34a853]" />
             <div>
               <p className="text-[14px] font-semibold text-[#22a45d]">Domain active</p>
-              <p className="text-[13px] text-[#555]">{status?.customDomain}</p>
+              <p className="text-[13px] text-[#555]">{status?.domain}</p>
             </div>
           </div>
           <Button size="sm" variant="outline" onClick={() => void handleReactivate()} disabled={reactivating} className="shrink-0 text-[12px]">
@@ -1555,7 +1555,7 @@ function CustomDomainTab() {
 
       {isPending && (
         <div className="flex flex-col gap-4 rounded-[12px] border border-[#dde3f0] p-5">
-          <p className="text-[13px] font-semibold text-[#333]">Add this DNS record at your domain registrar</p>
+          <p className="text-[13px] font-semibold text-[#333]">Add these DNS records at your domain registrar</p>
           <div className="overflow-x-auto rounded-[8px] bg-[#f4f7ff] p-4">
             <table className="w-full text-[13px]">
               <thead>
@@ -1566,11 +1566,22 @@ function CustomDomainTab() {
                 </tr>
               </thead>
               <tbody>
-                <tr>
-                  <td className="pr-6 font-mono font-semibold text-brand-blue">CNAME</td>
-                  <td className="pr-6 font-mono">{status?.customDomain ?? domain}</td>
-                  <td className="font-mono text-[#333]">{status?.dnsTarget ?? '—'}</td>
-                </tr>
+                {(status?.requiredDnsRecords && status.requiredDnsRecords.length > 0)
+                  ? status.requiredDnsRecords.map((rec, i) => (
+                    <tr key={i}>
+                      <td className="pr-6 font-mono font-semibold text-brand-blue">{rec.type}</td>
+                      <td className="pr-6 font-mono">{rec.name}</td>
+                      <td className="break-all font-mono text-[#333]">{rec.value}</td>
+                    </tr>
+                  ))
+                  : (
+                    <tr>
+                      <td className="pr-6 font-mono font-semibold text-brand-blue">CNAME</td>
+                      <td className="pr-6 font-mono">{status?.domain ?? domain}</td>
+                      <td className="font-mono text-[#333]">{status?.dnsTarget ?? '—'}</td>
+                    </tr>
+                  )
+                }
               </tbody>
             </table>
           </div>
