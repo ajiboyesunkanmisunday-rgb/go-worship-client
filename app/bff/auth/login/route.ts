@@ -1,10 +1,12 @@
 import { createHmac, randomBytes } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import {
+  readJson,
+  resolveUpstream,
   resolveUpstreamFromHeaders,
   setSessionCookies,
+  UPSTREAM,
   upstreamFetch,
-  readJson,
 } from '@/lib/api/server';
 
 /**
@@ -62,22 +64,29 @@ export async function POST(req: NextRequest) {
     'X-Correlation-Id': hex16(),
   };
 
-  const resolvedTenant = tenantId ?? process.env.API_TENANT_ID;
-  if (resolvedTenant) headers['X-Tenant-Id'] = resolvedTenant;
-
-  // Forward the browser's host as X-Forwarded-Host so the backend applies
-  // the correct host-based routing (platform vs tenant, role assignment).
-  // NGINX sets this when proxying browser → Next.js; we propagate it here
-  // to api.go-worship.com so the backend sees the same host context it
-  // would see if the login went through the NGINX → backend path directly.
+  // Forward the browser's host so the backend applies the correct host-based
+  // routing (platform vs tenant, role assignment). NGINX sets X-Forwarded-Host
+  // when proxying browser → Next.js; we propagate it here to api.go-worship.com.
   const browserHost = (
     req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? ''
   ).split(':')[0].toLowerCase().trim();
   if (browserHost) headers['X-Forwarded-Host'] = browserHost;
+  // The DO client (browser) sends Origin automatically; the BFF must set it
+  // explicitly so the backend can scope the JWT (SYSTEM vs TENANT).
+  if (browserHost) headers['Origin'] = `https://${browserHost}`;
+
+  // System-owner hosts must NOT include tenant HMAC headers. The DO client
+  // does not send them for system logins; sending them puts the backend into
+  // the tenant-login code path and results in a TENANT-scoped JWT that is
+  // rejected by /system/* endpoints with ACCESS_DENIED.
+  const isSystemOwnerLogin = !browserHost || resolveUpstream(browserHost) === UPSTREAM;
+
+  const resolvedTenant = isSystemOwnerLogin ? null : (tenantId ?? process.env.API_TENANT_ID);
+  if (resolvedTenant) headers['X-Tenant-Id'] = resolvedTenant;
 
   // Tenant identity headers — own ts/nonce, canonical: tenantId|ts|nonce|METHOD|path
   const hmacSecret = process.env.LOGIN_HMAC_SECRET;
-  if (hmacSecret && resolvedTenant) {
+  if (!isSystemOwnerLogin && hmacSecret && resolvedTenant) {
     const tenantTs = Date.now();
     const tenantNonce = hex16();
     const canonical = `${resolvedTenant}|${tenantTs}|${tenantNonce}|POST|${LOGIN_PATH}`;
