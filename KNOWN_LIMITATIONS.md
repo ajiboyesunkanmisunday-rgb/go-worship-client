@@ -26,3 +26,6 @@ The following features are not yet available because the corresponding backend e
 | Sermon tag create/edit (`components/sermon-admin/tag-form.tsx`) | Form renders but submit shows error: no tag management endpoint exists in the current backend |
 | System MFA enrollment page | Page not yet created: no backend endpoints for system-level MFA enrollment methods (email, authenticator app, push) exist in current API |
 | System password and risk policy page | Page not yet created: no backend endpoints for platform-level password policy or risk policy management exist in current API |
+| System settlements page (`app/system/(portal)/settlements/page.tsx`) | No settlement management endpoint exists in the current backend API — static empty-state renders |
+| System branding page (`app/system/(portal)/branding/page.tsx`) | `GET /system/branding` returns 403 for the `support@go-worship.com` account — branding API unavailable banner shown |
+| Template library (`app/system/(portal)/template-library/page.tsx`) | `GET /system/templates/library` returns 404 — backend template library API not active |
