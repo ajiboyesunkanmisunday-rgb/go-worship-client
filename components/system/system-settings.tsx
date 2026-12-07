@@ -326,12 +326,9 @@ type GatewayForm = {
   gatewayType: string;
   environment: string;
   displayName: string;
-  publicKey: string;
-  secretKey: string;
-  webhookSecret: string;
 };
 
-const EMPTY_GW: GatewayForm = { gatewayType: '', environment: 'live', displayName: '', publicKey: '', secretKey: '', webhookSecret: '' };
+const EMPTY_GW: GatewayForm = { gatewayType: '', environment: 'PRODUCTION', displayName: '' };
 
 function PaymentsPanel() {
   const [gateways, setGateways] = useState<SystemPaymentGateway[]>([]);
@@ -351,11 +348,8 @@ function PaymentsPanel() {
     setEditing(gw);
     setForm({
       gatewayType: gw.gatewayType ?? '',
-      environment: gw.environment ?? 'live',
+      environment: gw.environment ?? 'PRODUCTION',
       displayName: gw.displayName ?? '',
-      publicKey: gw.publicKey ?? '',
-      secretKey: gw.secretKey ?? '',
-      webhookSecret: gw.webhookSecret ?? '',
     });
     setModalOpen(true);
   }
@@ -366,9 +360,6 @@ function PaymentsPanel() {
       gatewayType: form.gatewayType,
       environment: form.environment || undefined,
       displayName: form.displayName || undefined,
-      publicKey: form.publicKey || undefined,
-      secretKey: form.secretKey || undefined,
-      webhookSecret: form.webhookSecret || undefined,
     };
     const promise = editing?.id
       ? updateSystemPaymentGateway(editing.id, payload)
@@ -475,9 +466,6 @@ function PaymentsPanel() {
                 { key: 'gatewayType', label: 'Gateway Type *', placeholder: 'STRIPE, PAYPAL, LEADREMIT_PAY' },
                 { key: 'environment', label: 'Environment', placeholder: 'LOCAL, STAGING, SANDBOX, PRODUCTION' },
                 { key: 'displayName', label: 'Display Name', placeholder: 'Optional label' },
-                { key: 'publicKey', label: 'Public Key', placeholder: 'pk_...' },
-                { key: 'secretKey', label: 'Secret Key', placeholder: 'sk_...' },
-                { key: 'webhookSecret', label: 'Webhook Secret', placeholder: 'whsec_...' },
               ] as const).map(({ key, label, placeholder }) => (
                 <div key={key} className="flex flex-col gap-1.5">
                   <label className="text-[13px] font-medium">{label}</label>
