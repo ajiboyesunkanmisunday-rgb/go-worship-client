@@ -52,6 +52,8 @@ function GatewayForm({ initial, onSave, onClose }: GatewayFormProps) {
     try {
       await onSave(form);
       onClose();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Save failed.');
     } finally {
       setSaving(false);
     }
