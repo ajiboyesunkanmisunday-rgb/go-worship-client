@@ -4,9 +4,7 @@ import {
   ACCESS_COOKIE,
   API_PREFIX,
   REFRESH_COOKIE,
-  SYSTEM_API_HOST,
   UPSTREAM,
-  UPSTREAM_DIRECT,
   clearSessionCookies,
   readJson,
   resolveEffectiveUpstream,
@@ -41,12 +39,11 @@ const HOP_BY_HOP = new Set([
   // authed writes through the proxy — 2026-08-27).
   'origin',
   'referer',
-  // Strip x-forwarded-host set by NGINX on the frontend.
-  // app.go-worship.com is a registered frontend domain for a specific tenant
-  // (not the system-owner tenant). Forwarding it causes the backend to resolve
-  // the wrong tenant and return TENANT_DOMAIN_NOT_FOUND when the SO admin JWT
-  // tenant doesn't match. We set the correct X-Forwarded-Host explicitly below
-  // for /system/* paths; other paths use only Host: api.go-worship.com.
+  // Strip x-forwarded-host set by NGINX on the frontend container.
+  // NGINX at api.go-worship.com (the backend's upstream) will set the correct
+  // trusted X-Forwarded-Host: api.go-worship.com that the backend accepts.
+  // Forwarding the browser's value (app.go-worship.com) would resolve the
+  // wrong tenant.
   'x-forwarded-host',
 ]);
 
@@ -76,13 +73,10 @@ async function proxy(req: NextRequest, path: string[]) {
   const jar = await cookies();
   const search = req.nextUrl.search ?? '';
 
-  // Capture the browser's host before HOP_BY_HOP stripping removes it.
-  const browserHost = (req.headers.get('host') ?? '').split(':')[0].toLowerCase().trim();
-
   // Resolve the upstream base from the browser's host — Option A multi-tenant.
   const upstreamBase = resolveUpstreamFromHeaders(req.headers);
-  // For non-public SO calls, use the direct backend URL so NGINX does not
-  // overwrite X-Forwarded-Host (see UPSTREAM_DIRECT in lib/api/server.ts).
+  // Always use UPSTREAM (via NGINX) so NGINX can set a trusted X-Forwarded-Host
+  // that the backend accepts for tenant resolution.
   const isPublic = path[0] === 'public';
   const effectiveUpstream = resolveEffectiveUpstream(upstreamBase, isPublic);
   const url = `${effectiveUpstream}${API_PREFIX}/${path.join('/')}${search}`;
@@ -94,28 +88,6 @@ async function proxy(req: NextRequest, path: string[]) {
   inbound.set('Accept', 'application/json');
   inbound.set('X-Requested-With', 'XMLHttpRequest');
   inbound.delete('cookie');
-
-  // When calling the backend directly (bypassing NGINX), set the headers the
-  // backend needs for tenant resolution. Without them the backend sees
-  // go-worship-api:8585 as the host and returns TENANT_DOMAIN_NOT_FOUND.
-  //
-  // /system/* paths: the backend checks SYSTEM_OWNER_DOMAINS using
-  // X-Forwarded-Host and X-Tenant-Id together.
-  //
-  // Other SO paths (e.g. /in-app/*): X-Forwarded-Host: api.go-worship.com is NOT
-  // in the backend's frontend-domain registry for these endpoints; passing it
-  // triggers TENANT_DOMAIN_NOT_FOUND. Set only Host + X-Tenant-Id so the backend
-  // can resolve the system-owner tenant via the explicit tenant ID without a
-  // domain lookup.
-  if (!isPublic && effectiveUpstream === UPSTREAM_DIRECT && UPSTREAM_DIRECT !== UPSTREAM) {
-    if (!inbound.has('host')) inbound.set('Host', SYSTEM_API_HOST);
-    if (path[0] === 'system') {
-      inbound.set('X-Forwarded-Host', SYSTEM_API_HOST);
-    }
-    if (process.env.API_TENANT_ID && !inbound.has('x-tenant-id')) {
-      inbound.set('X-Tenant-Id', process.env.API_TENANT_ID);
-    }
-  }
 
   // /public/* endpoints require an Origin header — the backend's CORS filter
   // rejects requests without one. Setting the upstream's own origin satisfies

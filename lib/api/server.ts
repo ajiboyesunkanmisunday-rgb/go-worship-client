@@ -32,19 +32,16 @@ export const SYSTEM_API_HOST = process.env.API_SYSTEM_HOST ?? 'api.go-worship.co
 /**
  * Returns the upstream URL to use for a backend call.
  *
- * Public (/public/*) paths keep using the standard UPSTREAM so the existing
- * same-origin CORS handling works. All other SO-context calls are routed via
- * UPSTREAM_DIRECT to avoid the NGINX X-Forwarded-Host overwrite.
- * Tenant-routed calls (upstreamBase !== UPSTREAM) are unaffected.
+ * All calls go through UPSTREAM (NGINX at api.go-worship.com). NGINX adds a
+ * trusted X-Forwarded-Host: api.go-worship.com that the backend uses for SO
+ * tenant resolution. Direct calls to UPSTREAM_DIRECT bypass NGINX and lose
+ * the trusted header, causing TENANT_DOMAIN_NOT_FOUND for all SO context paths.
  */
 export function resolveEffectiveUpstream(
   upstreamBase: string,
-  isPublicPath: boolean,
+  _isPublicPath: boolean,
 ): string {
-  if (isPublicPath || upstreamBase !== UPSTREAM || UPSTREAM_DIRECT === UPSTREAM) {
-    return upstreamBase;
-  }
-  return UPSTREAM_DIRECT;
+  return upstreamBase;
 }
 
 /** Frontend hostnames that map to the System-Owner (SO) context (comma-separated). */
