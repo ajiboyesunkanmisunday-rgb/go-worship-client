@@ -46,8 +46,20 @@ export async function apiFetch<T = unknown>(
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
 
+  const data = await parse(res);
+
+  // Backend uses HTTP 200 with { ok: false, code: ... } for step-up flows.
+  if (res.ok && data && typeof data === 'object' && (data as Record<string, unknown>)['ok'] === false) {
+    const errData = data as Record<string, unknown>;
+    const code = String(errData['code'] ?? 'API_ERROR');
+    const message = code === 'MFA_REQUIRED'
+      ? 'This action requires re-authentication. Please log out and log in again, then retry.'
+      : String(errData['message'] ?? 'Request failed');
+    throw new ApiError(message, res.status, data);
+  }
+
   if (!res.ok) {
-    const errBody = await parse(res);
+    const errBody = data;
     const message =
       (errBody && typeof errBody === 'object' && 'message' in errBody
         ? String((errBody as { message: unknown }).message)
@@ -87,7 +99,7 @@ export async function apiFetch<T = unknown>(
     throw new ApiError(message, res.status, errBody);
   }
 
-  return (await parse(res)) as T;
+  return data as T;
 }
 
 export const api = {
