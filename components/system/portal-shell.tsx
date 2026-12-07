@@ -163,7 +163,13 @@ function Sidebar() {
     Object.fromEntries(NAV_GROUPS.map((g) => [g.label, true]))
   );
   const toggle = (label: string) =>
-    setOpenGroups((prev) => ({ ...prev, [label]: !prev[label] }));
+    setOpenGroups((prev) => {
+      const isOpening = !prev[label];
+      if (isOpening) {
+        return Object.fromEntries(NAV_GROUPS.map((g) => [g.label, g.label === label]));
+      }
+      return { ...prev, [label]: false };
+    });
 
   return (
     <aside className="sticky top-0 hidden h-screen w-[220px] shrink-0 flex-col bg-[#152242] lg:flex">
@@ -215,7 +221,13 @@ function MobileDrawer({
     Object.fromEntries(NAV_GROUPS.map((g) => [g.label, true]))
   );
   const toggle = (label: string) =>
-    setOpenGroups((prev) => ({ ...prev, [label]: !prev[label] }));
+    setOpenGroups((prev) => {
+      const isOpening = !prev[label];
+      if (isOpening) {
+        return Object.fromEntries(NAV_GROUPS.map((g) => [g.label, g.label === label]));
+      }
+      return { ...prev, [label]: false };
+    });
 
   if (!open) return null;
 
