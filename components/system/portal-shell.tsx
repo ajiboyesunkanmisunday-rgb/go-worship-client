@@ -41,7 +41,7 @@ import { CommunicationProvider } from '@/components/shared/communications-provid
 import { FloatingChatDock } from '@/components/shared/floating-chat-dock';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 type NavItem = { href: string; label: string; icon: React.ComponentType<{ className?: string }> };
 type NavGroup = { label: string; items: NavItem[] };
@@ -157,16 +157,32 @@ function NavContent({
   );
 }
 
+function groupForPath(pathname: string): string {
+  return (
+    NAV_GROUPS.find((g) => g.items.some((item) => pathname.startsWith(item.href)))?.label ??
+    NAV_GROUPS[0].label
+  );
+}
+
+function oneOpen(active: string): Record<string, boolean> {
+  return Object.fromEntries(NAV_GROUPS.map((g) => [g.label, g.label === active]));
+}
+
 function Sidebar() {
   const pathname = usePathname();
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() =>
-    Object.fromEntries(NAV_GROUPS.map((g) => [g.label, true]))
+    oneOpen(groupForPath(pathname))
   );
+
+  useEffect(() => {
+    setOpenGroups(oneOpen(groupForPath(pathname)));
+  }, [pathname]);
+
   const toggle = (label: string) =>
     setOpenGroups((prev) => {
       const isOpening = !prev[label];
       if (isOpening) {
-        return Object.fromEntries(NAV_GROUPS.map((g) => [g.label, g.label === label]));
+        return oneOpen(label);
       }
       return { ...prev, [label]: false };
     });
@@ -218,13 +234,18 @@ function MobileDrawer({
 }) {
   const pathname = usePathname();
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() =>
-    Object.fromEntries(NAV_GROUPS.map((g) => [g.label, true]))
+    oneOpen(groupForPath(pathname))
   );
+
+  useEffect(() => {
+    setOpenGroups(oneOpen(groupForPath(pathname)));
+  }, [pathname]);
+
   const toggle = (label: string) =>
     setOpenGroups((prev) => {
       const isOpening = !prev[label];
       if (isOpening) {
-        return Object.fromEntries(NAV_GROUPS.map((g) => [g.label, g.label === label]));
+        return oneOpen(label);
       }
       return { ...prev, [label]: false };
     });

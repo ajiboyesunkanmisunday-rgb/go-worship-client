@@ -45,16 +45,35 @@ export type LoginResponse = {
   activationRequired?: boolean;
 };
 
-async function authRoute<T>(path: string, body?: unknown): Promise<T> {
-  const res = await fetch(path, {
-    method: 'POST',
-    credentials: 'same-origin',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body ?? {}),
-  });
+async function authRoute<T>(path: string, body?: unknown, attempt = 0): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(path, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body ?? {}),
+    });
+  } catch {
+    if (attempt < 2) {
+      await new Promise((r) => setTimeout(r, 1500));
+      return authRoute<T>(path, body, attempt + 1);
+    }
+    throw new ApiError('Could not reach the server. Please check your connection and try again.', 0, null);
+  }
+  if ((res.status === 502 || res.status === 503) && attempt < 2) {
+    await new Promise((r) => setTimeout(r, 1500));
+    return authRoute<T>(path, body, attempt + 1);
+  }
   const data = await res.json().catch(() => null);
   if (!res.ok) {
-    throw new ApiError(data?.message ?? 'Request failed', res.status, data);
+    throw new ApiError(
+      data?.message ?? (res.status === 502 || res.status === 503
+        ? 'Service temporarily unavailable. Please try again in a moment.'
+        : 'Request failed'),
+      res.status,
+      data,
+    );
   }
   return data as T;
 }
