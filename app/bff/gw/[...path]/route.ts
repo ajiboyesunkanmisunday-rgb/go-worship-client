@@ -111,7 +111,14 @@ async function proxy(req: NextRequest, path: string[]) {
   }
 
   const hasBody = !['GET', 'HEAD'].includes(req.method);
-  const body = hasBody ? await req.text() : undefined;
+  // Multipart uploads contain binary data — arrayBuffer preserves it exactly.
+  // Text-based payloads (JSON, form-urlencoded) are still read as text.
+  const isMultipart = (req.headers.get('content-type') ?? '').startsWith('multipart/');
+  const body = hasBody
+    ? isMultipart
+      ? await req.arrayBuffer()
+      : await req.text()
+    : undefined;
 
   const send = (token?: string) => {
     const headers = new Headers(inbound);
