@@ -1,8 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Bell, Mail, MessageSquare, Send, Users, X } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { Send, Users, X } from 'lucide-react';
 import {
   sendSystemCommunication,
   getSystemCommunicationsSent,
@@ -41,19 +40,13 @@ function parseSent(data: unknown): SentBatch[] {
 
 type Target = { id?: string; name?: string; type?: string; label?: string };
 
-const CHANNELS = [
-  { key: 'push', label: 'Push', icon: Bell },
-  { key: 'email', label: 'Email', icon: Mail },
-  { key: 'sms', label: 'SMS', icon: MessageSquare },
-];
-
 export default function SystemCommunicationPage() {
   const [sent, setSent] = useState<SentBatch[]>([]);
   const [targets, setTargets] = useState<Target[]>([]);
-  const [channels, setChannels] = useState<string[]>(['push', 'email']);
+  const [commType, setCommType] = useState<'NOTIFICATION' | 'MESSAGE' | 'CHAT'>('NOTIFICATION');
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
-  const [audienceType, setAudienceType] = useState('');
+  const [tenantId, setTenantId] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [recipientsModal, setRecipientsModal] = useState<{ batchId: string; subject: string } | null>(null);
   const [recipients, setRecipients] = useState<unknown[]>([]);
@@ -68,9 +61,6 @@ export default function SystemCommunicationPage() {
       .catch(() => {});
   }, []);
 
-  const toggle = (k: string) =>
-    setChannels((c) => (c.includes(k) ? c.filter((x) => x !== k) : [...c, k]));
-
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!subject.trim() || !body.trim()) {
@@ -80,13 +70,14 @@ export default function SystemCommunicationPage() {
     setSubmitting(true);
     try {
       await sendSystemCommunication({
+        type: commType,
+        audienceMode: tenantId ? 'INDIVIDUAL' : 'ALL',
+        tenantIds: tenantId ? [tenantId] : undefined,
         subject: subject.trim(),
         body: body.trim(),
-        audienceType: audienceType || undefined,
-        channels,
       });
       toast.success('Communication sent.');
-      setSubject(''); setBody(''); setAudienceType(''); setChannels(['push', 'email']);
+      setSubject(''); setBody(''); setTenantId('');
       getSystemCommunicationsSent(0, 50)
         .then((data) => { setSent(parseSent(data)); })
         .catch(() => {});
@@ -136,46 +127,32 @@ export default function SystemCommunicationPage() {
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <label className="text-[13px] font-medium">Audience</label>
+              <label className="text-[13px] font-medium">Type</label>
               <select
-                value={audienceType}
-                onChange={(e) => setAudienceType(e.target.value)}
+                value={commType}
+                onChange={(e) => setCommType(e.target.value as typeof commType)}
                 className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue bg-white"
               >
-                <option value="">All tenants</option>
-                {targets.length > 0 ? (
-                  targets.map((t, i) => (
-                    <option key={t.id ?? i} value={String(t.id ?? t.type ?? t.name ?? '')}>
-                      {t.label ?? t.name ?? t.type ?? String(t.id ?? '')}
-                    </option>
-                  ))
-                ) : null}
+                <option value="NOTIFICATION">Notification</option>
+                <option value="MESSAGE">Message</option>
+                <option value="CHAT">Chat</option>
               </select>
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <label className="text-[13px] font-medium">Channels</label>
-              <div className="flex flex-wrap gap-2">
-                {CHANNELS.map((c) => {
-                  const on = channels.includes(c.key);
-                  return (
-                    <button
-                      key={c.key}
-                      type="button"
-                      onClick={() => toggle(c.key)}
-                      className={cn(
-                        'flex items-center gap-2 rounded-[8px] border px-3 py-2 text-[13px] transition-colors',
-                        on
-                          ? 'border-brand-blue bg-[#e9f0ff] font-medium text-brand-blue'
-                          : 'border-[#e5e5e5] text-[#333] hover:bg-[#f7f9fc]'
-                      )}
-                    >
-                      <c.icon className="size-4" />
-                      {c.label}
-                    </button>
-                  );
-                })}
-              </div>
+              <label className="text-[13px] font-medium">Audience</label>
+              <select
+                value={tenantId}
+                onChange={(e) => setTenantId(e.target.value)}
+                className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue bg-white"
+              >
+                <option value="">All tenants</option>
+                {targets.map((t, i) => (
+                  <option key={t.id ?? i} value={String(t.id ?? '')}>
+                    {t.label ?? t.name ?? String(t.id ?? '')}
+                  </option>
+                ))}
+              </select>
             </div>
 
             <div className="flex flex-col gap-1.5">

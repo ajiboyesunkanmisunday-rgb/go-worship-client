@@ -1,13 +1,12 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Megaphone, Bell, Mail, MessageSquare, Send, ChevronDown, ChevronUp } from 'lucide-react';
+import { Megaphone, Send, ChevronDown, ChevronUp } from 'lucide-react';
 import {
   sendSystemCommunication,
   getSystemCommunicationsSent,
   getSystemCommunicationRecipients,
 } from '@/lib/api/system';
-import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 
 type SentItem = {
@@ -20,12 +19,6 @@ type SentItem = {
 };
 
 type Recipient = { name?: string; email?: string };
-
-const CHANNELS = [
-  { key: 'push', label: 'Push', icon: Bell },
-  { key: 'email', label: 'Email', icon: Mail },
-  { key: 'sms', label: 'SMS', icon: MessageSquare },
-];
 
 function formatDate(iso: string) {
   try {
@@ -64,7 +57,6 @@ function parseSent(data: unknown): SentItem[] {
 export default function SystemAnnouncementsPage() {
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
-  const [channels, setChannels] = useState<string[]>(['push', 'email']);
   const [submitting, setSubmitting] = useState(false);
   const [sent, setSent] = useState<SentItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -80,31 +72,23 @@ export default function SystemAnnouncementsPage() {
 
   useEffect(() => { loadSent(); }, []);
 
-  const toggleChannel = (k: string) =>
-    setChannels((c) => (c.includes(k) ? c.filter((x) => x !== k) : [...c, k]));
-
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!subject.trim() || !body.trim()) {
       toast.error('Subject and message are required.');
       return;
     }
-    if (channels.length === 0) {
-      toast.error('Select at least one channel.');
-      return;
-    }
     setSubmitting(true);
     try {
       await sendSystemCommunication({
+        type: 'NOTIFICATION',
+        audienceMode: 'ALL',
         subject: subject.trim(),
         body: body.trim(),
-        audienceType: 'ALL_TENANTS',
-        channels,
       });
       toast.success('Announcement sent to all tenants.');
       setSubject('');
       setBody('');
-      setChannels(['push', 'email']);
       loadSent();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Could not send announcement.');
@@ -179,34 +163,9 @@ export default function SystemAnnouncementsPage() {
               />
             </div>
 
-            <div className="flex flex-col gap-1.5">
-              <label className="text-[13px] font-medium">Channels</label>
-              <div className="flex flex-wrap gap-2">
-                {CHANNELS.map((c) => {
-                  const on = channels.includes(c.key);
-                  return (
-                    <button
-                      key={c.key}
-                      type="button"
-                      onClick={() => toggleChannel(c.key)}
-                      className={cn(
-                        'flex items-center gap-2 rounded-[8px] border px-3 py-2 text-[13px] transition-colors',
-                        on
-                          ? 'border-brand-blue bg-[#e9f0ff] font-medium text-brand-blue'
-                          : 'border-[#e5e5e5] text-[#333] hover:bg-[#f7f9fc]',
-                      )}
-                    >
-                      <c.icon className="size-4" />
-                      {c.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
             <button
               type="submit"
-              disabled={submitting || !subject.trim() || !body.trim() || channels.length === 0}
+              disabled={submitting || !subject.trim() || !body.trim()}
               className="flex h-[44px] items-center justify-center gap-2 rounded-[8px] bg-brand-blue text-[13px] font-medium text-white disabled:opacity-50 hover:opacity-90"
             >
               <Send className="size-4" />
