@@ -33,357 +33,101 @@ import {
 
 type Target = { id: string; label: string };
 
+const AVATAR_COLORS = [
+  '#1a73e8', '#e53935', '#43a047', '#fb8c00',
+  '#8e24aa', '#00897b', '#f06292', '#546e7a',
+];
+
+function avatarColor(name: string) {
+  let h = 0;
+  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+  return AVATAR_COLORS[h % AVATAR_COLORS.length];
+}
+
+function initials(name: string) {
+  return name.split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('');
+}
+
 function formatTime(iso: string) {
+  if (!iso) return '';
   try {
-    return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  } catch {
-    return '';
-  }
+    const d = new Date(iso);
+    const now = new Date();
+    return d.toDateString() === now.toDateString()
+      ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      : d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+  } catch { return ''; }
 }
 
-function ConversationList({
-  conversations,
-  selected,
-  onSelect,
-  onCompose,
-}: {
-  conversations: InAppConversation[];
-  selected: string | undefined;
-  onSelect: (id: string) => void;
-  onCompose: () => void;
-}) {
+function Avatar({ name, size = 36 }: { name: string; size?: number }) {
   return (
-    <aside className="flex h-full w-[160px] shrink-0 flex-col border-r border-[#f0f0f0]">
-      <div className="flex items-center justify-between px-3 py-2">
-        <p className="text-[11px] font-semibold uppercase tracking-wide text-brand-gray-400">
-          Conversations
-        </p>
-        <button
-          type="button"
-          onClick={onCompose}
-          title="New chat"
-          className="text-brand-gray-400 transition-colors hover:text-brand-blue"
-        >
-          <Pencil className="size-3" />
-        </button>
-      </div>
-      <div className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-2">
-        {conversations.length === 0 && (
-          <div className="flex flex-col gap-1 px-1 py-2">
-            <p className="text-[12px] text-brand-gray-400">No conversations yet.</p>
-            <button
-              type="button"
-              onClick={onCompose}
-              className="text-left text-[11px] text-brand-blue hover:underline"
-            >
-              Start one
-            </button>
-          </div>
-        )}
-        {conversations.map((c) => (
-          <button
-            key={c.id}
-            type="button"
-            onClick={() => onSelect(c.id)}
-            className={cn(
-              'flex w-full items-center justify-between gap-1 rounded-[6px] px-2 py-2 text-left text-[12px] transition-colors',
-              selected === c.id
-                ? 'bg-brand-blue text-white'
-                : 'text-[#333] hover:bg-brand-blue/5',
-            )}
-          >
-            <span className="truncate">{c.subject || 'Conversation'}</span>
-            {c.unreadCount > 0 && (
-              <span
-                className={cn(
-                  'flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[10px] font-bold',
-                  selected === c.id
-                    ? 'bg-white text-brand-blue'
-                    : 'bg-brand-blue text-white',
-                )}
-              >
-                {c.unreadCount > 99 ? '99+' : c.unreadCount}
-              </span>
-            )}
-          </button>
-        ))}
-      </div>
-    </aside>
+    <span
+      style={{ width: size, height: size, background: avatarColor(name), fontSize: size * 0.38 }}
+      className="flex shrink-0 items-center justify-center rounded-full font-semibold text-white"
+    >
+      {initials(name)}
+    </span>
   );
 }
 
-function ComposePane({
-  targets,
-  onBack,
-  onDone,
-}: {
-  targets: Target[];
-  onBack: () => void;
-  onDone: (newConvId?: string) => void;
-}) {
-  const [target, setTarget] = useState(targets[0]?.id ?? '');
-  const [subject, setSubject] = useState('');
-  const [body, setBody] = useState('');
-  const [sending, setSending] = useState(false);
-  const [error, setError] = useState('');
-
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!target || !subject.trim() || !body.trim()) {
-      setError('All fields are required.');
-      return;
-    }
-    setSending(true);
-    setError('');
-    try {
-      await sendSystemCommunication({
-        type: 'CHAT',
-        audienceMode: 'INDIVIDUAL',
-        tenantIds: [target],
-        subject: subject.trim(),
-        body: body.trim(),
-      });
-      onDone();
-    } catch {
-      setError('Failed to start conversation. Please try again.');
-    } finally {
-      setSending(false);
-    }
-  };
-
-  return (
-    <div className="flex flex-1 flex-col overflow-hidden">
-      <div className="flex items-center gap-2 border-b border-[#f0f0f0] px-3 py-2">
-        <button
-          type="button"
-          onClick={onBack}
-          className="text-brand-gray-400 hover:text-black"
-          aria-label="Back"
-        >
-          <ArrowLeft className="size-3.5" />
-        </button>
-        <p className="text-[12px] font-semibold text-[#1a1a1a]">New conversation</p>
-      </div>
-
-      <form
-        onSubmit={(e) => void handleSubmit(e)}
-        className="flex flex-1 flex-col gap-3 overflow-y-auto p-3"
-      >
-        <div className="flex flex-col gap-1">
-          <label className="text-[11px] font-medium text-[#555]">Recipient</label>
-          {targets.length === 0 ? (
-            <p className="text-[11px] text-brand-gray-400">No tenants.</p>
-          ) : (
-            <select
-              value={target}
-              onChange={(e) => setTarget(e.target.value)}
-              required
-              className="h-[32px] rounded-[6px] border border-[#ddd] bg-white px-2 text-[11px] outline-none focus:border-brand-blue"
-            >
-              {targets.map((t) => (
-                <option key={t.id} value={t.id}>{t.label}</option>
-              ))}
-            </select>
-          )}
-        </div>
-
-        <div className="flex flex-col gap-1">
-          <label className="text-[11px] font-medium text-[#555]">Subject</label>
-          <input
-            value={subject}
-            onChange={(e) => setSubject(e.target.value)}
-            required
-            maxLength={200}
-            placeholder="Subject…"
-            className="h-[32px] rounded-[6px] border border-[#ddd] px-2 text-[11px] outline-none focus:border-brand-blue"
-          />
-        </div>
-
-        <div className="flex flex-1 flex-col gap-1">
-          <label className="text-[11px] font-medium text-[#555]">Message</label>
-          <textarea
-            value={body}
-            onChange={(e) => setBody(e.target.value)}
-            required
-            maxLength={4000}
-            placeholder="Opening message…"
-            rows={4}
-            className="flex-1 resize-none rounded-[6px] border border-[#ddd] px-2 py-1.5 text-[11px] outline-none focus:border-brand-blue"
-          />
-        </div>
-
-        {error && <p className="text-[11px] text-red-500">{error}</p>}
-
-        <button
-          type="submit"
-          disabled={sending || !target || !subject.trim() || !body.trim()}
-          className="flex h-[32px] items-center justify-center gap-1.5 rounded-[6px] bg-brand-blue text-[11px] font-medium text-white disabled:opacity-50"
-        >
-          <Send className="size-3" />
-          {sending ? 'Starting…' : 'Start conversation'}
-        </button>
-      </form>
-    </div>
-  );
-}
-
-function MessageThread({
-  messages,
-  conversation,
-  onSend,
-  sending,
-  error,
-}: {
-  messages: InAppCommunication[];
-  conversation: InAppConversation | undefined;
-  onSend: (body: string) => Promise<void>;
-  sending: boolean;
-  error: string;
-}) {
-  const [draft, setDraft] = useState('');
-  const bottom = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    bottom.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages]);
-
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!draft.trim() || sending) return;
-    const text = draft.trim();
-    setDraft('');
-    await onSend(text);
-  };
-
-  if (!conversation) {
-    return (
-      <div className="flex flex-1 items-center justify-center text-[13px] text-brand-gray-400">
-        Select a conversation
-      </div>
-    );
-  }
-
-  return (
-    <div className="flex flex-1 flex-col overflow-hidden">
-      <div className="flex flex-1 flex-col gap-2 overflow-y-auto p-3">
-        {messages.length === 0 && (
-          <p className="text-center text-[12px] text-brand-gray-400">
-            No messages yet.
-          </p>
-        )}
-        {messages.map((msg) => (
-          <div key={msg.id} className="flex flex-col gap-0.5">
-            <p className="text-[11px] font-semibold text-brand-gray-500">
-              {msg.senderDisplayName}
-            </p>
-            <div className="max-w-[90%] rounded-[8px] bg-[#f1f4ff] px-3 py-2 text-[12px] leading-snug text-[#1a1a1a]">
-              {msg.body}
-            </div>
-            <p className="text-[10px] text-brand-gray-400">
-              {formatTime(msg.createdAt)}
-            </p>
-          </div>
-        ))}
-        <div ref={bottom} />
-      </div>
-
-      {error && (
-        <p className="px-3 pb-1 text-[11px] text-red-500">{error}</p>
-      )}
-
-      {conversation.closed ? (
-        <p className="px-3 py-2 text-center text-[12px] text-brand-gray-400">
-          This conversation is closed.
-        </p>
-      ) : (
-        <form
-          onSubmit={handleSubmit}
-          className="flex items-center gap-2 border-t border-[#f0f0f0] p-2"
-        >
-          <input
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            placeholder="Type a message…"
-            maxLength={8000}
-            className="flex-1 rounded-[6px] border border-[#e0e0e0] px-2 py-1.5 text-[12px] outline-none focus:border-brand-blue"
-          />
-          <button
-            type="submit"
-            disabled={sending || !draft.trim()}
-            className="flex size-7 items-center justify-center rounded-full bg-brand-blue text-white transition-opacity disabled:opacity-40"
-            aria-label="Send"
-          >
-            <Send className="size-3.5" />
-          </button>
-        </form>
-      )}
-    </div>
-  );
+function convName(c: InAppConversation) {
+  return c.subject?.replace(/^Chat with /i, '') || c.id.slice(0, 8);
 }
 
 export function FloatingChatDock() {
   const { summary, refresh } = useCommunications();
   const [open, setOpen] = useState(false);
   const [large, setLarge] = useState(false);
-  const [composing, setComposing] = useState(false);
-  const [targets, setTargets] = useState<Target[]>([]);
+  const mounted = useRef(true);
+
+  // Conversation state
   const [conversations, setConversations] = useState<InAppConversation[]>([]);
   const [selected, setSelected] = useState<string>();
   const [messages, setMessages] = useState<InAppCommunication[]>([]);
   const [sending, setSending] = useState(false);
-  const [error, setError] = useState('');
-  const mounted = useRef(true);
+  const [sendError, setSendError] = useState('');
+  const [draft, setDraft] = useState('');
+  const messagesEnd = useRef<HTMLDivElement>(null);
 
-  // Drag state
+  // New chat state
+  const [view, setView] = useState<'list' | 'picker' | 'firstMessage'>('list');
+  const [targets, setTargets] = useState<Target[]>([]);
+  const [pickedTarget, setPickedTarget] = useState<Target | null>(null);
+  const [firstMsg, setFirstMsg] = useState('');
+  const [composeSending, setComposeSending] = useState(false);
+  const [composeError, setComposeError] = useState('');
+  const firstMsgRef = useRef<HTMLInputElement>(null);
+
+  // Drag
   const [pos, setPos] = useState({ bottom: 24, right: 24 });
   const [isDragging, setIsDragging] = useState(false);
-  const dragRef = useRef<{
-    startX: number;
-    startY: number;
-    startBottom: number;
-    startRight: number;
-  } | null>(null);
+  const dragRef = useRef<{ startX: number; startY: number; startBottom: number; startRight: number } | null>(null);
   const wasDraggedRef = useRef(false);
 
-  const handlePointerDown = useCallback(
-    (e: React.PointerEvent<HTMLDivElement>) => {
-      const target = e.target as HTMLElement;
-      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') return;
-      if (target.closest('button')) return;
-      if (open && !target.closest('[data-drag-handle]')) return;
+  const handlePointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    const target = e.target as HTMLElement;
+    if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') return;
+    if (target.closest('button')) return;
+    if (open && !target.closest('[data-drag-handle]')) return;
+    wasDraggedRef.current = false;
+    dragRef.current = { startX: e.clientX, startY: e.clientY, startBottom: pos.bottom, startRight: pos.right };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  }, [open, pos.bottom, pos.right]);
 
-      wasDraggedRef.current = false;
-      dragRef.current = {
-        startX: e.clientX,
-        startY: e.clientY,
-        startBottom: pos.bottom,
-        startRight: pos.right,
-      };
-      e.currentTarget.setPointerCapture(e.pointerId);
-    },
-    [open, pos.bottom, pos.right],
-  );
-
-  const handlePointerMove = useCallback(
-    (e: React.PointerEvent<HTMLDivElement>) => {
-      if (!dragRef.current) return;
-      const dx = e.clientX - dragRef.current.startX;
-      const dy = e.clientY - dragRef.current.startY;
-      if (!wasDraggedRef.current && Math.abs(dx) <= 4 && Math.abs(dy) <= 4) return;
-      wasDraggedRef.current = true;
-      setIsDragging(true);
-      setPos({
-        right: Math.max(8, Math.min(window.innerWidth - 64, dragRef.current.startRight - dx)),
-        bottom: Math.max(8, Math.min(window.innerHeight - 64, dragRef.current.startBottom - dy)),
-      });
-    },
-    [],
-  );
-
-  const handlePointerUp = useCallback(() => {
-    dragRef.current = null;
-    setIsDragging(false);
+  const handlePointerMove = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragRef.current) return;
+    const dx = e.clientX - dragRef.current.startX;
+    const dy = e.clientY - dragRef.current.startY;
+    if (!wasDraggedRef.current && Math.abs(dx) <= 4 && Math.abs(dy) <= 4) return;
+    wasDraggedRef.current = true;
+    setIsDragging(true);
+    setPos({
+      right: Math.max(8, Math.min(window.innerWidth - 64, dragRef.current.startRight - dx)),
+      bottom: Math.max(8, Math.min(window.innerHeight - 64, dragRef.current.startBottom - dy)),
+    });
   }, []);
+
+  const handlePointerUp = useCallback(() => { dragRef.current = null; setIsDragging(false); }, []);
 
   const loadConversations = useCallback(async (autoSelectFirst = false) => {
     try {
@@ -394,9 +138,7 @@ export function FloatingChatDock() {
         if (autoSelectFirst && data.length > 0) return data[0].id;
         return data.some((c) => c.id === prev) ? prev : data[0]?.id;
       });
-    } catch {
-      // Keep existing state
-    }
+    } catch { /* keep existing */ }
   }, []);
 
   const loadMessages = useCallback(async (convId: string) => {
@@ -409,15 +151,10 @@ export function FloatingChatDock() {
         await Promise.all(unread.map((m) => markInAppReceiptRead(m.receiptId!)));
         await refresh();
       }
-    } catch {
-      // Keep existing state
-    }
+    } catch { /* keep existing */ }
   }, [refresh]);
 
-  useEffect(() => {
-    mounted.current = true;
-    return () => { mounted.current = false; };
-  }, []);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -434,6 +171,10 @@ export function FloatingChatDock() {
   }, [selected, loadMessages]);
 
   useEffect(() => {
+    messagesEnd.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages]);
+
+  useEffect(() => {
     const handler = () => {
       if (!open) return;
       void loadConversations();
@@ -443,27 +184,49 @@ export function FloatingChatDock() {
     return () => window.removeEventListener('gw:communication', handler);
   }, [open, selected, loadConversations, loadMessages]);
 
-  const handleSend = async (body: string) => {
-    if (!selected) return;
+  const handleSend = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!selected || !draft.trim() || sending) return;
+    const text = draft.trim();
+    setDraft('');
     setSending(true);
-    setError('');
+    setSendError('');
     try {
-      await sendInAppMessage(selected, { body });
+      await sendInAppMessage(selected, { body: text });
       await loadMessages(selected);
     } catch {
-      setError('Failed to send message.');
+      setSendError('Failed to send.');
     } finally {
       setSending(false);
     }
   };
 
-  const handleComposeDone = () => {
-    setComposing(false);
-    setTimeout(() => void loadConversations(true), 600);
+  const handleStartChat = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!pickedTarget || !firstMsg.trim()) return;
+    setComposeSending(true);
+    setComposeError('');
+    try {
+      await sendSystemCommunication({
+        type: 'CHAT',
+        audienceMode: 'INDIVIDUAL',
+        tenantIds: [pickedTarget.id],
+        subject: `Chat with ${pickedTarget.label}`,
+        body: firstMsg.trim(),
+      });
+      setView('list');
+      setPickedTarget(null);
+      setFirstMsg('');
+      setTimeout(() => void loadConversations(true), 600);
+    } catch {
+      setComposeError('Could not start. Try again.');
+    } finally {
+      setComposeSending(false);
+    }
   };
 
-  const unreadChats = summary.unreadChats;
   const selectedConv = conversations.find((c) => c.id === selected);
+  const unreadChats = summary.unreadChats;
 
   return (
     <div
@@ -477,40 +240,38 @@ export function FloatingChatDock() {
       {open && (
         <div
           className={cn(
-            'flex flex-col overflow-hidden rounded-[16px] border border-[#e8e8e8] bg-white shadow-[0_8px_32px_rgba(0,0,0,0.14)]',
-            large
-              ? 'h-[520px] w-[600px] max-w-[calc(100vw-3rem)]'
-              : 'h-[380px] w-[420px] max-w-[calc(100vw-3rem)]',
+            'flex flex-col overflow-hidden rounded-[16px] border border-[#e0e0e0] bg-white shadow-[0_8px_32px_rgba(0,0,0,0.16)]',
+            large ? 'h-[540px] w-[620px] max-w-[calc(100vw-3rem)]' : 'h-[420px] w-[440px] max-w-[calc(100vw-3rem)]',
           )}
         >
-          {/* Header — drag handle when open */}
+          {/* Header */}
           <header
             data-drag-handle
             className={cn(
-              'flex items-center justify-between gap-2 border-b border-[#f0f0f0] bg-brand-blue px-3 py-2.5',
+              'flex shrink-0 items-center justify-between gap-2 border-b border-[#f0f0f0] bg-brand-blue px-3 py-2.5',
               isDragging ? 'cursor-grabbing' : 'cursor-grab',
             )}
           >
-            <p className="pointer-events-none text-[13px] font-semibold text-white">Chat</p>
+            <div className="flex items-center gap-2">
+              {(view === 'picker' || view === 'firstMessage') && (
+                <button type="button" onClick={() => { setView(view === 'firstMessage' ? 'picker' : 'list'); }} className="text-white/80 hover:text-white">
+                  <ArrowLeft className="size-3.5" />
+                </button>
+              )}
+              <p className="pointer-events-none text-[13px] font-semibold text-white">
+                {view === 'picker' ? 'New chat' : view === 'firstMessage' && pickedTarget ? pickedTarget.label : 'Chat'}
+              </p>
+            </div>
             <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                aria-label={large ? 'Collapse' : 'Expand'}
-                onClick={() => setLarge((v) => !v)}
-                className="rounded p-0.5 text-white/80 transition-colors hover:text-white"
-              >
-                {large ? (
-                  <Minimize2 className="size-3.5" />
-                ) : (
-                  <Maximize2 className="size-3.5" />
-                )}
+              {view === 'list' && (
+                <button type="button" title="New chat" onClick={() => setView('picker')} className="rounded p-0.5 text-white/80 hover:text-white">
+                  <Pencil className="size-3.5" />
+                </button>
+              )}
+              <button type="button" onClick={() => setLarge((v) => !v)} className="rounded p-0.5 text-white/80 hover:text-white">
+                {large ? <Minimize2 className="size-3.5" /> : <Maximize2 className="size-3.5" />}
               </button>
-              <button
-                type="button"
-                aria-label="Close chat"
-                onClick={() => { setOpen(false); setComposing(false); }}
-                className="rounded p-0.5 text-white/80 transition-colors hover:text-white"
-              >
+              <button type="button" onClick={() => { setOpen(false); setView('list'); }} className="rounded p-0.5 text-white/80 hover:text-white">
                 <X className="size-3.5" />
               </button>
             </div>
@@ -518,50 +279,166 @@ export function FloatingChatDock() {
 
           {/* Body */}
           <div className="flex flex-1 overflow-hidden">
-            <ConversationList
-              conversations={conversations}
-              selected={composing ? undefined : selected}
-              onSelect={(id) => { setSelected(id); setComposing(false); }}
-              onCompose={() => setComposing(true)}
-            />
-            {composing ? (
-              <ComposePane
-                targets={targets}
-                onBack={() => setComposing(false)}
-                onDone={handleComposeDone}
-              />
-            ) : (
-              <MessageThread
-                messages={messages}
-                conversation={selectedConv}
-                onSend={handleSend}
-                sending={sending}
-                error={error}
-              />
-            )}
+
+            {/* Conversation list */}
+            <aside className="flex h-full w-[160px] shrink-0 flex-col border-r border-[#f0f0f0] bg-white">
+              <div className="flex flex-1 flex-col overflow-y-auto">
+                {conversations.length === 0 ? (
+                  <div className="flex flex-1 flex-col items-center justify-center gap-2 p-3 text-center">
+                    <p className="text-[11px] text-brand-gray-400">No chats yet.</p>
+                    <button type="button" onClick={() => setView('picker')} className="text-[11px] text-brand-blue hover:underline">Start one</button>
+                  </div>
+                ) : (
+                  conversations.map((c) => {
+                    const name = convName(c);
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        onClick={() => { setSelected(c.id); setView('list'); }}
+                        className={cn(
+                          'flex w-full items-center gap-2 border-b border-[#f5f5f5] px-2.5 py-2.5 text-left transition-colors',
+                          selected === c.id && view === 'list' ? 'bg-[#e9f0ff]' : 'hover:bg-[#f8f9fc]',
+                        )}
+                      >
+                        <Avatar name={name} size={32} />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between">
+                            <span className="truncate text-[12px] font-semibold text-[#111]">{name}</span>
+                            {c.unreadCount > 0 && (
+                              <span className="ml-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-brand-blue px-1 text-[10px] font-bold text-white">
+                                {c.unreadCount > 99 ? '99+' : c.unreadCount}
+                              </span>
+                            )}
+                          </div>
+                          <span className="block text-[10px] text-brand-gray-400">{formatTime(c.lastMessageAt)}</span>
+                        </div>
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+            </aside>
+
+            {/* Right pane */}
+            <div className="flex flex-1 flex-col overflow-hidden bg-[#f7f8fc]">
+
+              {/* Tenant picker */}
+              {view === 'picker' && (
+                <div className="flex flex-1 flex-col overflow-y-auto bg-white">
+                  <p className="px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-brand-gray-400">Select tenant</p>
+                  {targets.length === 0
+                    ? <p className="px-3 py-2 text-[12px] text-brand-gray-400">No tenants.</p>
+                    : targets.map((t) => (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => { setPickedTarget(t); setFirstMsg(''); setView('firstMessage'); setTimeout(() => firstMsgRef.current?.focus(), 50); }}
+                        className="flex items-center gap-2.5 border-b border-[#f5f5f5] px-3 py-2.5 text-left hover:bg-[#f4f6fb]"
+                      >
+                        <Avatar name={t.label} size={32} />
+                        <span className="text-[12px] font-medium text-[#111]">{t.label}</span>
+                      </button>
+                    ))
+                  }
+                </div>
+              )}
+
+              {/* First message */}
+              {view === 'firstMessage' && pickedTarget && (
+                <div className="flex flex-1 flex-col overflow-hidden">
+                  <div className="flex flex-1 flex-col items-center justify-center gap-2 px-4 text-center">
+                    <Avatar name={pickedTarget.label} size={44} />
+                    <p className="mt-1 text-[13px] font-semibold">{pickedTarget.label}</p>
+                    <p className="text-[11px] text-brand-gray-400">Send the first message.</p>
+                  </div>
+                  {composeError && <p className="px-3 pb-1 text-[11px] text-red-500">{composeError}</p>}
+                  <form onSubmit={(e) => void handleStartChat(e)} className="flex items-center gap-2 border-t border-[#ebebeb] bg-white p-2">
+                    <input
+                      ref={firstMsgRef}
+                      value={firstMsg}
+                      onChange={(e) => setFirstMsg(e.target.value)}
+                      placeholder="Type a message…"
+                      maxLength={4000}
+                      className="flex-1 rounded-full border border-[#e0e0e0] bg-[#f4f6fb] px-3 py-1.5 text-[12px] outline-none focus:border-brand-blue"
+                    />
+                    <button type="submit" disabled={composeSending || !firstMsg.trim()} className="flex size-7 items-center justify-center rounded-full bg-brand-blue text-white disabled:opacity-40">
+                      <Send className="size-3.5" />
+                    </button>
+                  </form>
+                </div>
+              )}
+
+              {/* Normal chat */}
+              {view === 'list' && (
+                <>
+                  {!selected ? (
+                    <div className="flex flex-1 items-center justify-center text-[12px] text-brand-gray-400">
+                      Select a conversation
+                    </div>
+                  ) : (
+                    <>
+                      <div className="flex flex-1 flex-col gap-2 overflow-y-auto p-3">
+                        {messages.length === 0 && (
+                          <p className="text-center text-[12px] text-brand-gray-400">No messages yet.</p>
+                        )}
+                        {messages.map((msg) => {
+                          const isMe = !msg.receiptId;
+                          return (
+                            <div key={msg.id} className={cn('flex flex-col gap-0.5', isMe ? 'items-end' : 'items-start')}>
+                              {!isMe && <span className="ml-1 text-[10px] text-brand-gray-400">{msg.senderDisplayName}</span>}
+                              <div className={cn(
+                                'max-w-[85%] rounded-[14px] px-3 py-2 text-[12px] leading-snug',
+                                isMe ? 'rounded-br-[3px] bg-brand-blue text-white' : 'rounded-bl-[3px] bg-white text-[#111] shadow-sm',
+                              )}>
+                                {msg.body}
+                              </div>
+                              <span className={cn('text-[10px] text-brand-gray-400', isMe ? 'mr-1' : 'ml-1')}>
+                                {formatTime(msg.createdAt)}
+                              </span>
+                            </div>
+                          );
+                        })}
+                        <div ref={messagesEnd} />
+                      </div>
+
+                      {sendError && <p className="px-3 pb-1 text-[11px] text-red-500">{sendError}</p>}
+
+                      {!selectedConv?.closed && (
+                        <form onSubmit={(e) => void handleSend(e)} className="flex items-center gap-2 border-t border-[#ebebeb] bg-white p-2">
+                          <input
+                            value={draft}
+                            onChange={(e) => setDraft(e.target.value)}
+                            placeholder="Type a message…"
+                            maxLength={8000}
+                            className="flex-1 rounded-full border border-[#e0e0e0] bg-[#f4f6fb] px-3 py-1.5 text-[12px] outline-none focus:border-brand-blue"
+                          />
+                          <button type="submit" disabled={sending || !draft.trim()} className="flex size-7 items-center justify-center rounded-full bg-brand-blue text-white disabled:opacity-40">
+                            <Send className="size-3.5" />
+                          </button>
+                        </form>
+                      )}
+                    </>
+                  )}
+                </>
+              )}
+            </div>
           </div>
         </div>
       )}
 
-      {/* Launcher button */}
+      {/* Launcher */}
       <button
         type="button"
         aria-label={`Open chat${unreadChats > 0 ? `, ${unreadChats} unread` : ''}`}
         aria-expanded={open}
-        onClick={() => {
-          if (wasDraggedRef.current) return;
-          setOpen((v) => !v);
-        }}
+        onClick={() => { if (wasDraggedRef.current) return; setOpen((v) => !v); }}
         className={cn(
           'relative flex size-14 items-center justify-center rounded-full bg-brand-blue text-white shadow-[0_4px_16px_rgba(0,117,255,0.4)] transition-transform',
           isDragging ? 'cursor-grabbing' : 'cursor-grab hover:scale-105 active:scale-95',
         )}
       >
-        {open ? (
-          <X className="size-5" />
-        ) : (
-          <MessageSquare className="size-5" />
-        )}
+        {open ? <X className="size-5" /> : <MessageSquare className="size-5" />}
         {!open && unreadChats > 0 && (
           <span className="absolute right-0.5 top-0.5 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">
             {unreadChats > 99 ? '99+' : unreadChats}
