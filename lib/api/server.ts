@@ -26,6 +26,9 @@ export const UPSTREAM_DIRECT = (
   process.env.API_DIRECT_URL ?? UPSTREAM
 ).replace(/\/$/, '');
 
+/** Platform API hostname — the Host header registered for the system tenant. */
+export const SYSTEM_API_HOST = process.env.API_SYSTEM_HOST ?? 'api.go-worship.com';
+
 /**
  * Returns the upstream URL to use for a backend call.
  *
@@ -96,6 +99,13 @@ export function upstreamFetch(
 ) {
   const headers = new Headers(init.headers);
   headers.set('Accept', 'application/json');
+  // When calling the backend directly (bypassing NGINX), the Host header
+  // defaults to the Docker service hostname (go-worship-api:8585), which the
+  // backend does not recognise. NGINX sets Host: api.go-worship.com; replicate
+  // that here so the backend can resolve the system tenant.
+  if (upstreamBase === UPSTREAM_DIRECT && UPSTREAM_DIRECT !== UPSTREAM && !headers.has('host')) {
+    headers.set('Host', SYSTEM_API_HOST);
+  }
   return fetch(`${upstreamBase}${API_PREFIX}${path}`, {
     ...init,
     headers,

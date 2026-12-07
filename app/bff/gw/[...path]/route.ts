@@ -4,7 +4,9 @@ import {
   ACCESS_COOKIE,
   API_PREFIX,
   REFRESH_COOKIE,
+  SYSTEM_API_HOST,
   UPSTREAM,
+  UPSTREAM_DIRECT,
   clearSessionCookies,
   readJson,
   resolveEffectiveUpstream,
@@ -83,14 +85,15 @@ async function proxy(req: NextRequest, path: string[]) {
   inbound.set('X-Requested-With', 'XMLHttpRequest');
   inbound.delete('cookie');
 
+  // When calling the backend directly (bypassing NGINX), set Host to the
+  // platform API domain. NGINX sets Host: api.go-worship.com normally; without
+  // it the backend sees go-worship-api:8585 and returns TENANT_DOMAIN_NOT_FOUND.
+  if (!isPublic && effectiveUpstream === UPSTREAM_DIRECT && UPSTREAM_DIRECT !== UPSTREAM) {
+    if (!inbound.has('host')) inbound.set('Host', SYSTEM_API_HOST);
+  }
+
   if (path[0] === 'system') {
-    // The backend resolves the platform tenant by the Host header (not
-    // X-Forwarded-Host). NGINX sets Host: api.go-worship.com when proxying.
-    // We bypass NGINX (API_DIRECT_URL), so we set Host explicitly to match
-    // what the backend has registered for the system owner tenant.
-    const systemHost = process.env.API_SYSTEM_HOST ?? 'api.go-worship.com';
-    inbound.set('Host', systemHost);
-    inbound.set('X-Forwarded-Host', systemHost);
+    inbound.set('X-Forwarded-Host', SYSTEM_API_HOST);
     if (process.env.API_TENANT_ID && !inbound.has('x-tenant-id')) {
       inbound.set('X-Tenant-Id', process.env.API_TENANT_ID);
     }
