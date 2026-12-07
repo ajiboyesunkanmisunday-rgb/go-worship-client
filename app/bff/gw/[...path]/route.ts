@@ -21,8 +21,9 @@ import {
  *     Server-to-server calls are not subject to CORS.
  *  2. Token security — access/refresh tokens live in httpOnly cookies and are
  *     attached here; they're never readable from page JavaScript.
- *  3. Tenant routing — the backend resolves tenant from the request Host header,
- *     so we forward each request to the host the visitor arrived on (Option A).
+ *  3. Tenant routing — for authenticated requests the backend resolves the
+ *     tenant from the JWT claims. X-Tenant-Domain is only set by the browser
+ *     for specific public flows (central auth start) and forwarded as-is.
  */
 
 const HOP_BY_HOP = new Set([
@@ -69,15 +70,6 @@ async function proxy(req: NextRequest, path: string[]) {
   const upstreamBase = resolveUpstreamFromHeaders(req.headers);
   const url = `${upstreamBase}${API_PREFIX}/${path.join('/')}${search}`;
 
-  // The backend identifies the domain context from X-Tenant-Domain on every
-  // request. Extract the browser's hostname from the incoming Host header
-  // before stripping it, then forward it as X-Tenant-Domain so the backend
-  // receives the same value that the reference frontend sends via
-  // getTenantDomainHeader().
-  const browserHost = (
-    req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? ''
-  ).split(':')[0].toLowerCase().trim();
-
   const inbound = new Headers();
   req.headers.forEach((v, k) => {
     if (!HOP_BY_HOP.has(k.toLowerCase())) inbound.set(k, v);
@@ -85,10 +77,6 @@ async function proxy(req: NextRequest, path: string[]) {
   inbound.set('Accept', 'application/json');
   inbound.set('X-Requested-With', 'XMLHttpRequest');
   inbound.delete('cookie');
-
-  if (browserHost && !inbound.has('x-tenant-domain')) {
-    inbound.set('X-Tenant-Domain', browserHost);
-  }
 
   // /public/* endpoints require an Origin header — the backend's CORS filter
   // rejects requests without one. Setting the upstream's own origin satisfies
