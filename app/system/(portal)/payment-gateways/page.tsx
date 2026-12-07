@@ -15,7 +15,7 @@ import {
 import { toast } from 'sonner';
 import * as Dialog from '@radix-ui/react-dialog';
 
-const GATEWAY_TYPES = ['PAYSTACK', 'STRIPE', 'FLUTTERWAVE', 'LEADREMIT', 'OTHER'];
+const GATEWAY_TYPES = ['LEADREMIT_PAY', 'STRIPE', 'PAYPAL'];
 const ENVIRONMENTS = ['LOCAL', 'STAGING', 'SANDBOX', 'PRODUCTION'];
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
