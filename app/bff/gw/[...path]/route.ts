@@ -83,12 +83,18 @@ async function proxy(req: NextRequest, path: string[]) {
   inbound.set('X-Requested-With', 'XMLHttpRequest');
   inbound.delete('cookie');
 
-  // For system-level paths, inject the platform tenant ID when the
-  // browser-host domain is not registered as a tenant domain. The backend
-  // resolves the tenant from X-Tenant-Id when present, falling back to
-  // the domain lookup — so this is safe alongside JWT-based auth.
-  if (path[0] === 'system' && process.env.API_TENANT_ID && !inbound.has('x-tenant-id')) {
-    inbound.set('X-Tenant-Id', process.env.API_TENANT_ID);
+  // For system-level paths, forward the platform's registered domain rather
+  // than the browser's frontend host (e.g. app.go-worship.com). The backend
+  // looks up the tenant by X-Forwarded-Host for endpoints like site-templates;
+  // app.go-worship.com is not registered as a tenant domain so those calls
+  // return TENANT_DOMAIN_NOT_FOUND. www.go-worship.com is the platform's
+  // canonical registered domain and resolves correctly.
+  if (path[0] === 'system') {
+    const systemHost = process.env.API_SYSTEM_HOST ?? 'www.go-worship.com';
+    inbound.set('X-Forwarded-Host', systemHost);
+    if (process.env.API_TENANT_ID && !inbound.has('x-tenant-id')) {
+      inbound.set('X-Tenant-Id', process.env.API_TENANT_ID);
+    }
   }
 
   // /public/* endpoints require an Origin header — the backend's CORS filter
