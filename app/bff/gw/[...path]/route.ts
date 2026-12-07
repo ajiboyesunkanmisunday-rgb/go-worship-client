@@ -69,6 +69,9 @@ async function proxy(req: NextRequest, path: string[]) {
   const jar = await cookies();
   const search = req.nextUrl.search ?? '';
 
+  // Capture the browser's host before HOP_BY_HOP stripping removes it.
+  const browserHost = (req.headers.get('host') ?? '').split(':')[0].toLowerCase().trim();
+
   // Resolve the upstream base from the browser's host — Option A multi-tenant.
   const upstreamBase = resolveUpstreamFromHeaders(req.headers);
   // For non-public SO calls, use the direct backend URL so NGINX does not
@@ -85,18 +88,25 @@ async function proxy(req: NextRequest, path: string[]) {
   inbound.set('X-Requested-With', 'XMLHttpRequest');
   inbound.delete('cookie');
 
-  // When calling the backend directly (bypassing NGINX), set Host and
-  // X-Forwarded-Host to the platform API domain. NGINX normally sets both;
-  // without them the backend sees go-worship-api:8585 and returns
-  // TENANT_DOMAIN_NOT_FOUND on every authenticated endpoint.
+  // When calling the backend directly (bypassing NGINX), replicate the headers
+  // NGINX would have set. The backend uses X-Forwarded-Host for tenant resolution
+  // on every endpoint; without it the backend returns TENANT_DOMAIN_NOT_FOUND.
+  //
+  // /system/* paths: the backend checks SYSTEM_OWNER_DOMAINS using the API
+  // hostname. Set X-Forwarded-Host to api.go-worship.com and pass X-Tenant-Id.
+  //
+  // All other authenticated paths: the backend resolves the tenant from the
+  // frontend domain. Forward the browser's host (e.g. app.go-worship.com) so
+  // the backend can find the tenant via the registered frontend domain.
   if (!isPublic && effectiveUpstream === UPSTREAM_DIRECT && UPSTREAM_DIRECT !== UPSTREAM) {
     if (!inbound.has('host')) inbound.set('Host', SYSTEM_API_HOST);
-    inbound.set('X-Forwarded-Host', SYSTEM_API_HOST);
-  }
-
-  if (path[0] === 'system') {
-    if (process.env.API_TENANT_ID && !inbound.has('x-tenant-id')) {
-      inbound.set('X-Tenant-Id', process.env.API_TENANT_ID);
+    if (path[0] === 'system') {
+      inbound.set('X-Forwarded-Host', SYSTEM_API_HOST);
+      if (process.env.API_TENANT_ID && !inbound.has('x-tenant-id')) {
+        inbound.set('X-Tenant-Id', process.env.API_TENANT_ID);
+      }
+    } else if (browserHost) {
+      inbound.set('X-Forwarded-Host', browserHost);
     }
   }
 
