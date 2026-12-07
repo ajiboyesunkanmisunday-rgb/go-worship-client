@@ -74,6 +74,10 @@ export async function POST(req: NextRequest) {
     req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? ''
   ).split(':')[0].toLowerCase().trim();
   if (browserHost) headers['X-Forwarded-Host'] = browserHost;
+  // Forward Origin so the backend can identify the calling portal context
+  // (NGINX at api.go-worship.com overwrites X-Forwarded-Host, so Origin is
+  // the only header that survives to tell the backend the browser's actual host).
+  if (browserHost) headers['Origin'] = `https://${browserHost}`;
 
   // Tenant identity headers — own ts/nonce, canonical: tenantId|ts|nonce|METHOD|path
   const hmacSecret = process.env.LOGIN_HMAC_SECRET;
