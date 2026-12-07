@@ -130,15 +130,20 @@ function ContentModal({ template, onClose }: { template: SiteTemplate; onClose: 
 
 export default function SystemSiteTemplatesPage() {
   const [templates, setTemplates] = useState<SiteTemplate[]>([]);
+  const [loadError, setLoadError] = useState('');
   const [resolved, setResolved] = useState<Record<string, unknown> | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [editTemplate, setEditTemplate] = useState<SiteTemplate | null>(null);
   const [viewContent, setViewContent] = useState<SiteTemplate | null>(null);
 
   const reload = () => {
+    setLoadError('');
     getSystemSiteTemplates()
       .then((data) => setTemplates(Array.isArray(data) ? (data as SiteTemplate[]) : []))
-      .catch(() => {});
+      .catch((err: unknown) => {
+        const msg = err instanceof Error ? err.message : 'Could not load templates.';
+        setLoadError(msg);
+      });
   };
 
   useEffect(() => {
@@ -225,7 +230,9 @@ export default function SystemSiteTemplatesPage() {
       )}
 
       <div className="rounded-[14px] bg-white p-6">
-        {templates.length === 0 ? (
+        {loadError ? (
+          <p className="py-8 text-center text-[13px] text-red-500">{loadError}</p>
+        ) : templates.length === 0 ? (
           <p className="py-8 text-center text-[13px] text-brand-gray-500">No site templates configured.</p>
         ) : (
           <div className="overflow-x-auto">
