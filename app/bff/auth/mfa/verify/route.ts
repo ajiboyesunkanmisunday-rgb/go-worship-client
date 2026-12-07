@@ -49,7 +49,7 @@ export async function POST(req: NextRequest) {
   const browserHost = (
     req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? ''
   ).split(':')[0].toLowerCase().trim();
-  if (browserHost) mfaHeaders['X-Tenant-Domain'] = browserHost;
+  if (browserHost) mfaHeaders['X-Forwarded-Host'] = browserHost;
 
   let upstream: Response;
   try {
