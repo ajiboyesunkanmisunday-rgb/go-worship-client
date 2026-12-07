@@ -88,16 +88,23 @@ async function proxy(req: NextRequest, path: string[]) {
   inbound.set('X-Requested-With', 'XMLHttpRequest');
   inbound.delete('cookie');
 
-  // When calling the backend directly (bypassing NGINX), replicate the headers
-  // NGINX would normally set. The backend resolves the tenant from X-Forwarded-Host
-  // and/or X-Tenant-Id; without them it returns TENANT_DOMAIN_NOT_FOUND on every
-  // authenticated endpoint, regardless of the JWT.
+  // When calling the backend directly (bypassing NGINX), set the headers the
+  // backend needs for tenant resolution. Without them the backend sees
+  // go-worship-api:8585 as the host and returns TENANT_DOMAIN_NOT_FOUND.
   //
-  // For all SO context direct calls, set X-Forwarded-Host: api.go-worship.com and
-  // X-Tenant-Id so the backend can resolve the system-owner tenant.
+  // /system/* paths: the backend checks SYSTEM_OWNER_DOMAINS using
+  // X-Forwarded-Host and X-Tenant-Id together.
+  //
+  // Other SO paths (e.g. /in-app/*): X-Forwarded-Host: api.go-worship.com is NOT
+  // in the backend's frontend-domain registry for these endpoints; passing it
+  // triggers TENANT_DOMAIN_NOT_FOUND. Set only Host + X-Tenant-Id so the backend
+  // can resolve the system-owner tenant via the explicit tenant ID without a
+  // domain lookup.
   if (!isPublic && effectiveUpstream === UPSTREAM_DIRECT && UPSTREAM_DIRECT !== UPSTREAM) {
     if (!inbound.has('host')) inbound.set('Host', SYSTEM_API_HOST);
-    inbound.set('X-Forwarded-Host', SYSTEM_API_HOST);
+    if (path[0] === 'system') {
+      inbound.set('X-Forwarded-Host', SYSTEM_API_HOST);
+    }
     if (process.env.API_TENANT_ID && !inbound.has('x-tenant-id')) {
       inbound.set('X-Tenant-Id', process.env.API_TENANT_ID);
     }
