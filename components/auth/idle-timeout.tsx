@@ -13,20 +13,23 @@ import { Button } from '@/components/ui/button';
  * calls getProfile() to refresh lastActivity on the server when the user
  * chooses "Stay signed in".
  *
- * Defaults match the backend: 30 min idle → timeout; 60 s warning before that.
+ * Defaults match the backend: 5 min idle → timeout; 60 s warning before that.
+ * Heartbeat fires every 2 min but only while the user has been recently active,
+ * so it keeps the backend alive during active use without preventing natural
+ * expiry when the user genuinely walks away.
  * Override via env:
- *   NEXT_PUBLIC_IDLE_TIMEOUT_MS   (default 1 800 000 ms = 30 min)
- *   NEXT_PUBLIC_IDLE_WARNING_MS   (default     60 000 ms = 60 s)
- *   NEXT_PUBLIC_IDLE_HEARTBEAT_MS (default    300 000 ms = 5 min)
+ *   NEXT_PUBLIC_IDLE_TIMEOUT_MS   (default 300 000 ms = 5 min)
+ *   NEXT_PUBLIC_IDLE_WARNING_MS   (default  60 000 ms = 60 s)
+ *   NEXT_PUBLIC_IDLE_HEARTBEAT_MS (default 120 000 ms = 2 min)
  *
  */
 
 const IDLE_MS =
-  Number(process.env.NEXT_PUBLIC_IDLE_TIMEOUT_MS) || 30 * 60 * 1000;
+  Number(process.env.NEXT_PUBLIC_IDLE_TIMEOUT_MS) || 5 * 60 * 1000;
 const WARN_MS =
   Number(process.env.NEXT_PUBLIC_IDLE_WARNING_MS) || 60 * 1000;
 const HEARTBEAT_MS =
-  Number(process.env.NEXT_PUBLIC_IDLE_HEARTBEAT_MS) || 5 * 60 * 1000;
+  Number(process.env.NEXT_PUBLIC_IDLE_HEARTBEAT_MS) || 2 * 60 * 1000;
 
 const ACTIVITY_EVENTS = [
   'mousemove',
@@ -49,6 +52,7 @@ export function IdleTimeout({ loginPath = '/auth/login' }: { loginPath?: string 
   const countdownInterval = useRef<ReturnType<typeof setInterval> | null>(null);
   const heartbeatInterval = useRef<ReturnType<typeof setInterval> | null>(null);
   const warningActive = useRef(false);
+  const lastActivityTime = useRef(Date.now());
   // Set when the backend already expired the session (401 IDLE_TIMEOUT received).
   const sessionExpiredOnServer = useRef(false);
 
@@ -90,6 +94,7 @@ export function IdleTimeout({ loginPath = '/auth/login' }: { loginPath?: string 
     };
 
     const reset = () => {
+      lastActivityTime.current = Date.now();
       if (warningActive.current) {
         // Backend already expired the session — activity cannot save it.
         if (sessionExpiredOnServer.current) return;
@@ -111,14 +116,20 @@ export function IdleTimeout({ loginPath = '/auth/login' }: { loginPath?: string 
     );
 
     // Periodic heartbeat: refresh lastActivity on the server so the backend
-    // session stays alive while the user is active on the page.
+    // session stays alive while the user is actively using the page.
+    // Only fires when the user has been active within the warning threshold —
+    // this keeps the backend alive during active use while still allowing the
+    // backend to expire the session naturally when the user is genuinely idle.
     heartbeatInterval.current = setInterval(async () => {
       if (!warningActive.current) {
-        try {
-          await getProfile();
-        } catch {
-          // If the heartbeat gets a 401 the BFF will have cleared cookies;
-          // the next API call will redirect to login automatically.
+        const idleSoFar = Date.now() - lastActivityTime.current;
+        if (idleSoFar < IDLE_MS - WARN_MS) {
+          try {
+            await getProfile();
+          } catch {
+            // If the heartbeat gets a 401 the BFF will have cleared cookies;
+            // the next API call will redirect to login automatically.
+          }
         }
       }
     }, HEARTBEAT_MS);
