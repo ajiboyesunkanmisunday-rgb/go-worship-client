@@ -17,8 +17,15 @@ export default function SystemEnquiriesPage() {
         </div>
       </div>
 
-      <div className="rounded-[14px] bg-white p-6">
-        <p className="py-10 text-center text-[13px] text-brand-gray-400">Nothing here yet.</p>
+      <div className="rounded-[14px] bg-white p-10 text-center">
+        <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-[#f0f4ff]">
+          <Globe className="size-7 text-brand-blue/60" />
+        </div>
+        <h2 className="mt-4 text-[16px] font-semibold text-[#1a1a1a]">Not yet available</h2>
+        <p className="mt-2 mx-auto max-w-sm text-[13px] leading-relaxed text-brand-gray-500">
+          Website enquiry management will be available once the backend enquiry API is released.
+          Contact form submissions from tenant websites will appear here.
+        </p>
       </div>
     </div>
   );

@@ -17,9 +17,14 @@ export default function SettlementsPage() {
         </div>
       </div>
 
-      <div className="rounded-[14px] bg-white p-6">
-        <p className="py-8 text-center text-[13px] text-brand-gray-500">
-          No settlement records available.
+      <div className="rounded-[14px] bg-white p-10 text-center">
+        <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-[#f0f4ff]">
+          <Banknote className="size-7 text-brand-blue/60" />
+        </div>
+        <h2 className="mt-4 text-[16px] font-semibold text-[#1a1a1a]">Not yet available</h2>
+        <p className="mt-2 mx-auto max-w-sm text-[13px] leading-relaxed text-brand-gray-500">
+          Settlement management will be available once the backend settlements API is released.
+          Payout records and settlement history across all tenants will appear here.
         </p>
       </div>
     </div>
