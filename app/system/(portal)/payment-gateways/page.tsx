@@ -16,7 +16,7 @@ import { toast } from 'sonner';
 import * as Dialog from '@radix-ui/react-dialog';
 
 const GATEWAY_TYPES = ['PAYSTACK', 'STRIPE', 'FLUTTERWAVE', 'LEADREMIT', 'OTHER'];
-const ENVIRONMENTS = ['live', 'sandbox', 'test'];
+const ENVIRONMENTS = ['LOCAL', 'STAGING', 'SANDBOX', 'PRODUCTION'];
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -36,7 +36,7 @@ type GatewayFormProps = {
 function GatewayForm({ initial, onSave, onClose }: GatewayFormProps) {
   const [form, setForm] = useState<CreatePaymentGatewayPayload>({
     gatewayType: initial?.gatewayType ?? '',
-    environment: initial?.environment ?? 'live',
+    environment: initial?.environment ?? 'PRODUCTION',
     displayName: initial?.displayName ?? '',
     publicKey: initial?.publicKey ?? '',
     secretKey: initial?.secretKey ?? '',
@@ -72,7 +72,7 @@ function GatewayForm({ initial, onSave, onClose }: GatewayFormProps) {
         <input value={form.displayName ?? ''} onChange={(e) => set('displayName', e.target.value)} className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue" placeholder="e.g. Paystack Live" />
       </Field>
       <Field label="Environment">
-        <select value={form.environment ?? 'live'} onChange={(e) => set('environment', e.target.value)} className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue bg-white">
+        <select value={form.environment ?? 'PRODUCTION'} onChange={(e) => set('environment', e.target.value)} className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue bg-white">
           {ENVIRONMENTS.map((e) => <option key={e} value={e}>{e}</option>)}
         </select>
       </Field>
