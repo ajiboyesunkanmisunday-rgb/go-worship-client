@@ -204,13 +204,11 @@ export function FloatingChatDock() {
   const handlePointerDown = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
       const target = e.target as HTMLElement;
-      // Never intercept text inputs
+      // Never intercept text inputs or button clicks (let them fire onClick normally)
       if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') return;
-      // When open: only drag from the header; skip header action buttons
-      if (open) {
-        if (!target.closest('[data-drag-handle]')) return;
-        if (target.closest('button')) return;
-      }
+      if (target.closest('button')) return;
+      // When open: only drag from the header
+      if (open && !target.closest('[data-drag-handle]')) return;
 
       wasDraggedRef.current = false;
       dragRef.current = {
