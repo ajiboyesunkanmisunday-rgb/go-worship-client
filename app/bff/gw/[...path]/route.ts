@@ -83,14 +83,14 @@ async function proxy(req: NextRequest, path: string[]) {
   inbound.set('X-Requested-With', 'XMLHttpRequest');
   inbound.delete('cookie');
 
-  // For system-level paths, forward the platform's registered domain rather
-  // than the browser's frontend host (e.g. app.go-worship.com). The backend
-  // looks up the tenant by X-Forwarded-Host for endpoints like site-templates;
-  // app.go-worship.com is not registered as a tenant domain so those calls
-  // return TENANT_DOMAIN_NOT_FOUND. www.go-worship.com is the platform's
-  // canonical registered domain and resolves correctly.
+  // For system-level paths, forward the platform's API domain rather than the
+  // browser's frontend host (e.g. app.go-worship.com). The backend looks up the
+  // tenant by X-Forwarded-Host; frontend hosts are not registered as tenant
+  // domains so those calls return TENANT_DOMAIN_NOT_FOUND. The original client
+  // calls api.go-worship.com directly, so NGINX sets X-Forwarded-Host to that
+  // domain — matching what the backend has registered for the system tenant.
   if (path[0] === 'system') {
-    const systemHost = process.env.API_SYSTEM_HOST ?? 'www.go-worship.com';
+    const systemHost = process.env.API_SYSTEM_HOST ?? 'api.go-worship.com';
     inbound.set('X-Forwarded-Host', systemHost);
     if (process.env.API_TENANT_ID && !inbound.has('x-tenant-id')) {
       inbound.set('X-Tenant-Id', process.env.API_TENANT_ID);
