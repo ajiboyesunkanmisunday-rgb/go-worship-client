@@ -85,15 +85,16 @@ async function proxy(req: NextRequest, path: string[]) {
   inbound.set('X-Requested-With', 'XMLHttpRequest');
   inbound.delete('cookie');
 
-  // When calling the backend directly (bypassing NGINX), set Host to the
-  // platform API domain. NGINX sets Host: api.go-worship.com normally; without
-  // it the backend sees go-worship-api:8585 and returns TENANT_DOMAIN_NOT_FOUND.
+  // When calling the backend directly (bypassing NGINX), set Host and
+  // X-Forwarded-Host to the platform API domain. NGINX normally sets both;
+  // without them the backend sees go-worship-api:8585 and returns
+  // TENANT_DOMAIN_NOT_FOUND on every authenticated endpoint.
   if (!isPublic && effectiveUpstream === UPSTREAM_DIRECT && UPSTREAM_DIRECT !== UPSTREAM) {
     if (!inbound.has('host')) inbound.set('Host', SYSTEM_API_HOST);
+    inbound.set('X-Forwarded-Host', SYSTEM_API_HOST);
   }
 
   if (path[0] === 'system') {
-    inbound.set('X-Forwarded-Host', SYSTEM_API_HOST);
     if (process.env.API_TENANT_ID && !inbound.has('x-tenant-id')) {
       inbound.set('X-Tenant-Id', process.env.API_TENANT_ID);
     }
@@ -154,6 +155,23 @@ async function proxy(req: NextRequest, path: string[]) {
     );
   }
 
+  const contentType = upstream.headers.get('content-type') ?? '';
+
+  // SSE streams must be piped without buffering. upstream.text() would hang
+  // until the AbortSignal fires (29 s) because SSE connections never terminate.
+  if (contentType.startsWith('text/event-stream')) {
+    const res = new NextResponse(upstream.body, {
+      status: upstream.status,
+      headers: {
+        'Content-Type': 'text/event-stream',
+        'Cache-Control': 'no-cache',
+        'X-Accel-Buffering': 'no',
+      },
+    });
+    if (renewed) setSessionCookies(res, renewed.accessToken, renewed.refreshToken);
+    return res;
+  }
+
   const text = await upstream.text();
 
   // If still 401 after refresh attempt (or no refresh token was present),
@@ -182,8 +200,7 @@ async function proxy(req: NextRequest, path: string[]) {
   const res = new NextResponse(text || null, {
     status: upstream.status,
     headers: {
-      'Content-Type':
-        upstream.headers.get('content-type') ?? 'application/json',
+      'Content-Type': contentType || 'application/json',
     },
   });
 
