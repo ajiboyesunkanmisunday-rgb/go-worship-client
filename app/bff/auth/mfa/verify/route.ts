@@ -41,13 +41,23 @@ export async function POST(req: NextRequest) {
   }
 
   const upstreamBase = resolveUpstreamFromHeaders(req.headers);
+
+  const mfaHeaders: Record<string, string> = {
+    'Content-Type': 'application/json',
+    Accept: 'application/json',
+  };
+  const browserHost = (
+    req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? ''
+  ).split(':')[0].toLowerCase().trim();
+  if (browserHost) mfaHeaders['X-Tenant-Domain'] = browserHost;
+
   let upstream: Response;
   try {
     upstream = await upstreamFetch(
       '/auth/mfa/verify',
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        headers: mfaHeaders,
         body: JSON.stringify(payload),
       },
       upstreamBase

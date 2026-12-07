@@ -65,6 +65,13 @@ export async function POST(req: NextRequest) {
   const resolvedTenant = tenantId ?? process.env.API_TENANT_ID;
   if (resolvedTenant) headers['X-Tenant-Id'] = resolvedTenant;
 
+  // Forward the browser's host as X-Tenant-Domain so the backend can issue
+  // a JWT with the correct role set (e.g. SYSTEM_OWNER for the platform host).
+  const browserHost = (
+    req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? ''
+  ).split(':')[0].toLowerCase().trim();
+  if (browserHost) headers['X-Tenant-Domain'] = browserHost;
+
   // Tenant identity headers — own ts/nonce, canonical: tenantId|ts|nonce|METHOD|path
   const hmacSecret = process.env.LOGIN_HMAC_SECRET;
   if (hmacSecret && resolvedTenant) {
