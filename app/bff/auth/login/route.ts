@@ -71,9 +71,6 @@ export async function POST(req: NextRequest) {
     req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? ''
   ).split(':')[0].toLowerCase().trim();
   if (browserHost) headers['X-Forwarded-Host'] = browserHost;
-  // The DO client (browser) sends Origin automatically; the BFF must set it
-  // explicitly so the backend can scope the JWT (SYSTEM vs TENANT).
-  if (browserHost) headers['Origin'] = `https://${browserHost}`;
 
   // System-owner hosts must NOT include tenant HMAC headers. The DO client
   // does not send them for system logins; sending them puts the backend into

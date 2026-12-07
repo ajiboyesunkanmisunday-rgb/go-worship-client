@@ -50,8 +50,6 @@ export async function POST(req: NextRequest) {
     req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? ''
   ).split(':')[0].toLowerCase().trim();
   if (browserHost) mfaHeaders['X-Forwarded-Host'] = browserHost;
-  // Forward Origin so the backend scopes the issued JWT correctly (SYSTEM vs TENANT).
-  if (browserHost) mfaHeaders['Origin'] = `https://${browserHost}`;
 
   let upstream: Response;
   try {
