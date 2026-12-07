@@ -485,13 +485,9 @@ export type InAppCommunicationSummary = {
 };
 
 /** GET /in-app/communications/inbox */
-export const getInAppInbox = (
-  page = 0,
-  size = 20,
-  type?: InAppCommunicationType,
-) =>
+export const getInAppInbox = (type?: InAppCommunicationType) =>
   api.get<InAppCommunication[]>(
-    `/in-app/communications/inbox?page=${page}&size=${size}${type ? `&type=${type}` : ''}`,
+    `/in-app/communications/inbox${type ? `?type=${type}` : ''}`,
   );
 
 /** GET /in-app/communications/summary */

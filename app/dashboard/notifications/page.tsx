@@ -41,7 +41,7 @@ export default function NotificationsPage() {
 
   const load = async () => {
     try {
-      const data = await getInAppInbox(0, 50, 'NOTIFICATION');
+      const data = await getInAppInbox('NOTIFICATION');
       setItems(data);
     } catch {
       toast.error('Could not load notifications.');

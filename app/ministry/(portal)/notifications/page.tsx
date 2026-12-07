@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Bell, RefreshCw } from 'lucide-react';
 import {
   getInAppInbox,
   markInAppReceiptRead,
+  markInAppReceiptUnread,
   archiveInAppReceipt,
   type InAppCommunication,
 } from '@/lib/api/auth';
@@ -28,32 +29,75 @@ function formatDate(iso: string) {
 }
 
 export default function MinistryNotificationsPage() {
-  const { summary } = useCommunications();
+  const { summary, refresh: refreshSummary } = useCommunications();
   const [items, setItems] = useState<InAppCommunication[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [tab, setTab] = useState<Tab>('all');
+  const abortRef = useRef<AbortController | null>(null);
 
-  const load = () => {
-    getInAppInbox(0, 50, 'NOTIFICATION')
-      .then((data) => setItems(data))
-      .catch(() => setItems([]))
-      .finally(() => setLoading(false));
+  const load = (signal?: AbortSignal) => {
+    setLoading(true);
+    getInAppInbox('NOTIFICATION')
+      .then((data) => {
+        if (signal?.aborted) return;
+        setItems(data);
+        setError('');
+      })
+      .catch((err) => {
+        if (signal?.aborted) return;
+        setError(err instanceof Error ? err.message : 'Could not load notifications. Try refreshing.');
+      })
+      .finally(() => {
+        if (!signal?.aborted) setLoading(false);
+      });
   };
 
-  useEffect(() => { load(); }, [summary.unreadNotifications]);
+  useEffect(() => {
+    const controller = new AbortController();
+    abortRef.current = controller;
+    setItems([]);
+    setLoading(true);
+
+    load(controller.signal);
+
+    const onGwEvent = () => { if (navigator.onLine) load(controller.signal); };
+    window.addEventListener('gw:communication', onGwEvent);
+    window.addEventListener('online', onGwEvent);
+    const poll = window.setInterval(onGwEvent, 30000);
+
+    return () => {
+      controller.abort();
+      window.clearInterval(poll);
+      window.removeEventListener('gw:communication', onGwEvent);
+      window.removeEventListener('online', onGwEvent);
+    };
+  }, [summary.unreadNotifications]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const displayed = tab === 'unread' ? items.filter((i) => !i.read) : items;
 
-  const archive = (item: InAppCommunication) => {
+  const toggleRead = async (item: InAppCommunication) => {
     if (!item.receiptId) return;
-    setLoading(true);
-    archiveInAppReceipt(item.receiptId).then(load).catch(() => setLoading(false));
+    try {
+      if (item.read) {
+        await markInAppReceiptUnread(item.receiptId);
+      } else {
+        await markInAppReceiptRead(item.receiptId);
+      }
+      await Promise.all([load(), refreshSummary?.()]);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not update notification.');
+    }
   };
 
-  const toggleRead = (item: InAppCommunication) => {
+  const archive = async (item: InAppCommunication) => {
     if (!item.receiptId) return;
-    setLoading(true);
-    markInAppReceiptRead(item.receiptId).then(load).catch(() => setLoading(false));
+    try {
+      await archiveInAppReceipt(item.receiptId);
+      await Promise.all([load(), refreshSummary?.()]);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not dismiss notification.');
+    }
   };
 
   return (
@@ -91,7 +135,7 @@ export default function MinistryNotificationsPage() {
           </div>
           <button
             type="button"
-            onClick={load}
+            onClick={() => load()}
             className="flex items-center gap-1.5 rounded-[8px] border border-[#e5e5e5] px-3 py-1.5 text-[13px] text-brand-gray-500 hover:text-black"
           >
             <RefreshCw className="size-3.5" />
@@ -99,10 +143,18 @@ export default function MinistryNotificationsPage() {
           </button>
         </div>
 
+        {error && (
+          <p className="mb-4 rounded-[8px] bg-[#fff4f4] px-4 py-3 text-[13px] text-[#e53e3e]">
+            {error}
+          </p>
+        )}
+
         {loading ? (
           <p className="py-10 text-center text-[13px] text-brand-gray-400">Loading…</p>
         ) : displayed.length === 0 ? (
-          <p className="py-10 text-center text-[13px] text-brand-gray-400">Nothing here yet.</p>
+          <p className="py-10 text-center text-[13px] text-brand-gray-400">
+            {tab === 'unread' ? "You're all caught up." : 'Nothing here yet.'}
+          </p>
         ) : (
           <div className="flex flex-col divide-y divide-[#f5f5f5]">
             {displayed.map((item) => (
@@ -141,7 +193,7 @@ export default function MinistryNotificationsPage() {
                   <div className="flex gap-2">
                     <button
                       type="button"
-                      onClick={() => toggleRead(item)}
+                      onClick={() => void toggleRead(item)}
                       className="text-[11px] text-brand-blue hover:underline"
                     >
                       Mark {item.read ? 'unread' : 'read'}
@@ -149,10 +201,10 @@ export default function MinistryNotificationsPage() {
                     {item.receiptId && (
                       <button
                         type="button"
-                        onClick={() => archive(item)}
+                        onClick={() => void archive(item)}
                         className="text-[11px] text-brand-gray-400 hover:text-[#333]"
                       >
-                        Archive
+                        Dismiss
                       </button>
                     )}
                   </div>

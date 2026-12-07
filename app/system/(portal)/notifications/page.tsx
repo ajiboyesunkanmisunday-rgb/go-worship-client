@@ -37,7 +37,7 @@ export default function SystemNotificationsPage() {
   const load = () => {
     setLoading(true);
     setError(false);
-    getInAppInbox(0, 50, 'NOTIFICATION')
+    getInAppInbox('NOTIFICATION')
       .then((data) => setItems(data))
       .catch(() => { setItems([]); setError(true); })
       .finally(() => setLoading(false));

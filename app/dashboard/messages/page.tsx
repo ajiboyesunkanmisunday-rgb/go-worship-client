@@ -34,7 +34,7 @@ export default function MessagesPage() {
 
   const load = async () => {
     try {
-      const data = await getInAppInbox(0, 50, 'MESSAGE');
+      const data = await getInAppInbox('MESSAGE');
       setItems(data);
     } catch {
       toast.error('Could not load messages.');

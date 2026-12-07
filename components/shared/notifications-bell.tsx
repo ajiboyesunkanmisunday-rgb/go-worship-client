@@ -20,7 +20,7 @@ export function NotificationsBell({
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    getInAppInbox(0, 8, 'NOTIFICATION')
+    getInAppInbox('NOTIFICATION')
       .then((data) => setItems(data.filter((n) => !n.read).slice(0, 8)))
       .catch(() => {});
   }, [summary.unreadNotifications]);

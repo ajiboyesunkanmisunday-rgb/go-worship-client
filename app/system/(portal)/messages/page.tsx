@@ -38,7 +38,7 @@ export default function SystemMessagesPage() {
   const load = () => {
     setLoading(true);
     setError(false);
-    getInAppInbox(0, 50, 'MESSAGE')
+    getInAppInbox('MESSAGE')
       .then((data) => setItems(data))
       .catch(() => { setItems([]); setError(true); })
       .finally(() => setLoading(false));
