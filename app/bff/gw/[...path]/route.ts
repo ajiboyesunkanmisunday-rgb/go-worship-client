@@ -7,6 +7,7 @@ import {
   UPSTREAM,
   clearSessionCookies,
   readJson,
+  resolveEffectiveUpstream,
   resolveUpstreamFromHeaders,
   setSessionCookies,
   upstreamFetch,
@@ -68,7 +69,11 @@ async function proxy(req: NextRequest, path: string[]) {
 
   // Resolve the upstream base from the browser's host — Option A multi-tenant.
   const upstreamBase = resolveUpstreamFromHeaders(req.headers);
-  const url = `${upstreamBase}${API_PREFIX}/${path.join('/')}${search}`;
+  // For non-public SO calls, use the direct backend URL so NGINX does not
+  // overwrite X-Forwarded-Host (see UPSTREAM_DIRECT in lib/api/server.ts).
+  const isPublic = path[0] === 'public';
+  const effectiveUpstream = resolveEffectiveUpstream(upstreamBase, isPublic);
+  const url = `${effectiveUpstream}${API_PREFIX}/${path.join('/')}${search}`;
 
   const inbound = new Headers();
   req.headers.forEach((v, k) => {
@@ -81,7 +86,7 @@ async function proxy(req: NextRequest, path: string[]) {
   // /public/* endpoints require an Origin header — the backend's CORS filter
   // rejects requests without one. Setting the upstream's own origin satisfies
   // it as a same-origin request (no CORS risk). (2026-10-06 BFF fix.)
-  if (path[0] === 'public') {
+  if (isPublic) {
     try {
       inbound.set('Origin', new URL(upstreamBase).origin);
     } catch {
@@ -113,7 +118,7 @@ async function proxy(req: NextRequest, path: string[]) {
     upstream = await send(jar.get(ACCESS_COOKIE)?.value);
 
     if (upstream.status === 401 && refreshTok) {
-      renewed = await refresh(refreshTok, upstreamBase);
+      renewed = await refresh(refreshTok, effectiveUpstream);
       if (renewed) upstream = await send(renewed.accessToken);
     }
   } catch (err) {

@@ -12,6 +12,7 @@ services:
       NODE_ENV: production
       COOKIE_SECURE: "${COOKIE_SECURE:-false}"
       HOSTNAME: "0.0.0.0"
+      API_DIRECT_URL: "http://go-worship-api:8585"
     env_file:
       - .env.local
     networks:

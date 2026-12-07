@@ -6,6 +6,44 @@ export const UPSTREAM = (
   process.env.API_UPSTREAM_URL ?? 'https://api.go-worship.com'
 ).replace(/\/$/, '');
 
+/**
+ * Internal direct URL for server-to-server calls.
+ *
+ * When the BFF calls UPSTREAM (https://api.go-worship.com), NGINX at that host
+ * unconditionally sets X-Forwarded-Host: api.go-worship.com, overwriting the
+ * browser's frontend host (e.g. www.go-worship.com). The Java backend then sees
+ * api.go-worship.com, which is NOT in SYSTEM_OWNER_DOMAINS, and returns 403 on
+ * system endpoints.
+ *
+ * Setting API_DIRECT_URL to the Docker-network address of the backend
+ * (e.g. http://go-worship-api:8585) lets the BFF bypass NGINX entirely, so the
+ * X-Forwarded-Host the BFF already forwards (www.go-worship.com) reaches the
+ * backend unchanged and the system-owner check passes.
+ *
+ * Falls back to UPSTREAM when not configured (safe for local dev).
+ */
+export const UPSTREAM_DIRECT = (
+  process.env.API_DIRECT_URL ?? UPSTREAM
+).replace(/\/$/, '');
+
+/**
+ * Returns the upstream URL to use for a backend call.
+ *
+ * Public (/public/*) paths keep using the standard UPSTREAM so the existing
+ * same-origin CORS handling works. All other SO-context calls are routed via
+ * UPSTREAM_DIRECT to avoid the NGINX X-Forwarded-Host overwrite.
+ * Tenant-routed calls (upstreamBase !== UPSTREAM) are unaffected.
+ */
+export function resolveEffectiveUpstream(
+  upstreamBase: string,
+  isPublicPath: boolean,
+): string {
+  if (isPublicPath || upstreamBase !== UPSTREAM || UPSTREAM_DIRECT === UPSTREAM) {
+    return upstreamBase;
+  }
+  return UPSTREAM_DIRECT;
+}
+
 /** Frontend hostnames that map to the System-Owner (SO) context (comma-separated). */
 const SO_FRONTEND_HOSTS = (
   process.env.SO_FRONTEND_HOSTS ?? 'app.go-worship.com,go-worship.com,www.go-worship.com,auth.go-worship.com'
