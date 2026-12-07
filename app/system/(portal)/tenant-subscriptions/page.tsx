@@ -20,11 +20,11 @@ type SubRow = {
   nextBillingAt?: string;
 };
 
-const STATUS_TABS = ['All', 'ACTIVE', 'TRIAL', 'PAST_DUE', 'SUSPENDED', 'EXPIRED'];
+const STATUS_TABS = ['All', 'ACTIVE', 'TRIALING', 'PAST_DUE', 'SUSPENDED', 'EXPIRED'];
 
 const STATUS_CLS: Record<string, string> = {
   ACTIVE:    'bg-[#eafaf0] text-[#22a45d]',
-  TRIAL:     'bg-[#e9f0ff] text-brand-blue',
+  TRIALING:  'bg-[#e9f0ff] text-brand-blue',
   PAST_DUE:  'bg-[#fff4e5] text-[#ff8d28]',
   SUSPENDED: 'bg-[#fde8e8] text-[#eb0000]',
   EXPIRED:   'bg-[#f2f2f2] text-brand-gray-500',

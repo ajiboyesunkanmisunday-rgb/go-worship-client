@@ -325,7 +325,7 @@ export default function SystemPlansPage() {
             {/* Top bar: status filter + CSV download */}
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap gap-2">
-                {['All', 'ACTIVE', 'TRIAL', 'PAST_DUE', 'SUSPENDED', 'EXPIRED', 'CANCELLED'].map((s) => (
+                {['All', 'ACTIVE', 'TRIALING', 'PAST_DUE', 'SUSPENDED', 'EXPIRED', 'CANCELLED'].map((s) => (
                   <button
                     key={s}
                     type="button"
