@@ -350,19 +350,19 @@ export default function SystemSiteTemplatesPage() {
                         <span className={cn(
                           'rounded-full px-2.5 py-1 text-[11px] font-medium',
                           isActive
-                            ? 'bg-[#e8f0fe] text-[#1a73e8]'
-                            : isPublished
                             ? 'bg-[#e7f7ee] text-[#34a853]'
+                            : isPublished
+                            ? 'bg-[#f5f5f5] text-[#555]'
                             : 'bg-[#fff4e5] text-[#ff8d28]'
                         )}>
-                          {isActive ? 'Active' : isPublished ? 'Published' : 'Draft'}
+                          {isActive ? 'Active website' : isPublished ? 'Published · inactive' : 'Draft'}
                         </span>
                       </td>
                       <td className="py-4 pr-4 text-[12px] text-brand-gray-500">
                         {String(t.version ?? t.templateVersion ?? '—')}
                       </td>
                       <td className="py-4 pr-4 text-[12px] text-[#666]">
-                        {isActive ? 'Active website' : isPublished ? 'Inactive' : 'Not active'}
+                        {isActive ? 'Active website' : isPublished ? 'Published · inactive' : 'Not active'}
                       </td>
                       <td className="py-4">
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] font-medium">

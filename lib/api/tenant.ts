@@ -157,6 +157,8 @@ export type TenantMember = {
   status: 'Active' | 'Inactive';
   joinedAt: string;
   groups: string[];
+  userType?: string;
+  createdBy?: string;
 };
 
 function mapMember(row: R): TenantMember {
@@ -171,6 +173,8 @@ function mapMember(row: R): TenantMember {
     status: fieldOf(row, ['status', 'accountStatus']).toUpperCase() === 'ACTIVE' ? 'Active' : 'Inactive',
     joinedAt: fmtDate(fieldOf(row, ['createdAt', 'registeredAt', 'joinedAt'])),
     groups: codes,
+    userType: fieldOf(row, ['userType', 'type', 'accountType']) || undefined,
+    createdBy: fieldOf(row, ['createdBy', 'createdByEmail', 'invitedBy']) || undefined,
   };
 }
 
