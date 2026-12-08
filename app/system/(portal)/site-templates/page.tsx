@@ -16,6 +16,8 @@ import {
 import { toast } from 'sonner';
 import * as Dialog from '@radix-ui/react-dialog';
 import Link from 'next/link';
+import { StepUpMfaDialog, isStepUpChallenge } from '@/components/shared/step-up-mfa-dialog';
+import type { StepUpMfaChallengeResponse } from '@/components/shared/step-up-mfa-dialog';
 
 type SiteTemplate = Record<string, unknown> & {
   id?: string;
@@ -205,6 +207,8 @@ export default function SystemSiteTemplatesPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [editTemplate, setEditTemplate] = useState<SiteTemplate | null>(null);
   const [viewContent, setViewContent] = useState<SiteTemplate | null>(null);
+  const [challenge, setChallenge] = useState<StepUpMfaChallengeResponse | null>(null);
+  const [pendingSuccessMsg, setPendingSuccessMsg] = useState('');
 
   const reload = () => {
     setLoadError('');
@@ -224,13 +228,23 @@ export default function SystemSiteTemplatesPage() {
   }, []);
 
   const handleCreate = async (payload: Record<string, unknown>) => {
-    await createSystemSiteTemplate(payload);
+    const data = await createSystemSiteTemplate(payload);
+    if (isStepUpChallenge(data)) {
+      setPendingSuccessMsg('Template created.');
+      setChallenge(data);
+      return;
+    }
     toast.success('Template created.');
     reload();
   };
 
   const handleUpdate = async (id: string, payload: Record<string, unknown>) => {
-    await updateSystemSiteTemplate(id, payload);
+    const data = await updateSystemSiteTemplate(id, payload);
+    if (isStepUpChallenge(data)) {
+      setPendingSuccessMsg('Template updated.');
+      setChallenge(data);
+      return;
+    }
     toast.success('Template updated.');
     reload();
   };
@@ -549,6 +563,22 @@ export default function SystemSiteTemplatesPage() {
       </Dialog.Root>
 
       {viewContent && <ContentModal template={viewContent} onClose={() => setViewContent(null)} />}
+
+      {challenge && (
+        <StepUpMfaDialog
+          challenge={challenge}
+          onSuccess={() => {
+            toast.success(pendingSuccessMsg || 'Action confirmed.');
+            setChallenge(null);
+            setPendingSuccessMsg('');
+            reload();
+          }}
+          onClose={() => {
+            setChallenge(null);
+            setPendingSuccessMsg('');
+          }}
+        />
+      )}
     </div>
   );
 }
