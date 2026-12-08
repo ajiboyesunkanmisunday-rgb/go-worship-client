@@ -38,6 +38,10 @@ type ResolvedTemplate = Record<string, unknown> & {
   templateVersion?: string;
 };
 
+const TEMPLATE_TYPES = ['LANDING', 'CHECKOUT', 'GIVING', 'DASHBOARD', 'SERMON', 'GROUPS', 'EVENTS'];
+const THEME_MODES = ['LIGHT', 'DARK'];
+const SOURCES = ['CUSTOM', 'LIBRARY'];
+
 function TemplateForm({
   initial,
   onSave,
@@ -49,57 +53,102 @@ function TemplateForm({
 }) {
   const [form, setForm] = useState({
     name: String(initial?.name ?? ''),
+    code: String(initial?.code ?? (initial as Record<string, unknown>)?.code ?? ''),
     templateType: String(initial?.templateType ?? ''),
     description: String((initial as Record<string, unknown>)?.description ?? ''),
+    templateVersion: String(initial?.templateVersion ?? (initial as Record<string, unknown>)?.templateVersion ?? '1.0'),
+    schemaVersion: String((initial as Record<string, unknown>)?.schemaVersion ?? '1.0'),
+    defaultThemeMode: String((initial as Record<string, unknown>)?.defaultThemeMode ?? 'LIGHT'),
+    source: String((initial as Record<string, unknown>)?.source ?? 'CUSTOM'),
+    content: '',
   });
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  const f = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
+    setForm((p) => ({ ...p, [k]: e.target.value }));
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError('');
     setSaving(true);
+    let content: unknown = undefined;
+    if (form.content.trim()) {
+      try { content = JSON.parse(form.content); } catch { setError('Content must be valid JSON.'); setSaving(false); return; }
+    }
+    const payload: Record<string, unknown> = { ...form, content };
+    delete payload['content'];
+    if (content !== undefined) payload['content'] = content;
     try {
-      await onSave(form);
+      await onSave(payload);
       onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save template.');
     } finally {
       setSaving(false);
     }
   };
 
+  const inp = 'h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue';
+  const sel = `${inp} bg-white`;
+
   return (
     <form onSubmit={(e) => void handleSubmit(e)} className="mt-5 flex flex-col gap-4">
+      {error && <p className="rounded-[8px] bg-red-50 px-3 py-2 text-[12px] text-red-600">{error}</p>}
       <div className="flex flex-col gap-1.5">
         <label className="text-[13px] font-medium">Name *</label>
-        <input
-          value={form.name}
-          onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
-          required
-          className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
-          placeholder="Template name"
-        />
+        <input value={form.name} onChange={f('name')} required className={inp} placeholder="Template name" />
       </div>
-      <div className="flex flex-col gap-1.5">
-        <label className="text-[13px] font-medium">Template Type</label>
-        <input
-          value={form.templateType}
-          onChange={(e) => setForm((p) => ({ ...p, templateType: e.target.value }))}
-          className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
-          placeholder="e.g. CHECKOUT, GIVING, LANDING"
-        />
+      <div className="grid grid-cols-2 gap-3">
+        <div className="flex flex-col gap-1.5">
+          <label className="text-[13px] font-medium">Code *</label>
+          <input value={form.code} onChange={f('code')} required className={inp} placeholder="e.g. default-landing" />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <label className="text-[13px] font-medium">Template Type *</label>
+          <select value={form.templateType} onChange={f('templateType')} required className={sel}>
+            <option value="">Select type</option>
+            {TEMPLATE_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+          </select>
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <div className="flex flex-col gap-1.5">
+          <label className="text-[13px] font-medium">Theme Mode *</label>
+          <select value={form.defaultThemeMode} onChange={f('defaultThemeMode')} required className={sel}>
+            {THEME_MODES.map((m) => <option key={m} value={m}>{m}</option>)}
+          </select>
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <label className="text-[13px] font-medium">Source *</label>
+          <select value={form.source} onChange={f('source')} required className={sel}>
+            {SOURCES.map((s) => <option key={s} value={s}>{s}</option>)}
+          </select>
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <div className="flex flex-col gap-1.5">
+          <label className="text-[13px] font-medium">Schema Version *</label>
+          <input value={form.schemaVersion} onChange={f('schemaVersion')} required className={inp} placeholder="1.0" />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <label className="text-[13px] font-medium">Template Version *</label>
+          <input value={form.templateVersion} onChange={f('templateVersion')} required className={inp} placeholder="1.0" />
+        </div>
       </div>
       <div className="flex flex-col gap-1.5">
         <label className="text-[13px] font-medium">Description</label>
-        <textarea
-          value={form.description}
-          onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
-          rows={3}
-          className="rounded-[8px] border border-[#ddd] px-3 py-2.5 text-[13px] outline-none focus:border-brand-blue resize-none"
-        />
+        <textarea value={form.description} onChange={f('description')} rows={2} className="rounded-[8px] border border-[#ddd] px-3 py-2.5 text-[13px] outline-none focus:border-brand-blue resize-none" />
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <label className="text-[13px] font-medium">Content (JSON)</label>
+        <textarea value={form.content} onChange={f('content')} rows={4} className="rounded-[8px] border border-[#ddd] px-3 py-2.5 text-[12px] font-mono outline-none focus:border-brand-blue resize-y" placeholder='{"sections": []}' />
       </div>
       <div className="flex items-center gap-3 pt-1">
         <button type="button" onClick={onClose} className="text-[13px] text-brand-gray-500 hover:opacity-70">Cancel</button>
         <button
           type="submit"
-          disabled={saving || !form.name}
+          disabled={saving || !form.name || !form.code || !form.templateType}
           className="flex h-[42px] items-center gap-2 rounded-[8px] bg-brand-blue px-5 text-[13px] font-medium text-white disabled:opacity-50"
         >
           {saving ? 'Saving…' : initial ? 'Save Changes' : 'Create Template'}
