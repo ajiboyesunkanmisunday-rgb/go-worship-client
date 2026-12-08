@@ -38,10 +38,10 @@ type ResolvedTemplate = Record<string, unknown> & {
   templateVersion?: string;
 };
 
-const TEMPLATE_TYPES = ['MOBILE', 'HYBRID'];
+const TEMPLATE_TYPES = ['WEB', 'MOBILE', 'HYBRID'];
 const THEME_MODES = ['LIGHT', 'DARK', 'SYSTEM', 'CUSTOM'];
 const SOURCES = ['SYSTEM_DEFAULT', 'SYSTEM_ASSIGNED', 'TENANT_CUSTOMIZED', 'FIGMA_IMPORTED'];
-const CONTENT_PLACEHOLDER = '{"views":[],"designTokens":{},"applicationShell":{}}';
+const CONTENT_PLACEHOLDER = '{"designTokens":{"borderRadius":"0.8rem","contentWidth":"72rem"},"applicationShell":{"navigation":[]},"views":{"home":{}},"responsiveRules":{},"metadata":{}}';
 
 function TemplateForm({
   initial,

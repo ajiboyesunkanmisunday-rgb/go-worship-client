@@ -778,19 +778,41 @@ export const getResolvedSystemSiteTemplate = (templateType?: string) =>
     templateType ? `/system/site-templates/resolved?templateType=${encodeURIComponent(templateType)}` : '/system/site-templates/resolved'
   );
 
-/** POST /system/site-templates — backend requires multipart/form-data with a 'metadata' JSON part */
+/**
+ * POST /system/site-templates — sends two multipart parts:
+ *   metadata: SiteTemplateRequest fields (name, code, type, etc., no content)
+ *   content:  SiteTemplateContent JSON with templateCode/Type/Schema injected
+ */
 export const createSystemSiteTemplate = (payload: Record<string, unknown>) => {
-  const clean = Object.fromEntries(Object.entries(payload).filter(([, v]) => v !== undefined && v !== null && v !== ''));
+  const { content: rawContent, ...rest } = payload;
+  const request = Object.fromEntries(
+    Object.entries({ ...rest, defaultTemplate: rest.defaultTemplate ?? false })
+      .filter(([, v]) => v !== undefined && v !== null && v !== '')
+  );
+  const content = typeof rawContent === 'object' && rawContent !== null
+    ? { ...(rawContent as Record<string, unknown>), templateCode: request.code, templateType: request.templateType, schemaVersion: request.schemaVersion }
+    : { templateCode: request.code, templateType: request.templateType, schemaVersion: request.schemaVersion, designTokens: {}, applicationShell: {navigation: []}, views: {home: {}}, responsiveRules: {}, metadata: {} };
   const fd = new FormData();
-  fd.append('metadata', new Blob([JSON.stringify(clean)], { type: 'application/json' }));
+  fd.append('metadata', new Blob([JSON.stringify(request)], { type: 'application/json' }));
+  fd.append('content', new Blob([JSON.stringify(content)], { type: 'application/json' }));
   return api.post<Record<string, unknown>>('/system/site-templates', fd);
 };
 
-/** PUT /system/site-templates/{templateId} — backend requires multipart/form-data with a 'metadata' JSON part */
+/**
+ * PUT /system/site-templates/{templateId} — same two-part multipart structure as POST
+ */
 export const updateSystemSiteTemplate = (templateId: string, payload: Record<string, unknown>) => {
-  const clean = Object.fromEntries(Object.entries(payload).filter(([, v]) => v !== undefined && v !== null && v !== ''));
+  const { content: rawContent, ...rest } = payload;
+  const request = Object.fromEntries(
+    Object.entries({ ...rest, defaultTemplate: rest.defaultTemplate ?? false })
+      .filter(([, v]) => v !== undefined && v !== null && v !== '')
+  );
+  const content = typeof rawContent === 'object' && rawContent !== null
+    ? { ...(rawContent as Record<string, unknown>), templateCode: request.code, templateType: request.templateType, schemaVersion: request.schemaVersion }
+    : { templateCode: request.code, templateType: request.templateType, schemaVersion: request.schemaVersion, designTokens: {}, applicationShell: {navigation: []}, views: {home: {}}, responsiveRules: {}, metadata: {} };
   const fd = new FormData();
-  fd.append('metadata', new Blob([JSON.stringify(clean)], { type: 'application/json' }));
+  fd.append('metadata', new Blob([JSON.stringify(request)], { type: 'application/json' }));
+  fd.append('content', new Blob([JSON.stringify(content)], { type: 'application/json' }));
   return api.put<Record<string, unknown>>(`/system/site-templates/${encodeURIComponent(templateId)}`, fd);
 };
 
