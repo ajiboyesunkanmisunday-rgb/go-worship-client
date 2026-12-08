@@ -39,11 +39,11 @@ const HOP_BY_HOP = new Set([
   // authed writes through the proxy — 2026-08-27).
   'origin',
   'referer',
-  // Strip x-forwarded-host set by NGINX on the frontend container.
-  // NGINX at api.go-worship.com (the backend's upstream) will set the correct
-  // trusted X-Forwarded-Host: api.go-worship.com that the backend accepts.
-  // Forwarding the browser's value (app.go-worship.com) would resolve the
-  // wrong tenant.
+  // Strip the NGINX-forwarded x-forwarded-host so we can re-set it explicitly
+  // below with the original frontend host value (e.g. app.go-worship.com).
+  // This prevents NGINX at api.go-worship.com from overwriting it with
+  // api.go-worship.com, which the backend does not recognise as a system-owner
+  // domain.
   'x-forwarded-host',
 ]);
 
@@ -75,11 +75,17 @@ async function proxy(req: NextRequest, path: string[]) {
 
   // Resolve the upstream base from the browser's host — Option A multi-tenant.
   const upstreamBase = resolveUpstreamFromHeaders(req.headers);
-  // Always use UPSTREAM (via NGINX) so NGINX can set a trusted X-Forwarded-Host
-  // that the backend accepts for tenant resolution.
   const isPublic = path[0] === 'public';
   const effectiveUpstream = resolveEffectiveUpstream(upstreamBase, isPublic);
   const url = `${effectiveUpstream}${API_PREFIX}/${path.join('/')}${search}`;
+
+  // Read the original frontend host before building outbound headers. The backend
+  // uses X-Forwarded-Host to resolve tenant/SO context, and the value must match
+  // what the frontend's NGINX received (e.g. app.go-worship.com). When we bypass
+  // the api.go-worship.com NGINX (via API_DIRECT_URL), we must supply this header
+  // ourselves because nothing else will set it.
+  const originalHost = (req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? '')
+    .split(':')[0].toLowerCase().trim();
 
   const inbound = new Headers();
   req.headers.forEach((v, k) => {
@@ -91,6 +97,10 @@ async function proxy(req: NextRequest, path: string[]) {
   }
   inbound.set('X-Requested-With', 'XMLHttpRequest');
   inbound.delete('cookie');
+
+  // Always forward the original frontend host so the backend resolves the correct
+  // tenant context regardless of which upstream path is used.
+  if (originalHost) inbound.set('X-Forwarded-Host', originalHost);
 
   // /public/* endpoints require an Origin header — the backend's CORS filter
   // rejects requests without one. Setting the upstream's own origin satisfies

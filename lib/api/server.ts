@@ -32,15 +32,23 @@ export const SYSTEM_API_HOST = process.env.API_SYSTEM_HOST ?? 'api.go-worship.co
 /**
  * Returns the upstream URL to use for a backend call.
  *
- * All calls go through UPSTREAM (NGINX at api.go-worship.com). NGINX adds a
- * trusted X-Forwarded-Host: api.go-worship.com that the backend uses for SO
- * tenant resolution. Direct calls to UPSTREAM_DIRECT bypass NGINX and lose
- * the trusted header, causing TENANT_DOMAIN_NOT_FOUND for all SO context paths.
+ * When API_DIRECT_URL is configured (a Docker-network address such as
+ * http://go-worship-api:8585), the BFF bypasses NGINX at api.go-worship.com.
+ * NGINX unconditionally sets X-Forwarded-Host: api.go-worship.com, overwriting
+ * the original frontend host. The backend then fails to recognise the system-
+ * owner context and returns 403 on /system/* endpoints.
+ *
+ * Bypassing NGINX lets the BFF forward the correct X-Forwarded-Host (e.g.
+ * app.go-worship.com) directly to the backend, restoring the right context.
+ *
+ * Public paths are still routed through UPSTREAM so the CORS Origin check that
+ * the backend performs for unauthenticated requests keeps working.
  */
 export function resolveEffectiveUpstream(
   upstreamBase: string,
-  _isPublicPath: boolean,
+  isPublicPath: boolean,
 ): string {
+  if (!isPublicPath && UPSTREAM_DIRECT !== UPSTREAM) return UPSTREAM_DIRECT;
   return upstreamBase;
 }
 

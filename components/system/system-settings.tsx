@@ -637,6 +637,7 @@ export function SystemSettings() {
   const [tab, setTab] = useState<Tab>('General');
   const [config, setConfig] = useState<ConfigMap>({});
   const [formKey, setFormKey] = useState(0);
+  const [brandingUnavailable, setBrandingUnavailable] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
@@ -654,9 +655,10 @@ export function SystemSettings() {
           flattenInto(data as Record<string, unknown>, flat);
           setConfig({ ...flat });
           setFormKey((k) => k + 1);
+          setBrandingUnavailable(false);
         }
       })
-      .catch(() => {});
+      .catch(() => { setBrandingUnavailable(true); });
   }, []);
 
   const BRANDING_KEYS = new Set<string>([
@@ -678,7 +680,11 @@ export function SystemSettings() {
       if (BRANDING_KEYS.has(k) && v.trim() !== '') payload[k] = v;
     }
     if (Object.keys(payload).length === 0) {
-      toast.info('No configurable fields on this tab are supported by the current API.');
+      if (brandingUnavailable) {
+        toast.error('Settings cannot be saved — the platform configuration API is unavailable.');
+      } else {
+        toast.info('No changes to save. Enter a value in at least one field.');
+      }
       return;
     }
     try {
@@ -723,6 +729,12 @@ export function SystemSettings() {
           </button>
         ))}
       </div>
+
+      {brandingUnavailable && tab !== 'Security' && tab !== 'System Health' && tab !== 'Payments' && (
+        <div className="rounded-[10px] border border-amber-200 bg-amber-50 px-4 py-3 text-[13px] text-amber-800">
+          Platform configuration API is unavailable. Settings on this tab cannot be loaded or saved.
+        </div>
+      )}
 
       <form key={formKey} ref={formRef} onSubmit={(e) => e.preventDefault()}>
       {tab === 'General' && (
