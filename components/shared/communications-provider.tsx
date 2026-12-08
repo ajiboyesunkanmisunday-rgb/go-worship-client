@@ -36,13 +36,19 @@ const CommunicationContext = createContext<CommunicationContextValue>({
   status: 'offline',
 });
 
+const REFRESH_COOLDOWN_MS = 10_000;
+
 export function CommunicationProvider({ children }: { children: ReactNode }) {
   const [summary, setSummary] = useState<InAppCommunicationSummary>(EMPTY_SUMMARY);
   const [status, setStatus] = useState<StreamStatus>('connecting');
   const latestSummary = useRef(summary);
   latestSummary.current = summary;
+  const lastRefreshedAt = useRef(0);
 
   const refresh = useCallback(async () => {
+    const now = Date.now();
+    if (now - lastRefreshedAt.current < REFRESH_COOLDOWN_MS) return;
+    lastRefreshedAt.current = now;
     try {
       const next = await getInAppSummary();
       setSummary(next);
@@ -60,7 +66,9 @@ export function CommunicationProvider({ children }: { children: ReactNode }) {
     const connect = () => {
       if (!mounted) return;
       setStatus(attempts > 0 ? 'reconnecting' : 'connecting');
-      void refresh();
+      // Only fetch the summary on the initial connect, not on every reconnect attempt.
+      // SSE messages and the 30s poll cover subsequent refreshes.
+      if (attempts === 0) void refresh();
 
       const connectStart = Date.now();
       source = new EventSource(inAppStreamUrl(), { withCredentials: true });
