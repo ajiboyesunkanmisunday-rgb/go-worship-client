@@ -85,7 +85,10 @@ async function proxy(req: NextRequest, path: string[]) {
   req.headers.forEach((v, k) => {
     if (!HOP_BY_HOP.has(k.toLowerCase())) inbound.set(k, v);
   });
-  inbound.set('Accept', 'application/json');
+  // Preserve text/event-stream for SSE endpoints; default everything else to JSON.
+  if (!(req.headers.get('accept') ?? '').includes('text/event-stream')) {
+    inbound.set('Accept', 'application/json');
+  }
   inbound.set('X-Requested-With', 'XMLHttpRequest');
   inbound.delete('cookie');
 
