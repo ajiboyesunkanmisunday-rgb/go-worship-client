@@ -1268,7 +1268,7 @@ export type TenantCampaign = {
 export type CreateCampaignPayload = {
   name: string;
   subject?: string;
-  body: string;
+  body?: string;
   notificationType?: string;
   audienceType?: string;
   recipientIds?: string[];
