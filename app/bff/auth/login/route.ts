@@ -2,7 +2,6 @@ import { createHmac, randomBytes } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import {
   readJson,
-  resolveEffectiveUpstream,
   resolveUpstreamFromHeaders,
   setSessionCookies,
   upstreamFetch,
@@ -50,7 +49,6 @@ export async function POST(req: NextRequest) {
   }
 
   const upstreamBase = resolveUpstreamFromHeaders(req.headers);
-  const effectiveUpstream = resolveEffectiveUpstream(upstreamBase, false);
 
   // Captcha verification headers (separate ts/nonce from tenant signature).
   const captchaTs = Date.now();
@@ -99,7 +97,7 @@ export async function POST(req: NextRequest) {
         headers,
         body: JSON.stringify({ username: identifier, password, rememberMe: !!rememberMe, timestamp: captchaTs, nonce: hex16() }),
       },
-      effectiveUpstream
+      upstreamBase
     );
   } catch {
     return NextResponse.json(

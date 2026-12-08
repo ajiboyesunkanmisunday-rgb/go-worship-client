@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
   readJson,
-  resolveEffectiveUpstream,
   resolveUpstreamFromHeaders,
   setSessionCookies,
   upstreamFetch,
@@ -42,7 +41,6 @@ export async function POST(req: NextRequest) {
   }
 
   const upstreamBase = resolveUpstreamFromHeaders(req.headers);
-  const effectiveUpstream = resolveEffectiveUpstream(upstreamBase, false);
 
   const mfaHeaders: Record<string, string> = {
     'Content-Type': 'application/json',
@@ -62,7 +60,7 @@ export async function POST(req: NextRequest) {
         headers: mfaHeaders,
         body: JSON.stringify(payload),
       },
-      effectiveUpstream
+      upstreamBase
     );
   } catch {
     return NextResponse.json(
