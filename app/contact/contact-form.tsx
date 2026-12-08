@@ -1,0 +1,186 @@
+'use client';
+
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { api } from '@/lib/api/client';
+import { ApiError } from '@/lib/api/client';
+import { CheckCircle } from 'lucide-react';
+
+type SubmitResult = {
+  referenceCode?: string;
+  reference?: string;
+  id?: string;
+  [key: string]: unknown;
+};
+
+export function ContactForm() {
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [subject, setSubject] = useState('');
+  const [message, setMessage] = useState('');
+  const [consent, setConsent] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [reference, setReference] = useState<string | null>(null);
+
+  const remaining = 4000 - message.length;
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (busy || !consent) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await api.post<SubmitResult>('/public/pages/enquiries', {
+        name: name.trim(),
+        email: email.trim(),
+        subject: subject.trim(),
+        message: message.trim(),
+        consentGiven: true,
+      });
+      type R = Record<string, unknown>;
+      const inner = ((result as R)?.data as R | undefined) ?? (result as R);
+      const ref =
+        String(inner?.referenceCode ?? inner?.reference ?? inner?.id ?? '');
+      setReference(ref || 'confirmed');
+      setName('');
+      setEmail('');
+      setSubject('');
+      setMessage('');
+      setConsent(false);
+    } catch (err) {
+      setError(
+        err instanceof ApiError
+          ? err.message
+          : 'Your message could not be sent. Please try again.'
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (reference) {
+    return (
+      <div className="flex items-start gap-3 rounded-[12px] border border-[#d4edda] bg-[#f0fbf4] p-5">
+        <CheckCircle className="mt-0.5 size-5 shrink-0 text-[#22c55e]" />
+        <div>
+          <p className="text-[15px] font-semibold text-[#166534]">Message received.</p>
+          {reference !== 'confirmed' && (
+            <p className="mt-1 text-[13px] text-[#166534]">Reference: {reference}</p>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+      <div>
+        <h2 className="text-[28px] font-bold -tracking-[0.02em] text-[#111]">How can we help?</h2>
+        <p className="mt-2 text-[14px] leading-relaxed text-brand-gray-500">
+          Your enquiry goes to this account&apos;s admin team. Please do not include card details,
+          passwords or other sensitive information.
+        </p>
+      </div>
+
+      {error && (
+        <p role="alert" className="rounded-[8px] bg-[#fff4f4] px-4 py-3 text-[13px] text-[#dc2626]">
+          {error}
+        </p>
+      )}
+
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="cf-name" className="text-[13px] font-medium text-[#333]">
+          Your name
+        </label>
+        <Input
+          id="cf-name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          required
+          maxLength={120}
+          placeholder="Full name"
+          className="h-[46px]"
+        />
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="cf-email" className="text-[13px] font-medium text-[#333]">
+          Email address
+        </label>
+        <Input
+          id="cf-email"
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          required
+          maxLength={254}
+          placeholder="you@example.com"
+          className="h-[46px]"
+        />
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="cf-subject" className="text-[13px] font-medium text-[#333]">
+          Subject
+        </label>
+        <Input
+          id="cf-subject"
+          value={subject}
+          onChange={(e) => setSubject(e.target.value)}
+          required
+          maxLength={200}
+          placeholder="What is this about?"
+          className="h-[46px]"
+        />
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="cf-message" className="text-[13px] font-medium text-[#333]">
+          Your message
+        </label>
+        <Textarea
+          id="cf-message"
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+          required
+          maxLength={4000}
+          rows={6}
+          placeholder="Tell us how we can help…"
+          className="resize-none"
+        />
+        <p className="text-right text-[12px] text-brand-gray-400">
+          {remaining.toLocaleString()} characters remaining
+        </p>
+      </div>
+
+      <label className="flex cursor-pointer items-start gap-3">
+        <input
+          type="checkbox"
+          checked={consent}
+          onChange={(e) => setConsent(e.target.checked)}
+          className="mt-0.5 size-4 shrink-0 accent-brand-blue"
+          required
+        />
+        <span className="text-[13px] leading-relaxed text-brand-gray-600">
+          I agree that the account&apos;s admin team may contact me about this enquiry.
+        </span>
+      </label>
+
+      <Button
+        type="submit"
+        size="lg"
+        className="h-[52px] w-full"
+        disabled={busy || !consent}
+      >
+        {busy ? 'Sending…' : 'Send message'}
+      </Button>
+
+      <p className="text-center text-[11px] text-brand-gray-400">
+        Protected by reCAPTCHA &middot; Privacy &middot; Terms
+      </p>
+    </form>
+  );
+}

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Globe, RefreshCw, Loader2, CheckCircle2 } from 'lucide-react';
+import { Globe, RefreshCw, Loader2, CheckCircle2, Database, Upload, ShieldCheck, Server } from 'lucide-react';
 import {
   getTenantCustomDomainStatus,
   prepareTenantCustomDomain,
@@ -10,6 +10,8 @@ import {
 } from '@/lib/api/tenant';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { VerifySensitiveAction } from '@/components/ui/verify-sensitive-action';
+import { ActionErrorModal } from '@/components/ui/action-error-modal';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 
@@ -35,6 +37,9 @@ export default function CustomDomainPage() {
   const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState(false);
   const [domain, setDomain] = useState('');
+  const [verifyOpen, setVerifyOpen] = useState(false);
+  const [errorOpen, setErrorOpen] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const load = () => {
     setLoading(true);
@@ -65,18 +70,22 @@ export default function CustomDomainPage() {
     }
   };
 
-  const handleVerify = async () => {
+  const handleVerifyClick = () => {
+    if (data?.claimId) setVerifyOpen(true);
+  };
+
+  const handleVerifyConfirm = async (_code: string) => {
     const claimId = data?.claimId;
     if (!claimId) return;
-    setWorking(true);
     try {
       const result = await verifyTenantCustomDomain(claimId);
       setData(result as DomainStatus);
       toast.success('DNS verification submitted.');
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'DNS verification failed.');
-    } finally {
-      setWorking(false);
+      const msg = e instanceof Error ? e.message : 'DNS verification failed.';
+      setErrorMsg(msg);
+      setErrorOpen(true);
+      throw e;
     }
   };
 
@@ -218,7 +227,7 @@ export default function CustomDomainPage() {
           {(canVerify || canReactivate) && (
             <div className="flex gap-3">
               {canVerify && (
-                <Button onClick={handleVerify} disabled={working}>
+                <Button onClick={handleVerifyClick} disabled={working}>
                   {working && <Loader2 className="mr-2 size-4 animate-spin" />}
                   Verify DNS
                 </Button>
@@ -231,8 +240,43 @@ export default function CustomDomainPage() {
               )}
             </div>
           )}
+
+          {/* Guide */}
+          <div className="rounded-[14px] bg-white p-6">
+            <h2 className="mb-4 text-[16px] font-semibold">How to connect your domain</h2>
+            <ol className="flex flex-col gap-4">
+              {[
+                { icon: Database, label: 'Prepare DNS records', desc: 'Enter your domain above and click "Prepare DNS records". The system will generate the DNS entries you need to add.' },
+                { icon: Server, label: 'Add records at your DNS provider', desc: 'Log in to your domain registrar or DNS provider and add the CNAME or A records exactly as shown.' },
+                { icon: Upload, label: 'Verify DNS', desc: 'Once added, click "Verify DNS". DNS changes can take up to 48 hours to propagate globally.' },
+                { icon: ShieldCheck, label: 'Go live', desc: 'After verification your domain is active. An SSL certificate is issued automatically.' },
+              ].map(({ icon: Icon, label, desc }, i) => (
+                <li key={i} className="flex gap-4">
+                  <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#e9f0ff] text-[13px] font-bold text-brand-blue">
+                    {i + 1}
+                  </div>
+                  <div>
+                    <p className="text-[14px] font-semibold text-[#1a1a1a]">{label}</p>
+                    <p className="mt-0.5 text-[13px] text-brand-gray-500">{desc}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </div>
         </>
       )}
+
+      <VerifySensitiveAction
+        open={verifyOpen}
+        onOpenChange={setVerifyOpen}
+        onVerify={handleVerifyConfirm}
+        actionLabel="Verify DNS ownership"
+      />
+      <ActionErrorModal
+        open={errorOpen}
+        onOpenChange={setErrorOpen}
+        message={errorMsg ?? undefined}
+      />
     </div>
   );
 }

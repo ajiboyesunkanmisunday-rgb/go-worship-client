@@ -429,6 +429,10 @@ export type TenantBrandingFull = {
   privacyUrl?: string;
   docsUrl?: string;
   twitterHandle?: string;
+  phone?: string;
+  address?: string;
+  socialLinks?: string;
+  acceptEnquiries?: boolean;
   /** Alias for `twitterHandle` — kept for backward compatibility. */
   logoUrl?: string;
   faviconUrl?: string;

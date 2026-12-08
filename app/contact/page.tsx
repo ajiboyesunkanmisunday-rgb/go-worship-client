@@ -1,0 +1,123 @@
+import { headers } from 'next/headers';
+import { MapPin, Phone, Mail, ExternalLink } from 'lucide-react';
+import { fetchSiteContext } from '@/lib/api/bootstrap';
+import { resolveUpstreamFromHeaders } from '@/lib/api/server';
+import { PublicNav } from '@/components/landing/public-nav';
+import { ContactForm } from './contact-form';
+
+export const metadata = {
+  title: 'Contact — Go Worship',
+};
+
+export default async function ContactPage() {
+  const hdrs = await headers();
+  const upstream = resolveUpstreamFromHeaders(hdrs);
+  const context = await fetchSiteContext(upstream);
+
+  const branding = context?.branding;
+  const address = branding?.publicAddress;
+  const phone = branding?.publicPhone;
+  const publicEmail = branding?.publicEmail;
+
+  return (
+    <div className="min-h-screen bg-[#fafbff]">
+      <PublicNav context={context} />
+
+      <main className="mx-auto max-w-6xl px-6 pb-20 pt-32 lg:px-10">
+        <div className="mb-8">
+          <p className="inline-block rounded-full bg-[#e9f0ff] px-3 py-1 text-[11px] font-semibold uppercase tracking-widest text-brand-blue">
+            Send a message
+          </p>
+        </div>
+
+        <div className="grid gap-10 lg:grid-cols-[320px_1fr]">
+          {/* Left column — contact cards */}
+          <div className="flex flex-col gap-5">
+            <ContactCard
+              icon={<MapPin className="size-5 text-brand-blue" />}
+              title="Our address"
+              content={address ?? '100 N. Holliday Street, Baltimore, MD 21202'}
+              action={
+                <a
+                  href={`https://maps.google.com/?q=${encodeURIComponent(address ?? '100 N. Holliday Street, Baltimore, MD 21202')}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-[13px] font-medium text-brand-blue hover:underline"
+                >
+                  Get directions
+                  <ExternalLink className="size-3" />
+                </a>
+              }
+            />
+            <ContactCard
+              icon={<Phone className="size-5 text-brand-blue" />}
+              title="Call the church"
+              content={phone ?? ''}
+              action={
+                phone ? (
+                  <a
+                    href={`tel:${phone}`}
+                    className="text-[13px] font-medium text-brand-blue hover:underline"
+                  >
+                    {phone}
+                  </a>
+                ) : null
+              }
+            />
+            <ContactCard
+              icon={<Mail className="size-5 text-brand-blue" />}
+              title="Email our team"
+              label="DROP US A LINE"
+              content={publicEmail ?? 'support@go-worship.com'}
+              action={
+                <a
+                  href={`mailto:${publicEmail ?? 'support@go-worship.com'}`}
+                  className="text-[13px] font-medium text-brand-blue hover:underline break-all"
+                >
+                  {publicEmail ?? 'support@go-worship.com'}
+                </a>
+              }
+            />
+          </div>
+
+          {/* Right column — enquiry form */}
+          <div className="rounded-[20px] bg-white p-8 shadow-sm">
+            <ContactForm />
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}
+
+function ContactCard({
+  icon,
+  title,
+  label,
+  content,
+  action,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  label?: string;
+  content: string;
+  action?: React.ReactNode;
+}) {
+  return (
+    <div className="rounded-[16px] border border-[#eee] bg-white p-6">
+      <div className="mb-4 flex size-11 items-center justify-center rounded-[12px] bg-[#e9f0ff]">
+        {icon}
+      </div>
+      {label && (
+        <p className="mb-1 text-[10px] font-semibold uppercase tracking-widest text-brand-gray-400">
+          {label}
+        </p>
+      )}
+      <h3 className="text-[16px] font-bold text-[#111]">{title}</h3>
+      {content && (
+        <p className="mt-1.5 text-[14px] leading-relaxed text-brand-gray-500">{content}</p>
+      )}
+      {action && <div className="mt-3">{action}</div>}
+    </div>
+  );
+}

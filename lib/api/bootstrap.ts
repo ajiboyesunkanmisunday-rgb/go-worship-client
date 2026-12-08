@@ -15,6 +15,9 @@ export type SiteBranding = {
   fontFamily?: string;
   organizationName?: string;
   tagline?: string;
+  publicEmail?: string;
+  publicPhone?: string;
+  publicAddress?: string;
 };
 
 export type SiteNavItem = {
@@ -200,6 +203,9 @@ async function _fetchSiteContextRaw(upstreamBase: string): Promise<SiteContext |
         fontFamily: str(raw.primaryFont ?? raw.fontFamily ?? raw.font),
         organizationName: orgName,
         tagline: str(raw.tagline),
+        publicEmail: str(raw.supportEmail ?? raw.publicEmail ?? raw.email),
+        publicPhone: str(raw.phone ?? raw.publicPhone),
+        publicAddress: str(raw.address ?? raw.publicAddress),
       },
       authentication: {
         customerPasswordLogin: bool(auth.customerPasswordLogin),
