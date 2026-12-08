@@ -780,15 +780,17 @@ export const getResolvedSystemSiteTemplate = (templateType?: string) =>
 
 /** POST /system/site-templates — backend requires multipart/form-data with a 'metadata' JSON part */
 export const createSystemSiteTemplate = (payload: Record<string, unknown>) => {
+  const clean = Object.fromEntries(Object.entries(payload).filter(([, v]) => v !== undefined && v !== null && v !== ''));
   const fd = new FormData();
-  fd.append('metadata', new Blob([JSON.stringify(payload)], { type: 'application/json' }));
+  fd.append('metadata', new Blob([JSON.stringify(clean)], { type: 'application/json' }));
   return api.post<Record<string, unknown>>('/system/site-templates', fd);
 };
 
 /** PUT /system/site-templates/{templateId} — backend requires multipart/form-data with a 'metadata' JSON part */
 export const updateSystemSiteTemplate = (templateId: string, payload: Record<string, unknown>) => {
+  const clean = Object.fromEntries(Object.entries(payload).filter(([, v]) => v !== undefined && v !== null && v !== ''));
   const fd = new FormData();
-  fd.append('metadata', new Blob([JSON.stringify(payload)], { type: 'application/json' }));
+  fd.append('metadata', new Blob([JSON.stringify(clean)], { type: 'application/json' }));
   return api.put<Record<string, unknown>>(`/system/site-templates/${encodeURIComponent(templateId)}`, fd);
 };
 
