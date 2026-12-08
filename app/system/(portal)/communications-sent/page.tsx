@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { SendHorizontal, Users, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import {
   getSystemCommunicationsSent,
   getSystemCommunicationRecipients,
@@ -12,9 +12,13 @@ import * as Dialog from '@radix-ui/react-dialog';
 type SentBatch = {
   id: string;
   subject: string;
+  type: string;
   channels: string[];
   sentAt: string;
   recipientCount: number;
+  delivered: number;
+  read: number;
+  failed: number;
 };
 
 function parseSent(data: unknown): SentBatch[] {
@@ -30,9 +34,13 @@ function parseSent(data: unknown): SentBatch[] {
   return arr.map((b) => ({
     id: String(b['id'] ?? b['batchId'] ?? ''),
     subject: String(b['subject'] ?? b['title'] ?? b['name'] ?? ''),
+    type: String(b['type'] ?? b['channel'] ?? b['broadcastType'] ?? '—'),
     channels: Array.isArray(b['channels']) ? (b['channels'] as string[]) : [],
     sentAt: String(b['sentAt'] ?? b['createdAt'] ?? ''),
     recipientCount: Number(b['recipientCount'] ?? b['recipients'] ?? 0),
+    delivered: Number(b['delivered'] ?? b['deliveredCount'] ?? 0),
+    read: Number(b['read'] ?? b['readCount'] ?? b['openCount'] ?? 0),
+    failed: Number(b['failed'] ?? b['failedCount'] ?? b['bounced'] ?? 0),
   })).filter((b) => b.id);
 }
 
@@ -60,57 +68,65 @@ export default function SystemCommunicationsSentPage() {
       .finally(() => setRecipientsLoading(false));
   };
 
+  const fmtDate = (s: string) => {
+    if (!s || s === 'undefined') return '—';
+    const d = new Date(s);
+    return isNaN(d.getTime()) ? '—' : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  };
+
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex items-start gap-4">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-[10px] bg-[#e9f0ff]">
-          <SendHorizontal className="size-5 text-brand-blue" />
-        </span>
-        <div>
-          <h1 className="text-[26px] font-bold lg:text-[32px]">Sent broadcasts</h1>
-          <p className="mt-1 text-[14px] text-brand-gray-500">
-            History of all system-wide broadcasts sent to tenants.
-          </p>
-        </div>
+      <div>
+        <h1 className="text-[26px] font-bold lg:text-[32px]">Sent broadcasts</h1>
+        <p className="mt-1 text-[14px] text-brand-gray-500">
+          History of all system-wide broadcasts sent to tenants.
+        </p>
       </div>
 
-      <div className="rounded-[14px] bg-white p-6">
+      <div className="rounded-[14px] bg-white overflow-hidden">
         {loading ? (
           <p className="py-10 text-center text-[13px] text-brand-gray-400">Loading…</p>
         ) : sent.length === 0 ? (
           <p className="py-10 text-center text-[13px] text-brand-gray-400">No broadcasts sent yet.</p>
         ) : (
-          <div className="flex flex-col gap-3">
-            {sent.map((b) => (
-              <div key={b.id} className="rounded-[10px] border border-[#f0f0f0] p-4">
-                <div className="flex items-start justify-between gap-2">
-                  <p className="text-[14px] font-medium text-[#333] leading-snug">{b.subject}</p>
-                  <button
-                    type="button"
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[700px] border-collapse text-[13px]">
+              <thead>
+                <tr className="border-b border-[#f0f0f0] text-left text-[11px] font-semibold uppercase tracking-wide text-[#999]">
+                  <th className="px-6 pb-3 pt-5">Subject</th>
+                  <th className="pb-3 pr-4 pt-5">Type</th>
+                  <th className="pb-3 pr-4 pt-5">Recipients</th>
+                  <th className="pb-3 pr-4 pt-5">Delivered</th>
+                  <th className="pb-3 pr-4 pt-5">Read</th>
+                  <th className="pb-3 pr-6 pt-5">Failed</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sent.map((b) => (
+                  <tr
+                    key={b.id}
+                    className="border-t border-[#f2f2f2] hover:bg-[#fafafa] cursor-pointer"
                     onClick={() => openRecipients(b)}
-                    title="View recipients"
-                    className="shrink-0 text-brand-gray-500 hover:text-brand-blue"
                   >
-                    <Users className="size-4" />
-                  </button>
-                </div>
-                <div className="mt-2 flex items-center gap-3 text-[11px] text-brand-gray-500">
-                  {b.channels.map((ch) => (
-                    <span key={ch} className="rounded-full bg-[#f2f2f2] px-2 py-0.5">{ch}</span>
-                  ))}
-                  {b.sentAt && (
-                    <span>
-                      {new Date(b.sentAt).toLocaleDateString('en-US', {
-                        month: 'short',
-                        day: 'numeric',
-                        year: 'numeric',
-                      })}
-                    </span>
-                  )}
-                  {b.recipientCount > 0 && <span>{b.recipientCount} recipients</span>}
-                </div>
-              </div>
-            ))}
+                    <td className="px-6 py-4">
+                      <span className="block font-medium text-[#1a1a1a]">{b.subject || '—'}</span>
+                      {b.sentAt && b.sentAt !== 'undefined' && (
+                        <span className="block text-[11px] text-brand-gray-400 mt-0.5">{fmtDate(b.sentAt)}</span>
+                      )}
+                    </td>
+                    <td className="py-4 pr-4">
+                      <span className="rounded-full bg-[#e9f0ff] px-2.5 py-0.5 text-[11px] font-medium text-brand-blue">
+                        {b.type !== '—' ? b.type : b.channels.length > 0 ? b.channels.join(', ') : '—'}
+                      </span>
+                    </td>
+                    <td className="py-4 pr-4 text-brand-gray-500">{b.recipientCount}</td>
+                    <td className="py-4 pr-4 text-brand-gray-500">{b.delivered}</td>
+                    <td className="py-4 pr-4 text-brand-gray-500">{b.read}</td>
+                    <td className="py-4 pr-6 text-[#eb0000]">{b.failed}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
       </div>
