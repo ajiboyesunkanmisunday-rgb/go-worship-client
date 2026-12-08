@@ -52,10 +52,10 @@ export async function apiFetch<T = unknown>(
   if (res.ok && data && typeof data === 'object' && (data as Record<string, unknown>)['ok'] === false) {
     const errData = data as Record<string, unknown>;
     const code = String(errData['code'] ?? 'API_ERROR');
-    const message = code === 'MFA_REQUIRED'
-      ? 'This action requires re-authentication. Please log out and log in again, then retry.'
-      : String(errData['message'] ?? 'Request failed');
-    throw new ApiError(message, res.status, data);
+    // MFA_REQUIRED is a step-up challenge, not an error — return the data so
+    // the caller can detect it with isStepUpChallenge and show the TOTP dialog.
+    if (code === 'MFA_REQUIRED') return data as T;
+    throw new ApiError(String(errData['message'] ?? 'Request failed'), res.status, data);
   }
 
   if (!res.ok) {
