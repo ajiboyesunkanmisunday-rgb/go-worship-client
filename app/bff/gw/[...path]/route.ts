@@ -71,6 +71,9 @@ function directHttpFetch(
     const parsed = new URL(url);
     const reqHeaders: Record<string, string> = {};
     headers.forEach((v, k) => { reqHeaders[k] = v; });
+    // http.request() does not auto-decompress responses. Disable content
+    // negotiation so the backend sends plain text, avoiding gzip parse failures.
+    reqHeaders['accept-encoding'] = 'identity';
 
     const req = httpNodeRequest(
       {
