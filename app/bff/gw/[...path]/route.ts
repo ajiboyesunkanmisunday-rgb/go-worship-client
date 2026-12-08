@@ -4,7 +4,9 @@ import {
   ACCESS_COOKIE,
   API_PREFIX,
   REFRESH_COOKIE,
+  SYSTEM_API_HOST,
   UPSTREAM,
+  UPSTREAM_DIRECT,
   clearSessionCookies,
   readJson,
   resolveEffectiveUpstream,
@@ -101,6 +103,15 @@ async function proxy(req: NextRequest, path: string[]) {
   // Always forward the original frontend host so the backend resolves the correct
   // tenant context regardless of which upstream path is used.
   if (originalHost) inbound.set('X-Forwarded-Host', originalHost);
+
+  // When bypassing NGINX via UPSTREAM_DIRECT, the default Host header would be
+  // the Docker service hostname (go-worship-api:8585). The backend resolves tenant
+  // context from the Host header first; an unrecognised Host returns
+  // TENANT_DOMAIN_NOT_FOUND even when X-Forwarded-Host is correct.
+  // Set Host to the canonical API hostname so the backend accepts the request.
+  if (effectiveUpstream === UPSTREAM_DIRECT && UPSTREAM_DIRECT !== UPSTREAM) {
+    inbound.set('Host', SYSTEM_API_HOST);
+  }
 
   // /public/* endpoints require an Origin header — the backend's CORS filter
   // rejects requests without one. Setting the upstream's own origin satisfies
