@@ -38,7 +38,7 @@ type ResolvedTemplate = Record<string, unknown> & {
   templateVersion?: string;
 };
 
-const TEMPLATE_TYPES = ['LANDING', 'CHECKOUT', 'GIVING', 'DASHBOARD', 'SERMON', 'GROUPS', 'EVENTS'];
+const TEMPLATE_TYPES = ['MOBILE', 'HYBRID'];
 const THEME_MODES = ['LIGHT', 'DARK'];
 const SOURCES = ['CUSTOM', 'LIBRARY'];
 

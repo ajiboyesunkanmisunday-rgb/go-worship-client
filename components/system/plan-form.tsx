@@ -4,6 +4,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { SheetPage } from '@/components/ui/sheet-page';
 import { ResultModal } from '@/components/system/result-modal';
+import { StepUpMfaDialog, isStepUpChallenge } from '@/components/shared/step-up-mfa-dialog';
+import type { StepUpMfaChallengeResponse } from '@/components/shared/step-up-mfa-dialog';
 import { ArrowLeft } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { FormEvent, useState, useEffect } from 'react';
@@ -37,6 +39,7 @@ export function PlanForm({ mode, id }: { mode: 'create' | 'edit'; id?: string })
   const [plan, setPlan] = useState({ name: '', price: '', users: '', code: '', currency: 'USD', billingCycle: 'MONTHLY', description: '' });
   const [formKey, setFormKey] = useState(0);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [challenge, setChallenge] = useState<StepUpMfaChallengeResponse | null>(null);
 
   useEffect(() => {
     if (!isEdit || !id) return;
@@ -84,10 +87,15 @@ export function PlanForm({ mode, id }: { mode: 'create' | 'edit'; id?: string })
       maxUsers: Number(fd.get('users') ?? 0),
     };
     try {
+      let data: unknown;
       if (isEdit && id) {
-        await updateSystemBillingPlan(id, payload);
+        data = await updateSystemBillingPlan(id, payload);
       } else {
-        await createSystemBillingPlan(payload);
+        data = await createSystemBillingPlan(payload);
+      }
+      if (isStepUpChallenge(data)) {
+        setChallenge(data);
+        return;
       }
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Failed to save plan. Please try again.');
@@ -240,6 +248,17 @@ export function PlanForm({ mode, id }: { mode: 'create' | 'edit'; id?: string })
                 : 'You have successfully created a new subscription plan'
           }
         />
+
+        {challenge && (
+          <StepUpMfaDialog
+            challenge={challenge}
+            onSuccess={() => {
+              setChallenge(null);
+              setResult('success');
+            }}
+            onClose={() => setChallenge(null)}
+          />
+        )}
       </div>
     </SheetPage>
   );
