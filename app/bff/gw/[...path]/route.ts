@@ -1,5 +1,6 @@
 import { request as httpNodeRequest, type IncomingMessage } from 'node:http';
 import { Readable } from 'node:stream';
+import { createGunzip, createInflate, createBrotliDecompress } from 'node:zlib';
 import { cookies } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
 import {
@@ -84,14 +85,24 @@ function directHttpFetch(
         headers: reqHeaders,
       },
       (res: IncomingMessage) => {
+        const encoding = (res.headers['content-encoding'] ?? '').toLowerCase();
+        let bodyStream: NodeJS.ReadableStream = res;
+        if (encoding === 'gzip' || encoding === 'x-gzip') {
+          bodyStream = res.pipe(createGunzip());
+        } else if (encoding === 'deflate') {
+          bodyStream = res.pipe(createInflate());
+        } else if (encoding === 'br') {
+          bodyStream = res.pipe(createBrotliDecompress());
+        }
+
         const respHeaders: Record<string, string> = {};
         for (const [k, v] of Object.entries(res.headers)) {
-          if (v !== undefined) {
+          if (v !== undefined && k !== 'content-encoding') {
             respHeaders[k] = Array.isArray(v) ? v.join(', ') : v;
           }
         }
         resolve(
-          new Response(Readable.toWeb(res) as ReadableStream, {
+          new Response(Readable.toWeb(bodyStream as Readable) as ReadableStream, {
             status: res.statusCode ?? 200,
             headers: respHeaders,
           }),
