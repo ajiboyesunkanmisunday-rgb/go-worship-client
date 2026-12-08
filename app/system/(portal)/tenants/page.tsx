@@ -93,6 +93,7 @@ export default function SystemTenantsPage() {
 
   const rows: SmartRow[] = filtered.map((t) => ({
     group: t.status,
+    href: `/system/tenants/${t.id}`,
     text: [t.name, t.domain, t.status, t.plan, String(t.members), t.totalGiving ?? '', t.createdAt],
     cells: [
       <span key="n">

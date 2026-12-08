@@ -3,6 +3,7 @@
 import { cn } from '@/lib/utils';
 import { Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
 
 export type SmartRow = {
   /** Rendered cells. */
@@ -11,6 +12,8 @@ export type SmartRow = {
   text: string[];
   /** Optional value used by the filter dropdown. */
   group?: string;
+  /** When set, the entire row is clickable and navigates to this path. */
+  href?: string;
 };
 
 function toCsv(headers: string[], rows: SmartRow[]) {
@@ -76,6 +79,7 @@ export function SmartTable({
   headerRowClassName?: string;
   className?: string;
 }) {
+  const router = useRouter();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState(filterAll);
   const [newest, setNewest] = useState(true);
@@ -208,7 +212,14 @@ export function SmartTable({
           </thead>
           <tbody>
             {pageRows.map((r, i) => (
-              <tr key={i} className="border-t border-[#f2f2f2] text-[12px]">
+              <tr
+                key={i}
+                className={cn(
+                  'border-t border-[#f2f2f2] text-[12px]',
+                  r.href && 'cursor-pointer hover:bg-[#f8f9ff]'
+                )}
+                onClick={r.href ? () => router.push(r.href!) : undefined}
+              >
                 {r.cells.map((c, j) => (
                   <td key={j} className="px-3 py-4">
                     {c}
