@@ -1,3 +1,5 @@
+import { request as httpNodeRequest, type IncomingMessage } from 'node:http';
+import { Readable } from 'node:stream';
 import { cookies } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
 import {
@@ -48,6 +50,59 @@ const HOP_BY_HOP = new Set([
   // domain.
   'x-forwarded-host',
 ]);
+
+/**
+ * http.request-based fetch for UPSTREAM_DIRECT calls.
+ *
+ * Node.js v18+ global fetch() treats Host as a forbidden header (web-spec
+ * compatibility) and silently overrides it with the URL hostname. When the
+ * BFF calls http://go-worship-api:8585 that makes Host: go-worship-api:8585,
+ * which the backend does not recognise, returning TENANT_DOMAIN_NOT_FOUND.
+ * http.request() applies no such restriction, so Host: api.go-worship.com
+ * reaches the backend and tenant context resolves correctly.
+ */
+function directHttpFetch(
+  url: string,
+  method: string,
+  headers: Headers,
+  body: string | ArrayBuffer | undefined,
+): Promise<Response> {
+  return new Promise((resolve, reject) => {
+    const parsed = new URL(url);
+    const reqHeaders: Record<string, string> = {};
+    headers.forEach((v, k) => { reqHeaders[k] = v; });
+
+    const req = httpNodeRequest(
+      {
+        hostname: parsed.hostname,
+        port: Number(parsed.port) || 80,
+        path: parsed.pathname + parsed.search,
+        method,
+        headers: reqHeaders,
+      },
+      (res: IncomingMessage) => {
+        const respHeaders: Record<string, string> = {};
+        for (const [k, v] of Object.entries(res.headers)) {
+          if (v !== undefined) {
+            respHeaders[k] = Array.isArray(v) ? v.join(', ') : v;
+          }
+        }
+        resolve(
+          new Response(Readable.toWeb(res) as ReadableStream, {
+            status: res.statusCode ?? 200,
+            headers: respHeaders,
+          }),
+        );
+      },
+    );
+    req.setTimeout(29000, () => req.destroy(new Error('Gateway timeout')));
+    req.on('error', reject);
+    if (body !== undefined) {
+      req.write(typeof body === 'string' ? body : Buffer.from(body));
+    }
+    req.end();
+  });
+}
 
 /** Trades the refresh cookie for a new token pair. Returns null on failure. */
 async function refresh(refreshToken: string, upstreamBase: string) {
@@ -134,9 +189,20 @@ async function proxy(req: NextRequest, path: string[]) {
       : await req.text()
     : undefined;
 
-  const send = (token?: string) => {
+  const send = (token?: string): Promise<Response> => {
     const headers = new Headers(inbound);
     if (token) headers.set('Authorization', `Bearer ${token}`);
+
+    // UPSTREAM_DIRECT bypasses NGINX by calling the Docker-network address
+    // (http://go-worship-api:8585) directly. Node.js global fetch() treats Host
+    // as a forbidden header and ignores our explicit Host: api.go-worship.com,
+    // sending go-worship-api:8585 instead — an unregistered hostname that makes
+    // the backend return TENANT_DOMAIN_NOT_FOUND. http.request() does not apply
+    // the forbidden-header restriction, so the Host we set above reaches the server.
+    if (effectiveUpstream === UPSTREAM_DIRECT && UPSTREAM_DIRECT !== UPSTREAM) {
+      return directHttpFetch(url, req.method, headers, body);
+    }
+
     return fetch(url, {
       method: req.method,
       headers,
