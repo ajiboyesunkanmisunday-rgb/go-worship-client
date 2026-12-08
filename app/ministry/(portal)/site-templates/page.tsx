@@ -125,7 +125,7 @@ export default function MinistrySiteTemplatesPage() {
   const handlePublish = async (t: SiteTemplate) => {
     if (!t.id) return;
     try {
-      const updated = await publishSiteTemplate(t.id, { makeDefault: false });
+      const updated = await publishSiteTemplate(t.id, { makeDefault: true });
       setTemplates((prev) => prev.map((x) => x.id === t.id ? { ...x, ...updated } : x));
       toast.success('Template published.');
     } catch (err) {

@@ -264,15 +264,15 @@ export default function MinistryBrandingPage() {
                 <div className="flex h-[42px] items-center gap-2 rounded-[8px] border border-[#ddd] px-3">
                   <input
                     type="color"
-                    value={String(branding[field] ?? '#000000')}
+                    value={String(branding[field] || '#263C87')}
                     onChange={set(field)}
-                    className="size-5 cursor-pointer rounded border-none bg-transparent p-0"
+                    className="size-7 cursor-pointer rounded-[4px] border border-[#ddd] bg-transparent p-0.5"
                   />
                   <input
                     type="text"
                     value={String(branding[field] ?? '')}
                     onChange={set(field)}
-                    className="flex-1 bg-transparent text-[13px] outline-none"
+                    className="flex-1 bg-transparent font-mono text-[13px] outline-none"
                     placeholder="#000000"
                   />
                 </div>

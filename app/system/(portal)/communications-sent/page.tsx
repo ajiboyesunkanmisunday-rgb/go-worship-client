@@ -15,6 +15,7 @@ type SentBatch = {
   type: string;
   channels: string[];
   sentAt: string;
+  status: string;
   recipientCount: number;
   delivered: number;
   read: number;
@@ -27,20 +28,21 @@ function parseSent(data: unknown): SentBatch[] {
   if (Array.isArray(data)) arr = data as R[];
   else if (data && typeof data === 'object') {
     const d = data as R;
-    for (const k of ['content', 'data', 'items', 'results']) {
+    for (const k of ['content', 'data', 'items', 'results', 'batches']) {
       if (Array.isArray(d[k])) { arr = d[k] as R[]; break; }
     }
   }
   return arr.map((b) => ({
-    id: String(b['id'] ?? b['batchId'] ?? ''),
-    subject: String(b['subject'] ?? b['title'] ?? b['name'] ?? ''),
-    type: String(b['type'] ?? b['channel'] ?? b['broadcastType'] ?? '—'),
+    id: String(b['id'] ?? b['batchId'] ?? b['broadcastId'] ?? ''),
+    subject: String(b['subject'] ?? b['title'] ?? b['name'] ?? b['message'] ?? ''),
+    type: String(b['type'] ?? b['channel'] ?? b['broadcastType'] ?? b['notificationType'] ?? '—'),
     channels: Array.isArray(b['channels']) ? (b['channels'] as string[]) : [],
-    sentAt: String(b['sentAt'] ?? b['createdAt'] ?? ''),
-    recipientCount: Number(b['recipientCount'] ?? b['recipients'] ?? 0),
-    delivered: Number(b['delivered'] ?? b['deliveredCount'] ?? 0),
-    read: Number(b['read'] ?? b['readCount'] ?? b['openCount'] ?? 0),
-    failed: Number(b['failed'] ?? b['failedCount'] ?? b['bounced'] ?? 0),
+    sentAt: String(b['sentAt'] ?? b['createdAt'] ?? b['dispatchedAt'] ?? b['scheduledAt'] ?? ''),
+    status: String(b['status'] ?? b['deliveryStatus'] ?? b['broadcastStatus'] ?? 'SENT'),
+    recipientCount: Number(b['recipientCount'] ?? b['recipients'] ?? b['totalRecipients'] ?? b['total'] ?? (Array.isArray(b['recipientIds']) ? (b['recipientIds'] as unknown[]).length : 0)),
+    delivered: Number(b['delivered'] ?? b['deliveredCount'] ?? b['totalDelivered'] ?? b['successCount'] ?? 0),
+    read: Number(b['read'] ?? b['readCount'] ?? b['openCount'] ?? b['totalRead'] ?? b['totalOpened'] ?? 0),
+    failed: Number(b['failed'] ?? b['failedCount'] ?? b['bounced'] ?? b['totalFailed'] ?? b['errorCount'] ?? 0),
   })).filter((b) => b.id);
 }
 
@@ -98,7 +100,9 @@ export default function SystemCommunicationsSentPage() {
                   <th className="pb-3 pr-4 pt-5">Recipients</th>
                   <th className="pb-3 pr-4 pt-5">Delivered</th>
                   <th className="pb-3 pr-4 pt-5">Read</th>
-                  <th className="pb-3 pr-6 pt-5">Failed</th>
+                  <th className="pb-3 pr-4 pt-5">Failed</th>
+                  <th className="pb-3 pr-4 pt-5">Status</th>
+                  <th className="pb-3 pr-6 pt-5">Sent</th>
                 </tr>
               </thead>
               <tbody>
@@ -110,9 +114,6 @@ export default function SystemCommunicationsSentPage() {
                   >
                     <td className="px-6 py-4">
                       <span className="block font-medium text-[#1a1a1a]">{b.subject || '—'}</span>
-                      {b.sentAt && b.sentAt !== 'undefined' && (
-                        <span className="block text-[11px] text-brand-gray-400 mt-0.5">{fmtDate(b.sentAt)}</span>
-                      )}
                     </td>
                     <td className="py-4 pr-4">
                       <span className="rounded-full bg-[#e9f0ff] px-2.5 py-0.5 text-[11px] font-medium text-brand-blue">
@@ -122,7 +123,19 @@ export default function SystemCommunicationsSentPage() {
                     <td className="py-4 pr-4 text-brand-gray-500">{b.recipientCount}</td>
                     <td className="py-4 pr-4 text-brand-gray-500">{b.delivered}</td>
                     <td className="py-4 pr-4 text-brand-gray-500">{b.read}</td>
-                    <td className="py-4 pr-6 text-[#eb0000]">{b.failed}</td>
+                    <td className="py-4 pr-4 text-[#eb0000]">{b.failed}</td>
+                    <td className="py-4 pr-4">
+                      <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-medium ${
+                        /sent|delivered|success|completed/i.test(b.status)
+                          ? 'bg-[#e7f7ee] text-[#34a853]'
+                          : /fail|error|bounced/i.test(b.status)
+                          ? 'bg-[#fde8e8] text-[#eb0000]'
+                          : 'bg-[#f0f4ff] text-brand-blue'
+                      }`}>
+                        {b.status}
+                      </span>
+                    </td>
+                    <td className="py-4 pr-6 text-[12px] text-brand-gray-500">{fmtDate(b.sentAt)}</td>
                   </tr>
                 ))}
               </tbody>

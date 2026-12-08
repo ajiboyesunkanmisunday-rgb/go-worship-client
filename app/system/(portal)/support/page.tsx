@@ -77,6 +77,7 @@ function fmtTicketDate(iso?: string): string {
 
 export default function SystemSupportPage() {
   const [tickets, setTickets] = useState<Ticket[]>([]);
+  const [ticketsError, setTicketsError] = useState(false);
   const [showOpenOnly, setShowOpenOnly] = useState(false);
   const [active, setActive] = useState('');
   const current = tickets.find((t) => t.id === active) ?? tickets[0];
@@ -98,6 +99,7 @@ export default function SystemSupportPage() {
   const visitorBrowser = (detail?.deviceInfo?.['browser'] ?? '') as string;
 
   useEffect(() => {
+    setTicketsError(false);
     const fn = showOpenOnly ? getSystemSupportTicketsOpen : getSystemSupportTickets;
     fn(0, 50)
       .then((data) => {
@@ -105,7 +107,7 @@ export default function SystemSupportPage() {
         setTickets(parsed);
         if (parsed.length > 0) setActive(parsed[0].id);
       })
-      .catch(() => {});
+      .catch(() => { setTicketsError(true); });
   }, [showOpenOnly]);
 
   const loadDetail = useCallback((id: string) => {
@@ -167,7 +169,15 @@ export default function SystemSupportPage() {
               {tickets.length} ticket{tickets.length !== 1 ? 's' : ''}
             </span>
           </div>
+          {ticketsError && (
+            <p className="mt-3 rounded-[8px] bg-[#fde8e8] px-3 py-2 text-[12px] text-[#eb0000]">
+              Could not load tickets. Check your connection and retry.
+            </p>
+          )}
           <div className="mt-2 flex flex-col gap-2">
+            {!ticketsError && tickets.length === 0 && (
+              <p className="mt-4 text-center text-[12px] text-brand-gray-500">No tickets found.</p>
+            )}
             {tickets.map((t) => (
               <button
                 key={t.id}

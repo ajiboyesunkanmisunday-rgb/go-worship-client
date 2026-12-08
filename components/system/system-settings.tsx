@@ -569,12 +569,6 @@ function BrandingAssetsPanel() {
             Upload
           </button>
           <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleUpload} />
-          <Button type="button" size="sm" onClick={activateBranding} disabled={activating}>
-            {activating ? 'Activating…' : 'Activate'}
-          </Button>
-          <Button type="button" size="sm" variant="destructive" onClick={handleDeleteBranding} disabled={deletingBranding}>
-            {deletingBranding ? 'Deleting…' : 'Reset Branding'}
-          </Button>
         </div>
       </div>
       {assets.length > 0 && (
@@ -600,6 +594,41 @@ function BrandingAssetsPanel() {
           ))}
         </div>
       )}
+
+      <div className="mt-6 border-t border-[#f0f0f0] pt-5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <p className="text-[13px] font-semibold text-[#1a1a1a]">Activate branding</p>
+            <p className="mt-0.5 text-[12px] text-brand-gray-500">Apply your uploaded assets as the live platform branding.</p>
+          </div>
+          <Button
+            type="button"
+            size="sm"
+            onClick={activateBranding}
+            disabled={activating}
+            className="shrink-0"
+          >
+            {activating ? 'Activating…' : 'Activate branding'}
+          </Button>
+        </div>
+
+        <div className="mt-4 flex flex-col gap-3 rounded-[10px] border border-[#fde8e8] bg-[#fff8f8] p-4 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <p className="text-[13px] font-semibold text-[#eb0000]">Reset branding</p>
+            <p className="mt-0.5 text-[12px] text-[#c0392b]">Remove all uploaded branding assets and revert to the default platform appearance.</p>
+          </div>
+          <Button
+            type="button"
+            size="sm"
+            variant="destructive"
+            onClick={handleDeleteBranding}
+            disabled={deletingBranding}
+            className="shrink-0"
+          >
+            {deletingBranding ? 'Resetting…' : 'Reset branding'}
+          </Button>
+        </div>
+      </div>
     </div>
   );
 }

@@ -519,32 +519,53 @@ function BrandingTab() {
       </div>
 
       {/* Actions */}
-      <div className="flex flex-wrap gap-3">
-        <Button onClick={handleSave} disabled={saving} className="gap-2">
-          {saving ? <Loader2 className="size-4 animate-spin" /> : <CheckCircle2 className="size-4" />}
-          Save Branding
-        </Button>
-        <Button variant="outline" onClick={handleActivate} disabled={activating}>
-          {activating ? 'Activating…' : 'Activate Branding'}
-        </Button>
-        <Button
-          variant="outline"
-          className="text-[#eb0000] border-[#eb0000] hover:bg-[#fde8e8]"
-          disabled={deleting}
-          onClick={async () => {
-            setDeleting(true);
-            try {
-              await deleteTenantBranding();
-              toast.success('Branding deleted.');
-            } catch (e) {
-              toast.error(e instanceof Error ? e.message : 'Could not delete branding.');
-            } finally {
-              setDeleting(false);
-            }
-          }}
-        >
-          {deleting ? 'Deleting…' : 'Delete Branding'}
-        </Button>
+      <div className="flex flex-col gap-4 border-t border-[#f0f0f0] pt-5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <p className="text-[13px] font-semibold text-[#1a1a1a]">Save changes</p>
+            <p className="mt-0.5 text-[12px] text-brand-gray-500">Save your branding colours and upload settings.</p>
+          </div>
+          <Button onClick={handleSave} disabled={saving} className="shrink-0 gap-2">
+            {saving ? <Loader2 className="size-4 animate-spin" /> : <CheckCircle2 className="size-4" />}
+            Save Branding
+          </Button>
+        </div>
+
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <p className="text-[13px] font-semibold text-[#1a1a1a]">Activate branding</p>
+            <p className="mt-0.5 text-[12px] text-brand-gray-500">Apply your current branding as the live site appearance.</p>
+          </div>
+          <Button variant="outline" onClick={handleActivate} disabled={activating} className="shrink-0">
+            {activating ? 'Activating…' : 'Activate Branding'}
+          </Button>
+        </div>
+
+        <div className="flex flex-col gap-3 rounded-[10px] border border-[#fde8e8] bg-[#fff8f8] p-4 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <p className="text-[13px] font-semibold text-[#eb0000]">Delete branding</p>
+            <p className="mt-0.5 text-[12px] text-[#c0392b]">Remove all branding configuration and revert to the default appearance.</p>
+          </div>
+          <Button
+            variant="destructive"
+            size="sm"
+            className="shrink-0"
+            disabled={deleting}
+            onClick={async () => {
+              setDeleting(true);
+              try {
+                await deleteTenantBranding();
+                toast.success('Branding deleted.');
+              } catch (e) {
+                toast.error(e instanceof Error ? e.message : 'Could not delete branding.');
+              } finally {
+                setDeleting(false);
+              }
+            }}
+          >
+            {deleting ? 'Deleting…' : 'Delete Branding'}
+          </Button>
+        </div>
       </div>
     </div>
   );
