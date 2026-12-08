@@ -34,16 +34,17 @@ export async function apiFetch<T = unknown>(
 ): Promise<T> {
   const { body, headers, ...rest } = options;
 
+  const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
   const res = await fetch(apiUrl(path), {
     ...rest,
     credentials: 'same-origin',
     signal: rest.signal ?? AbortSignal.timeout(30000),
     headers: {
       Accept: 'application/json',
-      ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+      ...(body !== undefined && !isFormData ? { 'Content-Type': 'application/json' } : {}),
       ...headers,
     },
-    body: body !== undefined ? JSON.stringify(body) : undefined,
+    body: body !== undefined ? (isFormData ? (body as FormData) : JSON.stringify(body)) : undefined,
   });
 
   const data = await parse(res);

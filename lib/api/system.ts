@@ -778,13 +778,23 @@ export const getResolvedSystemSiteTemplate = (templateType?: string) =>
     templateType ? `/system/site-templates/resolved?templateType=${encodeURIComponent(templateType)}` : '/system/site-templates/resolved'
   );
 
-/** POST /system/site-templates */
-export const createSystemSiteTemplate = (payload: Record<string, unknown>) =>
-  api.post<Record<string, unknown>>('/system/site-templates', payload);
+/** POST /system/site-templates — backend requires multipart/form-data */
+export const createSystemSiteTemplate = (payload: Record<string, unknown>) => {
+  const fd = new FormData();
+  for (const [k, v] of Object.entries(payload)) {
+    if (v !== undefined && v !== null) fd.append(k, String(v));
+  }
+  return api.post<Record<string, unknown>>('/system/site-templates', fd);
+};
 
-/** PUT /system/site-templates/{templateId} */
-export const updateSystemSiteTemplate = (templateId: string, payload: Record<string, unknown>) =>
-  api.put<Record<string, unknown>>(`/system/site-templates/${encodeURIComponent(templateId)}`, payload);
+/** PUT /system/site-templates/{templateId} — backend requires multipart/form-data */
+export const updateSystemSiteTemplate = (templateId: string, payload: Record<string, unknown>) => {
+  const fd = new FormData();
+  for (const [k, v] of Object.entries(payload)) {
+    if (v !== undefined && v !== null) fd.append(k, String(v));
+  }
+  return api.put<Record<string, unknown>>(`/system/site-templates/${encodeURIComponent(templateId)}`, fd);
+};
 
 /** DELETE /system/site-templates/{templateId} */
 export const deleteSystemSiteTemplate = (templateId: string) =>
