@@ -15,6 +15,7 @@ import {
 } from '@/lib/api/system';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
+import { VerifySensitiveAction } from '@/components/ui/verify-sensitive-action';
 
 const PAGE_META: Record<string, { templateType: string; label: string }> = {
   terms: { templateType: 'TERMS', label: 'Terms and Conditions' },
@@ -57,6 +58,7 @@ export default function SitePageEditPage() {
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [backendUnavailable, setBackendUnavailable] = useState(false);
+  const [verifyOpen, setVerifyOpen] = useState(false);
 
   const getTemplateId = (t: TemplateRecord | null): string =>
     String(t?.id ?? t?.templateId ?? '');
@@ -207,7 +209,10 @@ export default function SitePageEditPage() {
           <ArrowLeft className="size-4" />
         </Link>
         <div>
-          <h1 className="text-[22px] font-bold lg:text-[28px]">{meta.label}</h1>
+          <span className="inline-block rounded-full bg-[#1a1a1a] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-widest text-white">
+            Text studio
+          </span>
+          <h1 className="mt-1 text-[22px] font-bold lg:text-[28px]">{meta.label}</h1>
           <p className="text-[13px] text-[#666]">
             Status:{' '}
             <span
@@ -259,41 +264,55 @@ export default function SitePageEditPage() {
             HTML is accepted. Use &lt;p&gt;, &lt;h2&gt;, &lt;ul&gt;, &lt;a&gt; tags for formatting.
           </p>
 
-          <div className="mt-5 flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              disabled={saving || publishing}
-              onClick={() => void handleSaveAndPublish()}
-              className="flex h-[42px] items-center gap-2 rounded-[8px] bg-brand-blue px-5 text-[13px] font-medium text-white disabled:opacity-50 hover:opacity-90 transition-opacity"
-            >
-              <Globe className="size-4" />
-              {publishing ? 'Publishing…' : 'Save and publish'}
-            </button>
-
-            <button
-              type="button"
-              disabled={saving || publishing}
-              onClick={() => void handleSaveDraft()}
-              className="flex h-[42px] items-center gap-2 rounded-[8px] border border-[#ddd] px-5 text-[13px] font-medium text-[#333] disabled:opacity-50 hover:bg-[#f5f5f5] transition-colors"
-            >
-              <Save className="size-4" />
-              {saving ? 'Saving…' : 'Save draft – hide page'}
-            </button>
-
-            {pub && (
+          <div className="mt-5 flex flex-col gap-3">
+            <p className="text-[12px] text-[#999]">
+              Local draft · verification occurs only when saving
+            </p>
+            <div className="flex flex-wrap items-center gap-3">
               <button
                 type="button"
                 disabled={saving || publishing}
-                onClick={() => void handleHide()}
-                className="flex h-[42px] items-center gap-2 rounded-[8px] border border-[#eee] px-4 text-[13px] text-[#999] disabled:opacity-50 hover:bg-[#f5f5f5] transition-colors"
+                onClick={() => void handleSaveAndPublish()}
+                className="flex h-[42px] items-center gap-2 rounded-[8px] bg-brand-blue px-5 text-[13px] font-medium text-white disabled:opacity-50 hover:opacity-90 transition-opacity"
               >
-                <EyeOff className="size-4" />
-                Hide page
+                <Globe className="size-4" />
+                {publishing ? 'Publishing…' : 'Save and publish'}
               </button>
-            )}
+
+              <button
+                type="button"
+                disabled={saving || publishing}
+                onClick={() => setVerifyOpen(true)}
+                className="flex h-[42px] items-center gap-2 rounded-[8px] border border-[#ddd] px-5 text-[13px] font-medium text-[#333] disabled:opacity-50 hover:bg-[#f5f5f5] transition-colors"
+              >
+                <Save className="size-4" />
+                {saving ? 'Saving…' : 'Save draft and verify'}
+              </button>
+
+              {pub && (
+                <button
+                  type="button"
+                  disabled={saving || publishing}
+                  onClick={() => void handleHide()}
+                  className="flex h-[42px] items-center gap-2 rounded-[8px] border border-[#eee] px-4 text-[13px] text-[#999] disabled:opacity-50 hover:bg-[#f5f5f5] transition-colors"
+                >
+                  <EyeOff className="size-4" />
+                  Hide page
+                </button>
+              )}
+            </div>
           </div>
         </div>
       )}
+
+      <VerifySensitiveAction
+        open={verifyOpen}
+        onOpenChange={setVerifyOpen}
+        onVerify={async () => {
+          await handleSaveDraft();
+        }}
+        actionLabel="Save draft"
+      />
     </div>
   );
 }
