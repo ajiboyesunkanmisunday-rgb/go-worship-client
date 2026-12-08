@@ -778,21 +778,17 @@ export const getResolvedSystemSiteTemplate = (templateType?: string) =>
     templateType ? `/system/site-templates/resolved?templateType=${encodeURIComponent(templateType)}` : '/system/site-templates/resolved'
   );
 
-/** POST /system/site-templates — backend requires multipart/form-data */
+/** POST /system/site-templates — backend requires multipart/form-data with a 'metadata' JSON part */
 export const createSystemSiteTemplate = (payload: Record<string, unknown>) => {
   const fd = new FormData();
-  for (const [k, v] of Object.entries(payload)) {
-    if (v !== undefined && v !== null) fd.append(k, String(v));
-  }
+  fd.append('metadata', new Blob([JSON.stringify(payload)], { type: 'application/json' }));
   return api.post<Record<string, unknown>>('/system/site-templates', fd);
 };
 
-/** PUT /system/site-templates/{templateId} — backend requires multipart/form-data */
+/** PUT /system/site-templates/{templateId} — backend requires multipart/form-data with a 'metadata' JSON part */
 export const updateSystemSiteTemplate = (templateId: string, payload: Record<string, unknown>) => {
   const fd = new FormData();
-  for (const [k, v] of Object.entries(payload)) {
-    if (v !== undefined && v !== null) fd.append(k, String(v));
-  }
+  fd.append('metadata', new Blob([JSON.stringify(payload)], { type: 'application/json' }));
   return api.put<Record<string, unknown>>(`/system/site-templates/${encodeURIComponent(templateId)}`, fd);
 };
 
