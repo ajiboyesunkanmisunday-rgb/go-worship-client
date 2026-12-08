@@ -518,6 +518,42 @@ export default function SystemBrandingPage() {
         </form>
       </section>
 
+      {/* Typography */}
+      <section className="flex flex-col gap-4">
+        <h2 className="text-[18px] font-bold">Typography</h2>
+        <form onSubmit={(e) => void handleSave(e)} className="rounded-[16px] border border-[#eee] bg-white p-6">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+            <div className="flex flex-col gap-1.5">
+              <label className="text-[13px] font-medium">Body font</label>
+              <input
+                value={branding.primaryFont ?? ''}
+                onChange={set('primaryFont')}
+                className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
+                placeholder="e.g. Inter, Arial, sans-serif"
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label className="text-[13px] font-medium">Heading font</label>
+              <input
+                value={branding.secondaryFont ?? ''}
+                onChange={set('secondaryFont')}
+                className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
+                placeholder="e.g. Inter, Arial, sans-serif"
+              />
+            </div>
+          </div>
+          <div className="mt-6 flex items-center gap-3">
+            <button
+              type="submit"
+              disabled={saving}
+              className="flex h-[42px] items-center rounded-[8px] bg-brand-blue px-6 text-[13px] font-medium text-white disabled:opacity-50 hover:opacity-90"
+            >
+              {saving ? 'Saving…' : 'Save typography'}
+            </button>
+          </div>
+        </form>
+      </section>
+
       {/* Brand colors */}
       <section className="flex flex-col gap-4">
         <h2 className="text-[18px] font-bold">Brand colors</h2>

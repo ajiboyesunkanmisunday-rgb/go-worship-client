@@ -11,8 +11,14 @@ type SentBatch = {
   subject?: string;
   body?: string;
   channel?: string;
+  type?: string;
+  notificationType?: string;
   status?: string;
   recipientCount?: number;
+  deliveredCount?: number;
+  readCount?: number;
+  failedCount?: number;
+  sentAt?: string;
   createdAt?: string;
 };
 
@@ -72,6 +78,9 @@ export default function CommunicationsSentPage() {
           <SendHorizontal className="size-5 text-brand-blue" />
         </span>
         <div>
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-brand-gray-500 mb-0.5">
+            COMMUNICATION CENTER · Sent
+          </p>
           <h1 className="text-[26px] font-bold lg:text-[32px]">Sent broadcasts</h1>
           <p className="mt-1 text-[14px] text-brand-gray-500">
             History of notifications and messages sent to your congregation.
@@ -86,14 +95,17 @@ export default function CommunicationsSentPage() {
           <p className="py-10 text-center text-[13px] text-brand-gray-400">No sent broadcasts yet.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] border-collapse text-[13px]">
+            <table className="w-full min-w-[800px] border-collapse text-[13px]">
               <thead>
-                <tr className="border-b border-[#f0f0f0] text-left text-[12px] font-medium text-brand-gray-500">
+                <tr className="border-b border-[#f0f0f0] text-left text-[11px] font-semibold uppercase tracking-wide text-brand-gray-500">
                   <th className="py-3 pr-4">Subject</th>
-                  <th className="py-3 pr-4">Channel</th>
-                  <th className="py-3 pr-4">Status</th>
+                  <th className="py-3 pr-4">Type</th>
                   <th className="py-3 pr-4">Recipients</th>
-                  <th className="py-3">Date</th>
+                  <th className="py-3 pr-4">Delivered</th>
+                  <th className="py-3 pr-4">Read</th>
+                  <th className="py-3 pr-4">Failed</th>
+                  <th className="py-3 pr-4">Status</th>
+                  <th className="py-3">Sent</th>
                 </tr>
               </thead>
               <tbody>
@@ -118,7 +130,21 @@ export default function CommunicationsSentPage() {
                             </span>
                           </div>
                         </td>
-                        <td className="py-3 pr-4 text-brand-gray-500">{row.channel || '—'}</td>
+                        <td className="py-3 pr-4 text-brand-gray-500">
+                          {row.type ?? row.notificationType ?? row.channel ?? '—'}
+                        </td>
+                        <td className="py-3 pr-4 text-brand-gray-500">
+                          {row.recipientCount ?? '—'}
+                        </td>
+                        <td className="py-3 pr-4 text-brand-gray-500">
+                          {row.deliveredCount ?? '—'}
+                        </td>
+                        <td className="py-3 pr-4 text-brand-gray-500">
+                          {row.readCount ?? '—'}
+                        </td>
+                        <td className="py-3 pr-4 text-brand-gray-500">
+                          {row.failedCount ?? '—'}
+                        </td>
                         <td className="py-3 pr-4">
                           <span className={cn(
                             'rounded-full px-2 py-0.5 text-[11px] font-medium',
@@ -131,16 +157,13 @@ export default function CommunicationsSentPage() {
                             {row.status || 'Unknown'}
                           </span>
                         </td>
-                        <td className="py-3 pr-4 text-brand-gray-500">
-                          {row.recipientCount ?? '—'}
-                        </td>
                         <td className="py-3 text-brand-gray-500">
-                          {row.createdAt ? formatDate(row.createdAt) : '—'}
+                          {row.sentAt ? formatDate(row.sentAt) : row.createdAt ? formatDate(row.createdAt) : '—'}
                         </td>
                       </tr>
                       {isOpen && (
                         <tr key={`${id}-detail`}>
-                          <td colSpan={5} className="border-b border-[#f0f0f0] bg-[#fafcff] px-6 py-3">
+                          <td colSpan={8} className="border-b border-[#f0f0f0] bg-[#fafcff] px-6 py-3">
                             {row.body && (
                               <p className="mb-3 text-[13px] text-[#555]">{row.body}</p>
                             )}

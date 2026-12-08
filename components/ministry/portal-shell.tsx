@@ -13,6 +13,7 @@ import {
   LayoutGrid,
   Library,
   Lock,
+  Mail,
   Megaphone,
   Menu,
   MessageCircle,
@@ -84,6 +85,7 @@ const NAV_GROUPS: NavGroup[] = [
     number: '05',
     label: 'COMMUNICATIONS',
     items: [
+      { href: '/ministry/website-enquiries', label: 'Website enquiries', icon: Mail },
       { href: '/ministry/messages', label: 'Messages', icon: Inbox },
       { href: '/ministry/notifications', label: 'Notifications', icon: Bell },
       { href: '/ministry/live-chat', label: 'Live Chat', icon: MessageCircle },
