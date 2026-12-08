@@ -43,9 +43,8 @@ function MfaEnrollInner({ shellProps }: { shellProps?: ShellProps }) {
   const availableMethods =
     methods.length > 0 ? methods : (['OTP_EMAIL', 'TOTP'] as const);
 
-  const [phase, setPhase] = useState<Phase>(
-    availableMethods.length === 1 ? 'choose' : 'choose'
-  );
+  const [phase, setPhase] = useState<Phase>('choose');
+  const [makePreferred, setMakePreferred] = useState(true);
   const [chosen, setChosen] = useState<'OTP_EMAIL' | 'TOTP'>(
     availableMethods.includes('TOTP') ? 'TOTP' : 'OTP_EMAIL'
   );
@@ -95,7 +94,7 @@ function MfaEnrollInner({ shellProps }: { shellProps?: ShellProps }) {
         method: 'TOTP',
         secret: totpSecret ?? '',
         code,
-        makePreferred: true,
+        makePreferred,
       });
     } else {
       await completeEmailMfaEnrollment({
@@ -207,18 +206,31 @@ function MfaEnrollInner({ shellProps }: { shellProps?: ShellProps }) {
                 : 'Enter the code sent to your email'
             }
             footer={
-              availableMethods.length > 1 ? (
-                <button
-                  type="button"
-                  className="text-[14px] text-brand-blue"
-                  onClick={() => {
-                    setPhase('choose');
-                    setError(null);
-                  }}
-                >
-                  Use a different method
-                </button>
-              ) : null
+              <div className="flex flex-col gap-3">
+                {chosen === 'TOTP' && (
+                  <label className="flex cursor-pointer items-center gap-2.5">
+                    <input
+                      type="checkbox"
+                      checked={makePreferred}
+                      onChange={(e) => setMakePreferred(e.target.checked)}
+                      className="size-4 accent-brand-blue"
+                    />
+                    <span className="text-[13px] text-brand-gray-600">Make preferred</span>
+                  </label>
+                )}
+                {availableMethods.length > 1 && (
+                  <button
+                    type="button"
+                    className="text-[14px] text-brand-blue"
+                    onClick={() => {
+                      setPhase('choose');
+                      setError(null);
+                    }}
+                  >
+                    Use a different method
+                  </button>
+                )}
+              </div>
             }
           />
         )}

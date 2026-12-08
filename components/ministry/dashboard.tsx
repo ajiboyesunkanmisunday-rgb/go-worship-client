@@ -3,7 +3,8 @@
 import { cn } from '@/lib/utils';
 import { ChartContainer, type ChartConfig } from '@/components/ui/chart';
 import { useCallback, useEffect, useState } from 'react';
-import { Bar, BarChart, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, Line, LineChart, XAxis, YAxis } from 'recharts';
+import { RefreshCw, MessageCircle } from 'lucide-react';
 import { getUnifiedDashboard, type DashboardSection } from '@/lib/api/dashboard';
 import { getTenantBranding } from '@/lib/api/tenant';
 import { getProfile } from '@/lib/api/auth';
@@ -45,6 +46,9 @@ const SECTION_SUBTITLES: Record<string, string> = {
   ENGAGEMENT_OVERVIEW: 'Member engagement summary.',
 };
 
+const CHART_STYLES = ['bar', 'line'] as const;
+type ChartStyle = typeof CHART_STYLES[number];
+
 const barConfig = {
   value: { label: 'Count', color: '#243f84' },
 } satisfies ChartConfig;
@@ -55,7 +59,15 @@ function fmt(n: number | string): string {
   return Number(n).toLocaleString();
 }
 
-function SectionBlock({ section }: { section: DashboardSection }) {
+function formatDateRange() {
+  const end = new Date();
+  const start = new Date(end);
+  start.setDate(start.getDate() - 30);
+  const opts: Intl.DateTimeFormatOptions = { month: '2-digit', day: '2-digit', year: 'numeric' };
+  return `${start.toLocaleDateString('en-US', opts)} – ${end.toLocaleDateString('en-US', opts)}`;
+}
+
+function SectionBlock({ section, chartStyle }: { section: DashboardSection; chartStyle: ChartStyle }) {
   const subtitle = SECTION_SUBTITLES[section.type] ?? '';
   const hasMetrics = section.metrics.length > 0;
   const chartPoints = section.series.flatMap((s) =>
@@ -91,11 +103,19 @@ function SectionBlock({ section }: { section: DashboardSection }) {
       {hasChart && (
         <div className="rounded-[14px] bg-white p-6">
           <ChartContainer config={barConfig} className="h-[200px] w-full">
-            <BarChart data={chartPoints} margin={{ top: 8, right: 8, bottom: 4, left: 4 }}>
-              <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={8} tick={{ fontSize: 11 }} interval={0} />
-              <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 11 }} width={40} />
-              <Bar dataKey="value" fill="#243f84" radius={[4, 4, 0, 0]} barSize={20} isAnimationActive={false} />
-            </BarChart>
+            {chartStyle === 'line' ? (
+              <LineChart data={chartPoints} margin={{ top: 8, right: 8, bottom: 4, left: 4 }}>
+                <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={8} tick={{ fontSize: 11 }} interval={0} />
+                <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 11 }} width={40} />
+                <Line dataKey="value" stroke="#243f84" strokeWidth={2} dot={false} isAnimationActive={false} />
+              </LineChart>
+            ) : (
+              <BarChart data={chartPoints} margin={{ top: 8, right: 8, bottom: 4, left: 4 }}>
+                <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={8} tick={{ fontSize: 11 }} interval={0} />
+                <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 11 }} width={40} />
+                <Bar dataKey="value" fill="#243f84" radius={[4, 4, 0, 0]} barSize={20} isAnimationActive={false} />
+              </BarChart>
+            )}
           </ChartContainer>
         </div>
       )}
@@ -111,6 +131,8 @@ export function MinistryDashboard() {
   const [families, setFamilies] = useState<string[]>(DEFAULT_FAMILIES);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [chartStyle, setChartStyle] = useState<ChartStyle>('bar');
+  const dateRange = formatDateRange();
 
   const loadFamily = useCallback(async (family: string) => {
     setLoading(true);
@@ -145,41 +167,85 @@ export function MinistryDashboard() {
     loadFamily('TENANT_OPERATIONS');
   }, [loadFamily]);
 
-  const handleTabChange = (familyCode: string) => {
+  const handleFamilyChange = (familyCode: string) => {
     setDashFamily(familyCode);
     loadFamily(familyCode);
   };
 
+  const handleRestyle = () => {
+    setChartStyle((prev) => {
+      const idx = CHART_STYLES.indexOf(prev);
+      return CHART_STYLES[(idx + 1) % CHART_STYLES.length];
+    });
+  };
+
   return (
     <div className="flex flex-col gap-5">
-      <div>
-        <h1 className="text-[26px] font-bold lg:text-[32px]">
-          Hello, {userName} 👋
-        </h1>
-        <p className="mt-1 text-[14px] text-brand-gray-500">
-          {orgName || 'Go Worship'}
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="text-[26px] font-bold lg:text-[32px]">
+            {orgName || 'Go Worship'}
+          </h1>
+          {userName && (
+            <p className="mt-1 text-[14px] text-brand-gray-500">Hello, {userName}</p>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Dashboard view dropdown */}
+          <div className="flex flex-col gap-0.5">
+            <label className="text-[11px] font-medium uppercase tracking-wide text-brand-gray-400">
+              Dashboard view
+            </label>
+            <select
+              value={dashFamily}
+              onChange={(e) => handleFamilyChange(e.target.value)}
+              className="h-[36px] rounded-[8px] border border-[#e2e8f0] bg-white px-3 text-[13px] font-medium text-[#1a1a1a] focus:outline-none focus:ring-2 focus:ring-brand-blue/30"
+            >
+              {families.map((f) => (
+                <option key={f} value={f}>{FAMILY_LABELS[f] ?? f}</option>
+              ))}
+            </select>
+          </div>
+
+          {/* Date range */}
+          <div className="hidden flex-col gap-0.5 sm:flex">
+            <label className="text-[11px] font-medium uppercase tracking-wide text-brand-gray-400">
+              Period
+            </label>
+            <span className="flex h-[36px] items-center rounded-[8px] border border-[#e2e8f0] bg-white px-3 text-[13px] text-brand-gray-500">
+              {dateRange}
+            </span>
+          </div>
+
+          {/* Refresh */}
+          <button
+            type="button"
+            onClick={() => loadFamily(dashFamily)}
+            disabled={loading}
+            className="mt-auto flex h-[36px] items-center gap-1.5 rounded-[8px] border border-[#e2e8f0] bg-white px-3 text-[13px] font-medium text-brand-gray-500 hover:text-brand-blue disabled:opacity-50"
+          >
+            <RefreshCw className={cn('size-3.5', loading && 'animate-spin')} />
+            Refresh
+          </button>
+        </div>
       </div>
 
-      <div className="flex flex-wrap gap-2 text-[13px]">
-        {families.map((f) => {
-          const label = FAMILY_LABELS[f] ?? f;
-          return (
-            <button
-              key={f}
-              type="button"
-              onClick={() => handleTabChange(f)}
-              className={cn(
-                'rounded-full border px-4 py-1.5 transition-colors',
-                f === dashFamily
-                  ? 'border-brand-blue bg-brand-blue text-white'
-                  : 'border-[#e5e5e5] text-brand-gray-500 hover:border-brand-blue/40'
-              )}
-            >
-              {label}
-            </button>
-          );
-        })}
+      {/* Performance overview header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <p className="text-[15px] font-semibold">Performance overview</p>
+          <p className="text-[13px] text-brand-gray-500">
+            Explore the measurements in your current view. Chart styles adapt to the data.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={handleRestyle}
+          className="flex h-[34px] items-center gap-1.5 rounded-[8px] border border-[#e2e8f0] px-3 text-[13px] font-medium text-brand-gray-500 hover:text-brand-blue"
+        >
+          Restyle charts
+        </button>
       </div>
 
       {loading ? (
@@ -195,7 +261,7 @@ export function MinistryDashboard() {
       ) : rawSections.length > 0 ? (
         <div className="flex flex-col gap-6">
           {rawSections.map((section) => (
-            <SectionBlock key={section.type} section={section} />
+            <SectionBlock key={section.type} section={section} chartStyle={chartStyle} />
           ))}
         </div>
       ) : (
@@ -203,6 +269,16 @@ export function MinistryDashboard() {
           No data available for this category.
         </div>
       )}
+
+      {/* Floating Chat button */}
+      <button
+        type="button"
+        className="fixed bottom-6 right-6 z-40 flex items-center gap-2 rounded-full bg-brand-blue px-5 py-3 text-[14px] font-semibold text-white shadow-lg hover:opacity-90 transition-opacity"
+        onClick={() => {/* chat dock handled by FloatingChatDock */ void 0}}
+      >
+        <MessageCircle className="size-5" />
+        Chat
+      </button>
     </div>
   );
 }

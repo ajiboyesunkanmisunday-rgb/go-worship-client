@@ -311,6 +311,129 @@ export default function MinistryBrandingPage() {
           })}
         </div>
       </section>
+
+      {/* Public contact details */}
+      <section className="flex flex-col gap-4">
+        <h2 className="text-[18px] font-bold">Main account public contact details</h2>
+        <p className="text-[13px] text-brand-gray-500">
+          These details appear on Contact Us and in the website footer independently of the installed template.
+        </p>
+        <form onSubmit={(e) => void handleSave(e)} className="rounded-[16px] border border-[#eee] bg-white p-6">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+            <div className="flex flex-col gap-1.5">
+              <label className="text-[13px] font-medium">Footer headline</label>
+              <input
+                value={branding.title ?? ''}
+                onChange={set('title')}
+                className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
+                placeholder="e.g. Contact Us"
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label className="text-[13px] font-medium">Public email</label>
+              <input
+                type="email"
+                value={branding.supportEmail ?? ''}
+                onChange={set('supportEmail')}
+                className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
+                placeholder="contact@church.com"
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label className="text-[13px] font-medium">Public phone</label>
+              <input
+                value={branding.phone ?? ''}
+                onChange={set('phone')}
+                className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
+                placeholder="+1 (202) 652-5329"
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label className="text-[13px] font-medium">Public address</label>
+              <input
+                value={branding.address ?? ''}
+                onChange={set('address')}
+                className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
+                placeholder="100 N. Holliday Street, Baltimore, MD 21202"
+              />
+            </div>
+          </div>
+          <div className="mt-6">
+            <button
+              type="submit"
+              disabled={saving}
+              className="flex h-[42px] items-center rounded-[8px] bg-brand-blue px-6 text-[13px] font-medium text-white disabled:opacity-50 hover:opacity-90"
+            >
+              {saving ? 'Saving…' : 'Save contact details'}
+            </button>
+          </div>
+        </form>
+      </section>
+
+      {/* Published website information */}
+      <section className="flex flex-col gap-4">
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <h2 className="text-[18px] font-bold">Policies, support and resources</h2>
+            <p className="mt-1 text-[13px] text-brand-gray-500">
+              Manage the text and documents behind this portal&apos;s public pages.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => toast.info('Website page management coming soon.')}
+            className="flex h-[36px] shrink-0 items-center rounded-[8px] bg-brand-blue px-4 text-[13px] font-medium text-white hover:opacity-90"
+          >
+            Manage website pages
+          </button>
+        </div>
+        <div className="rounded-[16px] border border-[#eee] bg-white divide-y divide-[#f5f5f5]">
+          {([
+            { key: 'termsUrl', label: 'Terms and conditions' },
+            { key: 'privacyUrl', label: 'Privacy notice' },
+            { key: 'supportUrl', label: 'Support' },
+            { key: 'docsUrl', label: 'Documentation' },
+            { key: null, label: 'Downloads' },
+          ] as { key: keyof TenantBrandingFull | null; label: string }[]).map(({ key, label }) => {
+            const url = key ? String(branding[key] ?? '') : '';
+            const isPublished = !!url;
+            return (
+              <div key={label} className="flex items-center justify-between gap-4 px-6 py-4">
+                <div className="flex items-center gap-3">
+                  {/* Toggle */}
+                  <div
+                    className={`relative h-5 w-9 rounded-full ${isPublished ? 'bg-brand-blue' : 'bg-[#ddd]'}`}
+                  >
+                    <span
+                      className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${isPublished ? 'translate-x-4' : 'translate-x-0.5'}`}
+                    />
+                  </div>
+                  <span className="text-[14px] font-medium text-[#1a1a1a]">{label}</span>
+                  {!isPublished && (
+                    <span className="rounded-full bg-[#f5f5f5] px-2 py-0.5 text-[11px] text-brand-gray-500">
+                      Not completed
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center gap-3 text-[13px] font-medium">
+                  <button
+                    type="button"
+                    onClick={() => toast.info('Website page management coming soon.')}
+                    className="text-brand-blue hover:underline"
+                  >
+                    Manage page
+                  </button>
+                  {url && (
+                    <a href={url} target="_blank" rel="noreferrer" className="text-brand-gray-500 hover:text-brand-blue">
+                      View page
+                    </a>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
     </div>
   );
 }
