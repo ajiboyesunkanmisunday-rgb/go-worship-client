@@ -778,43 +778,43 @@ export const getResolvedSystemSiteTemplate = (templateType?: string) =>
     templateType ? `/system/site-templates/resolved?templateType=${encodeURIComponent(templateType)}` : '/system/site-templates/resolved'
   );
 
-/**
- * POST /system/site-templates — sends two multipart parts:
- *   metadata: SiteTemplateRequest fields (name, code, type, etc., no content)
- *   content:  SiteTemplateContent JSON with templateCode/Type/Schema injected
- */
-export const createSystemSiteTemplate = (payload: Record<string, unknown>) => {
-  const { content: rawContent, ...rest } = payload;
-  const request = Object.fromEntries(
-    Object.entries({ ...rest, defaultTemplate: rest.defaultTemplate ?? false })
-      .filter(([, v]) => v !== undefined && v !== null && v !== '')
-  );
-  const content = typeof rawContent === 'object' && rawContent !== null
-    ? { ...(rawContent as Record<string, unknown>), templateCode: request.code, templateType: request.templateType, schemaVersion: request.schemaVersion }
-    : { templateCode: request.code, templateType: request.templateType, schemaVersion: request.schemaVersion, designTokens: {}, applicationShell: {navigation: []}, views: {home: {}}, responsiveRules: {}, metadata: {} };
-  const fd = new FormData();
-  fd.append('metadata', new Blob([JSON.stringify(request)], { type: 'application/json' }));
-  fd.append('content', new Blob([JSON.stringify(content)], { type: 'application/json' }));
-  return api.post<Record<string, unknown>>('/system/site-templates', fd);
+const DEFAULT_SITE_TEMPLATE_CONTENT = {
+  schemaVersion: '1.0',
+  designTokens: { borderRadius: '0.8rem', contentWidth: '72rem' },
+  applicationShell: { navigation: [] },
+  views: { home: { hero: {} } },
+  responsiveRules: {},
+  metadata: {},
 };
 
-/**
- * PUT /system/site-templates/{templateId} — same two-part multipart structure as POST
- */
-export const updateSystemSiteTemplate = (templateId: string, payload: Record<string, unknown>) => {
+function buildSiteTemplatePayload(payload: Record<string, unknown>) {
   const { content: rawContent, ...rest } = payload;
+  const contentBase = typeof rawContent === 'object' && rawContent !== null
+    ? (rawContent as Record<string, unknown>)
+    : { ...DEFAULT_SITE_TEMPLATE_CONTENT };
+  const content = {
+    ...contentBase,
+    templateCode: rest.code,
+    templateType: rest.templateType,
+    schemaVersion: rest.schemaVersion,
+  };
   const request = Object.fromEntries(
-    Object.entries({ ...rest, defaultTemplate: rest.defaultTemplate ?? false })
+    Object.entries({ ...rest, content, defaultTemplate: rest.defaultTemplate ?? false })
       .filter(([, v]) => v !== undefined && v !== null && v !== '')
   );
-  const content = typeof rawContent === 'object' && rawContent !== null
-    ? { ...(rawContent as Record<string, unknown>), templateCode: request.code, templateType: request.templateType, schemaVersion: request.schemaVersion }
-    : { templateCode: request.code, templateType: request.templateType, schemaVersion: request.schemaVersion, designTokens: {}, applicationShell: {navigation: []}, views: {home: {}}, responsiveRules: {}, metadata: {} };
   const fd = new FormData();
   fd.append('metadata', new Blob([JSON.stringify(request)], { type: 'application/json' }));
   fd.append('content', new Blob([JSON.stringify(content)], { type: 'application/json' }));
-  return api.put<Record<string, unknown>>(`/system/site-templates/${encodeURIComponent(templateId)}`, fd);
-};
+  return fd;
+}
+
+/** POST /system/site-templates */
+export const createSystemSiteTemplate = (payload: Record<string, unknown>) =>
+  api.post<Record<string, unknown>>('/system/site-templates', buildSiteTemplatePayload(payload));
+
+/** PUT /system/site-templates/{templateId} */
+export const updateSystemSiteTemplate = (templateId: string, payload: Record<string, unknown>) =>
+  api.put<Record<string, unknown>>(`/system/site-templates/${encodeURIComponent(templateId)}`, buildSiteTemplatePayload(payload));
 
 /** DELETE /system/site-templates/{templateId} */
 export const deleteSystemSiteTemplate = (templateId: string) =>

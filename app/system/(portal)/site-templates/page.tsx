@@ -41,7 +41,7 @@ type ResolvedTemplate = Record<string, unknown> & {
 const TEMPLATE_TYPES = ['WEB', 'MOBILE', 'HYBRID'];
 const THEME_MODES = ['LIGHT', 'DARK', 'SYSTEM', 'CUSTOM'];
 const SOURCES = ['SYSTEM_DEFAULT', 'SYSTEM_ASSIGNED', 'TENANT_CUSTOMIZED', 'FIGMA_IMPORTED'];
-const CONTENT_PLACEHOLDER = '{"designTokens":{"borderRadius":"0.8rem","contentWidth":"72rem"},"applicationShell":{"navigation":[]},"views":{"home":{}},"responsiveRules":{},"metadata":{}}';
+const CONTENT_PLACEHOLDER = '{"designTokens":{"borderRadius":"0.8rem","contentWidth":"72rem"},"applicationShell":{"navigation":[]},"views":{"home":{"hero":{}}},"responsiveRules":{},"metadata":{}}';
 
 function TemplateForm({
   initial,
@@ -103,7 +103,7 @@ function TemplateForm({
       <div className="grid grid-cols-2 gap-3">
         <div className="flex flex-col gap-1.5">
           <label className="text-[13px] font-medium">Code *</label>
-          <input value={form.code} onChange={f('code')} required className={inp} placeholder="e.g. default-landing" />
+          <input value={form.code} onChange={f('code')} required pattern="[A-Z][A-Z0-9_]*" title="Uppercase letters, digits and underscores only (e.g. DEFAULT_CHURCH)" className={inp} placeholder="e.g. DEFAULT_CHURCH" />
         </div>
         <div className="flex flex-col gap-1.5">
           <label className="text-[13px] font-medium">Template Type *</label>
