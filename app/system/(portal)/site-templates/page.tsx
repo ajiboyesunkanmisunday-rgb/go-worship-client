@@ -39,8 +39,9 @@ type ResolvedTemplate = Record<string, unknown> & {
 };
 
 const TEMPLATE_TYPES = ['MOBILE', 'HYBRID'];
-const THEME_MODES = ['LIGHT', 'DARK'];
-const SOURCES = ['CUSTOM', 'LIBRARY'];
+const THEME_MODES = ['LIGHT', 'DARK', 'SYSTEM', 'CUSTOM'];
+const SOURCES = ['SYSTEM_DEFAULT', 'SYSTEM_ASSIGNED', 'TENANT_CUSTOMIZED', 'FIGMA_IMPORTED'];
+const CONTENT_PLACEHOLDER = '{"views":[],"designTokens":{},"applicationShell":{}}';
 
 function TemplateForm({
   initial,
@@ -59,7 +60,7 @@ function TemplateForm({
     templateVersion: String(initial?.templateVersion ?? (initial as Record<string, unknown>)?.templateVersion ?? '1.0'),
     schemaVersion: String((initial as Record<string, unknown>)?.schemaVersion ?? '1.0'),
     defaultThemeMode: String((initial as Record<string, unknown>)?.defaultThemeMode ?? 'LIGHT'),
-    source: String((initial as Record<string, unknown>)?.source ?? 'CUSTOM'),
+    source: String((initial as Record<string, unknown>)?.source ?? 'SYSTEM_DEFAULT'),
     content: '',
   });
   const [saving, setSaving] = useState(false);
@@ -142,7 +143,7 @@ function TemplateForm({
       </div>
       <div className="flex flex-col gap-1.5">
         <label className="text-[13px] font-medium">Content (JSON)</label>
-        <textarea value={form.content} onChange={f('content')} rows={4} className="rounded-[8px] border border-[#ddd] px-3 py-2.5 text-[12px] font-mono outline-none focus:border-brand-blue resize-y" placeholder='{"sections": []}' />
+        <textarea value={form.content} onChange={f('content')} rows={4} className="rounded-[8px] border border-[#ddd] px-3 py-2.5 text-[12px] font-mono outline-none focus:border-brand-blue resize-y" placeholder={CONTENT_PLACEHOLDER} />
       </div>
       <div className="flex items-center gap-3 pt-1">
         <button type="button" onClick={onClose} className="text-[13px] text-brand-gray-500 hover:opacity-70">Cancel</button>
