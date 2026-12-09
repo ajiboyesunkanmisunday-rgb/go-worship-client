@@ -80,13 +80,8 @@ export default function SystemPlatformUserEditPage() {
     const opt = ROLE_OPTIONS.find((o) => o.value === role) ?? ROLE_OPTIONS[1];
     setSubmitting(true);
     try {
-      await updateSystemUser(id, {
-        displayName: fullName,
-        userType: opt.userType,
-        roleCodes: [opt.roleCode],
-        profile: { fullName, email },
-      });
-      await setSystemUserRoles(id, { roleIds: [opt.roleCode] }).catch(() => {});
+      await updateSystemUser(id, { displayName: fullName });
+      await setSystemUserRoles(id, { roleId: opt.roleCode }).catch(() => {});
       setDone(true);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Save failed.');

@@ -333,7 +333,7 @@ export const getSystemUserRoles = (userId: string) =>
   api.get<unknown[]>(`/system/users/${encodeURIComponent(userId)}/roles`);
 
 /** POST /system/users/{userId}/roles */
-export const setSystemUserRoles = (userId: string, payload: { roleIds: string[] }) =>
+export const setSystemUserRoles = (userId: string, payload: { roleId: string }) =>
   api.post<unknown>(`/system/users/${encodeURIComponent(userId)}/roles`, payload);
 
 /* -------- System Tenant Lifecycle Actions (/system/tenants/{tenantId}/*) ---- */
