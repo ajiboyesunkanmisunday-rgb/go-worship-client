@@ -576,11 +576,11 @@ export type SystemSubscriptionsPagedResponse = {
   content?: SystemSubscription[];
 };
 
-/** GET /system/subscriptions (paginated) */
+/** GET /system/subscriptions/history (paginated) — PDF spec: system subscription list */
 export const getSystemSubscriptions = (page = 0, size = 20, status?: string) => {
   const params = new URLSearchParams({ page: String(page), size: String(size) });
   if (status) params.set('status', status);
-  return api.get<SystemSubscriptionsPagedResponse>(`/system/subscriptions?${params.toString()}`);
+  return api.get<SystemSubscriptionsPagedResponse>(`/system/subscriptions/history?${params.toString()}`);
 };
 
 /** GET /system/subscriptions/tenant/{tenantId} */

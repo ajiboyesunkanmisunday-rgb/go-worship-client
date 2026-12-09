@@ -84,7 +84,14 @@ export default function TenantSubscriptionsPage() {
           }))
         );
       })
-      .catch(() => setError(true))
+      .catch((err: unknown) => {
+        const status = (err as { status?: number }).status;
+        if (status === 404) {
+          setRows([]);
+        } else {
+          setError(true);
+        }
+      })
       .finally(() => setLoading(false));
   };
 
