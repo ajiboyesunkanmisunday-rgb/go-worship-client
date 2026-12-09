@@ -175,14 +175,16 @@ async function proxy(req: NextRequest, path: string[]) {
 
   // When bypassing NGINX via UPSTREAM_DIRECT the Docker service hostname
   // (go-worship-api:8585) would be used as Host, which the backend rejects.
-  // We must supply an explicit Host that the backend recognises. Crucially, the
-  // Host must be a system-owner domain (e.g. app.go-worship.com) so that
-  // TenantContextFilter's applySystemPreAuthTenantOverrideIfAllowed check passes
-  // and sets systemAdminContext=true for system-owner API calls. Using
-  // SYSTEM_API_HOST (api.go-worship.com) silently prevents that override because
-  // api.go-worship.com is not in SYSTEM_OWNER_DOMAINS.
+  // For system admin paths (/api/v1/system/**) we must use SYSTEM_API_HOST
+  // (api.go-worship.com): TenantContextFilter treats direct calls to
+  // api.go-worship.com from an authenticated SUPER_SYSTEM_ADMIN user as
+  // CENTRAL_API_SYSTEM_OWNER (systemAdmin=true). Using originalHost
+  // (app.go-worship.com) instead would yield PRE_BOUND_CONTEXT (systemAdmin=false)
+  // because the JWT filter runs first and overrides the domain-based context.
   if (effectiveUpstream === UPSTREAM_DIRECT && UPSTREAM_DIRECT !== UPSTREAM) {
-    inbound.set('Host', originalHost || SYSTEM_API_HOST);
+    const pathStr = path.join('/');
+    const needsCentralApiHost = pathStr.startsWith('system/');
+    inbound.set('Host', needsCentralApiHost ? SYSTEM_API_HOST : (originalHost || SYSTEM_API_HOST));
   }
 
   // /public/* endpoints require an Origin header — the backend's CORS filter
