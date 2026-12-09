@@ -184,7 +184,17 @@ function RoleDetailDrawer({
     if (!roleId) return;
     setSaving(true);
     try {
-      await updateSystemRole(roleId, { name, description });
+      await updateSystemRole(roleId, {
+        name,
+        description,
+        code: String(role?.code ?? ''),
+        authority: String(role?.authority ?? ''),
+        authorityScope: String(role?.authorityScope ?? role?.type ?? ''),
+        roleType: String(role?.roleType ?? role?.type ?? ''),
+        priority: Number(role?.priority ?? 0),
+        defaultForNewUsers: Boolean(role?.defaultForNewUsers),
+        active: role?.active !== false,
+      });
       await updateSystemRolePermissions(roleId, { permissionIds: [...assigned] });
       toast.success('Role updated.');
       setEditing(false);
@@ -283,9 +293,11 @@ function RoleDetailDrawer({
                   </div>
                 ) : (
                   <div className="mb-4 flex flex-col gap-2">
-                    <InfoRow label="Type" value={String(role?.type ?? '')} />
-                    <InfoRow label="Status" value={role?.active === false ? 'Inactive' : 'Active'} />
                     <InfoRow label="Code" value={String(role?.code ?? '')} />
+                    <InfoRow label="Scope" value={String(role?.authorityScope ?? role?.type ?? '')} />
+                    <InfoRow label="Authority" value={String(role?.authority ?? '')} />
+                    <InfoRow label="Role type" value={String(role?.roleType ?? '')} />
+                    <InfoRow label="Status" value={role?.active === false ? 'Inactive' : 'Active'} />
                   </div>
                 )}
 

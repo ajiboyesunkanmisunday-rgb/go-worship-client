@@ -677,14 +677,23 @@ export type SystemRole = {
   description?: string;
   type?: string;
   active?: boolean;
+  authorityScope?: string;
+  authority?: string;
+  roleType?: string;
+  priority?: number;
+  defaultForNewUsers?: boolean;
 };
 
 export type SystemRolePayload = {
   code: string;
   name: string;
   description?: string;
+  authority?: string;
   authorityScope: string;
   roleType: string;
+  priority?: number;
+  defaultForNewUsers?: boolean;
+  active?: boolean;
 };
 
 /** GET /system/roles */
