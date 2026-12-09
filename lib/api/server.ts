@@ -217,16 +217,12 @@ export async function fetchCentralCtxReference(): Promise<string | null> {
   // effective host of the request.  When we call server-side with Host:api.go-worship.com
   // but Origin:auth.go-worship.com the backend rejects with 403 "Invalid CORS request".
   //
-  // Fix: set Host:auth.go-worship.com (the central-auth host) so that:
-  //  • actualHost = auth.go-worship.com → SYSTEM_OWNER_DOMAIN context (systemAdmin=true)
-  //  • Origin = https://auth.go-worship.com = same host → same-origin → no CORS check
-  //
-  // upstreamFetch only injects its default Host when headers.has('host') is false,
-  // so passing 'host' explicitly overrides it.
+  // The backend's Spring CORS filter only fires when the request carries an Origin
+  // header.  Server-to-server calls from the BFF have no browser Origin, so omitting
+  // it bypasses the CORS check entirely.  The request reaches CENTRAL_API_SYSTEM_OWNER
+  // context (api.go-worship.com) because upstreamFetch sets Host:api.go-worship.com.
   const paths = [
-    // Try the central-auth host as the workspace domain first (system owner domain).
     `/public/auth/central/workspace-context?workspace=${encodeURIComponent(CENTRAL_AUTH_HOST)}`,
-    // Fallback: empty workspace (endpoint may infer from Origin/Host).
     `/public/auth/central/workspace-context?workspace=`,
   ];
   for (const path of paths) {
@@ -237,8 +233,7 @@ export async function fetchCentralCtxReference(): Promise<string | null> {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            host: CENTRAL_AUTH_HOST,
-            Origin: `https://${CENTRAL_AUTH_HOST}`,
+            // No Origin header — omitting it means no CORS check on the backend.
           },
         },
         UPSTREAM_DIRECT
