@@ -946,9 +946,9 @@ export const getSystemSupportTickets = (page = 0, size = 20) =>
 export const getSystemSupportTicketsOpen = (page = 0, size = 20) =>
   api.get<unknown>(`/system/support/tickets/open?page=${page}&size=${size}`);
 
-/** GET /system/support/ticket/{id} */
+/** GET /system/support/tickets/{id} */
 export const getSystemSupportTicket = (id: string) =>
-  api.get<SupportTicket>(`/system/support/ticket/${encodeURIComponent(id)}`);
+  api.get<SupportTicket>(`/system/support/tickets/${encodeURIComponent(id)}`);
 
 /* -------- System Template Library (/template-library) ------------------- */
 

@@ -136,7 +136,10 @@ function RoleDetailDrawer({
       setAllPerms(perms);
       const ids = new Set<string>();
       if (Array.isArray(rp)) {
-        (rp as SystemPermission[]).forEach((p) => { const pid = String(p.id ?? p.code ?? ''); if (pid) ids.add(pid); });
+        (rp as (SystemPermission | string)[]).forEach((p) => {
+          if (typeof p === 'string') { if (p) ids.add(p); }
+          else { const pid = String(p.id ?? p.code ?? ''); if (pid) ids.add(pid); }
+        });
       } else if (rp && typeof rp === 'object') {
         const r2 = rp as Record<string, unknown>;
         const pa = (r2.permissions ?? r2.permissionIds) as unknown[];
