@@ -3,12 +3,9 @@
 import { cn } from '@/lib/utils';
 import { Plus, ClipboardList } from 'lucide-react';
 import { SmartTable, type SmartRow } from '@/components/shared/smart-table';
-import { ConfirmModal } from '@/components/shared/confirm-modal';
 import Link from 'next/link';
 import { useState, useEffect } from 'react';
-import { getSystemTenants, getSystemTenantManagementPage, suspendSystemTenant, type SystemTenant } from '@/lib/api/system';
-import { toast } from 'sonner';
-import { StepUpMfaDialog, isStepUpChallenge, type StepUpMfaChallengeResponse } from '@/components/shared/step-up-mfa-dialog';
+import { getSystemTenants, getSystemTenantManagementPage, type SystemTenant } from '@/lib/api/system';
 
 const STATUS: Record<string, string> = {
   Active:    'bg-[#e7f7ee] text-[#34a853]',
@@ -17,49 +14,6 @@ const STATUS: Record<string, string> = {
 };
 
 const TABS = ['All Tenants', 'Active', 'Pending', 'Suspended'];
-
-function TenantActions({ id, onSuspend }: { id: string; onSuspend: () => void }) {
-  const [confirm, setConfirm] = useState(false);
-  const [challenge, setChallenge] = useState<StepUpMfaChallengeResponse | null>(null);
-  return (
-    <>
-    <span className="flex items-center gap-3 font-medium">
-      <Link href={`/system/tenants/${id}`} className="text-brand-blue no-underline">
-        View
-      </Link>
-      <button
-        type="button"
-        onClick={() => setConfirm(true)}
-        className="text-[#eb0000]"
-      >
-        Suspend
-      </button>
-      <ConfirmModal
-        open={confirm}
-        onOpenChange={setConfirm}
-        onConfirm={async () => {
-          setConfirm(false);
-          try {
-            const result = await suspendSystemTenant(id);
-            if (isStepUpChallenge(result)) { setChallenge(result); return; }
-          } catch (e) {
-            toast.error(e instanceof Error ? e.message : 'Failed to suspend tenant');
-            return;
-          }
-          onSuspend();
-        }}
-      />
-    </span>
-    {challenge && (
-      <StepUpMfaDialog
-        challenge={challenge}
-        onSuccess={() => { setChallenge(null); onSuspend(); }}
-        onClose={() => setChallenge(null)}
-      />
-    )}
-    </>
-  );
-}
 
 export default function SystemTenantsPage() {
   const [tab, setTab] = useState(0);
@@ -133,15 +87,9 @@ export default function SystemTenantsPage() {
       t.members || '—',
       t.totalGiving || '—',
       t.createdAt || '—',
-      <TenantActions
-        key="a"
-        id={t.id}
-        onSuspend={() =>
-          setTenants((prev) =>
-            prev.map((x) => x.id === t.id ? { ...x, status: 'Suspended' as const } : x)
-          )
-        }
-      />,
+      <Link key="a" href={`/system/tenants/${t.id}`} className="font-medium text-brand-blue no-underline">
+        View
+      </Link>,
     ],
   }));
 

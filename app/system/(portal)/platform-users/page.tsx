@@ -66,19 +66,7 @@ export default function SystemPlatformUsersPage() {
       </span>,
       u.lastLogin || '—',
       u.createdAt || '—',
-      <UserRowMenu
-        key="a"
-        userId={u.id}
-        userEmail={u.email}
-        userName={u.name}
-        onRefresh={() => {
-          setLoading(true);
-          getSystemUsers()
-            .then((data) => { setUsers(data); })
-            .catch(() => { toast.error('Could not refresh platform users.'); })
-            .finally(() => setLoading(false));
-        }}
-      />,
+      <UserRowMenu key="a" userId={u.id} userEmail={u.email} />,
     ],
   }));
 

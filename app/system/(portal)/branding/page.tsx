@@ -13,8 +13,10 @@ import {
   getSystemSiteTemplates,
   publishSystemSiteTemplate,
   unpublishSystemSiteTemplate,
+  BRANDING_TEXT_FIELDS,
   type SystemBrandingFull,
   type SystemBrandingAsset,
+  type SystemBrandingUpdatePayload,
 } from '@/lib/api/system';
 import { toast } from 'sonner';
 import { StepUpMfaDialog, isStepUpChallenge, type StepUpMfaChallengeResponse } from '@/components/shared/step-up-mfa-dialog';
@@ -42,12 +44,12 @@ function isPublished(t: TemplateRecord | undefined): boolean {
 
 const ASSET_SLOTS = [
   { category: 'OG_IMAGE', label: 'Landing page image', hint: 'Used as the Open Graph preview image' },
-  { category: 'SIGN_IN_BG', label: 'Sign-in background', hint: 'Background image shown on the login and sign-in screen' },
+  { category: 'LOGIN_BACKGROUND', label: 'Sign-in background', hint: 'Background image shown on the login and sign-in screen' },
   { category: 'LOGO', label: 'Primary logo', hint: 'Main brand logo on light backgrounds' },
-  { category: 'PRIMARY_LOGO', label: 'Logo on dark backgrounds', hint: 'Inverted or light logo variant' },
-  { category: 'HEADER_LOGO', label: 'Logo mark', hint: 'Compact mark or symbol version of the logo' },
+  { category: 'LOGO_DARK', label: 'Logo on dark backgrounds', hint: 'Inverted or light logo variant' },
+  { category: 'LOGO_MARK', label: 'Logo mark', hint: 'Compact mark or symbol version of the logo' },
   { category: 'FAVICON', label: 'Browser favicon', hint: 'Small icon shown in browser tabs (.ico, .png)' },
-  { category: 'ICON', label: 'Apple touch icon (PNG)', hint: 'Home screen icon for iOS and Android devices' },
+  { category: 'APPLE_TOUCH_ICON', label: 'Apple touch icon (PNG)', hint: 'Home screen icon for iOS and Android devices' },
 ];
 
 function AssetSlot({
@@ -191,7 +193,11 @@ export default function SystemBrandingPage() {
     e.preventDefault();
     setSaving(true);
     try {
-      const { id: _id, domain: _domain, assets: _assets, updatedAt: _updatedAt, ...payload } = branding;
+      const payload = Object.fromEntries(
+        BRANDING_TEXT_FIELDS.map((field) => [field, String(branding[field] ?? '').trim() || null]),
+      ) as SystemBrandingUpdatePayload;
+      payload.status = branding.status ?? 'DRAFT';
+      payload.themeMode = branding.themeMode ?? 'LIGHT';
       const result = await updateSystemBranding(payload);
       if (isStepUpChallenge(result)) { setChallenge(result); return; }
       toast.success('Branding updated.');
@@ -204,7 +210,8 @@ export default function SystemBrandingPage() {
 
   const handleUpload = async (category: string, file: File) => {
     try {
-      await uploadSystemBrandingAsset(category, file);
+      const result = await uploadSystemBrandingAsset(category, file);
+      if (isStepUpChallenge(result)) { setChallenge(result); return; }
       toast.success(`${category} uploaded.`);
       getSystemBrandingAssets().then(setAssets).catch(() => {});
     } catch (err) {

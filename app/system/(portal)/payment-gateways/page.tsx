@@ -1,175 +1,129 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { Plus, X } from 'lucide-react';
+import { useState, useEffect, useCallback } from 'react';
+import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   getSystemPaymentGateways,
   createSystemPaymentGateway,
-  updateSystemPaymentGateway,
   setSystemPaymentGatewayActive,
   setSystemPlatformDefaultGateway,
   getSystemPaymentGatewayRuntime,
   setSystemPaymentGatewayRuntime,
   type SystemPaymentGateway,
-  type CreatePaymentGatewayPayload,
   type GatewayRuntimeStatus,
 } from '@/lib/api/system';
 import { toast } from 'sonner';
 import * as Dialog from '@radix-ui/react-dialog';
 import { StepUpMfaDialog, isStepUpChallenge, type StepUpMfaChallengeResponse } from '@/components/shared/step-up-mfa-dialog';
 
-const GATEWAY_TYPES = ['LEADREMIT_PAY', 'STRIPE', 'PAYPAL'];
-const ENVIRONMENTS = ['LOCAL', 'STAGING', 'SANDBOX', 'PRODUCTION'];
-
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <label className="text-[13px] font-medium">{label}</label>
-      {children}
-    </div>
-  );
-}
-
-type GatewayFormProps = {
-  initial?: SystemPaymentGateway;
-  onSave: (payload: CreatePaymentGatewayPayload) => Promise<void>;
-  onClose: () => void;
-};
-
-function GatewayForm({ initial, onSave, onClose }: GatewayFormProps) {
-  const [form, setForm] = useState<CreatePaymentGatewayPayload>({
-    gatewayType: initial?.gatewayType ?? '',
-    environment: initial?.environment ?? 'PRODUCTION',
-    displayName: initial?.displayName ?? '',
-    active: initial?.active ?? true,
-    platformDefault: initial?.platformDefault ?? false,
-  });
-  const [saving, setSaving] = useState(false);
-
-  const set = (k: keyof CreatePaymentGatewayPayload, v: unknown) =>
-    setForm((p) => ({ ...p, [k]: v }));
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSaving(true);
-    try {
-      await onSave(form);
-      onClose();
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Save failed.');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <form onSubmit={(e) => void handleSubmit(e)} className="mt-5 flex flex-col gap-4">
-      <Field label="Gateway Type *">
-        <select value={form.gatewayType} onChange={(e) => set('gatewayType', e.target.value)} required className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue bg-white">
-          <option value="">Select type</option>
-          {GATEWAY_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
-        </select>
-      </Field>
-      <Field label="Display Name">
-        <input value={form.displayName ?? ''} onChange={(e) => set('displayName', e.target.value)} className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue" placeholder="e.g. Paystack Live" />
-      </Field>
-      <Field label="Environment">
-        <select value={form.environment ?? 'PRODUCTION'} onChange={(e) => set('environment', e.target.value)} className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue bg-white">
-          {ENVIRONMENTS.map((e) => <option key={e} value={e}>{e}</option>)}
-        </select>
-      </Field>
-      <label className="flex items-center gap-2 text-[13px]">
-        <input type="checkbox" checked={!!form.active} onChange={(e) => set('active', e.target.checked)} className="size-4 accent-brand-blue" />
-        Active
-      </label>
-      <label className="flex items-center gap-2 text-[13px]">
-        <input type="checkbox" checked={!!form.platformDefault} onChange={(e) => set('platformDefault', e.target.checked)} className="size-4 accent-brand-blue" />
-        Platform default
-      </label>
-      <div className="flex items-center gap-3 pt-1">
-        <button type="button" onClick={onClose} className="text-[13px] text-brand-gray-500 hover:opacity-70">Cancel</button>
-        <button type="submit" disabled={saving || !form.gatewayType} className="flex h-[42px] items-center gap-2 rounded-[8px] bg-brand-blue px-5 text-[13px] font-medium text-white disabled:opacity-50">
-          {saving ? 'Saving…' : initial ? 'Save Changes' : 'Create Gateway'}
-        </button>
-      </div>
-    </form>
-  );
-}
+const CATALOG = [
+  { type: 'LEADREMIT_PAY', name: 'LeadremitPay' },
+  { type: 'STRIPE', name: 'Stripe' },
+  { type: 'PAYPAL', name: 'PayPal' },
+] as const;
+const ENVIRONMENTS = ['LOCAL', 'SANDBOX', 'STAGING', 'PRODUCTION'] as const;
+const label = (env: string) => env.charAt(0) + env.slice(1).toLowerCase();
 
 export default function SystemPaymentGatewaysPage() {
   const [gateways, setGateways] = useState<SystemPaymentGateway[]>([]);
   const [runtime, setRuntime] = useState<GatewayRuntimeStatus | null>(null);
-  const [runtimeEnv, setRuntimeEnv] = useState('');
-  const [runtimeBusy, setRuntimeBusy] = useState(false);
-  const [createOpen, setCreateOpen] = useState(false);
-  const [editGateway, setEditGateway] = useState<SystemPaymentGateway | null>(null);
+  const [environment, setEnvironment] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [setup, setSetup] = useState<(typeof CATALOG)[number] | null>(null);
+  const [displayName, setDisplayName] = useState('');
+  const [activeOnCreate, setActiveOnCreate] = useState(false);
+  const [defaultOnCreate, setDefaultOnCreate] = useState(true);
+  const [formError, setFormError] = useState('');
   const [challenge, setChallenge] = useState<StepUpMfaChallengeResponse | null>(null);
 
-  const reload = () => {
-    getSystemPaymentGateways().then(setGateways).catch(() => {});
-    getSystemPaymentGatewayRuntime()
-      .then((r) => { setRuntime(r); setRuntimeEnv((prev) => prev || r.environment); })
-      .catch(() => {});
-  };
-
-  useEffect(() => { reload(); }, []);
-
-  const handleCreate = async (payload: CreatePaymentGatewayPayload) => {
-    const enriched: CreatePaymentGatewayPayload = {
-      ...payload,
-      capabilities: payload.gatewayType === 'LEADREMIT_PAY' ? ['COLLECT_JS', 'TOKENIZED'] : [],
-    };
-    const result = await createSystemPaymentGateway(enriched);
-    if (isStepUpChallenge(result)) { setChallenge(result); return; }
-    toast.success('Gateway created.');
-    reload();
-  };
-
-  const handleSwitchRuntime = async () => {
-    if (!runtime || !runtimeEnv || runtimeEnv === runtime.environment || runtimeBusy) return;
-    setRuntimeBusy(true);
+  const load = useCallback(async () => {
+    setLoading(true);
     try {
-      const result = await setSystemPaymentGatewayRuntime({ expectedEnvironment: runtime.environment, environment: runtimeEnv });
-      if (isStepUpChallenge(result)) { setChallenge(result); return; }
-      toast.success(`New payments will now use ${runtimeEnv}.`);
-      reload();
+      const [list, runtimeState] = await Promise.all([getSystemPaymentGateways(), getSystemPaymentGatewayRuntime()]);
+      setGateways(list);
+      setRuntime(runtimeState);
+      setEnvironment((prev) => prev || runtimeState.environment);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to switch environment.');
+      toast.error(err instanceof Error ? err.message : 'Unable to load payment gateways.');
     } finally {
-      setRuntimeBusy(false);
+      setLoading(false);
     }
-  };
+  }, []);
 
-  const handleUpdate = async (id: string, payload: CreatePaymentGatewayPayload) => {
-    const result = await updateSystemPaymentGateway(id, payload);
-    if (isStepUpChallenge(result)) { setChallenge(result); return; }
-    toast.success('Gateway updated.');
-    reload();
-  };
+  useEffect(() => { void load(); }, [load]);
 
-  const handleToggleActive = async (gw: SystemPaymentGateway) => {
-    const id = String(gw.id ?? '');
+  const configured = gateways.filter((g) => g.environment === environment);
+  const defaultProvider = configured.find((g) => g.platformDefault);
+
+  const runWrite = async (action: () => Promise<unknown>, success: string, onFail: (message: string) => void) => {
+    setBusy(true);
     try {
-      const result = await setSystemPaymentGatewayActive(id, !gw.active);
+      const result = await action();
       if (isStepUpChallenge(result)) { setChallenge(result); return; }
-      setGateways((prev) => prev.map((g) => g.id === gw.id ? { ...g, active: !gw.active } : g));
-      toast.success(`Gateway ${gw.active ? 'deactivated' : 'activated'}.`);
+      toast.success(success);
+      setSetup(null);
+      await load();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Toggle failed.');
+      onFail(err instanceof Error ? err.message : 'The request failed.');
+    } finally {
+      setBusy(false);
     }
   };
 
-  const handleSetDefault = async (gw: SystemPaymentGateway) => {
-    const id = String(gw.id ?? '');
-    try {
-      const result = await setSystemPlatformDefaultGateway(id, gw.environment);
-      if (isStepUpChallenge(result)) { setChallenge(result); return; }
-      setGateways((prev) => prev.map((g) => ({ ...g, platformDefault: g.id === gw.id })));
-      toast.success('Platform default gateway set.');
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed.');
-    }
+  const handleSwitchRuntime = () => {
+    if (!runtime || !environment || environment === runtime.environment || busy) return;
+    if (!window.confirm(`Switch all new application payments from ${runtime.environment} to ${environment}? Existing payments keep their original environment. Saved payment methods must match the selected environment.`)) return;
+    void runWrite(
+      () => setSystemPaymentGatewayRuntime({ expectedEnvironment: runtime.environment, environment }),
+      'New payments now use the selected environment.',
+      (m) => toast.error(m),
+    );
+  };
+
+  const handleToggleActive = (gw: SystemPaymentGateway) => {
+    if (!gw.id || busy) return;
+    void runWrite(
+      () => setSystemPaymentGatewayActive(gw.id as string, !gw.active),
+      gw.active ? 'Gateway deactivated.' : 'Gateway activated.',
+      (m) => toast.error(m),
+    );
+  };
+
+  const handleSetDefault = (gw: SystemPaymentGateway) => {
+    if (!gw.id || busy) return;
+    if (!window.confirm(`Use ${gw.displayName || gw.gatewayType} as the platform default for ${gw.environment}?`)) return;
+    void runWrite(
+      () => setSystemPlatformDefaultGateway(gw.id as string, gw.environment),
+      'Platform default gateway set.',
+      (m) => toast.error(m),
+    );
+  };
+
+  const openSetup = (item: (typeof CATALOG)[number]) => {
+    setFormError('');
+    setDisplayName(item.name);
+    setActiveOnCreate(false);
+    setDefaultOnCreate(true);
+    setSetup(item);
+  };
+
+  const handleCreate = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!setup || busy) return;
+    void runWrite(
+      () => createSystemPaymentGateway({
+        environment,
+        gatewayType: setup.type,
+        displayName: displayName.trim(),
+        capabilities: setup.type === 'LEADREMIT_PAY' ? ['COLLECT_JS', 'TOKENIZED'] : [],
+        active: activeOnCreate,
+        platformDefault: activeOnCreate && !defaultProvider && defaultOnCreate,
+      }),
+      'Gateway configured.',
+      setFormError,
+    );
   };
 
   return (
@@ -178,10 +132,11 @@ export default function SystemPaymentGatewaysPage() {
         <h1 className="text-[26px] font-bold lg:text-[32px]">Payment Gateways</h1>
         <button
           type="button"
-          onClick={() => setCreateOpen(true)}
-          className="flex items-center gap-2 rounded-[8px] bg-brand-blue px-4 py-2 text-[13px] font-medium text-white hover:opacity-90"
+          onClick={() => void load()}
+          disabled={busy || loading}
+          className="rounded-[8px] border border-[#ddd] bg-white px-4 py-2 text-[13px] font-medium disabled:opacity-50 hover:opacity-80"
         >
-          <Plus className="size-4" /> Add Gateway
+          Refresh
         </button>
       </div>
 
@@ -190,89 +145,154 @@ export default function SystemPaymentGatewaysPage() {
           <h2 className="text-[16px] font-bold mb-1">Application payment environment</h2>
           <p className="text-[13px] text-[#666] mb-3">
             New payments use: <strong>{runtime.environment}</strong>. This applies to all tenants and subscription billing.
+            Credentials, an active LeadremitPay provider and a system-owner subscription assignment must be configured first.
           </p>
           <div className="flex flex-wrap items-center gap-3">
-            <select
-              value={runtimeEnv}
-              onChange={(e) => setRuntimeEnv(e.target.value)}
-              disabled={runtimeBusy}
-              className="h-[38px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue bg-white"
-            >
-              {(['LOCAL', 'SANDBOX', 'STAGING', 'PRODUCTION'] as const).map((env) => (
-                <option key={env} value={env}>{env.charAt(0) + env.slice(1).toLowerCase()}</option>
-              ))}
-            </select>
             <button
               type="button"
-              disabled={runtimeBusy || !runtimeEnv || runtimeEnv === runtime.environment || !runtime.configuredEnvironments.includes(runtimeEnv)}
-              onClick={() => void handleSwitchRuntime()}
+              disabled={busy || loading || !environment || environment === runtime.environment || !runtime.configuredEnvironments.includes(environment)}
+              onClick={handleSwitchRuntime}
               className="h-[38px] rounded-[8px] bg-brand-blue px-4 text-[13px] font-medium text-white disabled:opacity-50 hover:opacity-90"
             >
-              {runtimeBusy ? 'Switching…' : `Use ${runtimeEnv || 'selected'} for new payments`}
+              {busy ? 'Working…' : `Use ${environment ? label(environment) : 'selected environment'} for new payments`}
             </button>
-            {runtimeEnv && !runtime.configuredEnvironments.includes(runtimeEnv) && (
-              <span className="text-[12px] text-amber-600">API credentials not configured for this environment.</span>
+            {environment && !runtime.configuredEnvironments.includes(environment) && (
+              <span className="text-[12px] text-amber-600">API credentials are incomplete for this environment.</span>
             )}
           </div>
         </div>
       )}
 
-      <div className="rounded-[14px] bg-white p-6">
-        {gateways.length === 0 ? (
-          <p className="py-8 text-center text-[13px] text-brand-gray-500">No payment gateways configured.</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[700px] border-collapse text-[12px]">
-              <thead>
-                <tr className="border-b border-[#f2f2f2] text-left text-[13px] text-[#333]">
-                  {['Gateway', 'Type', 'Environment', 'Status', 'Platform Default', 'Actions'].map((h) => (
-                    <th key={h} className="pb-3 font-medium">{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {gateways.map((gw) => (
-                  <tr key={gw.id} className="border-t border-[#f2f2f2]">
-                    <td className="py-4 font-medium">{gw.displayName || gw.gatewayType}</td>
-                    <td className="py-4">{gw.gatewayType}</td>
-                    <td className="py-4">
-                      <span className="rounded-full bg-[#f2f2f2] px-2 py-0.5 text-[11px]">{gw.environment}</span>
-                    </td>
-                    <td className="py-4">
-                      <span className={cn('rounded-full px-2.5 py-1 text-[11px] font-medium', gw.active ? 'bg-[#e7f7ee] text-[#34a853]' : 'bg-[#fde8e8] text-[#eb0000]')}>
-                        {gw.active ? 'Active' : 'Inactive'}
-                      </span>
-                    </td>
-                    <td className="py-4">{gw.platformDefault ? 'Yes' : 'No'}</td>
-                    <td className="py-4">
-                      <div className="flex items-center gap-3 text-[12px] font-medium">
-                        <button type="button" onClick={() => setEditGateway(gw)} className="text-brand-blue hover:opacity-70">Edit</button>
-                        <button type="button" onClick={() => void handleToggleActive(gw)} className={cn(gw.active ? 'text-[#ff8d28]' : 'text-[#34a853]', 'hover:opacity-70')}>
-                          {gw.active ? 'Deactivate' : 'Activate'}
-                        </button>
-                        {!gw.platformDefault && (
-                          <button type="button" onClick={() => void handleSetDefault(gw)} className="text-brand-gray-500 hover:opacity-70">Set Default</button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+      <div className="flex flex-wrap items-end justify-between gap-4 rounded-[14px] bg-white p-6">
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="gateway-environment" className="text-[13px] font-medium">Environment</label>
+          <select
+            id="gateway-environment"
+            value={environment}
+            disabled={busy}
+            onChange={(e) => setEnvironment(e.target.value)}
+            className="h-[38px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue bg-white"
+          >
+            {!environment && <option value="">Select environment</option>}
+            {ENVIRONMENTS.map((env) => <option key={env} value={env}>{label(env)}</option>)}
+          </select>
+        </div>
+        <div className="text-[13px]">
+          <div className="text-[#666]">Platform default</div>
+          <strong>{defaultProvider?.displayName || 'Unassigned'}</strong>
+        </div>
       </div>
 
-      {/* Create Gateway Modal */}
-      <Dialog.Root open={createOpen} onOpenChange={setCreateOpen}>
+      <div className="grid gap-4 md:grid-cols-3">
+        {CATALOG.map((item) => {
+          const provider = configured.find((g) => g.gatewayType === item.type);
+          const available = item.type === 'LEADREMIT_PAY';
+          return (
+            <article key={item.type} className="flex flex-col gap-4 rounded-[14px] bg-white p-6">
+              <div className="flex items-start justify-between gap-3">
+                <h3 className="text-[16px] font-bold">{provider?.displayName || item.name}</h3>
+                <span
+                  className={cn(
+                    'rounded-full px-2.5 py-1 text-[11px] font-medium',
+                    !provider ? 'bg-[#f2f2f2] text-[#666]' : provider.active ? 'bg-[#e7f7ee] text-[#34a853]' : 'bg-[#fde8e8] text-[#eb0000]',
+                  )}
+                >
+                  {!provider ? 'Not configured' : provider.active ? 'Active' : 'Inactive'}
+                </span>
+              </div>
+              {!available && <p className="text-[12px] text-[#666]">The installed adapter does not process payments.</p>}
+              {provider ? (
+                <>
+                  <div className="flex items-center justify-between text-[13px]">
+                    <span>Accept payments</span>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={!!provider.active}
+                      aria-label={`Enable ${provider.displayName || item.name} in ${environment}`}
+                      disabled={busy || loading || (!available && !provider.active)}
+                      onClick={() => handleToggleActive(provider)}
+                      className={cn('relative h-6 w-11 rounded-full transition-colors disabled:opacity-50', provider.active ? 'bg-brand-blue' : 'bg-[#ccc]')}
+                    >
+                      <span className={cn('absolute top-0.5 size-5 rounded-full bg-white transition-all', provider.active ? 'left-[22px]' : 'left-0.5')} />
+                    </button>
+                  </div>
+                  {provider.platformDefault ? (
+                    <p className="text-[13px] font-medium text-brand-blue">Platform default</p>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={busy || loading || !provider.active || !available}
+                      onClick={() => handleSetDefault(provider)}
+                      className="h-[38px] rounded-[8px] border border-[#ddd] text-[13px] font-medium disabled:opacity-50 hover:opacity-80"
+                    >
+                      Set as default
+                    </button>
+                  )}
+                </>
+              ) : (
+                <button
+                  type="button"
+                  disabled={busy || loading || !environment}
+                  onClick={() => openSetup(item)}
+                  className="h-[38px] rounded-[8px] border border-[#ddd] text-[13px] font-medium disabled:opacity-50 hover:opacity-80"
+                >
+                  Configure {item.name}
+                </button>
+              )}
+            </article>
+          );
+        })}
+      </div>
+
+      <Dialog.Root open={!!setup} onOpenChange={(open) => { if (!open && !busy) setSetup(null); }}>
         <Dialog.Portal>
           <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40" />
           <Dialog.Content className="fixed top-1/2 left-1/2 z-50 w-[94%] max-w-[520px] max-h-[90vh] overflow-y-auto -translate-x-1/2 -translate-y-1/2 rounded-[16px] bg-white p-7">
             <div className="flex items-center justify-between">
-              <Dialog.Title className="text-[18px] font-bold">Add Payment Gateway</Dialog.Title>
+              <Dialog.Title className="text-[18px] font-bold">Configure {setup?.name}</Dialog.Title>
               <Dialog.Close className="flex size-8 items-center justify-center rounded-full border border-[#ddd]"><X className="size-4" /></Dialog.Close>
             </div>
-            <GatewayForm onSave={handleCreate} onClose={() => setCreateOpen(false)} />
+            <Dialog.Description className="mt-2 text-[13px] text-[#666]">
+              Environment: {environment}.{' '}
+              {setup?.type === 'LEADREMIT_PAY'
+                ? 'Confirm the API’s LeadremitPay settings for this environment before enabling Collect.js payments.'
+                : 'This provider can be registered as inactive until a working adapter is installed.'}
+            </Dialog.Description>
+            <form onSubmit={handleCreate} className="mt-5 flex flex-col gap-4">
+              {formError && <p role="alert" className="rounded-[8px] bg-[#fde8e8] px-3 py-2 text-[13px] text-[#eb0000]">{formError}</p>}
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="gateway-display-name" className="text-[13px] font-medium">Display Name</label>
+                <input
+                  id="gateway-display-name"
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                  required
+                  maxLength={120}
+                  className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
+                />
+              </div>
+              {setup?.type === 'LEADREMIT_PAY' && (
+                <>
+                  <label className="flex items-center gap-2 text-[13px]">
+                    <input type="checkbox" checked={activeOnCreate} onChange={(e) => setActiveOnCreate(e.target.checked)} className="size-4 accent-brand-blue" />
+                    Enable hosted checkout
+                  </label>
+                  {activeOnCreate && !defaultProvider && (
+                    <label className="flex items-center gap-2 text-[13px]">
+                      <input type="checkbox" checked={defaultOnCreate} onChange={(e) => setDefaultOnCreate(e.target.checked)} className="size-4 accent-brand-blue" />
+                      Use LeadremitPay as the platform default
+                    </label>
+                  )}
+                </>
+              )}
+              <div className="flex items-center gap-3 pt-1">
+                <button type="button" onClick={() => setSetup(null)} disabled={busy} className="text-[13px] text-brand-gray-500 hover:opacity-70">Cancel</button>
+                <button type="submit" disabled={busy || !displayName.trim()} className="flex h-[42px] items-center gap-2 rounded-[8px] bg-brand-blue px-5 text-[13px] font-medium text-white disabled:opacity-50">
+                  {busy ? 'Saving…' : 'Save provider'}
+                </button>
+              </div>
+            </form>
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>
@@ -280,30 +300,10 @@ export default function SystemPaymentGatewaysPage() {
       {challenge && (
         <StepUpMfaDialog
           challenge={challenge}
-          onSuccess={() => { setChallenge(null); reload(); }}
+          onSuccess={() => { setChallenge(null); setSetup(null); void load(); }}
           onClose={() => setChallenge(null)}
         />
       )}
-
-      {/* Edit Gateway Modal */}
-      <Dialog.Root open={!!editGateway} onOpenChange={(v) => { if (!v) setEditGateway(null); }}>
-        <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40" />
-          <Dialog.Content className="fixed top-1/2 left-1/2 z-50 w-[94%] max-w-[520px] max-h-[90vh] overflow-y-auto -translate-x-1/2 -translate-y-1/2 rounded-[16px] bg-white p-7">
-            <div className="flex items-center justify-between">
-              <Dialog.Title className="text-[18px] font-bold">Edit Gateway</Dialog.Title>
-              <Dialog.Close className="flex size-8 items-center justify-center rounded-full border border-[#ddd]"><X className="size-4" /></Dialog.Close>
-            </div>
-            {editGateway && (
-              <GatewayForm
-                initial={editGateway}
-                onSave={(payload) => handleUpdate(String(editGateway.id ?? ''), payload)}
-                onClose={() => setEditGateway(null)}
-              />
-            )}
-          </Dialog.Content>
-        </Dialog.Portal>
-      </Dialog.Root>
     </div>
   );
 }

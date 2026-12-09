@@ -85,13 +85,13 @@ export function PlanForm({ mode, id }: { mode: 'create' | 'edit'; id?: string })
     const payload = {
       name,
       code: isEdit ? String(fd.get('code') ?? '') : toPlanCode(name),
-      description: String(fd.get('description') ?? '') || undefined,
-      price: Number(fd.get('price') ?? 0),
+      description: String(fd.get('description') ?? '').trim(),
+      price: String(fd.get('price') ?? '0'),
       currency: String(fd.get('currency') ?? 'USD'),
       billingCycle: String(fd.get('billingCycle') ?? 'MONTHLY'),
       trialPeriodDays: Number(fd.get('trialPeriodDays') ?? 0),
-      maxUsers: maxUsersRaw !== '' && maxUsersRaw !== null ? Number(maxUsersRaw) : undefined,
-      maxCampuses: maxCampusesRaw !== '' && maxCampusesRaw !== null ? Number(maxCampusesRaw) : undefined,
+      maxUsers: maxUsersRaw !== '' && maxUsersRaw !== null ? Number(maxUsersRaw) : null,
+      maxCampuses: maxCampusesRaw !== '' && maxCampusesRaw !== null ? Number(maxCampusesRaw) : null,
       active: fd.has('active'),
       publicPlan: fd.has('publicPlan'),
     };
@@ -281,7 +281,11 @@ export function PlanForm({ mode, id }: { mode: 'create' | 'edit'; id?: string })
               onClick={async () => {
                 if (!id) return;
                 try {
-                  await deleteSystemBillingPlan(id);
+                  const outcome = await deleteSystemBillingPlan(id);
+                  if (isStepUpChallenge(outcome)) {
+                    setChallenge(outcome);
+                    return;
+                  }
                   setResult('success');
                 } catch (e) {
                   toast.error(e instanceof Error ? e.message : 'Could not delete plan.');

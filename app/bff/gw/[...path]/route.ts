@@ -183,8 +183,14 @@ async function proxy(req: NextRequest, path: string[]) {
   // mechanism for granting systemAdmin=true; this Host override ensures the
   // backend can at least resolve the system tenant.
   if (effectiveUpstream === UPSTREAM_DIRECT && UPSTREAM_DIRECT !== UPSTREAM) {
-    const isSystemPath = path.join('/').startsWith('system/');
-    inbound.set('Host', isSystemPath ? SYSTEM_API_HOST : (originalHost || SYSTEM_API_HOST));
+    inbound.set('Host', originalHost || SYSTEM_API_HOST);
+    // The backend team's nginx forwards the site host as Host, X-Forwarded-Host and
+    // X-Tenant-Domain, with the browser's same-origin Origin; system-owner
+    // resolution relies on that combination.
+    if (originalHost) {
+      inbound.set('X-Tenant-Domain', originalHost);
+      if (path.join('/').startsWith('system/')) inbound.set('Origin', `https://${originalHost}`);
+    }
   }
 
   // System admin paths need a central-auth context so the backend resolves the

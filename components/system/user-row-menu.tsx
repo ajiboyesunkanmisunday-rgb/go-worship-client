@@ -1,26 +1,20 @@
 'use client';
 
-import { ConfirmModal } from '@/components/shared/confirm-modal';
-import { cn } from '@/lib/utils';
 import { MoreHorizontal } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { deleteSystemUser } from '@/lib/api/system';
 import { forgotPassword } from '@/lib/api/auth';
 import { executeRecaptcha } from '@/lib/recaptcha';
 
 type Props = {
   userId: string;
   userEmail: string;
-  userName: string;
-  onRefresh?: () => void;
 };
 
 /** Row "⋯" menu on Platform Users (System board). */
-export function UserRowMenu({ userId, userEmail, userName, onRefresh }: Props) {
+export function UserRowMenu({ userId, userEmail }: Props) {
   const [open, setOpen] = useState(false);
-  const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const router = useRouter();
@@ -36,9 +30,7 @@ export function UserRowMenu({ userId, userEmail, userName, onRefresh }: Props) {
 
   const ITEMS = [
     { key: 'view',       label: 'View details' },
-    { key: 'edit',       label: 'Edit User' },
     { key: 'reset',      label: 'Reset Password' },
-    { key: 'deactivate', label: 'Deactivate', danger: true },
   ];
 
   async function handleReset() {
@@ -58,34 +50,14 @@ export function UserRowMenu({ userId, userEmail, userName, onRefresh }: Props) {
     }
   }
 
-  async function handleDeactivate() {
-    setBusy(true);
-    try {
-      await deleteSystemUser(userId);
-      toast.success(`${userName} has been deactivated.`);
-      setConfirm(false);
-      onRefresh?.();
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Action failed. Please try again.');
-    } finally {
-      setBusy(false);
-    }
-  }
-
   function handleClick(key: string) {
     setOpen(false);
     switch (key) {
       case 'view':
         router.push(`/system/platform-users/${encodeURIComponent(userId)}`);
         break;
-      case 'edit':
-        router.push(`/system/platform-users/${encodeURIComponent(userId)}/edit`);
-        break;
       case 'reset':
         void handleReset();
-        break;
-      case 'deactivate':
-        setConfirm(true);
         break;
     }
   }
@@ -113,22 +85,13 @@ export function UserRowMenu({ userId, userEmail, userName, onRefresh }: Props) {
               type="button"
               role="menuitem"
               onClick={() => handleClick(it.key)}
-              className={cn(
-                'block w-full rounded-[6px] px-3 py-2 text-left text-[12px] transition-colors hover:bg-[#f4f7ff]',
-                it.danger ? 'text-[#eb0000]' : 'text-[#333]'
-              )}
+              className="block w-full rounded-[6px] px-3 py-2 text-left text-[12px] text-[#333] transition-colors hover:bg-[#f4f7ff]"
             >
               {it.label}
             </button>
           ))}
         </div>
       )}
-
-      <ConfirmModal
-        open={confirm}
-        onOpenChange={setConfirm}
-        onConfirm={() => void handleDeactivate()}
-      />
     </div>
   );
 }

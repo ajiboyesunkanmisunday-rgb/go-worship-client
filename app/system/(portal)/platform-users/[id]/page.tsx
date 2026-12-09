@@ -2,20 +2,12 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import {
-  getSystemUser,
-  getSystemUserRoles,
-  deleteSystemUser,
-  type SystemUser,
-} from '@/lib/api/system';
+import { getSystemUser, type SystemUser } from '@/lib/api/system';
 import { forgotPassword } from '@/lib/api/auth';
 import { executeRecaptcha } from '@/lib/recaptcha';
-import { ArrowLeft, Mail, Shield, UserRound } from 'lucide-react';
+import { ArrowLeft, Mail } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { ConfirmModal } from '@/components/shared/confirm-modal';
 import { toast } from 'sonner';
-import { StepUpMfaDialog, isStepUpChallenge, type StepUpMfaChallengeResponse } from '@/components/shared/step-up-mfa-dialog';
-import Link from 'next/link';
 
 function mapRoleCode(code: string): string {
   switch (code.toUpperCase()) {
@@ -50,44 +42,31 @@ export default function SystemPlatformUserDetailPage() {
   const { id } = useParams<{ id: string }>();
   const back = '/system/platform-users';
   const [user, setUser] = useState<SystemUser | null>(null);
-  const [roles, setRoles] = useState<string[]>([]);
+  const [roleCodes, setRoleCodes] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
-  const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [challenge, setChallenge] = useState<StepUpMfaChallengeResponse | null>(null);
 
   useEffect(() => {
     if (!id) return;
     setLoading(true);
-    Promise.all([
-      getSystemUser(id).catch(() => null),
-      getSystemUserRoles(id).catch(() => []),
-    ]).then(([u, r]) => {
-      if (u) {
-        const raw = u as SystemUser & { displayName?: string; userType?: string; lastActivityAt?: string };
-        const mapped: SystemUser = {
+    getSystemUser(id)
+      .catch(() => null)
+      .then((u) => {
+        if (!u) return;
+        const raw = u as SystemUser & { displayName?: string; userType?: string; lastActivityAt?: string; roleCodes?: string[] };
+        const roleCode = Array.isArray(raw.roleCodes) && raw.roleCodes.length ? raw.roleCodes[0] : raw.userType ?? '';
+        setUser({
           id: raw.id,
           name: raw.displayName || raw.name || raw.email || '',
           email: raw.email,
-          role: raw.role || mapRoleCode(raw.userType ?? ''),
+          role: raw.role || mapRoleCode(roleCode),
           status: ((raw.status as string) === 'ACTIVE' ? 'Active' : (raw.status as string) === 'INACTIVE' ? 'Inactive' : raw.status) as 'Active' | 'Inactive',
           lastLogin: raw.lastLogin || raw.lastActivityAt || '',
           createdAt: raw.createdAt ? new Date(raw.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : '',
-        };
-        setUser(mapped);
-      }
-      if (Array.isArray(r)) {
-        const rawUserType = ((u as Record<string, unknown>)?.['userType'] ?? '') as string;
-        const names = r.map((x) => {
-          const rec = typeof x === 'object' && x !== null ? x as Record<string, unknown> : {};
-          const code = String(rec.name ?? rec.displayName ?? rec.code ?? rec.roleCode ?? x);
-          const mapped = mapRoleCode(code);
-          // If the mapping returned the input unchanged it's an opaque ID; fall back to userType.
-          return mapped !== code ? mapped : (rawUserType ? mapRoleCode(rawUserType) : code);
         });
-        setRoles(names);
-      }
-    }).finally(() => setLoading(false));
+        if (Array.isArray(raw.roleCodes)) setRoleCodes(raw.roleCodes.map(mapRoleCode));
+      })
+      .finally(() => setLoading(false));
   }, [id]);
 
   const handleResetPassword = async () => {
@@ -102,22 +81,6 @@ export default function SystemPlatformUserDetailPage() {
       toast.error(e instanceof Error ? e.message : 'Could not send reset email.');
     } finally {
       setBusy(false);
-    }
-  };
-
-  const handleDeactivate = async () => {
-    if (!id) return;
-    setBusy(true);
-    try {
-      const result = await deleteSystemUser(id);
-      if (isStepUpChallenge(result)) { setChallenge(result); return; }
-      toast.success('User deactivated.');
-      router.push(back);
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Action failed.');
-    } finally {
-      setBusy(false);
-      setConfirmDelete(false);
     }
   };
 
@@ -168,11 +131,11 @@ export default function SystemPlatformUserDetailPage() {
           <InfoRow label="Email" value={user.email} />
           <InfoRow label="Last Login" value={user.lastLogin || 'Never'} />
           <InfoRow label="Account Created" value={user.createdAt} />
-          {roles.length > 0 && (
+          {roleCodes.length > 0 && (
             <div className="flex items-start justify-between gap-4 border-b border-[#f2f2f2] py-3 last:border-0">
               <span className="text-[13px] text-brand-gray-500">Roles</span>
               <div className="flex flex-wrap justify-end gap-1.5">
-                {roles.map((r) => (
+                {roleCodes.map((r) => (
                   <span key={r} className="rounded-full bg-[#e9f0ff] px-2 py-0.5 text-[11px] text-brand-blue">{r}</span>
                 ))}
               </div>
@@ -182,13 +145,6 @@ export default function SystemPlatformUserDetailPage() {
       </div>
 
       <div className="flex flex-wrap gap-3">
-        <Link
-          href={`/system/platform-users/${id}/edit`}
-          className="flex h-[42px] items-center gap-2 rounded-[8px] bg-brand-blue px-5 text-[13px] font-medium text-white no-underline transition-colors hover:bg-brand-blue/90"
-        >
-          <UserRound className="size-4" />
-          Edit User
-        </Link>
         <button
           type="button"
           disabled={busy}
@@ -198,29 +154,7 @@ export default function SystemPlatformUserDetailPage() {
           <Mail className="size-4" />
           Reset Password
         </button>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => setConfirmDelete(true)}
-          className="flex h-[42px] items-center gap-2 rounded-[8px] border border-[#fde8e8] bg-[#fde8e8] px-5 text-[13px] font-medium text-[#eb0000] transition-colors hover:bg-[#f9d5d5] disabled:opacity-50"
-        >
-          <Shield className="size-4" />
-          Deactivate
-        </button>
       </div>
-
-      <ConfirmModal
-        open={confirmDelete}
-        onOpenChange={setConfirmDelete}
-        onConfirm={() => void handleDeactivate()}
-      />
-      {challenge && (
-        <StepUpMfaDialog
-          challenge={challenge}
-          onSuccess={() => { setChallenge(null); router.push(back); }}
-          onClose={() => setChallenge(null)}
-        />
-      )}
     </div>
   );
 }

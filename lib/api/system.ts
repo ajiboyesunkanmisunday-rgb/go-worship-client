@@ -19,6 +19,7 @@
  */
 
 import { api } from './client';
+import type { StepUpMfaChallengeResponse } from './auth';
 
 /* -------- Resilient response helpers -------- */
 
@@ -290,10 +291,6 @@ export type UpdateTenantPayload = {
   [key: string]: unknown;
 };
 
-/** PUT /system/tenants/{id} */
-export const updateSystemTenant = (id: string, payload: UpdateTenantPayload) =>
-  api.put<unknown>(`/system/tenants/${encodeURIComponent(id)}`, payload);
-
 /* -------- Platform user provisioning -------- */
 
 // Valid values per backend services.ts inviteStaff signature.
@@ -315,22 +312,6 @@ export const provisionSystemUser = (payload: ProvisionSystemUserPayload) =>
 export const getSystemUser = (userId: string) =>
   api.get<SystemUser>(`/system/users/${encodeURIComponent(userId)}`);
 
-/** PUT /system/users/{userId} */
-export const updateSystemUser = (userId: string, payload: Partial<ProvisionSystemUserPayload>) =>
-  api.put<SystemUser>(`/system/users/${encodeURIComponent(userId)}`, payload);
-
-/** DELETE /system/users/{userId} */
-export const deleteSystemUser = (userId: string) =>
-  api.del<unknown>(`/system/users/${encodeURIComponent(userId)}`);
-
-/** GET /system/users/{userId}/roles */
-export const getSystemUserRoles = (userId: string) =>
-  api.get<unknown[]>(`/system/users/${encodeURIComponent(userId)}/roles`);
-
-/** POST /system/users/{userId}/roles */
-export const setSystemUserRoles = (userId: string, payload: { roleId: string }) =>
-  api.post<unknown>(`/system/users/${encodeURIComponent(userId)}/roles`, payload);
-
 /* -------- System Tenant Lifecycle Actions (/system/tenants/{tenantId}/*) ---- */
 
 export type TenantActionResponse = {
@@ -340,22 +321,6 @@ export type TenantActionResponse = {
   serverTime?: string;
   data?: Record<string, unknown>;
 };
-
-/** PATCH /system/tenants/{tenantId}/activate */
-export const activateSystemTenant = (tenantId: string) =>
-  api.patch<TenantActionResponse>(`/system/tenants/${encodeURIComponent(tenantId)}/activate`);
-
-/** PATCH /system/tenants/{tenantId}/suspend */
-export const suspendSystemTenant = (tenantId: string, reason?: string) => {
-  const path = reason
-    ? `/system/tenants/${encodeURIComponent(tenantId)}/suspend?reason=${encodeURIComponent(reason)}`
-    : `/system/tenants/${encodeURIComponent(tenantId)}/suspend`;
-  return api.patch<TenantActionResponse>(path);
-};
-
-/** DELETE /system/tenants/{tenantId}/soft-delete */
-export const softDeleteSystemTenant = (tenantId: string) =>
-  api.del<unknown>(`/system/tenants/${encodeURIComponent(tenantId)}/soft-delete`);
 
 /* -------- System Payment Gateways (/system/payment-gateways) --------------- */
 
@@ -393,10 +358,6 @@ export async function getSystemPaymentGateways(): Promise<SystemPaymentGateway[]
 /** POST /system/payment-gateways */
 export const createSystemPaymentGateway = (payload: CreatePaymentGatewayPayload) =>
   api.post<SystemPaymentGateway>('/system/payment-gateways', payload);
-
-/** PUT /system/payment-gateways/{providerId} */
-export const updateSystemPaymentGateway = (providerId: string, payload: Partial<CreatePaymentGatewayPayload>) =>
-  api.put<SystemPaymentGateway>(`/system/payment-gateways/${encodeURIComponent(providerId)}`, payload);
 
 /** PATCH /system/payment-gateways/{providerId}/active */
 export const setSystemPaymentGatewayActive = (providerId: string, active: boolean) =>
@@ -458,7 +419,18 @@ export type SystemBrandingAsset = {
   updatedAt?: string;
 };
 
-export type SystemBrandingUpdatePayload = Omit<SystemBrandingFull, 'id' | 'domain' | 'assets' | 'updatedAt'>;
+export const BRANDING_TEXT_FIELDS = [
+  'title', 'name', 'shortName', 'windowTitle', 'tagline', 'supportEmail',
+  'primaryColor', 'secondaryColor', 'accentColor', 'backgroundColor', 'surfaceColor',
+  'textColor', 'mutedTextColor', 'borderColor', 'successColor', 'warningColor', 'errorColor',
+  'primaryFont', 'secondaryFont', 'homeUrl', 'supportUrl', 'termsUrl', 'privacyUrl', 'docsUrl',
+  'twitterHandle', 'description',
+] as const;
+
+/** PUT body: only these fields are accepted; blank text is sent as null. */
+export type SystemBrandingUpdatePayload = {
+  [K in (typeof BRANDING_TEXT_FIELDS)[number]]: string | null;
+} & { status: string; themeMode: string };
 
 /** GET /system/branding */
 export const getSystemBranding = () =>
@@ -483,7 +455,10 @@ export async function getSystemBrandingAssets(): Promise<SystemBrandingAsset[]> 
 }
 
 /** POST /system/branding/assets/{category} (multipart) */
-export async function uploadSystemBrandingAsset(category: string, file: File): Promise<SystemBrandingAsset> {
+export async function uploadSystemBrandingAsset(
+  category: string,
+  file: File,
+): Promise<SystemBrandingAsset | StepUpMfaChallengeResponse> {
   const fd = new FormData();
   fd.append('file', file);
   const res = await fetch(`/bff/gw/system/branding/assets/${encodeURIComponent(category)}`, {
@@ -495,7 +470,7 @@ export async function uploadSystemBrandingAsset(category: string, file: File): P
     const body = await res.json().catch(() => null);
     throw new Error((body as Record<string, unknown>)?.message as string || `Upload failed (${res.status})`);
   }
-  return res.json() as Promise<SystemBrandingAsset>;
+  return res.json() as Promise<SystemBrandingAsset | StepUpMfaChallengeResponse>;
 }
 
 /** DELETE /system/branding/assets/{assetId} */
@@ -531,18 +506,6 @@ export async function getSystemTenantPaymentGateways(tenantId: string): Promise<
   const data = await api.get<unknown>(`/system/tenants/${encodeURIComponent(tenantId)}/payment-gateways`);
   return Array.isArray(data) ? (data as TenantPaymentGatewayAssignment[]) : [];
 }
-
-/** POST /system/tenants/{tenantId}/payment-gateways */
-export const assignSystemTenantPaymentGateways = (tenantId: string, payload: AssignTenantGatewaysPayload) =>
-  api.post<TenantPaymentGatewayAssignment>(`/system/tenants/${encodeURIComponent(tenantId)}/payment-gateways`, payload);
-
-/** PATCH /system/tenants/{tenantId}/payment-gateways/{assignmentId}/active */
-export const setSystemTenantGatewayActive = (tenantId: string, assignmentId: string, active: boolean) =>
-  api.patch<TenantPaymentGatewayAssignment>(`/system/tenants/${encodeURIComponent(tenantId)}/payment-gateways/${encodeURIComponent(assignmentId)}/active`, { active });
-
-/** PATCH /system/tenants/{tenantId}/payment-gateways/{assignmentId}/primary */
-export const setSystemTenantPrimaryGateway = (tenantId: string, assignmentId: string) =>
-  api.patch<TenantPaymentGatewayAssignment>(`/system/tenants/${encodeURIComponent(tenantId)}/payment-gateways/${encodeURIComponent(assignmentId)}/primary`);
 
 /* -------- System Subscriptions (/system/subscriptions) --------------------- */
 
@@ -634,18 +597,17 @@ export type SystemBillingPlan = {
 };
 
 export type BillingPlanPayload = {
-  code?: string;
+  code: string;
   name: string;
-  description?: string;
-  price?: number;
-  currency?: string;
-  billingCycle?: string;
-  trialPeriodDays?: number;
-  maxUsers?: number;
-  maxCampuses?: number;
-  features?: string[];
-  active?: boolean;
-  publicPlan?: boolean;
+  description: string;
+  price: string;
+  currency: string;
+  billingCycle: string;
+  trialPeriodDays: number;
+  maxUsers: number | null;
+  maxCampuses: number | null;
+  active: boolean;
+  publicPlan: boolean;
 };
 
 /** GET /system/billing/plans */
@@ -704,21 +666,9 @@ export async function getSystemRoles(): Promise<SystemRole[]> {
   return Array.isArray(data) ? (data as SystemRole[]) : [];
 }
 
-/** POST /system/roles */
-export const createSystemRole = (payload: SystemRolePayload) =>
-  api.post<SystemRole>('/system/roles', payload);
-
 /** GET /system/roles/{id} */
 export const getSystemRole = (id: string) =>
   api.get<SystemRole>(`/system/roles/${encodeURIComponent(id)}`);
-
-/** PUT /system/roles/{id} */
-export const updateSystemRole = (id: string, payload: Partial<SystemRolePayload>) =>
-  api.put<SystemRole>(`/system/roles/${encodeURIComponent(id)}`, payload);
-
-/** DELETE /system/roles/{id} */
-export const deleteSystemRole = (id: string) =>
-  api.del<unknown>(`/system/roles/${encodeURIComponent(id)}`);
 
 /** GET /system/roles/{id}/permissions */
 export const getSystemRolePermissions = (id: string) =>
@@ -751,21 +701,9 @@ export async function getSystemPermissions(): Promise<SystemPermission[]> {
   return Array.isArray(data) ? (data as SystemPermission[]) : [];
 }
 
-/** POST /system/permissions */
-export const createSystemPermission = (payload: Partial<SystemPermission>) =>
-  api.post<SystemPermission>('/system/permissions', payload);
-
 /** GET /system/permissions/{id} */
 export const getSystemPermissionById = (id: string) =>
   api.get<SystemPermission>(`/system/permissions/${encodeURIComponent(id)}`);
-
-/** PUT /system/permissions/{id} */
-export const updateSystemPermission = (id: string, payload: Partial<SystemPermission>) =>
-  api.put<SystemPermission>(`/system/permissions/${encodeURIComponent(id)}`, payload);
-
-/** DELETE /system/permissions/{id} */
-export const deleteSystemPermission = (id: string) =>
-  api.del<unknown>(`/system/permissions/${encodeURIComponent(id)}`);
 
 /** GET /system/permissions/code/{code} */
 export const getSystemPermissionByCode = (code: string) =>
@@ -895,9 +833,9 @@ export const setSystemPlatformDefaultGateway = (providerId: string, environment?
 export const getSystemPaymentGatewayRuntime = () =>
   api.get<GatewayRuntimeStatus>('/system/payment-gateways/runtime');
 
-/** PUT /system/payment-gateways/runtime */
+/** PATCH /system/payment-gateways/runtime */
 export const setSystemPaymentGatewayRuntime = (payload: { expectedEnvironment: string; environment: string }) =>
-  api.put<unknown>('/system/payment-gateways/runtime', payload);
+  api.patch<unknown>('/system/payment-gateways/runtime', payload);
 
 /* -------- System Tenant Domain Reactivation --------------------------- */
 
@@ -918,6 +856,67 @@ export const getSystemTenantMerchantAccount = (tenantId: string) =>
 /** PATCH /system/tenants/{tenantId}/payment-gateways/merchant-account */
 export const updateSystemTenantMerchantAccount = (tenantId: string, payload: Record<string, unknown>) =>
   api.patch<unknown>(`/system/tenants/${encodeURIComponent(tenantId)}/payment-gateways/merchant-account`, payload);
+
+export type TenantTokenizationKeyStatus = {
+  environment: string;
+  status: string;
+  merchantReference: string | null;
+  configured: boolean;
+  donationsEnabled?: boolean;
+  readinessIssues?: string[];
+  privateSecretReference?: string | null;
+};
+
+export type TenantCredentialStatus = {
+  selectedEnvironment: string;
+  activeEnvironment: string;
+  status: string;
+};
+
+const merchantAccountPath = (tenantId: string) =>
+  `/system/tenants/${encodeURIComponent(tenantId)}/payment-gateways/merchant-account`;
+
+const environmentQuery = (environment?: string) =>
+  environment ? `?environment=${encodeURIComponent(environment)}` : '';
+
+/** GET .../merchant-account/tokenization-key */
+export const getSystemTenantTokenizationKey = (tenantId: string, environment?: string) =>
+  api.get<TenantTokenizationKeyStatus>(
+    `${merchantAccountPath(tenantId)}/tokenization-key${environmentQuery(environment)}`,
+  );
+
+/** GET .../merchant-account/credentials/status */
+export const getSystemTenantCredentialStatus = (tenantId: string, environment: string) =>
+  api.get<TenantCredentialStatus>(
+    `${merchantAccountPath(tenantId)}/credentials/status${environmentQuery(environment)}`,
+  );
+
+/** POST .../merchant-account/credentials/stage (step 1 of saving dedicated keys) */
+export const stageSystemTenantMerchantCredentials = (
+  tenantId: string,
+  payload: {
+    environment: string;
+    merchantReference: string;
+    privateKey: string;
+    queryKey?: string;
+    webhookSecret?: string;
+  },
+) =>
+  api.post<{ privateSecretReference: string } | StepUpMfaChallengeResponse>(
+    `${merchantAccountPath(tenantId)}/credentials/stage`,
+    payload,
+  );
+
+/** PATCH .../merchant-account/tokenization-key (step 2 of saving dedicated keys) */
+export const saveSystemTenantTokenizationKey = (
+  tenantId: string,
+  payload: {
+    environment: string;
+    publicKey: string;
+    merchantReference: string;
+    privateSecretReference: string;
+  },
+) => api.patch<unknown>(`${merchantAccountPath(tenantId)}/tokenization-key`, payload);
 
 
 /* -------- System Communications (/system/communications) --------------- */

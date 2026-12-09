@@ -22,8 +22,8 @@ import { ApiError } from '@/lib/api/client';
  *
  * Domain toggle (2026-08-30 fix): the form now has a Hosted subdomain / Custom
  * domain toggle. Subdomain → bare label in `subDomain`, customDomain=null.
- * Custom → full domain in `customDomain`, subDomain=null. `slug` is always
- * derived from the church name (dot-free, alphanumeric + hyphens).
+ * Custom → full domain in `customDomain`, subDomain=null. The backend derives
+ * the slug.
  */
 
 type DomainType = 'subdomain' | 'custom';
@@ -56,14 +56,6 @@ const STEPS = [
   { n: 2, title: 'Plan', sub: 'Select a plan' },
   { n: 3, title: 'Review', sub: 'Confirm details' },
 ] as const;
-
-/** Derives a slug from a church name: lowercase alphanum + hyphens, no dots. */
-function slugify(s: string) {
-  return s
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');
-}
 
 function Stepper({ step }: { step: number }) {
   return (
@@ -177,14 +169,12 @@ export function CreateTenantWizard() {
   const handleCreate = async () => {
     setEnrollError(null);
     setSubmitting(true);
-    const slug = slugify(basic.churchName);
     try {
       const data = await provisionTenant({
         tenant: {
           name: basic.churchName,
           legalName: basic.churchName,
           shortName: basic.churchName.substring(0, 20),
-          slug,
           billingEmail: basic.churchEmail,
           subDomain: basic.domainType === 'subdomain' ? basic.subdomainLabel || undefined : undefined,
           customDomain: basic.domainType === 'custom' ? basic.customDomain || undefined : undefined,

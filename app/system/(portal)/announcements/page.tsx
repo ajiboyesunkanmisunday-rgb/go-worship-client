@@ -84,6 +84,7 @@ export default function SystemAnnouncementsPage() {
     try {
       const result = await sendSystemCommunication({
         type: 'NOTIFICATION',
+        announcement: true,
         audienceMode: 'ALL',
         subject: subject.trim(),
         body: body.trim(),

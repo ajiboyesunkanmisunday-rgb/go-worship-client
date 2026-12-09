@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -14,16 +14,15 @@ import type { StepUpMfaChallengeResponse } from '@/components/shared/step-up-mfa
 import { ArrowLeft } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { provisionSystemUser, type SystemUserType } from '@/lib/api/system';
+import { getSystemRoles, provisionSystemUser, type SystemRole, type SystemUserType } from '@/lib/api/system';
 import { ApiError } from '@/lib/api/client';
 
-// userType is constrained by the backend to "SYSTEM" | "SYSTEM_ADMIN" per services.ts inviteStaff.
-// Super Admin uses userType SYSTEM_ADMIN with the SUPER_SYSTEM_ADMIN roleCode.
-const ROLE_MAP: Record<string, { userType: SystemUserType; roleCodes: string[] }> = {
-  admin:   { userType: 'SYSTEM_ADMIN', roleCodes: ['SYSTEM_ADMIN'] },
-  support: { userType: 'SYSTEM',       roleCodes: ['SYSTEM_SUPPORT'] },
-  super:   { userType: 'SYSTEM_ADMIN', roleCodes: ['SUPER_SYSTEM_ADMIN'] },
-};
+// The backend accepts userType "SYSTEM" or "SYSTEM_ADMIN"; administrator roles map to SYSTEM_ADMIN.
+const ADMIN_ROLE_CODES = ['SYSTEM_ADMIN', 'SUPER_SYSTEM_ADMIN'];
+
+function userTypeFor(roleCode: string): SystemUserType {
+  return ADMIN_ROLE_CODES.includes(roleCode) ? 'SYSTEM_ADMIN' : 'SYSTEM';
+}
 
 function Field({
   label,
@@ -47,33 +46,47 @@ export function UserForm() {
 
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
-  const [role, setRole] = useState('admin');
+  const [roles, setRoles] = useState<SystemRole[]>([]);
+  const [roleCode, setRoleCode] = useState('');
 
   const [submitting, setSubmitting] = useState(false);
-  const [result, setResult] = useState<'success' | null>(null);
+  const [result, setResult] = useState<string | null>(null);
   const [challenge, setChallenge] = useState<StepUpMfaChallengeResponse | null>(null);
   const [enrollError, setEnrollError] = useState<string | null>(null);
+
+  useEffect(() => {
+    getSystemRoles()
+      .then((list) => {
+        const systemRoles = list.filter((r) => r.code && r.authorityScope === 'SYSTEM_OWNER');
+        setRoles(systemRoles.length ? systemRoles : list.filter((r) => r.code));
+      })
+      .catch(() => toast.error('Could not load roles.'));
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setEnrollError(null);
     setSubmitting(true);
-    const { userType, roleCodes } = ROLE_MAP[role] ?? ROLE_MAP.admin;
     try {
       const data = await provisionSystemUser({
-        email,
-        username: email,
-        displayName: fullName,
-        userType,
-        roleCodes,
+        email: email.trim(),
+        username: email.trim(),
+        displayName: fullName.trim(),
+        userType: userTypeFor(roleCode),
+        roleCodes: [roleCode],
         sendInviteEmail: true,
       });
 
       if (isStepUpChallenge(data)) {
         setChallenge(data);
-      } else {
-        setResult('success');
+        return;
       }
+      const response = data as { ok?: boolean; message?: string } | null;
+      if (response?.ok === false) {
+        toast.error(response.message ?? 'The invitation could not be created.');
+        return;
+      }
+      setResult(response?.message ?? 'The invitation has been sent.');
     } catch (e) {
       if (e instanceof ApiError && e.status === 403) {
         const code = (e.body as Record<string, unknown>)?.code;
@@ -102,7 +115,7 @@ export function UserForm() {
           challenge={challenge}
           onSuccess={() => {
             setChallenge(null);
-            setResult('success');
+            setResult('The invitation has been sent.');
           }}
           onClose={() => setChallenge(null)}
         />
@@ -150,13 +163,16 @@ export function UserForm() {
           <Field label={<>Role&#42;</>}>
             <NativeSelect
               className="h-[48px]"
-              value={role}
-              onChange={(e) => setRole(e.target.value)}
+              value={roleCode}
+              onChange={(e) => setRoleCode(e.target.value)}
+              required
             >
               <NativeSelectOption value="">Select a role</NativeSelectOption>
-              <NativeSelectOption value="admin">Admin</NativeSelectOption>
-              <NativeSelectOption value="support">Support Admin</NativeSelectOption>
-              <NativeSelectOption value="super">Super Admin</NativeSelectOption>
+              {roles.map((r) => (
+                <NativeSelectOption key={r.code} value={r.code}>
+                  {r.name ?? r.code}
+                </NativeSelectOption>
+              ))}
             </NativeSelect>
           </Field>
 
@@ -178,14 +194,14 @@ export function UserForm() {
 
         <ResultModal
           variant="success"
-          open={result === 'success'}
+          open={result !== null}
           onOpenChange={(v) => {
             if (!v) {
               setResult(null);
               router.push(back);
             }
           }}
-          message="You have successfully created a new platform user"
+          message={result ?? ''}
         />
       </div>
     </SheetPage>
