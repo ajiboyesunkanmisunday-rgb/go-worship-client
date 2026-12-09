@@ -200,27 +200,24 @@ const CENTRAL_AUTH_HOST = 'auth.go-worship.com';
 /**
  * Obtain a central-auth context reference for the system-owner workspace.
  *
- * The reference SPA calls workspace-context BEFORE login (unauthenticated)
- * from auth.go-worship.com. We replicate that by:
- *   - NOT sending a JWT (unauthenticated call, like the reference SPA)
- *   - Setting Origin to auth.go-worship.com (the central auth host)
+ * The reference SPA calls workspace-context from auth.go-worship.com to
+ * api.go-worship.com (via NGINX) before login. The browser sets
+ * Origin: auth.go-worship.com automatically; the backend's CORS config
+ * allows that origin for api.go-worship.com (central API context). We
+ * replicate this exactly: call UPSTREAM (through NGINX) with Origin and
+ * workspace=auth.go-worship.com.
  *
- * The backend stores the returned contextReference as a time-limited token
- * linked to the system-owner context. Sending X-Central-Auth-Context with
- * this value on subsequent JWT-authenticated calls overrides PRE_BOUND_CONTEXT
- * and lets the backend resolve system/ endpoints as CENTRAL_API_SYSTEM_OWNER.
+ * The backend stores the returned contextReference linked to the
+ * system-owner context. Sending X-Central-Auth-Context with this value on
+ * subsequent JWT-authenticated calls overrides PRE_BOUND_CONTEXT and lets
+ * the backend resolve /system/* endpoints as systemAdmin=true.
  *
  * Returns the contextReference string, or null on failure (non-fatal).
  */
 export async function fetchCentralCtxReference(): Promise<string | null> {
-  // The workspace-context endpoint performs a CORS check: Origin must equal the
-  // effective host of the request.  When we call server-side with Host:api.go-worship.com
-  // but Origin:auth.go-worship.com the backend rejects with 403 "Invalid CORS request".
-  //
-  // The backend's Spring CORS filter only fires when the request carries an Origin
-  // header.  Server-to-server calls from the BFF have no browser Origin, so omitting
-  // it bypasses the CORS check entirely.  The request reaches CENTRAL_API_SYSTEM_OWNER
-  // context (api.go-worship.com) because upstreamFetch sets Host:api.go-worship.com.
+  // Route through NGINX (UPSTREAM) so the backend sees actualHost=api.go-worship.com.
+  // The backend's CORS config allows Origin:auth.go-worship.com for api.go-worship.com,
+  // matching exactly how the reference SPA calls this endpoint from the browser.
   const paths = [
     `/public/auth/central/workspace-context?workspace=${encodeURIComponent(CENTRAL_AUTH_HOST)}`,
     `/public/auth/central/workspace-context?workspace=`,
@@ -233,10 +230,10 @@ export async function fetchCentralCtxReference(): Promise<string | null> {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            // No Origin header — omitting it means no CORS check on the backend.
+            Origin: `https://${CENTRAL_AUTH_HOST}`,
           },
         },
-        UPSTREAM_DIRECT
+        UPSTREAM
       );
       const text = await res.text();
       // eslint-disable-next-line no-console
