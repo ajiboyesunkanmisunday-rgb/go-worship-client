@@ -8,7 +8,7 @@ import {
   type ChartConfig,
 } from '@/components/ui/chart';
 import { SmartTable, type SmartRow } from '@/components/shared/smart-table';
-import { getSystemTenants, type SystemTenant } from '@/lib/api/system';
+import { getSystemTenants, getSystemUsers, getSystemSubscriptions, type SystemTenant } from '@/lib/api/system';
 import { getUnifiedDashboard } from '@/lib/api/dashboard';
 
 /**
@@ -72,15 +72,35 @@ export function SystemAnalyticsContent() {
       })
       .catch(() => {});
 
-    // Transactions: /system/dashboard/admin/transactions and /system/transactions both
-    // returned 404 in localhost HAR — disabled until correct endpoint confirmed from DO.
+    getSystemUsers()
+      .then((users) => {
+        setLiveUsers(users.map((u) => ({
+          name: u.name || u.email || '—',
+          email: u.email || '—',
+          role: u.role || '—',
+          status: u.status || '—',
+          joined: u.createdAt || '—',
+        })));
+      })
+      .catch(() => {});
 
-    // Users: /system/dashboard/admin/users returned 404; use /system/users directly
-    // via getSystemUsers() on the platform-users page instead.
-
-    // No generic GET /system/subscriptions endpoint exists.
-    // Per-tenant subscription data is at /system/subscriptions/lifecycle/tenants/{tenantId}/snapshot
-    // which requires a tenantId. Subscription list is disabled until a list endpoint is added.
+    getSystemSubscriptions(0, 20)
+      .then((page) => {
+        type R = Record<string, unknown>;
+        const rows: R[] = Array.isArray((page as R)['content'])
+          ? ((page as R)['content'] as R[])
+          : Array.isArray(page) ? (page as R[]) : [];
+        setLiveSubs(rows.map((s) => ({
+          tenant: String(s['tenantId'] ?? s['tenantName'] ?? s['tenant'] ?? '—'),
+          plan: String(s['planName'] ?? s['plan'] ?? s['planCode'] ?? '—'),
+          status: String(s['status'] ?? '—'),
+          amount: s['amount'] != null ? String(s['amount']) : '—',
+          renewal: s['currentPeriodEnd'] ?? s['nextBillingAt'] ?? s['renewalDate']
+            ? new Date(String(s['currentPeriodEnd'] ?? s['nextBillingAt'] ?? s['renewalDate'])).toLocaleDateString()
+            : '—',
+        })));
+      })
+      .catch(() => {});
   }, []);
 
   const chartData = tab === 'Finances' && financeTrend.length > 0
