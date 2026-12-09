@@ -215,12 +215,16 @@ const CENTRAL_AUTH_HOST = 'auth.go-worship.com';
  * Returns the contextReference string, or null on failure (non-fatal).
  */
 export async function fetchCentralCtxReference(): Promise<string | null> {
-  // Route through NGINX (UPSTREAM) so the backend sees actualHost=api.go-worship.com.
-  // The backend's CORS config allows Origin:auth.go-worship.com for api.go-worship.com,
-  // matching exactly how the reference SPA calls this endpoint from the browser.
+  // Route through NGINX (UPSTREAM) — UPSTREAM_DIRECT bypasses NGINX and the backend
+  // sees go-worship-api:8585 as actualHost (Node.js ignores the Host header override),
+  // which is not a registered tenant domain and causes rejection.
+  //
+  // workspace=app.go-worship.com is the frontend hostname the reference SPA passes for
+  // the system-admin portal. The backend looks up this domain and returns a contextReference
+  // tied to the system-owner workspace.
   const paths = [
+    `/public/auth/central/workspace-context?workspace=${encodeURIComponent('app.go-worship.com')}`,
     `/public/auth/central/workspace-context?workspace=${encodeURIComponent(CENTRAL_AUTH_HOST)}`,
-    `/public/auth/central/workspace-context?workspace=`,
   ];
   for (const path of paths) {
     try {
