@@ -623,6 +623,7 @@ function SystemSubscriptionTab({ id }: { id: string }) {
   const [lifecycle, setLifecycle] = useState<Record<string, unknown> | null>(null);
   const [merchant, setMerchant] = useState<Record<string, unknown> | null>(null);
   const [loading, setLoading] = useState(true);
+  const [challenge, setChallenge] = useState<StepUpMfaChallengeResponse | null>(null);
 
   useEffect(() => {
     Promise.all([
@@ -658,7 +659,8 @@ function SystemSubscriptionTab({ id }: { id: string }) {
 
   const handleUpdateMerchant = async (payload: Record<string, unknown>) => {
     try {
-      await updateSystemTenantMerchantAccount(id, payload);
+      const result = await updateSystemTenantMerchantAccount(id, payload);
+      if (isStepUpChallenge(result)) { setChallenge(result); return; }
       toast.success('Merchant account updated.');
       getSystemTenantMerchantAccount(id).then((m) => { if (m) setMerchant(m); }).catch(() => {});
     } catch (err) {
@@ -674,6 +676,16 @@ function SystemSubscriptionTab({ id }: { id: string }) {
         <MerchantAccountEditor merchant={merchant} onSave={handleUpdateMerchant} />
       ) : (
         <p className="text-[13px] text-brand-gray-400">No merchant account data.</p>
+      )}
+      {challenge && (
+        <StepUpMfaDialog
+          challenge={challenge}
+          onSuccess={() => {
+            setChallenge(null);
+            getSystemTenantMerchantAccount(id).then((m) => { if (m) setMerchant(m); }).catch(() => {});
+          }}
+          onClose={() => setChallenge(null)}
+        />
       )}
     </div>
   );
@@ -757,6 +769,7 @@ function DomainTab({ id }: { id: string }) {
   const [data, setData] = useState<Record<string, unknown> | null>(null);
   const [loading, setLoading] = useState(true);
   const [approving, setApproving] = useState(false);
+  const [challenge, setChallenge] = useState<StepUpMfaChallengeResponse | null>(null);
 
   useEffect(() => {
     getSystemTenantDomainReactivation(id).then(setData).catch(() => {}).finally(() => setLoading(false));
@@ -765,7 +778,8 @@ function DomainTab({ id }: { id: string }) {
   const handleApprove = async () => {
     setApproving(true);
     try {
-      await approveSystemTenantDomainReactivation(id);
+      const result = await approveSystemTenantDomainReactivation(id);
+      if (isStepUpChallenge(result)) { setChallenge(result); return; }
       toast.success('Domain reactivation approved.');
       const updated = await getSystemTenantDomainReactivation(id);
       setData(updated);
@@ -804,6 +818,16 @@ function DomainTab({ id }: { id: string }) {
             </div>
           ))}
       </div>
+      {challenge && (
+        <StepUpMfaDialog
+          challenge={challenge}
+          onSuccess={() => {
+            setChallenge(null);
+            getSystemTenantDomainReactivation(id).then(setData).catch(() => {});
+          }}
+          onClose={() => setChallenge(null)}
+        />
+      )}
     </div>
   );
 }
