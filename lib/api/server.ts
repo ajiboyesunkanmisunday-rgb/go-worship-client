@@ -214,21 +214,28 @@ const CENTRAL_AUTH_HOST = 'auth.go-worship.com';
  */
 export async function fetchCentralCtxReference(): Promise<string | null> {
   try {
-    // Use UPSTREAM_DIRECT (Docker-network socket) rather than the public
-    // UPSTREAM (NGINX at api.go-worship.com) to avoid hairpin-NAT failures
-    // when the backend container calls back through the host's public IP.
-    // upstreamFetch sets Host: api.go-worship.com automatically for UPSTREAM_DIRECT.
+    // The workspace-context endpoint requires:
+    //  1. Host context resolves as CENTRAL_API_SYSTEM_OWNER (api.go-worship.com via NGINX)
+    //  2. Origin = auth.go-worship.com (the central auth host)
+    //  3. workspace = the system owner's workspace domain
+    //
+    // workspace=api.go-worship.com is found under CENTRAL_API_SYSTEM_OWNER context
+    // (returns "Workspace sign-in requires the central auth host" when Origin is absent or
+    // mismatched — confirming the workspace is registered).  Route through UPSTREAM (NGINX)
+    // so NGINX sets X-Forwarded-Host: api.go-worship.com and the backend resolves
+    // CENTRAL_API_SYSTEM_OWNER.  Set Origin: auth.go-worship.com — this satisfies the
+    // endpoint's "must be from central auth host" check if auth.go-worship.com is in the
+    // backend's CORS allowed-origins list.
     const res = await upstreamFetch(
-      '/public/auth/central/workspace-context?workspace=',
+      `/public/auth/central/workspace-context?workspace=${SYSTEM_API_HOST}`,
       {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Origin: `https://${CENTRAL_AUTH_HOST}`,
-          'X-Forwarded-Host': CENTRAL_AUTH_HOST,
         },
       },
-      UPSTREAM_DIRECT
+      UPSTREAM
     );
     if (!res.ok) return null;
     const data = await readJson(res);
