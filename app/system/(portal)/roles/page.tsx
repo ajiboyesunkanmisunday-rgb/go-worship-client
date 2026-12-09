@@ -132,38 +132,41 @@ function RoleDetailDrawer({
     const rolePromise: Promise<SystemRole> = preloadedRole
       ? Promise.resolve(preloadedRole)
       : getSystemRole(roleId);
-    Promise.all([
-      rolePromise,
-      getSystemPermissions(),
-      getSystemRolePermissions(roleId),
-    ]).then(([r, perms, rp]) => {
-      setRole(r);
-      setName(String(r.name ?? ''));
-      setDescription(String(r.description ?? ''));
-      setAllPerms(perms);
-      const ids = new Set<string>();
-      if (Array.isArray(rp)) {
-        (rp as (SystemPermission | string)[]).forEach((p) => {
-          if (typeof p === 'string') { if (p) ids.add(p); }
-          else { const pid = String(p.id ?? p.code ?? ''); if (pid) ids.add(pid); }
-        });
-      } else if (rp && typeof rp === 'object') {
-        const r2 = rp as Record<string, unknown>;
-        const pa = (r2.permissions ?? r2.permissionIds) as unknown[];
-        if (Array.isArray(pa)) {
-          pa.forEach((p) => {
-            if (typeof p === 'string') ids.add(p);
-            else if (p && typeof p === 'object') {
-              const pp = p as Record<string, unknown>;
-              const pid = String(pp.id ?? pp.code ?? '');
-              if (pid) ids.add(pid);
+    Promise.all([rolePromise, getSystemPermissions()])
+      .then(([r, perms]) => {
+        setRole(r);
+        setName(String(r.name ?? ''));
+        setDescription(String(r.description ?? ''));
+        setAllPerms(perms);
+        // Load role-specific permissions separately — if this fails the drawer still works
+        return getSystemRolePermissions(roleId)
+          .then((rp) => {
+            const ids = new Set<string>();
+            if (Array.isArray(rp)) {
+              (rp as (SystemPermission | string)[]).forEach((p) => {
+                if (typeof p === 'string') { if (p) ids.add(p); }
+                else { const pid = String(p.id ?? p.code ?? ''); if (pid) ids.add(pid); }
+              });
+            } else if (rp && typeof rp === 'object') {
+              const r2 = rp as Record<string, unknown>;
+              const pa = (r2.permissions ?? r2.permissionIds) as unknown[];
+              if (Array.isArray(pa)) {
+                pa.forEach((p) => {
+                  if (typeof p === 'string') ids.add(p);
+                  else if (p && typeof p === 'object') {
+                    const pp = p as Record<string, unknown>;
+                    const pid = String(pp.id ?? pp.code ?? '');
+                    if (pid) ids.add(pid);
+                  }
+                });
+              }
             }
-          });
-        }
-      }
-      setAssigned(ids);
-    }).catch(() => { setLoadError(true); })
-    .finally(() => setLoading(false));
+            setAssigned(ids);
+          })
+          .catch(() => setAssigned(new Set()));
+      })
+      .catch(() => { setLoadError(true); })
+      .finally(() => setLoading(false));
   }, [roleId, preloadedRole]);
 
   useEffect(() => {
