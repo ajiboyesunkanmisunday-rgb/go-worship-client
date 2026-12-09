@@ -471,10 +471,14 @@ export type InAppCommunication = {
 export type InAppConversation = {
   id: string;
   type?: 'SYSTEM_TENANT' | 'TENANT_CUSTOMER' | 'TENANT_GUEST';
+  channel?: 'CHAT' | 'MESSAGE';
   subject?: string;
   closed: boolean;
   lastMessageAt: string;
   unreadCount: number;
+  sent?: boolean;
+  received?: boolean;
+  organization?: string;
 };
 
 export type InAppCommunicationSummary = {
@@ -521,6 +525,20 @@ export const getInAppUpcomingEvents = () =>
 /** GET /in-app/communications/conversations/{conversationId} (returns messages) */
 export const getInAppConversation = (conversationId: string) =>
   api.get<InAppCommunication[]>(`/in-app/communications/conversations/${encodeURIComponent(conversationId)}`);
+
+/** GET /in-app/communications/targets?type={type} */
+export const getInAppConversationTargets = (type: 'CHAT' | 'MESSAGE') =>
+  api.get<{ id: string; label: string; category: string; organization?: string; teamLabel?: string }[]>(
+    `/in-app/communications/targets?type=${type}`
+  );
+
+/** POST /in-app/communications/conversations — start a new conversation */
+export const startInAppConversation = (payload: {
+  type: 'CHAT' | 'MESSAGE';
+  recipientId: string;
+  body: string;
+  subject?: string;
+}) => api.post<InAppConversation>('/in-app/communications/conversations', payload);
 
 export type EventNotificationPreference = {
   eventNotificationsEnabled?: boolean;

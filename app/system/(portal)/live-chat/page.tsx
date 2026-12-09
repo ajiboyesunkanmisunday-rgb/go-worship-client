@@ -5,18 +5,16 @@ import { MessageCircle, Pencil, Send, X } from 'lucide-react';
 import {
   getInAppConversations,
   getInAppConversation,
+  getInAppConversationTargets,
+  startInAppConversation,
   sendInAppMessage,
   markInAppReceiptRead,
   type InAppConversation,
   type InAppCommunication,
 } from '@/lib/api/auth';
-import {
-  sendSystemCommunication,
-  getSystemCommunicationTargets,
-} from '@/lib/api/system';
 import { cn } from '@/lib/utils';
 
-type Target = { id: string; label: string };
+type Target = { id: string; label: string; category?: string; organization?: string };
 
 const AVATAR_COLORS = [
   '#1a73e8', '#e53935', '#43a047', '#fb8c00',
@@ -86,11 +84,12 @@ export default function SystemLiveChatPage() {
     setLoading(true);
     getInAppConversations()
       .then((data) => {
-        setConversations(data);
-        if (autoSelectId && data.some((c) => c.id === autoSelectId)) {
+        const chatOnly = data.filter((c) => (c.channel ?? 'CHAT') === 'CHAT');
+        setConversations(chatOnly);
+        if (autoSelectId && chatOnly.some((c) => c.id === autoSelectId)) {
           setSelected(autoSelectId);
-        } else if (!selected && data.length > 0) {
-          setSelected(data[0].id);
+        } else if (!selected && chatOnly.length > 0) {
+          setSelected(chatOnly[0].id);
         }
       })
       .catch(() => setConversations([]))
@@ -112,8 +111,8 @@ export default function SystemLiveChatPage() {
 
   useEffect(() => {
     loadConversations();
-    getSystemCommunicationTargets()
-      .then((arr) => setTargets((arr as Target[]).filter((t) => t.id && t.label)))
+    getInAppConversationTargets('CHAT')
+      .then((arr) => setTargets(arr.filter((t) => t.id && t.label)))
       .catch(() => {});
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -169,23 +168,14 @@ export default function SystemLiveChatPage() {
     setComposeSending(true);
     setComposeError('');
     try {
-      await sendSystemCommunication({
+      const conv = await startInAppConversation({
         type: 'CHAT',
-        audienceMode: 'INDIVIDUAL',
-        tenantIds: [selectedTarget.id],
-        subject: `Chat with ${selectedTarget.label}`,
+        recipientId: selectedTarget.id,
         body: firstMessage.trim(),
+        subject: `Chat with ${selectedTarget.label}`,
       });
       setPickingTenant(false);
-      setTimeout(() => {
-        getInAppConversations()
-          .then((data) => {
-            setConversations(data);
-            if (data.length > 0) setSelected(data[0].id);
-          })
-          .catch(() => {})
-          .finally(() => setLoading(false));
-      }, 600);
+      loadConversations(conv.id);
     } catch {
       setComposeError('Could not start conversation. Try again.');
     } finally {
