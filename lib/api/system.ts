@@ -432,6 +432,24 @@ export type SystemBrandingUpdatePayload = {
   [K in (typeof BRANDING_TEXT_FIELDS)[number]]: string | null;
 } & { status: string; themeMode: string };
 
+export type AccountPublicProfile = {
+  headline: string;
+  description: string;
+  email: string;
+  phone: string;
+  address: string;
+  social: Record<string, string>;
+  enquiriesEnabled: boolean;
+};
+
+/** GET /in-app/communications/account-profile */
+export const getAccountPublicProfile = () =>
+  api.get<AccountPublicProfile>('/in-app/communications/account-profile');
+
+/** PUT /in-app/communications/account-profile */
+export const updateAccountPublicProfile = (profile: AccountPublicProfile) =>
+  api.put<AccountPublicProfile | StepUpMfaChallengeResponse>('/in-app/communications/account-profile', profile);
+
 /** GET /system/branding */
 export const getSystemBranding = () =>
   api.get<SystemBrandingFull>('/system/branding');

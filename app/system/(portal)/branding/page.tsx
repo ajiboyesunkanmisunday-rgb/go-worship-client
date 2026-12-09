@@ -14,6 +14,9 @@ import {
   publishSystemSiteTemplate,
   unpublishSystemSiteTemplate,
   BRANDING_TEXT_FIELDS,
+  getAccountPublicProfile,
+  updateAccountPublicProfile,
+  type AccountPublicProfile,
   type SystemBrandingFull,
   type SystemBrandingAsset,
   type SystemBrandingUpdatePayload,
@@ -51,6 +54,29 @@ const ASSET_SLOTS = [
   { category: 'FAVICON', label: 'Browser favicon', hint: 'Small icon shown in browser tabs (.ico, .png)' },
   { category: 'APPLE_TOUCH_ICON', label: 'Apple touch icon (PNG)', hint: 'Home screen icon for iOS and Android devices' },
 ];
+
+const VECTOR_OR_RASTER = ['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml'];
+const PHOTO_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
+
+const ASSET_RULES: Record<string, { types: string[]; maxBytes: number }> = {
+  LOGO: { types: VECTOR_OR_RASTER, maxBytes: 5 * 1024 * 1024 },
+  LOGO_DARK: { types: VECTOR_OR_RASTER, maxBytes: 5 * 1024 * 1024 },
+  LOGO_MARK: { types: VECTOR_OR_RASTER, maxBytes: 5 * 1024 * 1024 },
+  FAVICON: { types: ['image/png', 'image/x-icon', 'image/vnd.microsoft.icon', 'image/svg+xml'], maxBytes: 1024 * 1024 },
+  APPLE_TOUCH_ICON: { types: ['image/png'], maxBytes: 1024 * 1024 },
+  OG_IMAGE: { types: PHOTO_TYPES, maxBytes: 10 * 1024 * 1024 },
+  LOGIN_BACKGROUND: { types: PHOTO_TYPES, maxBytes: 10 * 1024 * 1024 },
+};
+
+function assetProblem(category: string, file: File): string | null {
+  const rule = ASSET_RULES[category];
+  if (!rule) return 'This image location is not supported.';
+  if (!file.size || file.size > rule.maxBytes || !rule.types.includes(file.type)) {
+    const label = ASSET_SLOTS.find((slot) => slot.category === category)?.label ?? category;
+    return `Choose a supported image for ${label}. Maximum size: ${rule.maxBytes / (1024 * 1024)} MB.`;
+  }
+  return null;
+}
 
 function AssetSlot({
   slot,
@@ -119,12 +145,276 @@ function AssetSlot({
           <span className="text-[12px] text-[#666]">{busy ? 'Uploading…' : 'Click to upload'}</span>
         </button>
       )}
-      <input ref={ref} type="file" accept="image/*" className="hidden" onChange={(e) => void handleFile(e)} />
+      <input ref={ref} type="file" accept={ASSET_RULES[slot.category]?.types.join(',')} className="hidden" onChange={(e) => void handleFile(e)} />
       <div>
         <p className="text-[13px] font-medium text-[#111]">{slot.label}</p>
         <p className="text-[11px] text-[#999]">{slot.hint}</p>
       </div>
     </div>
+  );
+}
+
+const BRANDING_STATUSES = ['ACTIVE', 'DRAFT', 'INACTIVE', 'ARCHIVED'];
+const BRANDING_THEMES = ['LIGHT', 'DARK', 'SYSTEM', 'CUSTOM'];
+
+const BRAND_COLOR_FIELDS: [(typeof BRANDING_TEXT_FIELDS)[number], string][] = [
+  ['primaryColor', 'Primary color'],
+  ['secondaryColor', 'Secondary color'],
+  ['accentColor', 'Accent color'],
+  ['backgroundColor', 'Background color'],
+  ['surfaceColor', 'Surface color'],
+  ['textColor', 'Text color'],
+  ['mutedTextColor', 'Muted text color'],
+  ['borderColor', 'Border color'],
+  ['successColor', 'Success color'],
+  ['warningColor', 'Warning color'],
+  ['errorColor', 'Error color'],
+];
+
+const HEX_COLOR = /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
+
+const INPUT_CLASS =
+  'h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue';
+
+function colorPickerValue(value: string | undefined): string {
+  const v = value ?? '';
+  if (/^#[0-9a-f]{3}$/i.test(v)) return `#${[...v.slice(1)].map((d) => d + d).join('')}`;
+  return /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(v) ? v.slice(0, 7) : '#000000';
+}
+
+function BrandingSection({
+  title,
+  columns = 'md:grid-cols-2',
+  children,
+}: {
+  title: string;
+  columns?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="flex flex-col gap-4">
+      <h2 className="text-[18px] font-bold">{title}</h2>
+      <div className={cn('grid grid-cols-1 gap-5 rounded-[16px] border border-[#eee] bg-white p-6', columns)}>
+        {children}
+      </div>
+    </section>
+  );
+}
+
+function TextField({
+  label,
+  value,
+  onChange,
+  type = 'text',
+  placeholder,
+}: {
+  label: string;
+  value: string | undefined;
+  onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  type?: string;
+  placeholder?: string;
+}) {
+  return (
+    <label className="flex flex-col gap-1.5 text-[13px] font-medium">
+      {label}
+      <input type={type} value={value ?? ''} onChange={onChange} placeholder={placeholder} className={INPUT_CLASS} />
+    </label>
+  );
+}
+
+function SelectField({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  options: string[];
+  onChange: (e: React.ChangeEvent<HTMLSelectElement>) => void;
+}) {
+  return (
+    <label className="flex flex-col gap-1.5 text-[13px] font-medium">
+      {label}
+      <select value={value} onChange={onChange} className={INPUT_CLASS}>
+        {options.map((option) => (
+          <option key={option}>{option}</option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+function ColorField({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string | undefined;
+  onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+}) {
+  const invalid = !!value && !HEX_COLOR.test(value);
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label className="text-[13px] font-medium">
+        {label}
+        <div
+          className={cn(
+            'mt-1.5 flex h-[42px] items-center gap-2 rounded-[8px] border px-3',
+            invalid ? 'border-[#eb0000]' : 'border-[#ddd]'
+          )}
+        >
+          <input
+            type="text"
+            value={value ?? ''}
+            onChange={onChange}
+            aria-invalid={invalid}
+            className="flex-1 bg-transparent font-mono text-[13px] outline-none"
+            placeholder="#2D478F"
+          />
+        </div>
+      </label>
+      <input
+        type="color"
+        aria-label={`Pick ${label.toLowerCase()}`}
+        value={colorPickerValue(value)}
+        onChange={onChange}
+        className="h-7 w-full cursor-pointer rounded-[4px] border border-[#ddd] bg-transparent p-0.5"
+      />
+      {invalid && <p className="text-[11px] text-[#eb0000]">Use a hex colour such as #2D478F.</p>}
+    </div>
+  );
+}
+
+function socialToText(social: Record<string, string> | undefined): string {
+  return Object.entries(social ?? {})
+    .map(([name, url]) => `${name}=${url}`)
+    .join('\n');
+}
+
+function textToSocial(text: string): Record<string, string> {
+  const social: Record<string, string> = {};
+  for (const row of text.split('\n').filter((line) => line.trim())) {
+    const split = row.indexOf('=');
+    if (split < 1) throw new Error('Use one Label=https://address social link per line.');
+    social[row.slice(0, split).trim()] = row.slice(split + 1).trim();
+  }
+  return social;
+}
+
+function PublicContactDetails({
+  onChallenge,
+  reloadKey,
+}: {
+  onChallenge: (challenge: StepUpMfaChallengeResponse) => void;
+  reloadKey: number;
+}) {
+  const [profile, setProfile] = useState<AccountPublicProfile | null>(null);
+  const [social, setSocial] = useState('');
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    getAccountPublicProfile()
+      .then((value) => {
+        setProfile(value);
+        setSocial(socialToText(value.social));
+        setLoadFailed(false);
+      })
+      .catch(() => setLoadFailed(true));
+  }, [reloadKey]);
+
+  const patch = (field: keyof AccountPublicProfile) =>
+    (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+      setProfile((p) => (p ? { ...p, [field]: e.target.value } : p));
+
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!profile) return;
+    setSaving(true);
+    try {
+      const result = await updateAccountPublicProfile({ ...profile, social: textToSocial(social) });
+      if (isStepUpChallenge(result)) {
+        onChallenge(result);
+        return;
+      }
+      setProfile(result);
+      setSocial(socialToText(result.social));
+      toast.success('Public contact details saved.');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not save public contact details.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <section className="flex flex-col gap-4">
+      <h2 className="text-[18px] font-bold">Public contact details</h2>
+      <p className="text-[13px] text-brand-gray-500">
+        These details belong to the main account, not a campus. They appear on Contact Us and in the
+        website footer independently of the installed template.
+      </p>
+      {loadFailed && <p role="alert" className="text-[13px] text-[#eb0000]">Public contact details could not be loaded.</p>}
+      {!profile && !loadFailed && <p role="status" className="text-[13px] text-[#666]">Loading public contact details…</p>}
+      {profile && (
+        <form onSubmit={(e) => void save(e)} className="grid grid-cols-1 gap-5 rounded-[16px] border border-[#eee] bg-white p-6 md:grid-cols-2">
+          <TextField label="Footer headline" value={profile.headline} onChange={patch('headline')} placeholder="Short tagline shown in the footer" />
+          <TextField label="Public email" type="email" value={profile.email} onChange={patch('email')} placeholder="support@example.com" />
+          <TextField label="Public phone" type="tel" value={profile.phone} onChange={patch('phone')} />
+          <label className="flex flex-col gap-1.5 text-[13px] font-medium">
+            Public address
+            <textarea
+              value={profile.address ?? ''}
+              onChange={patch('address')}
+              rows={3}
+              maxLength={600}
+              className="resize-none rounded-[8px] border border-[#ddd] px-3 py-2.5 text-[13px] outline-none focus:border-brand-blue"
+            />
+          </label>
+          <label className="flex flex-col gap-1.5 text-[13px] font-medium md:col-span-2">
+            Account description
+            <textarea
+              value={profile.description ?? ''}
+              onChange={patch('description')}
+              rows={3}
+              maxLength={1000}
+              className="resize-none rounded-[8px] border border-[#ddd] px-3 py-2.5 text-[13px] outline-none focus:border-brand-blue"
+            />
+          </label>
+          <label className="flex flex-col gap-1.5 text-[13px] font-medium md:col-span-2">
+            Social links (Label=https://address, one per line)
+            <textarea
+              value={social}
+              onChange={(e) => setSocial(e.target.value)}
+              rows={4}
+              maxLength={6700}
+              className="resize-none rounded-[8px] border border-[#ddd] px-3 py-2.5 text-[13px] outline-none focus:border-brand-blue"
+              placeholder={'Facebook=https://facebook.com/example\nInstagram=https://instagram.com/example'}
+            />
+          </label>
+          <label className="flex items-center gap-2 text-[13px] md:col-span-2">
+            <input
+              type="checkbox"
+              checked={profile.enquiriesEnabled}
+              onChange={(e) => setProfile((p) => (p ? { ...p, enquiriesEnabled: e.target.checked } : p))}
+              className="size-4 rounded border-[#ddd] accent-brand-blue"
+            />
+            Accept website enquiries in the admin inbox
+          </label>
+          <div className="md:col-span-2">
+            <button
+              type="submit"
+              disabled={saving}
+              className="flex h-[42px] items-center rounded-[8px] bg-brand-blue px-6 text-[13px] font-medium text-white hover:opacity-90 disabled:opacity-50"
+            >
+              {saving ? 'Saving…' : 'Save public contact details'}
+            </button>
+          </div>
+        </form>
+      )}
+    </section>
   );
 }
 
@@ -136,6 +426,7 @@ export default function SystemBrandingPage() {
   const [toggling, setToggling] = useState<string | null>(null);
   const [backendUnavailable, setBackendUnavailable] = useState(false);
   const [challenge, setChallenge] = useState<StepUpMfaChallengeResponse | null>(null);
+  const [profileReload, setProfileReload] = useState(0);
 
   const reload = useCallback(() => {
     getSystemBranding()
@@ -209,10 +500,15 @@ export default function SystemBrandingPage() {
   };
 
   const handleUpload = async (category: string, file: File) => {
+    const problem = assetProblem(category, file);
+    if (problem) {
+      toast.error(problem);
+      return;
+    }
     try {
       const result = await uploadSystemBrandingAsset(category, file);
       if (isStepUpChallenge(result)) { setChallenge(result); return; }
-      toast.success(`${category} uploaded.`);
+      toast.success(`${ASSET_SLOTS.find((slot) => slot.category === category)?.label ?? 'Image'} uploaded.`);
       getSystemBrandingAssets().then(setAssets).catch(() => {});
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Upload failed.');
@@ -230,7 +526,7 @@ export default function SystemBrandingPage() {
     }
   };
 
-  const set = (field: keyof SystemBrandingFull) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+  const set = (field: keyof SystemBrandingFull) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
     setBranding((p) => ({ ...p, [field]: e.target.value }));
 
   return (
@@ -326,296 +622,60 @@ export default function SystemBrandingPage() {
         </div>
       </section>
 
-      {/* Identity & contact form */}
-      <section className="flex flex-col gap-4">
-        <h2 className="text-[18px] font-bold">Identity and contact</h2>
-        <form onSubmit={(e) => void handleSave(e)} className="rounded-[16px] border border-[#eee] bg-white p-6">
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-            <div className="flex flex-col gap-1.5">
-              <label className="text-[13px] font-medium">Platform name</label>
-              <input
-                value={branding.name ?? ''}
-                onChange={set('name')}
-                className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
-                placeholder="e.g. Go Worship"
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <label className="text-[13px] font-medium">Short name</label>
-              <input
-                value={branding.shortName ?? ''}
-                onChange={set('shortName')}
-                className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
-                placeholder="e.g. GW"
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <label className="text-[13px] font-medium">Footer headline</label>
-              <input
-                value={branding.tagline ?? ''}
-                onChange={set('tagline')}
-                className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
-                placeholder="Short tagline shown in the footer"
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <label className="text-[13px] font-medium">Public email</label>
-              <input
-                type="email"
-                value={branding.supportEmail ?? ''}
-                onChange={set('supportEmail')}
-                className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
-                placeholder="support@example.com"
-              />
-            </div>
-            <div className="flex flex-col gap-1.5 md:col-span-2">
-              <label className="text-[13px] font-medium">Account description</label>
-              <textarea
-                value={branding.description ?? ''}
-                onChange={set('description')}
-                rows={3}
-                className="resize-none rounded-[8px] border border-[#ddd] px-3 py-2.5 text-[13px] outline-none focus:border-brand-blue"
-                placeholder="Describe the platform for public pages"
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <label className="text-[13px] font-medium">Home URL</label>
-              <input
-                type="url"
-                value={branding.homeUrl ?? ''}
-                onChange={set('homeUrl')}
-                className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
-                placeholder="https://example.com"
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <label className="text-[13px] font-medium">Support URL</label>
-              <input
-                type="url"
-                value={branding.supportUrl ?? ''}
-                onChange={set('supportUrl')}
-                className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
-                placeholder="https://support.example.com"
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <label className="text-[13px] font-medium">Terms URL</label>
-              <input
-                type="url"
-                value={branding.termsUrl ?? ''}
-                onChange={set('termsUrl')}
-                className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
-                placeholder="https://example.com/terms"
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <label className="text-[13px] font-medium">Privacy URL</label>
-              <input
-                type="url"
-                value={branding.privacyUrl ?? ''}
-                onChange={set('privacyUrl')}
-                className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
-                placeholder="https://example.com/privacy"
-              />
-            </div>
-          </div>
-
-          <div className="mt-6 flex items-center gap-3">
-            <button
-              type="submit"
-              disabled={saving}
-              className="flex h-[42px] items-center rounded-[8px] bg-brand-blue px-6 text-[13px] font-medium text-white disabled:opacity-50 hover:opacity-90"
-            >
-              {saving ? 'Saving…' : 'Save changes'}
-            </button>
-          </div>
-        </form>
-      </section>
-
-      {/* Public contact details */}
-      <section className="flex flex-col gap-4">
-        <h2 className="text-[18px] font-bold">Public contact details</h2>
-        <form
-          onSubmit={(e) => void handleSave(e)}
-          className="rounded-[16px] border border-[#eee] bg-white p-6"
-        >
-          <p className="mb-5 text-[13px] text-brand-gray-500">
-            These details belong to the main account, not a campus. They appear on Contact Us and in the
-            website footer independently of the installed template.
-          </p>
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-            <div className="flex flex-col gap-1.5">
-              <label className="text-[13px] font-medium">Footer headline</label>
-              <input
-                value={branding.tagline ?? ''}
-                onChange={set('tagline')}
-                className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
-                placeholder="Short tagline shown in the footer"
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <label className="text-[13px] font-medium">Public email</label>
-              <input
-                type="email"
-                value={branding.supportEmail ?? ''}
-                onChange={set('supportEmail')}
-                className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
-                placeholder="support@example.com"
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <label className="text-[13px] font-medium">Public phone</label>
-              <input
-                type="tel"
-                value={branding.phone ?? ''}
-                onChange={set('phone')}
-                className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
-                placeholder="+1 (555) 000-0000"
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <label className="text-[13px] font-medium">Public address</label>
-              <textarea
-                value={branding.address ?? ''}
-                onChange={set('address')}
-                rows={3}
-                className="resize-none rounded-[8px] border border-[#ddd] px-3 py-2.5 text-[13px] outline-none focus:border-brand-blue"
-                placeholder="Street, City, State, Country"
-              />
-            </div>
-            <div className="flex flex-col gap-1.5 md:col-span-2">
-              <label className="text-[13px] font-medium">Account description</label>
-              <textarea
-                value={branding.description ?? ''}
-                onChange={set('description')}
-                rows={3}
-                className="resize-none rounded-[8px] border border-[#ddd] px-3 py-2.5 text-[13px] outline-none focus:border-brand-blue"
-                placeholder="Describe the platform for public pages"
-              />
-            </div>
-            <div className="flex flex-col gap-1.5 md:col-span-2">
-              <label className="text-[13px] font-medium">Social links</label>
-              <textarea
-                value={branding.socialLinks ?? ''}
-                onChange={set('socialLinks')}
-                rows={4}
-                className="resize-none rounded-[8px] border border-[#ddd] px-3 py-2.5 text-[13px] outline-none focus:border-brand-blue"
-                placeholder={'Facebook=https://facebook.com/example\nInstagram=https://instagram.com/example'}
-              />
-              <p className="text-[11px] text-brand-gray-500">One per line in the format Label=https://address</p>
-            </div>
-          </div>
-          <div className="mt-5 flex items-center gap-2">
-            <input
-              id="accept-enquiries"
-              type="checkbox"
-              checked={!!branding.acceptEnquiries}
-              onChange={(e) => setBranding((p) => ({ ...p, acceptEnquiries: e.target.checked }))}
-              className="size-4 rounded border-[#ddd] accent-brand-blue"
+      <form onSubmit={(e) => void handleSave(e)} className="flex flex-col gap-8">
+        <BrandingSection title="Identity">
+          <TextField label="Title" value={branding.title} onChange={set('title')} placeholder="e.g. Go Worship" />
+          <TextField label="Platform name" value={branding.name} onChange={set('name')} placeholder="e.g. Go Worship" />
+          <TextField label="Short name" value={branding.shortName} onChange={set('shortName')} placeholder="e.g. GW" />
+          <TextField label="Browser tab title" value={branding.windowTitle} onChange={set('windowTitle')} />
+          <TextField label="Tagline" value={branding.tagline} onChange={set('tagline')} placeholder="Short tagline shown in the footer" />
+          <TextField label="Support email" type="email" value={branding.supportEmail} onChange={set('supportEmail')} placeholder="support@example.com" />
+          <SelectField label="Status" value={branding.status || 'DRAFT'} options={BRANDING_STATUSES} onChange={set('status')} />
+          <SelectField label="Theme" value={branding.themeMode || 'LIGHT'} options={BRANDING_THEMES} onChange={set('themeMode')} />
+          <div className="flex flex-col gap-1.5 md:col-span-2">
+            <label className="text-[13px] font-medium" htmlFor="branding-description">Description</label>
+            <textarea
+              id="branding-description"
+              value={branding.description ?? ''}
+              onChange={set('description')}
+              rows={3}
+              className="resize-none rounded-[8px] border border-[#ddd] px-3 py-2.5 text-[13px] outline-none focus:border-brand-blue"
             />
-            <label htmlFor="accept-enquiries" className="text-[13px]">
-              Accept website enquiries in the admin inbox
-            </label>
           </div>
-          <div className="mt-5">
-            <button
-              type="submit"
-              disabled={saving}
-              className="flex h-[42px] w-full items-center justify-center rounded-[8px] bg-brand-blue text-[13px] font-medium text-white disabled:opacity-50 hover:opacity-90"
-            >
-              {saving ? 'Saving…' : 'Save public contact details'}
-            </button>
-          </div>
-        </form>
-      </section>
+        </BrandingSection>
 
-      {/* Typography */}
-      <section className="flex flex-col gap-4">
-        <h2 className="text-[18px] font-bold">Typography</h2>
-        <form onSubmit={(e) => void handleSave(e)} className="rounded-[16px] border border-[#eee] bg-white p-6">
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-            <div className="flex flex-col gap-1.5">
-              <label className="text-[13px] font-medium">Body font</label>
-              <input
-                value={branding.primaryFont ?? ''}
-                onChange={set('primaryFont')}
-                className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
-                placeholder="e.g. Inter, Arial, sans-serif"
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <label className="text-[13px] font-medium">Heading font</label>
-              <input
-                value={branding.secondaryFont ?? ''}
-                onChange={set('secondaryFont')}
-                className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
-                placeholder="e.g. Inter, Arial, sans-serif"
-              />
-            </div>
-          </div>
-          <div className="mt-6 flex items-center gap-3">
-            <button
-              type="submit"
-              disabled={saving}
-              className="flex h-[42px] items-center rounded-[8px] bg-brand-blue px-6 text-[13px] font-medium text-white disabled:opacity-50 hover:opacity-90"
-            >
-              {saving ? 'Saving…' : 'Save typography'}
-            </button>
-          </div>
-        </form>
-      </section>
+        <BrandingSection title="Colors" columns="grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+          {BRAND_COLOR_FIELDS.map(([field, label]) => (
+            <ColorField key={field} label={label} value={branding[field]} onChange={set(field)} />
+          ))}
+        </BrandingSection>
 
-      {/* Brand colors */}
-      <section className="flex flex-col gap-4">
-        <h2 className="text-[18px] font-bold">Brand colors</h2>
-        <form onSubmit={(e) => void handleSave(e)} className="rounded-[16px] border border-[#eee] bg-white p-6">
-          <div className="grid grid-cols-2 gap-5 md:grid-cols-3 lg:grid-cols-4">
-            {(
-              [
-                ['primaryColor', 'Primary color'],
-                ['secondaryColor', 'Secondary color'],
-                ['accentColor', 'Accent color'],
-                ['backgroundColor', 'Background'],
-                ['surfaceColor', 'Surface'],
-                ['textColor', 'Text'],
-                ['mutedTextColor', 'Muted text'],
-                ['borderColor', 'Border'],
-                ['successColor', 'Success'],
-                ['warningColor', 'Warning'],
-                ['errorColor', 'Error'],
-              ] as [keyof SystemBrandingFull, string][]
-            ).map(([field, label]) => (
-              <div key={field} className="flex flex-col gap-1.5">
-                <label className="text-[13px] font-medium">{label}</label>
-                <div className="flex h-[42px] items-center gap-2 rounded-[8px] border border-[#ddd] px-3">
-                  <input
-                    type="color"
-                    value={String(branding[field] || '#263C87')}
-                    onChange={set(field)}
-                    className="size-7 cursor-pointer rounded-[4px] border border-[#ddd] bg-transparent p-0.5"
-                  />
-                  <input
-                    type="text"
-                    value={String(branding[field] ?? '')}
-                    onChange={set(field)}
-                    className="flex-1 bg-transparent font-mono text-[13px] outline-none"
-                    placeholder="#000000"
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-          <div className="mt-6 flex items-center gap-3">
-            <button
-              type="submit"
-              disabled={saving}
-              className="flex h-[42px] items-center rounded-[8px] bg-brand-blue px-6 text-[13px] font-medium text-white disabled:opacity-50 hover:opacity-90"
-            >
-              {saving ? 'Saving…' : 'Save colors'}
-            </button>
-          </div>
-        </form>
-      </section>
+        <BrandingSection title="Typography">
+          <TextField label="Primary font" value={branding.primaryFont} onChange={set('primaryFont')} placeholder="e.g. Inter, Arial, sans-serif" />
+          <TextField label="Secondary font" value={branding.secondaryFont} onChange={set('secondaryFont')} placeholder="e.g. Inter, Arial, sans-serif" />
+        </BrandingSection>
+
+        <BrandingSection title="Site links">
+          <TextField label="Home URL" type="url" value={branding.homeUrl} onChange={set('homeUrl')} placeholder="https://example.com" />
+          <TextField label="Support URL" type="url" value={branding.supportUrl} onChange={set('supportUrl')} placeholder="https://support.example.com" />
+          <TextField label="Terms URL" type="url" value={branding.termsUrl} onChange={set('termsUrl')} placeholder="https://example.com/terms" />
+          <TextField label="Privacy URL" type="url" value={branding.privacyUrl} onChange={set('privacyUrl')} placeholder="https://example.com/privacy" />
+          <TextField label="Documentation URL" type="url" value={branding.docsUrl} onChange={set('docsUrl')} placeholder="https://docs.example.com" />
+          <TextField label="Social handle" value={branding.twitterHandle} onChange={set('twitterHandle')} placeholder="@example" />
+        </BrandingSection>
+
+        <div>
+          <button
+            type="submit"
+            disabled={saving}
+            className="flex h-[42px] items-center rounded-[8px] bg-brand-blue px-6 text-[13px] font-medium text-white hover:opacity-90 disabled:opacity-50"
+          >
+            {saving ? 'Saving…' : 'Save branding'}
+          </button>
+        </div>
+      </form>
+
+      <PublicContactDetails onChallenge={setChallenge} reloadKey={profileReload} />
 
       {/* Brand assets */}
       <section className="flex flex-col gap-4">
@@ -640,7 +700,7 @@ export default function SystemBrandingPage() {
       {challenge && (
         <StepUpMfaDialog
           challenge={challenge}
-          onSuccess={() => { setChallenge(null); reload(); }}
+          onSuccess={() => { setChallenge(null); reload(); setProfileReload((k) => k + 1); }}
           onClose={() => setChallenge(null)}
         />
       )}
