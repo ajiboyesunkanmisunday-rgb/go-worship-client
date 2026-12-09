@@ -4,112 +4,53 @@ import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { FileText, ExternalLink, Eye, EyeOff } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import {
-  getSystemSiteTemplates,
-  publishSystemSiteTemplate,
-  unpublishSystemSiteTemplate,
-} from '@/lib/api/system';
+import { getSystemSitePages, updateSystemSitePage, type SitePageView } from '@/lib/api/system';
 import { toast } from 'sonner';
 
-type PageDef = {
-  key: string;
-  templateType: string;
-  label: string;
-  description: string;
-  slug: string;
-};
+type PageKind = { slug: string; label: string };
 
-const PAGE_DEFS: PageDef[] = [
-  {
-    key: 'terms',
-    templateType: 'TERMS',
-    label: 'Terms and Conditions',
-    description: 'Platform terms of service shown to all users.',
-    slug: 'terms',
-  },
-  {
-    key: 'privacy',
-    templateType: 'PRIVACY',
-    label: 'Privacy Notice',
-    description: 'Privacy policy and data handling disclosure.',
-    slug: 'privacy',
-  },
-  {
-    key: 'support',
-    templateType: 'SUPPORT',
-    label: 'Support',
-    description: 'Help and contact information for users.',
-    slug: 'support',
-  },
-  {
-    key: 'documentation',
-    templateType: 'DOCUMENTATION',
-    label: 'Documentation',
-    description: 'Platform guides and usage documentation.',
-    slug: 'documentation',
-  },
-  {
-    key: 'downloads',
-    templateType: 'DOWNLOADS',
-    label: 'Downloads',
-    description: 'Downloadable resources and assets.',
-    slug: 'downloads',
-  },
+const PAGE_KINDS: PageKind[] = [
+  { slug: 'terms',    label: 'Terms and conditions' },
+  { slug: 'privacy',  label: 'Privacy notice' },
+  { slug: 'support',  label: 'Support' },
+  { slug: 'docs',     label: 'Documentation' },
+  { slug: 'downloads', label: 'Downloads' },
 ];
 
-type TemplateRecord = Record<string, unknown> & {
-  id?: string;
-  templateId?: string;
-  templateType?: string;
-  status?: string;
-  published?: boolean;
-  name?: string;
-};
-
-function isPublished(t: TemplateRecord | undefined): boolean {
-  if (!t) return false;
-  return !!(t.published || /published/i.test(String(t.status ?? '')));
-}
-
 export default function SystemSitePagesPage() {
-  const [templates, setTemplates] = useState<TemplateRecord[]>([]);
+  const [pages, setPages] = useState<SitePageView[]>([]);
   const [toggling, setToggling] = useState<string | null>(null);
+  const [error, setError] = useState('');
 
-  const reload = useCallback(() => {
-    getSystemSiteTemplates()
-      .then((data) => setTemplates(Array.isArray(data) ? (data as TemplateRecord[]) : []))
-      .catch(() => {});
+  const reload = useCallback(async () => {
+    try {
+      const rows = await getSystemSitePages();
+      setPages(Array.isArray(rows) ? rows : []);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to load pages.');
+    }
   }, []);
 
-  useEffect(() => {
-    reload();
-  }, [reload]);
+  useEffect(() => { void reload(); }, [reload]);
 
-  const findTemplate = (def: PageDef): TemplateRecord | undefined =>
-    templates.find(
-      (t) =>
-        String(t.templateType ?? '').toUpperCase() === def.templateType ||
-        String(t.name ?? '').toLowerCase().includes(def.key)
-    );
-
-  const handleToggle = async (def: PageDef) => {
-    const tpl = findTemplate(def);
-    if (!tpl) {
-      toast.error('Page template not found. Create it first via Site Templates.');
+  const handleToggle = async (kind: PageKind) => {
+    const page = pages.find((p) => p.slug === kind.slug);
+    if (!page) {
+      toast.error('Page not found. Edit and save it first.');
       return;
     }
-    const tid = String(tpl.id ?? tpl.templateId ?? '');
-    if (!tid) return;
-    setToggling(def.key);
+    setToggling(kind.slug);
     try {
-      if (isPublished(tpl)) {
-        await unpublishSystemSiteTemplate(tid);
-        toast.success(`${def.label} hidden from public.`);
-      } else {
-        await publishSystemSiteTemplate(tid);
-        toast.success(`${def.label} published.`);
-      }
-      reload();
+      await updateSystemSitePage(page.slug, {
+        title: page.title,
+        body: page.mode === 'TEXT' ? page.body : '',
+        mode: page.mode,
+        published: !page.published,
+        uploadId: null,
+        expectedRevision: page.revision,
+      });
+      toast.success(page.published ? `${kind.label} hidden from public.` : `${kind.label} published.`);
+      await reload();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Action failed.');
     } finally {
@@ -122,66 +63,71 @@ export default function SystemSitePagesPage() {
       <div>
         <h1 className="text-[26px] font-bold lg:text-[32px]">Website Information</h1>
         <p className="mt-1 text-[14px] text-[#666]">
-          Manage public-facing policy and resource pages shown on the platform website.
+          Publish clear information for your visitors. Only platform administrators can update these pages.
         </p>
       </div>
 
+      {error && (
+        <div className="rounded-[10px] border border-red-200 bg-red-50 px-4 py-3 text-[13px] text-red-700">
+          {error}
+        </div>
+      )}
+
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {PAGE_DEFS.map((def) => {
-          const tpl = findTemplate(def);
-          const pub = isPublished(tpl);
-          const busy = toggling === def.key;
+        {PAGE_KINDS.map((kind) => {
+          const page = pages.find((p) => p.slug === kind.slug);
+          const pub = page?.published ?? false;
+          const ready = page?.ready ?? false;
+          const busy = toggling === kind.slug;
 
           return (
             <div
-              key={def.key}
+              key={kind.slug}
               className="flex flex-col gap-4 rounded-[16px] border border-[#eee] bg-white p-6"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-[#f0f4ff]">
                   <FileText className="size-5 text-brand-blue" />
                 </div>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => void handleToggle(def)}
-                  title={pub ? 'Hide page' : 'Publish page'}
-                  className={cn(
-                    'flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-medium transition-colors',
-                    pub
-                      ? 'bg-[#e7f7ee] text-[#34a853] hover:bg-[#d4f1df]'
-                      : 'bg-[#f5f5f5] text-[#666] hover:bg-[#eee]',
-                    busy && 'opacity-50'
-                  )}
-                >
-                  {pub ? (
-                    <>
-                      <Eye className="size-3.5" />
-                      Published
-                    </>
-                  ) : (
-                    <>
-                      <EyeOff className="size-3.5" />
-                      Not public
-                    </>
-                  )}
-                </button>
+                {ready && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void handleToggle(kind)}
+                    title={pub ? 'Hide page' : 'Publish page'}
+                    className={cn(
+                      'flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-medium transition-colors',
+                      pub
+                        ? 'bg-[#e7f7ee] text-[#34a853] hover:bg-[#d4f1df]'
+                        : 'bg-[#f5f5f5] text-[#666] hover:bg-[#eee]',
+                      busy && 'opacity-50'
+                    )}
+                  >
+                    {pub ? (
+                      <><Eye className="size-3.5" /> Published</>
+                    ) : (
+                      <><EyeOff className="size-3.5" /> Not public</>
+                    )}
+                  </button>
+                )}
               </div>
 
               <div>
-                <h3 className="text-[16px] font-bold text-[#111]">{def.label}</h3>
-                <p className="mt-1 text-[13px] text-[#666]">{def.description}</p>
+                <h3 className="text-[16px] font-bold text-[#111]">{kind.label}</h3>
+                <p className="mt-1 text-[12px] text-[#999]">
+                  {!page ? 'No content yet' : pub ? 'Public' : ready ? 'Draft / hidden' : 'No content yet'}
+                </p>
               </div>
 
               <div className="mt-auto flex items-center gap-3">
                 <Link
-                  href={`/system/site-pages/edit/${def.key}`}
+                  href={`/system/site-pages/edit/${kind.slug}`}
                   className="flex h-[36px] flex-1 items-center justify-center rounded-[8px] bg-brand-blue text-[13px] font-medium text-white transition-opacity hover:opacity-90"
                 >
                   Edit content
                 </Link>
                 <a
-                  href={`/${def.slug}`}
+                  href={`/${kind.slug}`}
                   target="_blank"
                   rel="noreferrer"
                   className="flex size-[36px] shrink-0 items-center justify-center rounded-[8px] border border-[#eee] text-[#666] transition-colors hover:border-brand-blue hover:text-brand-blue"

@@ -67,7 +67,6 @@ export function UserForm() {
         userType,
         roleCodes,
         sendInviteEmail: true,
-        profile: { fullName, email },
       });
 
       if (isStepUpChallenge(data)) {

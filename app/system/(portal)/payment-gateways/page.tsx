@@ -9,8 +9,11 @@ import {
   updateSystemPaymentGateway,
   setSystemPaymentGatewayActive,
   setSystemPlatformDefaultGateway,
+  getSystemPaymentGatewayRuntime,
+  setSystemPaymentGatewayRuntime,
   type SystemPaymentGateway,
   type CreatePaymentGatewayPayload,
+  type GatewayRuntimeStatus,
 } from '@/lib/api/system';
 import { toast } from 'sonner';
 import * as Dialog from '@radix-ui/react-dialog';
@@ -95,19 +98,43 @@ function GatewayForm({ initial, onSave, onClose }: GatewayFormProps) {
 
 export default function SystemPaymentGatewaysPage() {
   const [gateways, setGateways] = useState<SystemPaymentGateway[]>([]);
+  const [runtime, setRuntime] = useState<GatewayRuntimeStatus | null>(null);
+  const [runtimeEnv, setRuntimeEnv] = useState('');
+  const [runtimeBusy, setRuntimeBusy] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [editGateway, setEditGateway] = useState<SystemPaymentGateway | null>(null);
 
   const reload = () => {
     getSystemPaymentGateways().then(setGateways).catch(() => {});
+    getSystemPaymentGatewayRuntime()
+      .then((r) => { setRuntime(r); setRuntimeEnv((prev) => prev || r.environment); })
+      .catch(() => {});
   };
 
   useEffect(() => { reload(); }, []);
 
   const handleCreate = async (payload: CreatePaymentGatewayPayload) => {
-    await createSystemPaymentGateway(payload);
+    const enriched: CreatePaymentGatewayPayload = {
+      ...payload,
+      capabilities: payload.gatewayType === 'LEADREMIT_PAY' ? ['COLLECT_JS', 'TOKENIZED'] : [],
+    };
+    await createSystemPaymentGateway(enriched);
     toast.success('Gateway created.');
     reload();
+  };
+
+  const handleSwitchRuntime = async () => {
+    if (!runtime || !runtimeEnv || runtimeEnv === runtime.environment || runtimeBusy) return;
+    setRuntimeBusy(true);
+    try {
+      await setSystemPaymentGatewayRuntime({ expectedEnvironment: runtime.environment, environment: runtimeEnv });
+      toast.success(`New payments will now use ${runtimeEnv}.`);
+      reload();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to switch environment.');
+    } finally {
+      setRuntimeBusy(false);
+    }
   };
 
   const handleUpdate = async (id: string, payload: CreatePaymentGatewayPayload) => {
@@ -150,6 +177,38 @@ export default function SystemPaymentGatewaysPage() {
           <Plus className="size-4" /> Add Gateway
         </button>
       </div>
+
+      {runtime && (
+        <div className="rounded-[14px] bg-white p-6">
+          <h2 className="text-[16px] font-bold mb-1">Application payment environment</h2>
+          <p className="text-[13px] text-[#666] mb-3">
+            New payments use: <strong>{runtime.environment}</strong>. This applies to all tenants and subscription billing.
+          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <select
+              value={runtimeEnv}
+              onChange={(e) => setRuntimeEnv(e.target.value)}
+              disabled={runtimeBusy}
+              className="h-[38px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue bg-white"
+            >
+              {(['LOCAL', 'SANDBOX', 'STAGING', 'PRODUCTION'] as const).map((env) => (
+                <option key={env} value={env}>{env.charAt(0) + env.slice(1).toLowerCase()}</option>
+              ))}
+            </select>
+            <button
+              type="button"
+              disabled={runtimeBusy || !runtimeEnv || runtimeEnv === runtime.environment || !runtime.configuredEnvironments.includes(runtimeEnv)}
+              onClick={() => void handleSwitchRuntime()}
+              className="h-[38px] rounded-[8px] bg-brand-blue px-4 text-[13px] font-medium text-white disabled:opacity-50 hover:opacity-90"
+            >
+              {runtimeBusy ? 'Switching…' : `Use ${runtimeEnv || 'selected'} for new payments`}
+            </button>
+            {runtimeEnv && !runtime.configuredEnvironments.includes(runtimeEnv) && (
+              <span className="text-[12px] text-amber-600">API credentials not configured for this environment.</span>
+            )}
+          </div>
+        </div>
+      )}
 
       <div className="rounded-[14px] bg-white p-6">
         {gateways.length === 0 ? (

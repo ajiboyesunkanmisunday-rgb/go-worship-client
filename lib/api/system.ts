@@ -306,11 +306,6 @@ export type ProvisionSystemUserPayload = {
   userType: SystemUserType;
   roleCodes: string[];
   sendInviteEmail?: boolean;
-  profile?: {
-    fullName?: string;
-    email?: string;
-    phone?: string;
-  };
 };
 
 export const provisionSystemUser = (payload: ProvisionSystemUserPayload) =>
@@ -369,15 +364,22 @@ export type SystemPaymentGateway = {
   gatewayType?: string;
   environment?: string;
   displayName?: string;
-  capabilities?: string;
+  capabilities?: string[];
   active?: boolean;
   platformDefault?: boolean;
+};
+
+export type GatewayRuntimeStatus = {
+  environment: string;
+  deploymentDefault: string;
+  configuredEnvironments: string[];
 };
 
 export type CreatePaymentGatewayPayload = {
   gatewayType: string;
   environment?: string;
   displayName?: string;
+  capabilities?: string[];
   active?: boolean;
   platformDefault?: boolean;
 };
@@ -882,6 +884,14 @@ export const setSystemPlatformDefaultGateway = (providerId: string, environment?
     `/system/payment-gateways/${encodeURIComponent(providerId)}/platform-default${environment ? `?environment=${encodeURIComponent(environment)}` : ''}`
   );
 
+/** GET /system/payment-gateways/runtime */
+export const getSystemPaymentGatewayRuntime = () =>
+  api.get<GatewayRuntimeStatus>('/system/payment-gateways/runtime');
+
+/** PATCH /system/payment-gateways/runtime */
+export const setSystemPaymentGatewayRuntime = (payload: { expectedEnvironment: string; environment: string }) =>
+  api.patch<unknown>('/system/payment-gateways/runtime', payload);
+
 /* -------- System Tenant Domain Reactivation --------------------------- */
 
 /** GET /system/tenants/{tenantId}/custom-domain/reactivation */
@@ -1135,3 +1145,46 @@ export const getSystemTemplateLibraryPreview = (code: string) =>
 /** POST /system/support/tickets/{id}/reply */
 export const replySystemSupportTicket = (id: string, payload: { content: string }) =>
   api.post<unknown>(`/system/support/tickets/${encodeURIComponent(id)}/reply`, payload);
+
+/* -------- System Site Pages (/system/site-pages) ----------------------- */
+
+export type SitePageView = {
+  slug: string;
+  title: string;
+  body: string;
+  mode: 'TEXT' | 'DOCUMENT';
+  published: boolean;
+  ready: boolean;
+  fileName?: string;
+  contentType?: string;
+  fileUrl?: string;
+  revision: number;
+  updatedAt?: string;
+};
+
+export type SitePageUpdatePayload = {
+  title: string;
+  body: string;
+  mode: 'TEXT' | 'DOCUMENT';
+  published: boolean;
+  uploadId?: string | null;
+  expectedRevision: number;
+};
+
+/** GET /system/site-pages */
+export const getSystemSitePages = () =>
+  api.get<SitePageView[]>('/system/site-pages');
+
+/** PUT /system/site-pages/{slug} */
+export const updateSystemSitePage = (slug: string, payload: SitePageUpdatePayload) =>
+  api.put<SitePageView>(`/system/site-pages/${encodeURIComponent(slug)}`, payload);
+
+/** POST /system/site-pages/{slug}/uploads */
+export const uploadSystemSitePageDocument = (slug: string, file: File) => {
+  const data = new FormData();
+  data.append('file', file);
+  return api.post<{ uploadId: string; fileName: string; contentType: string; extractedText: string }>(
+    `/system/site-pages/${encodeURIComponent(slug)}/uploads`,
+    data
+  );
+};
