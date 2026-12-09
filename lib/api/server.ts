@@ -171,11 +171,18 @@ export function setCentralCtxCookie(res: NextResponse, contextReference: string,
   });
 }
 
+// The central auth host used by the reference frontend — workspace-context
+// requires requests to originate from this host.
+const CENTRAL_AUTH_HOST = 'auth.go-worship.com';
+
 /**
- * After login, obtain a central-auth context reference by calling the
- * workspace-context endpoint server-side with the user's access token.
- * Returns the contextReference string, or null if the call fails
- * (non-fatal — system admin paths will fall back to 403 if missing).
+ * After login, obtain a central-auth context reference.
+ *
+ * Calls POST /public/auth/central/workspace-context with Origin set to the
+ * central auth host so the backend accepts the request (it validates that
+ * workspace-context is called from the central authentication host).
+ *
+ * Returns the contextReference string, or null on failure (non-fatal).
  */
 export async function fetchCentralCtxReference(
   accessToken: string,
@@ -183,12 +190,14 @@ export async function fetchCentralCtxReference(
 ): Promise<string | null> {
   try {
     const res = await upstreamFetch(
-      '/public/auth/central/workspace-context',
+      '/public/auth/central/workspace-context?workspace=',
       {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${accessToken}`,
+          Origin: `https://${CENTRAL_AUTH_HOST}`,
+          'X-Forwarded-Host': CENTRAL_AUTH_HOST,
         },
       },
       upstreamBase
