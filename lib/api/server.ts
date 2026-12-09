@@ -1,3 +1,4 @@
+import { createHmac, randomBytes } from 'crypto';
 import { NextResponse } from 'next/server';
 
 /** Server-only helpers shared by the BFF route handlers. */
@@ -169,6 +170,27 @@ export function setCentralCtxCookie(res: NextResponse, contextReference: string,
     ...baseCookie,
     maxAge: rememberMe ? 60 * 60 * 24 * 30 : 60 * 30,
   });
+}
+
+/** HMAC headers that signal SIGNED_SYSTEM_OWNER_OVERRIDE to TenantContextFilter. */
+export function buildSystemOwnerHmacHeaders(
+  method: string,
+  apiPath: string,
+): Record<string, string> {
+  const secret = process.env.LOGIN_HMAC_SECRET;
+  const tenantId = process.env.API_TENANT_ID;
+  if (!secret || !tenantId) return {};
+  const ts = Date.now();
+  const nonce = randomBytes(16).toString('hex');
+  // Same canonical format as the login BFF — tenantId|ts|nonce|METHOD|path
+  const canonical = `${tenantId}|${ts}|${nonce}|${method}|${apiPath}`;
+  const sig = createHmac('sha256', secret).update(canonical, 'utf8').digest('base64');
+  return {
+    'X-Tenant-Id': tenantId,
+    'X-Tenant-Timestamp': String(ts),
+    'X-Tenant-Nonce': nonce,
+    'X-Tenant-Signature': sig,
+  };
 }
 
 // The central auth host used by the reference frontend — workspace-context

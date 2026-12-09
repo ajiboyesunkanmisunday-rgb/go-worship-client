@@ -11,6 +11,7 @@ import {
   SYSTEM_API_HOST,
   UPSTREAM,
   UPSTREAM_DIRECT,
+  buildSystemOwnerHmacHeaders,
   clearSessionCookies,
   readJson,
   resolveEffectiveUpstream,
@@ -190,10 +191,23 @@ async function proxy(req: NextRequest, path: string[]) {
   // request as CENTRAL_API_SYSTEM_OWNER (systemAdmin=true) even after the JWT
   // filter has set hasTenant=true. The context reference is obtained after login
   // by calling /public/auth/central/workspace-context and stored in gw_ctx.
+  //
+  // When gw_ctx is unavailable (workspace-context unreachable), fall back to
+  // HMAC signing — if TenantContextFilter checks SIGNED_SYSTEM_OWNER_OVERRIDE
+  // before PRE_BOUND_CONTEXT (JWT), the signature grants systemAdmin=true for
+  // branding and site-templates endpoints that require it.
   const pathStr = path.join('/');
   if (pathStr.startsWith('system/')) {
     const ctxRef = jar.get(CENTRAL_CTX_COOKIE)?.value;
-    if (ctxRef) inbound.set('X-Central-Auth-Context', ctxRef);
+    if (ctxRef) {
+      inbound.set('X-Central-Auth-Context', ctxRef);
+    } else {
+      // Fallback: HMAC-sign the upstream path so TenantContextFilter can resolve
+      // SIGNED_SYSTEM_OWNER_OVERRIDE even when no contextReference is available.
+      const apiPath = `${API_PREFIX}/${pathStr}${req.nextUrl.search ?? ''}`.split('?')[0];
+      const hmacHeaders = buildSystemOwnerHmacHeaders(req.method, apiPath);
+      for (const [k, v] of Object.entries(hmacHeaders)) inbound.set(k, v);
+    }
   }
 
   // /public/* endpoints require an Origin header — the backend's CORS filter
