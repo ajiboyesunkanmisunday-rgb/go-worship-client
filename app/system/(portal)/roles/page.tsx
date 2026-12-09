@@ -100,11 +100,13 @@ function PermDetailModal({
 
 function RoleDetailDrawer({
   roleId,
+  preloadedRole,
   open,
   onClose,
   onDeleted,
 }: {
   roleId: string | null;
+  preloadedRole?: SystemRole | null;
   open: boolean;
   onClose: () => void;
   onDeleted: (id: string) => void;
@@ -125,8 +127,13 @@ function RoleDetailDrawer({
     if (!roleId) return;
     setLoading(true);
     setLoadError(false);
+    // Use role data already in the list rather than calling GET /system/roles/{id},
+    // which the backend does not serve reliably for individual role records.
+    const rolePromise: Promise<SystemRole> = preloadedRole
+      ? Promise.resolve(preloadedRole)
+      : getSystemRole(roleId);
     Promise.all([
-      getSystemRole(roleId),
+      rolePromise,
       getSystemPermissions(),
       getSystemRolePermissions(roleId),
     ]).then(([r, perms, rp]) => {
@@ -157,7 +164,7 @@ function RoleDetailDrawer({
       setAssigned(ids);
     }).catch(() => { setLoadError(true); })
     .finally(() => setLoading(false));
-  }, [roleId]);
+  }, [roleId, preloadedRole]);
 
   useEffect(() => {
     if (open) load();
@@ -242,7 +249,7 @@ function RoleDetailDrawer({
                 </div>
                 <p className="text-[15px] font-semibold text-[#333]">Role details unavailable</p>
                 <p className="text-[13px] text-brand-gray-500">
-                  The server could not return this role's details. This is a backend issue and cannot be resolved here.
+                  Could not load role permissions. Check your connection and try again.
                 </p>
                 <button
                   type="button"
@@ -660,6 +667,7 @@ function CreatePermModal({ open, onClose, onCreated }: { open: boolean; onClose:
 export default function SystemRolesPage() {
   const [activeTab, setActiveTab] = useState<'Roles' | 'Permissions'>('Roles');
   const [roles, setRoles] = useState<Role[]>([]);
+  const [rawRoles, setRawRoles] = useState<SystemRole[]>([]);
   const [permissions, setPermissions] = useState<Permission[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedRoleId, setSelectedRoleId] = useState<string | null>(null);
@@ -677,6 +685,7 @@ export default function SystemRolesPage() {
   const loadAll = useCallback(() => {
     getSystemRoles()
       .then((arr) => {
+        setRawRoles(arr);
         setRoles(arr.map((r) => ({
           id: String(r.id ?? r.code ?? ''),
           name: String(r.name ?? r.code ?? ''),
@@ -937,6 +946,7 @@ export default function SystemRolesPage() {
 
       <RoleDetailDrawer
         roleId={selectedRoleId}
+        preloadedRole={rawRoles.find((r) => String(r.id ?? r.code ?? '') === selectedRoleId) ?? null}
         open={roleDrawerOpen}
         onClose={() => setRoleDrawerOpen(false)}
         onDeleted={handleRoleDeleted}
