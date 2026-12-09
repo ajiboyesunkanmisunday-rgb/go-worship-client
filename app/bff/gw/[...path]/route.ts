@@ -173,13 +173,16 @@ async function proxy(req: NextRequest, path: string[]) {
   // tenant context regardless of which upstream path is used.
   if (originalHost) inbound.set('X-Forwarded-Host', originalHost);
 
-  // When bypassing NGINX via UPSTREAM_DIRECT, the default Host header would be
-  // the Docker service hostname (go-worship-api:8585). The backend resolves tenant
-  // context from the Host header first; an unrecognised Host returns
-  // TENANT_DOMAIN_NOT_FOUND even when X-Forwarded-Host is correct.
-  // Set Host to the canonical API hostname so the backend accepts the request.
+  // When bypassing NGINX via UPSTREAM_DIRECT the Docker service hostname
+  // (go-worship-api:8585) would be used as Host, which the backend rejects.
+  // We must supply an explicit Host that the backend recognises. Crucially, the
+  // Host must be a system-owner domain (e.g. app.go-worship.com) so that
+  // TenantContextFilter's applySystemPreAuthTenantOverrideIfAllowed check passes
+  // and sets systemAdminContext=true for system-owner API calls. Using
+  // SYSTEM_API_HOST (api.go-worship.com) silently prevents that override because
+  // api.go-worship.com is not in SYSTEM_OWNER_DOMAINS.
   if (effectiveUpstream === UPSTREAM_DIRECT && UPSTREAM_DIRECT !== UPSTREAM) {
-    inbound.set('Host', SYSTEM_API_HOST);
+    inbound.set('Host', originalHost || SYSTEM_API_HOST);
   }
 
   // /public/* endpoints require an Origin header — the backend's CORS filter
