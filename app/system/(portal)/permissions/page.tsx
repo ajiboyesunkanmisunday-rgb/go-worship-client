@@ -30,10 +30,12 @@ function InfoRow({ label, value }: { label: string; value: string }) {
 
 function PermissionDetailModal({
   permId,
+  preloadedPerm,
   open,
   onClose,
 }: {
   permId: string | null;
+  preloadedPerm?: SystemPermission | null;
   open: boolean;
   onClose: () => void;
 }) {
@@ -43,11 +45,15 @@ function PermissionDetailModal({
   useEffect(() => {
     if (!permId || !open) return;
     setFetchError(false);
+    if (preloadedPerm) {
+      setPerm(preloadedPerm);
+      return;
+    }
     setPerm(null);
     getSystemPermissionById(permId)
       .then(setPerm)
       .catch(() => setFetchError(true));
-  }, [permId, open]);
+  }, [permId, preloadedPerm, open]);
 
   return (
     <Dialog.Root open={open} onOpenChange={(v) => { if (!v) onClose(); }}>
@@ -86,6 +92,7 @@ function PermissionDetailModal({
 
 export default function SystemPermissionsPage() {
   const [permissions, setPermissions] = useState<PermRow[]>([]);
+  const [rawPermissions, setRawPermissions] = useState<SystemPermission[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -94,6 +101,7 @@ export default function SystemPermissionsPage() {
   const load = useCallback(() => {
     getSystemPermissions()
       .then((arr) => {
+        setRawPermissions(arr);
         const rows: PermRow[] = arr
           .map((p) => ({
             id: String(p.id ?? p.code ?? ''),
@@ -196,6 +204,7 @@ export default function SystemPermissionsPage() {
 
       <PermissionDetailModal
         permId={selectedId}
+        preloadedPerm={rawPermissions.find((p) => String(p.id ?? p.code ?? '') === selectedId) ?? null}
         open={modalOpen}
         onClose={() => { setModalOpen(false); setSelectedId(null); }}
       />
