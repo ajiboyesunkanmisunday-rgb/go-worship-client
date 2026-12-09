@@ -192,6 +192,10 @@ const CENTRAL_AUTH_HOST = 'auth.go-worship.com';
  */
 export async function fetchCentralCtxReference(): Promise<string | null> {
   try {
+    // Use UPSTREAM_DIRECT (Docker-network socket) rather than the public
+    // UPSTREAM (NGINX at api.go-worship.com) to avoid hairpin-NAT failures
+    // when the backend container calls back through the host's public IP.
+    // upstreamFetch sets Host: api.go-worship.com automatically for UPSTREAM_DIRECT.
     const res = await upstreamFetch(
       '/public/auth/central/workspace-context?workspace=',
       {
@@ -202,7 +206,7 @@ export async function fetchCentralCtxReference(): Promise<string | null> {
           'X-Forwarded-Host': CENTRAL_AUTH_HOST,
         },
       },
-      UPSTREAM
+      UPSTREAM_DIRECT
     );
     if (!res.ok) return null;
     const data = await readJson(res);
