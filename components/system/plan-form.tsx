@@ -36,7 +36,7 @@ export function PlanForm({ mode, id }: { mode: 'create' | 'edit'; id?: string })
   const isEdit = mode === 'edit';
   const back = '/system/plans';
   const [result, setResult] = useState<'success' | 'error' | null>(null);
-  const [plan, setPlan] = useState({ name: '', price: '', users: '', code: '', currency: 'USD', billingCycle: 'MONTHLY', description: '' });
+  const [plan, setPlan] = useState({ name: '', price: '', users: '', campuses: '', code: '', currency: 'USD', billingCycle: 'MONTHLY', description: '', trialPeriodDays: '0', active: true, publicPlan: false });
   const [formKey, setFormKey] = useState(0);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [challenge, setChallenge] = useState<StepUpMfaChallengeResponse | null>(null);
@@ -49,10 +49,14 @@ export function PlanForm({ mode, id }: { mode: 'create' | 'edit'; id?: string })
           name: String(d.name ?? ''),
           price: String(d.price ?? ''),
           users: String(d.maxUsers ?? ''),
+          campuses: String(d.maxCampuses ?? ''),
           code: String(d.code ?? ''),
           currency: String(d.currency ?? 'USD'),
           billingCycle: String(d.billingCycle ?? 'MONTHLY'),
           description: String(d.description ?? ''),
+          trialPeriodDays: String(d.trialPeriodDays ?? 0),
+          active: d.active !== false,
+          publicPlan: d.publicPlan === true,
         });
         setFormKey((k) => k + 1);
       })
@@ -67,8 +71,7 @@ export function PlanForm({ mode, id }: { mode: 'create' | 'edit'; id?: string })
     const fd = new FormData(e.currentTarget);
     const errors: Record<string, string> = {};
     if (!fd.get('name')) errors.name = 'Plan name is required';
-    if (!fd.get('price')) errors.price = 'Monthly price is required';
-    if (!fd.get('users')) errors.users = 'Max users is required';
+    if (!fd.get('price')) errors.price = 'Price is required';
     if (!fd.get('currency')) errors.currency = 'Currency is required';
     if (!fd.get('billingCycle')) errors.billingCycle = 'Billing cycle is required';
     if (Object.keys(errors).length > 0) {
@@ -77,6 +80,8 @@ export function PlanForm({ mode, id }: { mode: 'create' | 'edit'; id?: string })
     }
     setFieldErrors({});
     const name = String(fd.get('name') ?? '');
+    const maxUsersRaw = fd.get('users');
+    const maxCampusesRaw = fd.get('campuses');
     const payload = {
       name,
       code: isEdit ? String(fd.get('code') ?? '') : toPlanCode(name),
@@ -84,7 +89,11 @@ export function PlanForm({ mode, id }: { mode: 'create' | 'edit'; id?: string })
       price: Number(fd.get('price') ?? 0),
       currency: String(fd.get('currency') ?? 'USD'),
       billingCycle: String(fd.get('billingCycle') ?? 'MONTHLY'),
-      maxUsers: Number(fd.get('users') ?? 0),
+      trialPeriodDays: Number(fd.get('trialPeriodDays') ?? 0),
+      maxUsers: maxUsersRaw !== '' && maxUsersRaw !== null ? Number(maxUsersRaw) : undefined,
+      maxCampuses: maxCampusesRaw !== '' && maxCampusesRaw !== null ? Number(maxCampusesRaw) : undefined,
+      active: fd.has('active'),
+      publicPlan: fd.has('publicPlan'),
     };
     try {
       let data: unknown;
@@ -181,9 +190,12 @@ export function PlanForm({ mode, id }: { mode: 'create' | 'edit'; id?: string })
                 className="h-[48px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                 defaultValue={isEdit ? plan.billingCycle : 'MONTHLY'}
               >
+                <option value="WEEKLY">Weekly</option>
                 <option value="MONTHLY">Monthly</option>
                 <option value="QUARTERLY">Quarterly</option>
                 <option value="YEARLY">Yearly</option>
+                <option value="ONE_TIME">One-time</option>
+                <option value="CUSTOM">Custom</option>
               </select>
             </Field>
           </div>
@@ -193,20 +205,70 @@ export function PlanForm({ mode, id }: { mode: 'create' | 'edit'; id?: string })
               <Input
                 name="price"
                 type="number"
+                min="0"
+                step="0.0001"
                 className="h-[48px]"
                 placeholder="Enter Price"
                 defaultValue={isEdit ? plan.price : undefined}
               />
             </Field>
-            <Field label={<>Max Users&#42;</>} error={fieldErrors.users}>
+            <Field label="Trial Days">
+              <Input
+                name="trialPeriodDays"
+                type="number"
+                min="0"
+                step="1"
+                className="h-[48px]"
+                placeholder="0"
+                defaultValue={isEdit ? plan.trialPeriodDays : '0'}
+              />
+            </Field>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Field label="Max Users (blank = unlimited)" error={fieldErrors.users}>
               <Input
                 name="users"
                 type="number"
+                min="0"
+                step="1"
                 className="h-[48px]"
-                placeholder="Enter Maximum users"
+                placeholder="Unlimited"
                 defaultValue={isEdit ? plan.users : undefined}
               />
             </Field>
+            <Field label="Max Campuses (blank = unlimited)">
+              <Input
+                name="campuses"
+                type="number"
+                min="0"
+                step="1"
+                className="h-[48px]"
+                placeholder="Unlimited"
+                defaultValue={isEdit ? plan.campuses : undefined}
+              />
+            </Field>
+          </div>
+
+          <div className="flex items-center gap-6">
+            <label className="flex cursor-pointer items-center gap-2 text-[13px]">
+              <input
+                name="active"
+                type="checkbox"
+                className="size-4 rounded"
+                defaultChecked={isEdit ? plan.active : true}
+              />
+              Active
+            </label>
+            <label className="flex cursor-pointer items-center gap-2 text-[13px]">
+              <input
+                name="publicPlan"
+                type="checkbox"
+                className="size-4 rounded"
+                defaultChecked={isEdit ? plan.publicPlan : false}
+              />
+              Public catalog
+            </label>
           </div>
 
           <Button size="lg" type="submit" className="mt-1 h-[52px] w-full">
@@ -217,12 +279,13 @@ export function PlanForm({ mode, id }: { mode: 'create' | 'edit'; id?: string })
             <button
               type="button"
               onClick={async () => {
-                if (id) {
-                  try {
-                    await deleteSystemBillingPlan(id);
-                  } catch {}
+                if (!id) return;
+                try {
+                  await deleteSystemBillingPlan(id);
+                  setResult('success');
+                } catch (e) {
+                  toast.error(e instanceof Error ? e.message : 'Could not delete plan.');
                 }
-                setResult('error');
               }}
               className="text-[14px] font-semibold text-[#eb0000]"
             >
