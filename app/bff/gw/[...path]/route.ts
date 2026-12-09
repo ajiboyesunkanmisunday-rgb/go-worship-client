@@ -197,6 +197,9 @@ async function proxy(req: NextRequest, path: string[]) {
   // before PRE_BOUND_CONTEXT (JWT), the signature grants systemAdmin=true for
   // branding and site-templates endpoints that require it.
   const pathStr = path.join('/');
+  // A 401 from the step-up MFA endpoints is a failed verification: keep the
+  // session cookies and skip the refresh-and-replay.
+  const isMfaPath = pathStr.startsWith('auth/mfa/');
   if (pathStr.startsWith('system/')) {
     const ctxRef = jar.get(CENTRAL_CTX_COOKIE)?.value;
     if (ctxRef) {
@@ -262,7 +265,7 @@ async function proxy(req: NextRequest, path: string[]) {
   try {
     upstream = await send(jar.get(ACCESS_COOKIE)?.value);
 
-    if (upstream.status === 401 && refreshTok) {
+    if (upstream.status === 401 && refreshTok && !isMfaPath) {
       renewed = await refresh(refreshTok, effectiveUpstream);
       if (renewed) upstream = await send(renewed.accessToken);
     }
@@ -298,6 +301,13 @@ async function proxy(req: NextRequest, path: string[]) {
   // If still 401 after refresh attempt (or no refresh token was present),
   // check whether the backend sent IDLE_TIMEOUT so the client can surface the
   // right reason on the login page.
+  if (upstream.status === 401 && isMfaPath) {
+    return new NextResponse(text || null, {
+      status: 401,
+      headers: { 'Content-Type': contentType || 'application/json' },
+    });
+  }
+
   if (upstream.status === 401) {
     let bodyCode: string | null = null;
     try {

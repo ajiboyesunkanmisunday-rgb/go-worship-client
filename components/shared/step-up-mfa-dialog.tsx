@@ -8,12 +8,9 @@
  *  2. Renders <StepUpMfaDialog challenge={...} onSuccess={reloadData} onClose={...} />
  *
  * This dialog shows a TOTP/OTP input, calls stepUpBeginMfa then stepUpVerifyMfa
- * (via /bff/gw — authenticated; the pendingActionId commits the deferred action).
- *
- * Confirmed from live HAR (2026-08-30):
- *   begin → 200 {challengeType:"ENTER_TOTP"}
- *   verify {mfaSessionId, method:"TOTP", code, pendingActionId} → 200 ok
- * Backend then commits the pending action on verify success.
+ * (via /bff/gw — authenticated). The backend links the pending action to the
+ * mfaSessionId and commits it when verify succeeds, so verify carries only
+ * {mfaSessionId, method, code} plus the tokenId that begin returns for OTP methods.
  */
 
 import { useEffect, useRef, useState } from 'react';
@@ -22,6 +19,7 @@ import { FormAlert } from '@/components/ui/form-alert';
 import { Button } from '@/components/ui/button';
 import {
   stepUpBeginMfa,
+  stepUpTokenId,
   stepUpVerifyMfa,
   type StepUpMfaChallengeResponse,
 } from '@/lib/api/auth';
@@ -47,28 +45,43 @@ export function StepUpMfaDialog({ challenge, onSuccess, onClose, onError }: Prop
   const [busy, setBusy] = useState(false);
   const [requesting, setRequesting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [tokenId, setTokenId] = useState('');
   const hasBegun = useRef(false);
+
+  const begin = async (selected: string) => {
+    setError(null);
+    setCode('');
+    setTokenId('');
+    try {
+      const response = await stepUpBeginMfa({ mfaSessionId: challenge.mfaSessionId, method: selected });
+      const nextToken = stepUpTokenId(response);
+      if (selected !== 'TOTP' && !nextToken) {
+        setError('The verification code could not be sent. Request a new code.');
+        return;
+      }
+      setTokenId(nextToken);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to start verification');
+    }
+  };
 
   useEffect(() => {
     if (hasBegun.current) return;
     hasBegun.current = true;
-    void stepUpBeginMfa({ mfaSessionId: challenge.mfaSessionId, method })
-      .catch((e) => setError(e instanceof Error ? e.message : 'Failed to start verification'));
+    void begin(method);
   // challenge.mfaSessionId and the initial method are stable for this dialog's lifetime
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleRequestNew = async () => {
-    setError(null);
-    setCode('');
     setRequesting(true);
-    try {
-      await stepUpBeginMfa({ mfaSessionId: challenge.mfaSessionId, method });
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to request new code');
-    } finally {
-      setRequesting(false);
-    }
+    await begin(method);
+    setRequesting(false);
+  };
+
+  const handleMethodChange = (next: string) => {
+    setMethod(next);
+    void begin(next);
   };
 
   const handleVerify = async () => {
@@ -76,12 +89,16 @@ export function StepUpMfaDialog({ challenge, onSuccess, onClose, onError }: Prop
     setError(null);
     setBusy(true);
     try {
-      await stepUpVerifyMfa({
+      const outcome = await stepUpVerifyMfa({
         mfaSessionId: challenge.mfaSessionId,
         method,
+        ...(tokenId ? { tokenId } : {}),
         code,
-        pendingActionId: challenge.pendingActionId,
       });
+      if (outcome?.ok === false || outcome?.verified === false) {
+        setError(outcome.message ?? 'Verification failed.');
+        return;
+      }
       toast.success('Action confirmed');
       onSuccess();
     } catch (e) {
@@ -90,7 +107,7 @@ export function StepUpMfaDialog({ challenge, onSuccess, onClose, onError }: Prop
         if (onError) {
           onError(msg || 'ILLEGAL_STATE');
         } else {
-          setError('The action could not be completed. Close this dialog and try again.');
+          setError(msg || 'The action could not be completed. Close this dialog and try again.');
         }
       } else {
         setError(e instanceof Error ? e.message : 'Invalid code');
@@ -120,7 +137,7 @@ export function StepUpMfaDialog({ challenge, onSuccess, onClose, onError }: Prop
             <label className="text-[13px] font-medium text-[#333]">Verification method</label>
             <select
               value={method}
-              onChange={(e) => { setMethod(e.target.value); setCode(''); setError(null); }}
+              onChange={(e) => handleMethodChange(e.target.value)}
               className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
             >
               {methods.map((m) => (

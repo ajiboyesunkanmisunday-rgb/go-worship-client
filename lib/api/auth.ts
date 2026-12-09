@@ -310,21 +310,50 @@ export type StepUpBeginRequest = {
   method: string;
 };
 
+export type StepUpBeginResponse = {
+  method?: string;
+  mfaSessionId?: string;
+  tokenId?: string | null;
+  payloadJson?: string | { tokenId?: string } | null;
+};
+
 export type StepUpVerifyRequest = {
   mfaSessionId: string;
   method: string;
+  /** OTP_EMAIL / OTP_SMS only: the tokenId returned by begin. */
+  tokenId?: string;
   code: string;
-  /** Carries the pending action to commit on successful verification. */
-  pendingActionId: string;
+};
+
+export type StepUpVerifyResponse = {
+  ok?: boolean;
+  verified?: boolean;
+  message?: string;
 };
 
 /** Begin a step-up challenge (authenticated, via /bff/gw). */
 export const stepUpBeginMfa = (payload: StepUpBeginRequest) =>
-  api.post('/auth/mfa/begin', payload);
+  api.post<StepUpBeginResponse>('/auth/mfa/begin', payload);
 
-/** Verify step-up + commit the pending action (authenticated). */
+/**
+ * Verify a step-up challenge (authenticated, via /bff/gw). The backend links the
+ * pending action to mfaSessionId and completes it itself; the body must not
+ * carry pendingActionId.
+ */
 export const stepUpVerifyMfa = (payload: StepUpVerifyRequest) =>
-  authRoute<{ ok: true }>('/bff/auth/step-up/verify', payload);
+  api.post<StepUpVerifyResponse>('/auth/mfa/verify', payload);
+
+export function stepUpTokenId(response: StepUpBeginResponse | null | undefined): string {
+  if (!response) return '';
+  if (typeof response.tokenId === 'string') return response.tokenId;
+  try {
+    const payload =
+      typeof response.payloadJson === 'string' ? JSON.parse(response.payloadJson) : response.payloadJson;
+    return payload && typeof payload.tokenId === 'string' ? payload.tokenId : '';
+  } catch {
+    return '';
+  }
+}
 
 /* ---------------- Public registration ---------------- */
 

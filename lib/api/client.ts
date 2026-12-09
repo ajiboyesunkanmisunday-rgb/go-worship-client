@@ -68,7 +68,9 @@ export async function apiFetch<T = unknown>(
 
     // Session expired — redirect to login with the appropriate reason flag so
     // the login page can show the right banner.
-    if (res.status === 401 && typeof window !== 'undefined') {
+    // The MFA session and code authenticate /auth/mfa/*; a 401 there is a failed
+    // verification, never an expired login.
+    if (res.status === 401 && typeof window !== 'undefined' && !path.startsWith('/auth/mfa/')) {
       const code =
         errBody && typeof errBody === 'object' && 'code' in errBody
           ? String((errBody as { code: unknown }).code)
