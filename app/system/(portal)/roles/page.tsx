@@ -192,11 +192,6 @@ function RoleDetailDrawer({
       const r1 = await updateSystemRole(roleId, {
         name,
         description,
-        authority: String(role?.authority ?? ''),
-        authorityScope: String(role?.authorityScope ?? role?.type ?? ''),
-        roleType: String(role?.roleType ?? role?.type ?? ''),
-        priority: Number(role?.priority ?? 0),
-        defaultForNewUsers: Boolean(role?.defaultForNewUsers),
         active: role?.active !== false,
       });
       if (isStepUpChallenge(r1)) { setChallenge(r1); return; }
@@ -566,6 +561,7 @@ function EditPermModal({
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [challenge, setChallenge] = useState<StepUpMfaChallengeResponse | null>(null);
 
   useEffect(() => {
     if (perm) { setName(perm.name); setDescription(perm.description); }
@@ -576,7 +572,8 @@ function EditPermModal({
     if (!perm?.id) return;
     setSaving(true);
     try {
-      await updateSystemPermission(perm.id, { name: name.trim(), description: description.trim() });
+      const result = await updateSystemPermission(perm.id, { name: name.trim(), description: description.trim() });
+      if (isStepUpChallenge(result)) { setChallenge(result); return; }
       toast.success('Permission updated.');
       onSaved();
       onClose();
@@ -591,7 +588,8 @@ function EditPermModal({
     if (!perm?.id) return;
     setDeleting(true);
     try {
-      await deleteSystemPermission(perm.id);
+      const result = await deleteSystemPermission(perm.id);
+      if (isStepUpChallenge(result)) { setChallenge(result); return; }
       toast.success('Permission deleted.');
       onDeleted(perm.id);
       onClose();
@@ -641,6 +639,13 @@ function EditPermModal({
         </Dialog.Portal>
       </Dialog.Root>
       <ConfirmModal open={confirmDelete} onOpenChange={setConfirmDelete} onConfirm={() => void handleDelete()} />
+      {challenge && (
+        <StepUpMfaDialog
+          challenge={challenge}
+          onSuccess={() => { setChallenge(null); onSaved(); onClose(); }}
+          onClose={() => setChallenge(null)}
+        />
+      )}
     </>
   );
 }
@@ -650,13 +655,15 @@ function CreatePermModal({ open, onClose, onCreated }: { open: boolean; onClose:
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState('');
   const [saving, setSaving] = useState(false);
+  const [challenge, setChallenge] = useState<StepUpMfaChallengeResponse | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
     setSaving(true);
     try {
-      await createSystemPermission({ name: name.trim(), description: description.trim() || undefined, type: category.trim() || undefined });
+      const result = await createSystemPermission({ name: name.trim(), description: description.trim() || undefined, type: category.trim() || undefined });
+      if (isStepUpChallenge(result)) { setChallenge(result); return; }
       toast.success('Permission created.');
       setName(''); setDescription(''); setCategory('');
       onCreated();
@@ -669,6 +676,7 @@ function CreatePermModal({ open, onClose, onCreated }: { open: boolean; onClose:
   };
 
   return (
+    <>
     <Dialog.Root open={open} onOpenChange={(v) => { if (!v) onClose(); }}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40" />
@@ -698,6 +706,14 @@ function CreatePermModal({ open, onClose, onCreated }: { open: boolean; onClose:
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
+    {challenge && (
+      <StepUpMfaDialog
+        challenge={challenge}
+        onSuccess={() => { setChallenge(null); onCreated(); onClose(); }}
+        onClose={() => setChallenge(null)}
+      />
+    )}
+    </>
   );
 }
 
