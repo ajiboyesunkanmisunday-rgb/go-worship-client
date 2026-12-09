@@ -535,12 +535,42 @@ export const updateInAppEventNotificationPreference = (payload: EventNotificatio
   api.put<EventNotificationPreference>('/in-app/communications/events/notification-preference', payload);
 
 /**
- * Returns an EventSource URL for the SSE notification stream.
- * GET /in-app/communications/stream (Server-Sent Events)
- * Usage: new EventSource(inAppStreamUrl(), { withCredentials: true })
+ * Open the in-app communications SSE stream using fetch (not EventSource).
+ * EventSource cannot send an Authorization header; fetch through the BFF proxy handles auth.
+ * GET /in-app/communications/stream
  */
-export function inAppStreamUrl(): string {
-  return '/bff/gw/in-app/communications/stream';
+export async function streamInAppCommunications(
+  signal: AbortSignal,
+  onEvent: (data: string) => void,
+  onConnected?: () => void
+): Promise<void> {
+  const res = await fetch('/bff/gw/in-app/communications/stream', {
+    headers: { Accept: 'text/event-stream' },
+    credentials: 'same-origin',
+    signal,
+    redirect: 'error',
+  });
+  if (res.status === 401) throw new Error('UNAUTHORIZED');
+  if (!res.ok || !res.body) throw new Error('Communication stream unavailable.');
+  onConnected?.();
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  try {
+    while (!signal.aborted) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop() ?? '';
+      for (const line of lines) {
+        if (line.startsWith('data:')) onEvent(line.slice(5).trim());
+      }
+    }
+  } finally {
+    await reader.cancel().catch(() => undefined);
+    reader.releaseLock();
+  }
 }
 
 /* -------- Auth utility endpoints -------- */
@@ -583,10 +613,20 @@ export const getPublicAuthCentralContext = (contextReference: string) =>
 export const startPublicAuthCentral = (payload: CentralAuthStartRequest) =>
   api.post<CentralAuthStartResponse>('/public/auth/central/start', payload);
 
-/** POST /public/auth/central/workspace-context — no body; derives context from request origin. */
-export const getPublicAuthCentralWorkspaceContext = () =>
-  api.post<CentralAuthContextResponse>('/public/auth/central/workspace-context');
+/** POST /public/auth/central/workspace-context?workspace=<slug> */
+export const getPublicAuthCentralWorkspaceContext = (workspace: string) =>
+  api.post<CentralAuthContextResponse>(
+    `/public/auth/central/workspace-context?workspace=${encodeURIComponent(workspace)}`
+  );
 
-/** POST /public/auth/central/custom-domain-context — no body; derives context from custom domain. */
-export const getPublicAuthCentralCustomDomainContext = () =>
-  api.post<CentralAuthContextResponse>('/public/auth/central/custom-domain-context');
+/** POST /public/auth/central/custom-domain-context — accepts ?ref= or ?claimId= */
+export const getPublicAuthCentralCustomDomainContext = (params?: { ref?: string; claimId?: string; workspace?: string }) => {
+  const qs = new URLSearchParams();
+  if (params?.ref) qs.set('ref', params.ref);
+  if (params?.claimId) qs.set('claimId', params.claimId);
+  if (params?.workspace) qs.set('workspace', params.workspace);
+  const q = qs.toString();
+  return api.post<CentralAuthContextResponse>(
+    `/public/auth/central/custom-domain-context${q ? `?${q}` : ''}`
+  );
+};

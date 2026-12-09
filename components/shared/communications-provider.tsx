@@ -11,7 +11,7 @@ import {
 } from 'react';
 import {
   getInAppSummary,
-  inAppStreamUrl,
+  streamInAppCommunications,
   type InAppCommunicationSummary,
 } from '@/lib/api/auth';
 
@@ -58,55 +58,55 @@ export function CommunicationProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    let source: EventSource | null = null;
     let retryTimeout: ReturnType<typeof setTimeout> | null = null;
+    let abortCtrl: AbortController | null = null;
     let attempts = 0;
     let mounted = true;
 
     const connect = () => {
       if (!mounted) return;
       setStatus(attempts > 0 ? 'reconnecting' : 'connecting');
-      // Only fetch the summary on the initial connect, not on every reconnect attempt.
-      // SSE messages and the 30s poll cover subsequent refreshes.
       if (attempts === 0) void refresh();
 
+      abortCtrl = new AbortController();
       const connectStart = Date.now();
-      source = new EventSource(inAppStreamUrl(), { withCredentials: true });
 
-      source.onopen = () => {
-        if (!mounted) return;
-        attempts = 0;
-        setStatus('live');
-      };
-
-      source.onmessage = () => {
-        if (!mounted) return;
-        void refresh();
-        window.dispatchEvent(new CustomEvent('gw:communication'));
-      };
-
-      source.onerror = () => {
-        if (!mounted) return;
-        source?.close();
-        source = null;
-        const elapsed = Date.now() - connectStart;
-        // If the connection fails immediately (< 500ms), it's likely a 4xx
-        // from the server — stop retrying and rely on the 30s poll.
-        if (elapsed < 500 && attempts >= 2) {
-          setStatus('offline');
-          return;
+      streamInAppCommunications(
+        abortCtrl.signal,
+        () => {
+          if (!mounted) return;
+          void refresh();
+          window.dispatchEvent(new CustomEvent('gw:communication'));
+        },
+        () => {
+          if (!mounted) return;
+          attempts = 0;
+          setStatus('live');
         }
-        setStatus('reconnecting');
-        const delay = Math.min(30000, 1000 * 2 ** Math.min(attempts++, 5));
-        retryTimeout = setTimeout(connect, delay);
-      };
+      )
+        .then(() => { /* stream ended cleanly */ })
+        .catch(() => {
+          if (!mounted) return;
+          const elapsed = Date.now() - connectStart;
+          if (elapsed < 500 && attempts >= 2) {
+            setStatus('offline');
+            return;
+          }
+          setStatus('reconnecting');
+          const delay = Math.min(30000, 1000 * 2 ** Math.min(attempts++, 5));
+          retryTimeout = setTimeout(connect, delay);
+        });
     };
 
     const online = () => {
+      abortCtrl?.abort();
       if (retryTimeout) clearTimeout(retryTimeout);
       connect();
     };
-    const offline = () => setStatus('offline');
+    const offline = () => {
+      abortCtrl?.abort();
+      setStatus('offline');
+    };
 
     window.addEventListener('online', online);
     window.addEventListener('offline', offline);
@@ -120,7 +120,7 @@ export function CommunicationProvider({ children }: { children: ReactNode }) {
 
     return () => {
       mounted = false;
-      source?.close();
+      abortCtrl?.abort();
       if (retryTimeout) clearTimeout(retryTimeout);
       clearInterval(poll);
       window.removeEventListener('online', online);

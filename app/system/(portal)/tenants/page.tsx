@@ -62,16 +62,22 @@ export default function SystemTenantsPage() {
         const items: R[] = Array.isArray(page) ? (page as R[]) : (Array.isArray((page as R)?.['content']) ? (page as R)['content'] as R[] : []);
         if (items.length > 0) {
           const rawStatus = (s: string) => (['Active', 'Suspended', 'Pending'] as const).find((v) => v.toLowerCase() === s.toLowerCase()) ?? 'Active';
-          const mapped: SystemTenant[] = items.map((t) => ({
-            id: String(t['id'] ?? ''),
-            name: String(t['name'] ?? t['organizationName'] ?? ''),
-            domain: String(t['domain'] ?? t['customDomain'] ?? ''),
-            status: rawStatus(String(t['status'] ?? 'Active')),
-            plan: String(t['planName'] ?? t['subscriptionPlan'] ?? ''),
-            members: Number(t['memberCount'] ?? t['members'] ?? 0),
-            totalGiving: String(t['totalGiving'] ?? ''),
-            createdAt: String(t['createdAt'] ?? ''),
-          }));
+          const mapped: SystemTenant[] = items.map((t) => {
+            // Management response nests tenant data under a `tenant` key
+            const ten = (t['tenant'] as R) ?? t;
+            const sub = String(ten['subDomain'] ?? ten['subdomain'] ?? '');
+            const domain = String(ten['customDomain'] ?? ten['domain'] ?? (sub ? `${sub}.go-worship.com` : ''));
+            return {
+              id: String(ten['id'] ?? t['id'] ?? ''),
+              name: String(ten['name'] ?? ten['legalName'] ?? ten['organizationName'] ?? ''),
+              domain,
+              status: rawStatus(String(ten['status'] ?? t['status'] ?? 'Active')),
+              plan: String(ten['planName'] ?? ten['subscriptionPlan'] ?? ''),
+              members: Number(ten['memberCount'] ?? ten['members'] ?? 0),
+              totalGiving: String(ten['totalGiving'] ?? ''),
+              createdAt: String(ten['createdAt'] ?? ''),
+            };
+          });
           setTenants(mapped);
           return;
         }

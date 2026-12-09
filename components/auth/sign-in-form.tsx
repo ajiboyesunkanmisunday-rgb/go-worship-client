@@ -132,7 +132,7 @@ function SignInFormInner({
   useEffect(() => {
     getAuthStatus().catch(() => {});
     getAuthRoutes().catch(() => {});
-    getPublicAuthCentralWorkspaceContext().catch(() => {});
+    getPublicAuthCentralWorkspaceContext(window.location.hostname).catch(() => {});
     getPublicAuthCentralCustomDomainContext().catch(() => {});
   }, []);
 

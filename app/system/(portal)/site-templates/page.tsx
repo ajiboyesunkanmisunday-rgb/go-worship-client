@@ -11,6 +11,7 @@ import {
   deleteSystemSiteTemplate,
   publishSystemSiteTemplate,
   unpublishSystemSiteTemplate,
+  archiveSystemSiteTemplate,
   getSystemSiteTemplateContent,
 } from '@/lib/api/system';
 import { toast } from 'sonner';
@@ -31,6 +32,7 @@ type SiteTemplate = Record<string, unknown> & {
   templateVersion?: string;
   isDefault?: boolean;
   websiteUse?: string;
+  checksum?: string;
 };
 
 type ResolvedTemplate = Record<string, unknown> & {
@@ -265,7 +267,7 @@ export default function SystemSiteTemplatesPage() {
     const id = String(t.id ?? t.templateId ?? '');
     if (!id) return;
     try {
-      await publishSystemSiteTemplate(id);
+      await publishSystemSiteTemplate(id, t.checksum);
       setTemplates((prev) =>
         prev.map((x) =>
           (x.id ?? x.templateId) === (t.id ?? t.templateId)
@@ -276,6 +278,18 @@ export default function SystemSiteTemplatesPage() {
       toast.success('Template published.');
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Publish failed.');
+    }
+  };
+
+  const handleArchive = async (t: SiteTemplate) => {
+    const id = String(t.id ?? t.templateId ?? '');
+    if (!id) return;
+    try {
+      await archiveSystemSiteTemplate(id);
+      setTemplates((prev) => prev.filter((x) => (x.id ?? x.templateId) !== (t.id ?? t.templateId)));
+      toast.success('Template archived.');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Archive failed.');
     }
   };
 
@@ -501,6 +515,7 @@ export default function SystemSiteTemplatesPage() {
 
                           <button
                             type="button"
+                            onClick={() => void handleArchive(t)}
                             className="flex items-center gap-1 text-brand-gray-500 hover:opacity-70"
                           >
                             <Archive className="size-3" /> Archive

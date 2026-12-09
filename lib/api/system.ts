@@ -576,16 +576,16 @@ export type SystemSubscriptionsPagedResponse = {
   content?: SystemSubscription[];
 };
 
-/** GET /system/subscriptions (paginated) */
+/** GET /system/subscriptions/history (paginated) */
 export const getSystemSubscriptions = (page = 0, size = 20, status?: string) => {
   const params = new URLSearchParams({ page: String(page), size: String(size) });
   if (status) params.set('status', status);
-  return api.get<SystemSubscriptionsPagedResponse>(`/system/subscriptions?${params.toString()}`);
+  return api.get<SystemSubscriptionsPagedResponse>(`/system/subscriptions/history?${params.toString()}`);
 };
 
-/** GET /system/subscriptions/tenant/{tenantId} */
+/** GET /system/subscriptions/tenant/{tenantId}/history */
 export const getSystemTenantSubscription = (tenantId: string) =>
-  api.get<SystemSubscription>(`/system/subscriptions/tenant/${encodeURIComponent(tenantId)}`);
+  api.get<SystemSubscription>(`/system/subscriptions/tenant/${encodeURIComponent(tenantId)}/history`);
 
 /** GET /system/subscriptions/tenant/{tenantId}/lifecycle */
 export const getSystemTenantSubscriptionLifecycle = (tenantId: string) =>
@@ -836,8 +836,11 @@ export const getSystemSiteTemplateContent = (templateId: string) =>
   api.get<Record<string, unknown>>(`/system/site-templates/${encodeURIComponent(templateId)}/content`);
 
 /** POST /system/site-templates/{templateId}/publish */
-export const publishSystemSiteTemplate = (templateId: string) =>
-  api.post<Record<string, unknown>>(`/system/site-templates/${encodeURIComponent(templateId)}/publish`);
+export const publishSystemSiteTemplate = (templateId: string, checksum?: string) =>
+  api.post<Record<string, unknown>>(
+    `/system/site-templates/${encodeURIComponent(templateId)}/publish`,
+    { expectedChecksum: checksum, makeDefault: true }
+  );
 
 /** PUT /system/site-templates/{templateId}/content */
 export const updateSystemSiteTemplateContent = (templateId: string, payload: Record<string, unknown>) =>
@@ -846,6 +849,10 @@ export const updateSystemSiteTemplateContent = (templateId: string, payload: Rec
 /** POST /system/site-templates/{templateId}/unpublish */
 export const unpublishSystemSiteTemplate = (templateId: string) =>
   api.post<Record<string, unknown>>(`/system/site-templates/${encodeURIComponent(templateId)}/unpublish`);
+
+/** POST /system/site-templates/{templateId}/archive */
+export const archiveSystemSiteTemplate = (templateId: string) =>
+  api.post<Record<string, unknown>>(`/system/site-templates/${encodeURIComponent(templateId)}/archive`);
 
 /* -------- System Audit extended (/system/audit) ----------------------- */
 

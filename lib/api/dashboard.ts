@@ -66,17 +66,21 @@ export type UnifiedDashboardStats = {
 };
 
 export async function getUnifiedDashboard(
-  _period = 'LAST_30_DAYS',
+  period = 'LAST_30_DAYS',
   currency = 'USD',
   family?: string,
   portal: 'system' | 'tenant' = 'tenant'
 ): Promise<UnifiedDashboardStats | null> {
   try {
-    // Confirmed from backend JAR: single DashboardController at /api/v1/dashboard.
+    // Single DashboardController at /api/v1/dashboard.
+    // period and zoneId are required per the API spec.
     // Family param drives scope for all portals (system-owner, tenant, campus, customer, guest).
-    // System: family=PLATFORM (confirmed live HAR). Tenant: family=TENANT_OPERATIONS.
     const effectiveFamily = family ?? (portal === 'system' ? 'PLATFORM' : 'TENANT_OPERATIONS');
-    const path = `/dashboard?family=${encodeURIComponent(effectiveFamily)}`;
+    const tz =
+      typeof Intl !== 'undefined'
+        ? (Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC')
+        : 'UTC';
+    const path = `/dashboard?period=${encodeURIComponent(period)}&zoneId=${encodeURIComponent(tz)}&family=${encodeURIComponent(effectiveFamily)}`;
     let data: R;
     try {
       data = await api.get<R>(path);
