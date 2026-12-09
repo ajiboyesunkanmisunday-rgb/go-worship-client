@@ -27,7 +27,13 @@ export default function SystemSitePagesPage() {
       const rows = await getSystemSitePages();
       setPages(Array.isArray(rows) ? rows : []);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to load pages.');
+      const status = (e as { status?: number }).status;
+      if (status === 404) {
+        // Endpoint not yet available — treat as empty.
+        setPages([]);
+      } else {
+        setError(e instanceof Error ? e.message : 'Failed to load pages.');
+      }
     }
   }, []);
 

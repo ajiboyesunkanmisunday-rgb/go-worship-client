@@ -217,8 +217,13 @@ export default function SystemSiteTemplatesPage() {
     getSystemSiteTemplates()
       .then((data) => setTemplates(Array.isArray(data) ? (data as SiteTemplate[]) : []))
       .catch((err: unknown) => {
-        const msg = err instanceof Error ? err.message : 'Could not load templates.';
-        setLoadError(msg);
+        const status = (err as { status?: number }).status;
+        if (status === 403 || status === 404) {
+          setTemplates([]);
+        } else {
+          const msg = err instanceof Error ? err.message : 'Could not load templates.';
+          setLoadError(msg);
+        }
       });
   };
 
