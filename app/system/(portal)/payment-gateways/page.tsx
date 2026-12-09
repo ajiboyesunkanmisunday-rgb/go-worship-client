@@ -17,6 +17,7 @@ import {
 } from '@/lib/api/system';
 import { toast } from 'sonner';
 import * as Dialog from '@radix-ui/react-dialog';
+import { StepUpMfaDialog, isStepUpChallenge, type StepUpMfaChallengeResponse } from '@/components/shared/step-up-mfa-dialog';
 
 const GATEWAY_TYPES = ['LEADREMIT_PAY', 'STRIPE', 'PAYPAL'];
 const ENVIRONMENTS = ['LOCAL', 'STAGING', 'SANDBOX', 'PRODUCTION'];
@@ -103,6 +104,7 @@ export default function SystemPaymentGatewaysPage() {
   const [runtimeBusy, setRuntimeBusy] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [editGateway, setEditGateway] = useState<SystemPaymentGateway | null>(null);
+  const [challenge, setChallenge] = useState<StepUpMfaChallengeResponse | null>(null);
 
   const reload = () => {
     getSystemPaymentGateways().then(setGateways).catch(() => {});
@@ -118,7 +120,8 @@ export default function SystemPaymentGatewaysPage() {
       ...payload,
       capabilities: payload.gatewayType === 'LEADREMIT_PAY' ? ['COLLECT_JS', 'TOKENIZED'] : [],
     };
-    await createSystemPaymentGateway(enriched);
+    const result = await createSystemPaymentGateway(enriched);
+    if (isStepUpChallenge(result)) { setChallenge(result); return; }
     toast.success('Gateway created.');
     reload();
   };
@@ -127,7 +130,8 @@ export default function SystemPaymentGatewaysPage() {
     if (!runtime || !runtimeEnv || runtimeEnv === runtime.environment || runtimeBusy) return;
     setRuntimeBusy(true);
     try {
-      await setSystemPaymentGatewayRuntime({ expectedEnvironment: runtime.environment, environment: runtimeEnv });
+      const result = await setSystemPaymentGatewayRuntime({ expectedEnvironment: runtime.environment, environment: runtimeEnv });
+      if (isStepUpChallenge(result)) { setChallenge(result); return; }
       toast.success(`New payments will now use ${runtimeEnv}.`);
       reload();
     } catch (err) {
@@ -138,7 +142,8 @@ export default function SystemPaymentGatewaysPage() {
   };
 
   const handleUpdate = async (id: string, payload: CreatePaymentGatewayPayload) => {
-    await updateSystemPaymentGateway(id, payload);
+    const result = await updateSystemPaymentGateway(id, payload);
+    if (isStepUpChallenge(result)) { setChallenge(result); return; }
     toast.success('Gateway updated.');
     reload();
   };
@@ -146,7 +151,8 @@ export default function SystemPaymentGatewaysPage() {
   const handleToggleActive = async (gw: SystemPaymentGateway) => {
     const id = String(gw.id ?? '');
     try {
-      await setSystemPaymentGatewayActive(id, !gw.active);
+      const result = await setSystemPaymentGatewayActive(id, !gw.active);
+      if (isStepUpChallenge(result)) { setChallenge(result); return; }
       setGateways((prev) => prev.map((g) => g.id === gw.id ? { ...g, active: !gw.active } : g));
       toast.success(`Gateway ${gw.active ? 'deactivated' : 'activated'}.`);
     } catch (err) {
@@ -157,7 +163,8 @@ export default function SystemPaymentGatewaysPage() {
   const handleSetDefault = async (gw: SystemPaymentGateway) => {
     const id = String(gw.id ?? '');
     try {
-      await setSystemPlatformDefaultGateway(id, gw.environment);
+      const result = await setSystemPlatformDefaultGateway(id, gw.environment);
+      if (isStepUpChallenge(result)) { setChallenge(result); return; }
       setGateways((prev) => prev.map((g) => ({ ...g, platformDefault: g.id === gw.id })));
       toast.success('Platform default gateway set.');
     } catch (err) {
@@ -269,6 +276,14 @@ export default function SystemPaymentGatewaysPage() {
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>
+
+      {challenge && (
+        <StepUpMfaDialog
+          challenge={challenge}
+          onSuccess={() => { setChallenge(null); reload(); }}
+          onClose={() => setChallenge(null)}
+        />
+      )}
 
       {/* Edit Gateway Modal */}
       <Dialog.Root open={!!editGateway} onOpenChange={(v) => { if (!v) setEditGateway(null); }}>

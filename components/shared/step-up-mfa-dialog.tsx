@@ -16,7 +16,7 @@
  * Backend then commits the pending action on verify success.
  */
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { FormAlert } from '@/components/ui/form-alert';
 import { Button } from '@/components/ui/button';
@@ -47,13 +47,16 @@ export function StepUpMfaDialog({ challenge, onSuccess, onClose, onError }: Prop
   const [busy, setBusy] = useState(false);
   const [requesting, setRequesting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [started, setStarted] = useState(false);
+  const hasBegun = useRef(false);
 
-  if (!started) {
-    setStarted(true);
-    stepUpBeginMfa({ mfaSessionId: challenge.mfaSessionId, method })
+  useEffect(() => {
+    if (hasBegun.current) return;
+    hasBegun.current = true;
+    void stepUpBeginMfa({ mfaSessionId: challenge.mfaSessionId, method })
       .catch((e) => setError(e instanceof Error ? e.message : 'Failed to start verification'));
-  }
+  // challenge.mfaSessionId and the initial method are stable for this dialog's lifetime
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleRequestNew = async () => {
     setError(null);

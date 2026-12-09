@@ -44,6 +44,7 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { ConfirmModal } from '@/components/shared/confirm-modal';
 import { toast } from 'sonner';
+import { StepUpMfaDialog, isStepUpChallenge, type StepUpMfaChallengeResponse } from '@/components/shared/step-up-mfa-dialog';
 
 /**
  * System → Tenant detail page (778:38441, "Edit Tenants" row). Header with
@@ -166,6 +167,7 @@ export function TenantDetail({ id }: { id: string }) {
   const [gateways, setGateways] = useState<PaymentGateway[]>([]);
   const [suspending, setSuspending] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [challenge, setChallenge] = useState<StepUpMfaChallengeResponse | null>(null);
   const stats = buildStats(tenant);
 
   useEffect(() => {
@@ -191,7 +193,8 @@ export function TenantDetail({ id }: { id: string }) {
     setMenu(false);
     setSuspending(true);
     try {
-      await suspendSystemTenant(id);
+      const result = await suspendSystemTenant(id);
+      if (isStepUpChallenge(result)) { setChallenge(result); return; }
       setTenant((prev) => ({ ...prev, status: 'Suspended' }));
       toast.success('Tenant suspended');
     } catch {
@@ -204,7 +207,8 @@ export function TenantDetail({ id }: { id: string }) {
   const handleDelete = async () => {
     setDeleting(true);
     try {
-      await softDeleteSystemTenant(id);
+      const result = await softDeleteSystemTenant(id);
+      if (isStepUpChallenge(result)) { setChallenge(result); return; }
       toast.success('Tenant deleted');
       router.push(back);
     } catch {
@@ -458,6 +462,16 @@ export function TenantDetail({ id }: { id: string }) {
         onOpenChange={setDel}
         onConfirm={handleDelete}
       />
+      {challenge && (
+        <StepUpMfaDialog
+          challenge={challenge}
+          onSuccess={() => {
+            setChallenge(null);
+            getSystemTenant(id).then((t: SystemTenant | null) => { if (t) setTenant(t); }).catch(() => {});
+          }}
+          onClose={() => setChallenge(null)}
+        />
+      )}
     </div>
   );
 }
@@ -482,6 +496,7 @@ function ManagementTab({ id }: { id: string }) {
   const [loading, setLoading] = useState(true);
   const [reissuing, setReissuing] = useState(false);
   const [activating, setActivating] = useState(false);
+  const [challenge, setChallenge] = useState<StepUpMfaChallengeResponse | null>(null);
 
   useEffect(() => {
     getSystemTenantManagement(id).then(setData).catch(() => {}).finally(() => setLoading(false));
@@ -490,7 +505,8 @@ function ManagementTab({ id }: { id: string }) {
   const handleReissue = async () => {
     setReissuing(true);
     try {
-      await reissueSystemTenantInvitation(id);
+      const result = await reissueSystemTenantInvitation(id);
+      if (isStepUpChallenge(result)) { setChallenge(result); return; }
       toast.success('Invitation reissued.');
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Could not reissue invitation.');
@@ -502,7 +518,8 @@ function ManagementTab({ id }: { id: string }) {
   const handleActivate = async () => {
     setActivating(true);
     try {
-      await activateSystemTenant(id);
+      const result = await activateSystemTenant(id);
+      if (isStepUpChallenge(result)) { setChallenge(result); return; }
       toast.success('Tenant activated.');
       if (data) setData({ ...data, tenant: { ...data.tenant, status: 'ACTIVE', active: true } });
     } catch (e) {
@@ -587,6 +604,16 @@ function ManagementTab({ id }: { id: string }) {
           <p className="mt-3 text-[12px] text-brand-gray-400">{data.reissueUnavailableReason}</p>
         )}
       </div>
+      {challenge && (
+        <StepUpMfaDialog
+          challenge={challenge}
+          onSuccess={() => {
+            setChallenge(null);
+            getSystemTenantManagement(id).then(setData).catch(() => {});
+          }}
+          onClose={() => setChallenge(null)}
+        />
+      )}
     </div>
   );
 }

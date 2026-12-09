@@ -10,6 +10,7 @@ import {
   getSystemRoles,
   type SystemUser,
   type SystemUserType,
+  type SystemRole,
 } from '@/lib/api/system';
 import { ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -51,6 +52,7 @@ export default function SystemPlatformUserEditPage() {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [role, setRole] = useState('admin');
+  const [allRoles, setAllRoles] = useState<SystemRole[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
 
@@ -60,13 +62,14 @@ export default function SystemPlatformUserEditPage() {
       getSystemUser(id).catch(() => null),
       getSystemUserRoles(id).catch(() => []),
       getSystemRoles().catch(() => []),
-    ]).then(([u, userRoles]) => {
+    ]).then(([u, userRoles, roles]) => {
       if (u) {
         setUser(u as SystemUser);
         const su = u as SystemUser & { displayName?: string };
         setFullName(su.displayName || su.name || '');
         setEmail(su.email || '');
       }
+      setAllRoles(Array.isArray(roles) ? (roles as SystemRole[]) : []);
       const codes = (Array.isArray(userRoles) ? userRoles : []).map(
         (r) => String((r as Record<string, unknown>).code ?? (r as Record<string, unknown>).name ?? r)
       );
@@ -78,10 +81,12 @@ export default function SystemPlatformUserEditPage() {
     e.preventDefault();
     if (!id) return;
     const opt = ROLE_OPTIONS.find((o) => o.value === role) ?? ROLE_OPTIONS[1];
+    const matched = allRoles.find((r) => String(r.code ?? '').toUpperCase() === opt.roleCode.toUpperCase());
+    const roleId = matched?.id ? String(matched.id) : opt.roleCode;
     setSubmitting(true);
     try {
       await updateSystemUser(id, { displayName: fullName });
-      await setSystemUserRoles(id, { roleId: opt.roleCode }).catch(() => {});
+      await setSystemUserRoles(id, { roleId }).catch(() => {});
       setDone(true);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Save failed.');

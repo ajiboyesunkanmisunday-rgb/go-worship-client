@@ -8,6 +8,7 @@ import {
   getSystemCommunicationRecipients,
 } from '@/lib/api/system';
 import { toast } from 'sonner';
+import { StepUpMfaDialog, isStepUpChallenge, type StepUpMfaChallengeResponse } from '@/components/shared/step-up-mfa-dialog';
 
 type SentItem = {
   id: string;
@@ -61,6 +62,7 @@ export default function SystemAnnouncementsPage() {
   const [sent, setSent] = useState<SentItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [challenge, setChallenge] = useState<StepUpMfaChallengeResponse | null>(null);
   const [recipients, setRecipients] = useState<Record<string, Recipient[]>>({});
 
   const loadSent = () => {
@@ -80,12 +82,13 @@ export default function SystemAnnouncementsPage() {
     }
     setSubmitting(true);
     try {
-      await sendSystemCommunication({
+      const result = await sendSystemCommunication({
         type: 'NOTIFICATION',
         audienceMode: 'ALL',
         subject: subject.trim(),
         body: body.trim(),
       });
+      if (isStepUpChallenge(result)) { setChallenge(result); return; }
       toast.success('Announcement sent to all tenants.');
       setSubject('');
       setBody('');
@@ -253,6 +256,13 @@ export default function SystemAnnouncementsPage() {
           </div>
         </div>
       </div>
+      {challenge && (
+        <StepUpMfaDialog
+          challenge={challenge}
+          onSuccess={() => { setChallenge(null); loadSent(); }}
+          onClose={() => setChallenge(null)}
+        />
+      )}
     </div>
   );
 }

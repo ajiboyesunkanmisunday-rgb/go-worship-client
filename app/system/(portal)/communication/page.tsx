@@ -10,6 +10,7 @@ import {
 } from '@/lib/api/system';
 import { toast } from 'sonner';
 import * as Dialog from '@radix-ui/react-dialog';
+import { StepUpMfaDialog, isStepUpChallenge, type StepUpMfaChallengeResponse } from '@/components/shared/step-up-mfa-dialog';
 
 type SentBatch = {
   id: string;
@@ -51,6 +52,7 @@ export default function SystemCommunicationPage() {
   const [recipientsModal, setRecipientsModal] = useState<{ batchId: string; subject: string } | null>(null);
   const [recipients, setRecipients] = useState<unknown[]>([]);
   const [recipientsLoading, setRecipientsLoading] = useState(false);
+  const [challenge, setChallenge] = useState<StepUpMfaChallengeResponse | null>(null);
 
   useEffect(() => {
     getSystemCommunicationsSent(0, 50)
@@ -69,13 +71,14 @@ export default function SystemCommunicationPage() {
     }
     setSubmitting(true);
     try {
-      await sendSystemCommunication({
+      const result = await sendSystemCommunication({
         type: commType,
         audienceMode: tenantId ? 'INDIVIDUAL' : 'ALL',
         tenantIds: tenantId ? [tenantId] : undefined,
         subject: subject.trim(),
         body: body.trim(),
       });
+      if (isStepUpChallenge(result)) { setChallenge(result); return; }
       toast.success('Communication sent.');
       setSubject(''); setBody(''); setTenantId('');
       getSystemCommunicationsSent(0, 50)
@@ -252,6 +255,16 @@ export default function SystemCommunicationPage() {
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>
+      {challenge && (
+        <StepUpMfaDialog
+          challenge={challenge}
+          onSuccess={() => {
+            setChallenge(null);
+            getSystemCommunicationsSent(0, 50).then((data) => { setSent(parseSent(data)); }).catch(() => {});
+          }}
+          onClose={() => setChallenge(null)}
+        />
+      )}
     </div>
   );
 }

@@ -26,6 +26,7 @@ import {
 } from '@/lib/api/system';
 import { toast } from 'sonner';
 import { ConfirmModal } from '@/components/shared/confirm-modal';
+import { StepUpMfaDialog, isStepUpChallenge, type StepUpMfaChallengeResponse } from '@/components/shared/step-up-mfa-dialog';
 
 type Role = {
   id: string;
@@ -122,6 +123,7 @@ function RoleDetailDrawer({
   const [deleting, setDeleting] = useState(false);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState(false);
+  const [challenge, setChallenge] = useState<StepUpMfaChallengeResponse | null>(null);
 
   const load = useCallback(() => {
     if (!roleId) return;
@@ -187,10 +189,9 @@ function RoleDetailDrawer({
     if (!roleId) return;
     setSaving(true);
     try {
-      await updateSystemRole(roleId, {
+      const r1 = await updateSystemRole(roleId, {
         name,
         description,
-        code: String(role?.code ?? ''),
         authority: String(role?.authority ?? ''),
         authorityScope: String(role?.authorityScope ?? role?.type ?? ''),
         roleType: String(role?.roleType ?? role?.type ?? ''),
@@ -198,7 +199,9 @@ function RoleDetailDrawer({
         defaultForNewUsers: Boolean(role?.defaultForNewUsers),
         active: role?.active !== false,
       });
-      await updateSystemRolePermissions(roleId, { permissionIds: [...assigned] });
+      if (isStepUpChallenge(r1)) { setChallenge(r1); return; }
+      const r2 = await updateSystemRolePermissions(roleId, { permissionIds: [...assigned] });
+      if (isStepUpChallenge(r2)) { setChallenge(r2); return; }
       toast.success('Role updated.');
       setEditing(false);
       load();
@@ -213,7 +216,8 @@ function RoleDetailDrawer({
     if (!roleId) return;
     setDeleting(true);
     try {
-      await deleteSystemRole(roleId);
+      const result = await deleteSystemRole(roleId);
+      if (isStepUpChallenge(result)) { setChallenge(result); return; }
       toast.success('Role deleted.');
       onDeleted(roleId);
       onClose();
@@ -402,6 +406,13 @@ function RoleDetailDrawer({
         onOpenChange={setConfirmDelete}
         onConfirm={() => void handleDelete()}
       />
+      {challenge && (
+        <StepUpMfaDialog
+          challenge={challenge}
+          onSuccess={() => { setChallenge(null); load(); }}
+          onClose={() => setChallenge(null)}
+        />
+      )}
     </>
   );
 }
@@ -439,6 +450,7 @@ function CreateRoleModal({ open, onClose, onCreated }: { open: boolean; onClose:
   const [authorityScope, setAuthorityScope] = useState('TENANT');
   const [roleType, setRoleType] = useState('TENANT_MANAGER');
   const [saving, setSaving] = useState(false);
+  const [challenge, setChallenge] = useState<StepUpMfaChallengeResponse | null>(null);
 
   const handleNameChange = (v: string) => {
     setName(v);
@@ -465,7 +477,8 @@ function CreateRoleModal({ open, onClose, onCreated }: { open: boolean; onClose:
         authorityScope,
         roleType,
       };
-      await createSystemRole(payload);
+      const result = await createSystemRole(payload);
+      if (isStepUpChallenge(result)) { setChallenge(result); return; }
       toast.success('Role created.');
       setName(''); setCode(''); setDescription(''); setAuthorityScope('TENANT'); setRoleType('TENANT_MANAGER');
       onCreated();
@@ -478,6 +491,7 @@ function CreateRoleModal({ open, onClose, onCreated }: { open: boolean; onClose:
   };
 
   return (
+    <>
     <Dialog.Root open={open} onOpenChange={(v) => { if (!v) onClose(); }}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40" />
@@ -523,6 +537,14 @@ function CreateRoleModal({ open, onClose, onCreated }: { open: boolean; onClose:
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
+    {challenge && (
+      <StepUpMfaDialog
+        challenge={challenge}
+        onSuccess={() => { setChallenge(null); onCreated(); onClose(); }}
+        onClose={() => setChallenge(null)}
+      />
+    )}
+  </>
   );
 }
 
@@ -752,9 +774,12 @@ export default function SystemRolesPage() {
     setPermissions((prev) => prev.filter((p) => p.id !== id));
   };
 
+  const [pageChallenge, setPageChallenge] = useState<StepUpMfaChallengeResponse | null>(null);
+
   const handleDeletePermDirect = async (id: string) => {
     try {
-      await deleteSystemPermission(id);
+      const result = await deleteSystemPermission(id);
+      if (isStepUpChallenge(result)) { setPageChallenge(result); return; }
       toast.success('Permission deleted.');
       handlePermDeleted(id);
     } catch (err) {
@@ -992,6 +1017,13 @@ export default function SystemRolesPage() {
         onSaved={loadAll}
         onDeleted={handlePermDeleted}
       />
+      {pageChallenge && (
+        <StepUpMfaDialog
+          challenge={pageChallenge}
+          onSuccess={() => { setPageChallenge(null); loadAll(); }}
+          onClose={() => setPageChallenge(null)}
+        />
+      )}
     </div>
   );
 }

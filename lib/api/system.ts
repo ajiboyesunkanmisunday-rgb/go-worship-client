@@ -895,9 +895,9 @@ export const setSystemPlatformDefaultGateway = (providerId: string, environment?
 export const getSystemPaymentGatewayRuntime = () =>
   api.get<GatewayRuntimeStatus>('/system/payment-gateways/runtime');
 
-/** PATCH /system/payment-gateways/runtime */
+/** PUT /system/payment-gateways/runtime */
 export const setSystemPaymentGatewayRuntime = (payload: { expectedEnvironment: string; environment: string }) =>
-  api.patch<unknown>('/system/payment-gateways/runtime', payload);
+  api.put<unknown>('/system/payment-gateways/runtime', payload);
 
 /* -------- System Tenant Domain Reactivation --------------------------- */
 
