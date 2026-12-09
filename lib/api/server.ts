@@ -176,18 +176,21 @@ export function setCentralCtxCookie(res: NextResponse, contextReference: string,
 const CENTRAL_AUTH_HOST = 'auth.go-worship.com';
 
 /**
- * After login, obtain a central-auth context reference.
+ * Obtain a central-auth context reference for the system-owner workspace.
  *
- * Calls POST /public/auth/central/workspace-context with Origin set to the
- * central auth host so the backend accepts the request (it validates that
- * workspace-context is called from the central authentication host).
+ * The reference SPA calls workspace-context BEFORE login (unauthenticated)
+ * from auth.go-worship.com. We replicate that by:
+ *   - NOT sending a JWT (unauthenticated call, like the reference SPA)
+ *   - Setting Origin to auth.go-worship.com (the central auth host)
+ *
+ * The backend stores the returned contextReference as a time-limited token
+ * linked to the system-owner context. Sending X-Central-Auth-Context with
+ * this value on subsequent JWT-authenticated calls overrides PRE_BOUND_CONTEXT
+ * and lets the backend resolve system/ endpoints as CENTRAL_API_SYSTEM_OWNER.
  *
  * Returns the contextReference string, or null on failure (non-fatal).
  */
-export async function fetchCentralCtxReference(
-  accessToken: string,
-  upstreamBase: string
-): Promise<string | null> {
+export async function fetchCentralCtxReference(): Promise<string | null> {
   try {
     const res = await upstreamFetch(
       '/public/auth/central/workspace-context?workspace=',
@@ -195,12 +198,11 @@ export async function fetchCentralCtxReference(
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${accessToken}`,
           Origin: `https://${CENTRAL_AUTH_HOST}`,
           'X-Forwarded-Host': CENTRAL_AUTH_HOST,
         },
       },
-      upstreamBase
+      UPSTREAM
     );
     if (!res.ok) return null;
     const data = await readJson(res);

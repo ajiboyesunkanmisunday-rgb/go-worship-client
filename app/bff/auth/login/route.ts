@@ -197,7 +197,7 @@ export async function POST(req: NextRequest) {
     mfa: data?.mfa ?? null,
   });
   setSessionCookies(res, accessToken, data?.refreshToken, !!rememberMe);
-  const ctxRef = await fetchCentralCtxReference(accessToken, upstreamBase);
+  const ctxRef = await fetchCentralCtxReference();
   if (ctxRef) setCentralCtxCookie(res, ctxRef, !!rememberMe);
   return res;
 }
