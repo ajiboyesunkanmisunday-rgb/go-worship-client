@@ -213,34 +213,41 @@ const CENTRAL_AUTH_HOST = 'auth.go-worship.com';
  * Returns the contextReference string, or null on failure (non-fatal).
  */
 export async function fetchCentralCtxReference(): Promise<string | null> {
-  try {
-    // The workspace-context endpoint requires:
-    //  1. Host context resolves as CENTRAL_API_SYSTEM_OWNER (api.go-worship.com via NGINX)
-    //  2. Origin = auth.go-worship.com (the central auth host)
-    //  3. workspace = the system owner's workspace domain
-    //
-    // workspace=api.go-worship.com is found under CENTRAL_API_SYSTEM_OWNER context
-    // (returns "Workspace sign-in requires the central auth host" when Origin is absent or
-    // mismatched — confirming the workspace is registered).  Route through UPSTREAM (NGINX)
-    // so NGINX sets X-Forwarded-Host: api.go-worship.com and the backend resolves
-    // CENTRAL_API_SYSTEM_OWNER.  Set Origin: auth.go-worship.com — this satisfies the
-    // endpoint's "must be from central auth host" check if auth.go-worship.com is in the
-    // backend's CORS allowed-origins list.
-    const res = await upstreamFetch(
-      `/public/auth/central/workspace-context?workspace=${SYSTEM_API_HOST}`,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Origin: `https://${CENTRAL_AUTH_HOST}`,
+  // The backend log at 08:30:37 showed "SYSTEM_OWNER domain resolved [domain=auth.go-worship.com]"
+  // when called with workspace='' + Origin:auth.go-worship.com.  The endpoint appears to use the
+  // Origin header to infer the workspace domain when workspace= is empty.  Route through
+  // UPSTREAM_DIRECT so upstreamFetch sets Host:api.go-worship.com (CENTRAL_API_SYSTEM_OWNER)
+  // while the Origin satisfies the "must be from central auth host" check.
+  const urls = [
+    // primary: empty workspace — backend uses Origin to infer workspace=auth.go-worship.com
+    `/public/auth/central/workspace-context?workspace=`,
+    // fallback: explicit central-auth host as workspace domain
+    `/public/auth/central/workspace-context?workspace=${encodeURIComponent(CENTRAL_AUTH_HOST)}`,
+  ];
+  for (const path of urls) {
+    try {
+      const res = await upstreamFetch(
+        path,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Origin: `https://${CENTRAL_AUTH_HOST}`,
+          },
         },
-      },
-      UPSTREAM
-    );
-    if (!res.ok) return null;
-    const data = await readJson(res);
-    return (data?.contextReference as string | null) ?? null;
-  } catch {
-    return null;
+        UPSTREAM_DIRECT
+      );
+      const text = await res.text();
+      // eslint-disable-next-line no-console
+      console.log(`[workspace-context] ${path} → ${res.status} ${text.slice(0, 200)}`);
+      if (!res.ok) continue;
+      const data = JSON.parse(text);
+      const ref = (data?.contextReference as string | null) ?? null;
+      if (ref) return ref;
+    } catch (e) {
+      // eslint-disable-next-line no-console
+      console.log(`[workspace-context] ${path} → error: ${e}`);
+    }
   }
+  return null;
 }
