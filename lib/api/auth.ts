@@ -322,9 +322,9 @@ export type StepUpVerifyRequest = {
 export const stepUpBeginMfa = (payload: StepUpBeginRequest) =>
   api.post('/auth/mfa/begin', payload);
 
-/** Verify step-up + commit the pending action (authenticated, via /bff/gw). */
+/** Verify step-up + commit the pending action (authenticated). */
 export const stepUpVerifyMfa = (payload: StepUpVerifyRequest) =>
-  api.post('/auth/mfa/verify', payload);
+  authRoute<{ ok: true }>('/bff/auth/step-up/verify', payload);
 
 /* ---------------- Public registration ---------------- */
 
