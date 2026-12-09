@@ -64,6 +64,8 @@ export const API_PREFIX = '/api/v1';
 
 export const ACCESS_COOKIE = 'gw_access';
 export const REFRESH_COOKIE = 'gw_refresh';
+// Central-auth context reference — sent as X-Central-Auth-Context on system admin paths.
+export const CENTRAL_CTX_COOKIE = 'gw_ctx';
 
 /**
  * Option A (2026-08-27 backend decision): each church uses its own host.
@@ -159,4 +161,42 @@ export function setSessionCookies(
 export function clearSessionCookies(res: NextResponse) {
   res.cookies.set(ACCESS_COOKIE, '', { ...baseCookie, maxAge: 0 });
   res.cookies.set(REFRESH_COOKIE, '', { ...baseCookie, maxAge: 0 });
+  res.cookies.set(CENTRAL_CTX_COOKIE, '', { ...baseCookie, maxAge: 0 });
+}
+
+export function setCentralCtxCookie(res: NextResponse, contextReference: string, rememberMe = false) {
+  res.cookies.set(CENTRAL_CTX_COOKIE, contextReference, {
+    ...baseCookie,
+    maxAge: rememberMe ? 60 * 60 * 24 * 30 : 60 * 30,
+  });
+}
+
+/**
+ * After login, obtain a central-auth context reference by calling the
+ * workspace-context endpoint server-side with the user's access token.
+ * Returns the contextReference string, or null if the call fails
+ * (non-fatal — system admin paths will fall back to 403 if missing).
+ */
+export async function fetchCentralCtxReference(
+  accessToken: string,
+  upstreamBase: string
+): Promise<string | null> {
+  try {
+    const res = await upstreamFetch(
+      '/public/auth/central/workspace-context',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
+      },
+      upstreamBase
+    );
+    if (!res.ok) return null;
+    const data = await readJson(res);
+    return (data?.contextReference as string | null) ?? null;
+  } catch {
+    return null;
+  }
 }

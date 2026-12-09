@@ -6,6 +6,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import {
   ACCESS_COOKIE,
   API_PREFIX,
+  CENTRAL_CTX_COOKIE,
   REFRESH_COOKIE,
   SYSTEM_API_HOST,
   UPSTREAM,
@@ -175,16 +176,24 @@ async function proxy(req: NextRequest, path: string[]) {
 
   // When bypassing NGINX via UPSTREAM_DIRECT the Docker service hostname
   // (go-worship-api:8585) would be used as Host, which the backend rejects.
-  // For system admin paths (/api/v1/system/**) we must use SYSTEM_API_HOST
-  // (api.go-worship.com): TenantContextFilter treats direct calls to
-  // api.go-worship.com from an authenticated SUPER_SYSTEM_ADMIN user as
-  // CENTRAL_API_SYSTEM_OWNER (systemAdmin=true). Using originalHost
-  // (app.go-worship.com) instead would yield PRE_BOUND_CONTEXT (systemAdmin=false)
-  // because the JWT filter runs first and overrides the domain-based context.
+  // Supply an explicit Host that the backend recognises. Use SYSTEM_API_HOST
+  // (api.go-worship.com) for system paths and fallback to originalHost for
+  // tenant paths. The X-Central-Auth-Context header (set below) is the primary
+  // mechanism for granting systemAdmin=true; this Host override ensures the
+  // backend can at least resolve the system tenant.
   if (effectiveUpstream === UPSTREAM_DIRECT && UPSTREAM_DIRECT !== UPSTREAM) {
-    const pathStr = path.join('/');
-    const needsCentralApiHost = pathStr.startsWith('system/');
-    inbound.set('Host', needsCentralApiHost ? SYSTEM_API_HOST : (originalHost || SYSTEM_API_HOST));
+    const isSystemPath = path.join('/').startsWith('system/');
+    inbound.set('Host', isSystemPath ? SYSTEM_API_HOST : (originalHost || SYSTEM_API_HOST));
+  }
+
+  // System admin paths need a central-auth context so the backend resolves the
+  // request as CENTRAL_API_SYSTEM_OWNER (systemAdmin=true) even after the JWT
+  // filter has set hasTenant=true. The context reference is obtained after login
+  // by calling /public/auth/central/workspace-context and stored in gw_ctx.
+  const pathStr = path.join('/');
+  if (pathStr.startsWith('system/')) {
+    const ctxRef = jar.get(CENTRAL_CTX_COOKIE)?.value;
+    if (ctxRef) inbound.set('X-Central-Auth-Context', ctxRef);
   }
 
   // /public/* endpoints require an Origin header — the backend's CORS filter

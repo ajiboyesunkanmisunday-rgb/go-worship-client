@@ -1,8 +1,10 @@
 import { createHmac, randomBytes } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import {
+  fetchCentralCtxReference,
   readJson,
   resolveUpstreamFromHeaders,
+  setCentralCtxCookie,
   setSessionCookies,
   upstreamFetch,
 } from '@/lib/api/server';
@@ -195,5 +197,7 @@ export async function POST(req: NextRequest) {
     mfa: data?.mfa ?? null,
   });
   setSessionCookies(res, accessToken, data?.refreshToken, !!rememberMe);
+  const ctxRef = await fetchCentralCtxReference(accessToken, upstreamBase);
+  if (ctxRef) setCentralCtxCookie(res, ctxRef, !!rememberMe);
   return res;
 }
