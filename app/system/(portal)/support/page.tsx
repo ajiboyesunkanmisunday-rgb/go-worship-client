@@ -78,6 +78,7 @@ function fmtTicketDate(iso?: string): string {
 export default function SystemSupportPage() {
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [ticketsError, setTicketsError] = useState(false);
+  const [ticketsUnavailable, setTicketsUnavailable] = useState(false);
   const [showOpenOnly, setShowOpenOnly] = useState(false);
   const [active, setActive] = useState('');
   const current = tickets.find((t) => t.id === active) ?? tickets[0];
@@ -100,6 +101,7 @@ export default function SystemSupportPage() {
 
   useEffect(() => {
     setTicketsError(false);
+    setTicketsUnavailable(false);
     const fn = showOpenOnly ? getSystemSupportTicketsOpen : getSystemSupportTickets;
     fn(0, 50)
       .then((data) => {
@@ -107,7 +109,16 @@ export default function SystemSupportPage() {
         setTickets(parsed);
         if (parsed.length > 0) setActive(parsed[0].id);
       })
-      .catch(() => { setTicketsError(true); });
+      .catch((err: unknown) => {
+        const is404 =
+          (err instanceof Error && (err.message.includes('404') || err.message.includes('Not Found'))) ||
+          ((err as { status?: number }).status === 404);
+        if (is404) {
+          setTicketsUnavailable(true);
+        } else {
+          setTicketsError(true);
+        }
+      });
   }, [showOpenOnly]);
 
   const loadDetail = useCallback((id: string) => {
@@ -139,6 +150,15 @@ export default function SystemSupportPage() {
   return (
     <div className="flex flex-col gap-5">
       <h1 className="text-[26px] font-bold lg:text-[32px]">Support Management</h1>
+
+      {ticketsUnavailable && (
+        <div className="rounded-[12px] border border-[#f5c842]/40 bg-[#fffbeb] px-6 py-4">
+          <p className="text-[14px] font-semibold text-[#92650a]">Support tickets not yet available</p>
+          <p className="mt-1 text-[13px] text-[#92650a]">
+            The backend support tickets API has not been enabled. Contact the backend team to activate this feature.
+          </p>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[300px_1fr_300px]">
         {/* ---- Column 1: Recent Tickets ---- */}
@@ -174,8 +194,13 @@ export default function SystemSupportPage() {
               Could not load tickets. Check your connection and retry.
             </p>
           )}
+          {ticketsUnavailable && (
+            <p className="mt-3 rounded-[8px] bg-[#fff8e1] px-3 py-2 text-[12px] text-[#92650a]">
+              Support tickets are not yet available.
+            </p>
+          )}
           <div className="mt-2 flex flex-col gap-2">
-            {!ticketsError && tickets.length === 0 && (
+            {!ticketsError && !ticketsUnavailable && tickets.length === 0 && (
               <p className="mt-4 text-center text-[12px] text-brand-gray-500">No tickets found.</p>
             )}
             {tickets.map((t) => (

@@ -950,7 +950,14 @@ export const getSystemSupportTicketsOpen = (page = 0, size = 20) =>
 export const getSystemSupportTicket = (id: string) =>
   api.get<SupportTicket>(`/system/support/ticket/${encodeURIComponent(id)}`);
 
-/* -------- System Template Library (/system/template-library) ----------- */
+/* -------- System Template Library (/template-library) ------------------- */
+
+/*
+ * The catalog lives at /template-library (root, not /system/template-library).
+ * Catalog items (LibraryItem from the reference SPA) carry a `code` identifier
+ * and a full `content` block; this layer normalises them to TemplateLibraryItem
+ * so the page component does not need to change.
+ */
 
 export type TemplateLibraryItem = {
   id?: string;
@@ -968,43 +975,153 @@ export type TemplateLibraryItem = {
   createdAt?: string;
 };
 
-/** GET /system/template-library */
-export const getSystemTemplateLibrary = (params?: {
+function normalizeLibraryItem(raw: R, fromUpload = false): TemplateLibraryItem {
+  const code = String(raw['code'] ?? raw['templateCode'] ?? raw['id'] ?? '');
+  const content = (raw['content'] ?? {}) as R;
+  const meta = (content['metadata'] ?? {}) as R;
+  const audience = String(raw['audience'] ?? meta['audience'] ?? 'TENANT');
+  const previewImage = String(meta['previewImage'] ?? raw['previewImageUrl'] ?? '');
+  return {
+    id: code,
+    templateId: String(raw['id'] ?? code),
+    name: String(raw['name'] ?? ''),
+    description: String(raw['description'] ?? ''),
+    collection: String(raw['category'] ?? raw['collection'] ?? (fromUpload ? 'Uploaded' : '')),
+    providerType: audience === 'SYSTEM_OWNER' ? 'system' : 'tenant',
+    version: String(raw['version'] ?? raw['templateVersion'] ?? '1.0'),
+    tags: Array.isArray(raw['tags']) ? (raw['tags'] as string[]) : undefined,
+    features: Array.isArray(raw['features']) ? (raw['features'] as string[]) : undefined,
+    previewImageUrl: previewImage || undefined,
+    status: String(raw['status'] ?? ''),
+    installed: Boolean(raw['installed']),
+    createdAt: String(raw['addedAt'] ?? raw['createdAt'] ?? raw['updatedAt'] ?? ''),
+  };
+}
+
+/** GET /template-library + /template-library/uploads (combined, client-filtered) */
+export async function getSystemTemplateLibrary(params?: {
   search?: string;
   collection?: string;
   sort?: string;
-  page?: number;
-  size?: number;
-}) => {
-  const q = new URLSearchParams();
-  if (params?.search) q.set('search', params.search);
-  if (params?.collection && params.collection !== 'all') q.set('collection', params.collection);
-  if (params?.sort) q.set('sort', params.sort);
-  if (params?.page != null) q.set('page', String(params.page));
-  if (params?.size != null) q.set('size', String(params.size));
-  const qs = q.toString();
-  return api.get<unknown>(`/system/template-library${qs ? `?${qs}` : ''}`);
+}): Promise<TemplateLibraryItem[]> {
+  const [catalog, uploads] = await Promise.allSettled([
+    api.get<unknown>('/template-library'),
+    api.get<unknown>('/template-library/uploads'),
+  ]);
+
+  const catalogRows: R[] =
+    catalog.status === 'fulfilled'
+      ? Array.isArray(catalog.value)
+        ? (catalog.value as R[])
+        : findTableRows(catalog.value)
+      : [];
+  const uploadRows: R[] =
+    uploads.status === 'fulfilled'
+      ? Array.isArray(uploads.value)
+        ? (uploads.value as R[])
+        : findTableRows(uploads.value)
+      : [];
+
+  // If both calls failed, re-throw the catalog error so callers see a 404 / network error.
+  if (catalog.status === 'rejected' && uploads.status === 'rejected') {
+    throw catalog.reason as Error;
+  }
+
+  let result = [
+    ...catalogRows.map((r) => normalizeLibraryItem(r, false)),
+    ...uploadRows.map((r) => normalizeLibraryItem(r, true)),
+  ];
+
+  const q = params?.search?.toLowerCase();
+  if (q) {
+    result = result.filter((item) =>
+      `${item.name} ${item.description} ${item.collection}`.toLowerCase().includes(q)
+    );
+  }
+  if (params?.collection && params.collection !== 'all') {
+    result = result.filter(
+      (item) => (item.collection ?? '').toLowerCase() === params.collection!.toLowerCase()
+    );
+  }
+
+  const sort = params?.sort ?? 'newest';
+  if (sort === 'name_asc') result.sort((a, b) => (a.name ?? '').localeCompare(b.name ?? ''));
+  else if (sort === 'name_desc') result.sort((a, b) => (b.name ?? '').localeCompare(a.name ?? ''));
+  else if (sort === 'oldest') result.sort((a, b) => (a.createdAt ?? '').localeCompare(b.createdAt ?? ''));
+  else result.sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''));
+
+  return result;
+}
+
+/** GET /template-library/{code} */
+export const getSystemTemplateLibraryItem = (code: string) =>
+  api.get<R>(`/template-library/${encodeURIComponent(code)}`);
+
+/**
+ * Install a library template: fetch it, create a unique draft code, then POST
+ * to /system/site-templates — the same two-step the reference SPA uses.
+ */
+export async function installSystemTemplateLibraryItem(code: string): Promise<Record<string, unknown>> {
+  const raw = await api.get<R>(`/template-library/${encodeURIComponent(code)}`);
+  const content = (raw?.['content'] ?? {}) as R;
+  const installCode = `${code.slice(0, 49)}_INST_${Date.now().toString(36).toUpperCase()}`;
+  const installContent: R = {
+    ...content,
+    templateCode: installCode,
+    metadata: {
+      ...((typeof content['metadata'] === 'object' && content['metadata'] !== null
+        ? content['metadata']
+        : {}) as R),
+      libraryOrigin: code,
+      libraryEntry: false,
+    },
+  };
+  return createSystemSiteTemplate({
+    name: String(raw?.['name'] ?? ''),
+    code: installCode,
+    templateType: 'WEB',
+    templateVersion: String(raw?.['version'] ?? raw?.['templateVersion'] ?? '1.0.0'),
+    schemaVersion: String(installContent['schemaVersion'] ?? '1.0'),
+    defaultThemeMode: 'LIGHT',
+    source: 'SYSTEM_DEFAULT',
+    description: String(raw?.['description'] ?? ''),
+    defaultTemplate: false,
+    content: installContent,
+  });
+}
+
+/** DELETE /template-library/{code} */
+export const removeSystemTemplateLibraryItem = (code: string) =>
+  api.del<unknown>(`/template-library/${encodeURIComponent(code)}`);
+
+/**
+ * Upload a template to the shared library: POST to /system/site-templates
+ * with libraryEntry:true in the content metadata, matching reference SPA behaviour.
+ */
+export const uploadSystemTemplateLibraryItem = (payload: Record<string, unknown>) => {
+  const raw = payload.content as R | undefined;
+  const content: R = {
+    ...(typeof raw === 'object' && raw !== null ? raw : {}),
+    metadata: {
+      ...((typeof raw?.['metadata'] === 'object' && raw?.['metadata'] !== null
+        ? raw['metadata']
+        : {}) as R),
+      libraryEntry: true,
+      audience: 'SYSTEM_OWNER',
+    },
+  };
+  return createSystemSiteTemplate({
+    ...payload,
+    templateType: 'WEB',
+    source: 'SYSTEM_DEFAULT',
+    defaultTemplate: false,
+    content,
+  });
 };
 
-/** GET /system/template-library/{templateId} */
-export const getSystemTemplateLibraryItem = (templateId: string) =>
-  api.get<TemplateLibraryItem>(`/system/template-library/${encodeURIComponent(templateId)}`);
-
-/** POST /system/template-library/{templateId}/install */
-export const installSystemTemplateLibraryItem = (templateId: string) =>
-  api.post<Record<string, unknown>>(`/system/template-library/${encodeURIComponent(templateId)}/install`);
-
-/** DELETE /system/template-library/{templateId} */
-export const removeSystemTemplateLibraryItem = (templateId: string) =>
-  api.del<unknown>(`/system/template-library/${encodeURIComponent(templateId)}`);
-
-/** POST /system/template-library/upload */
-export const uploadSystemTemplateLibraryItem = (payload: Record<string, unknown>) =>
-  api.post<TemplateLibraryItem>('/system/template-library/upload', payload);
-
-/** GET /system/template-library/{templateId}/preview */
-export const getSystemTemplateLibraryPreview = (templateId: string) =>
-  api.get<Record<string, unknown>>(`/system/template-library/${encodeURIComponent(templateId)}/preview`);
+/** GET /template-library/{code} — returns the full item including content for preview */
+export const getSystemTemplateLibraryPreview = (code: string) =>
+  api.get<Record<string, unknown>>(`/template-library/${encodeURIComponent(code)}`);
 
 /** POST /system/support/tickets/{id}/reply */
 export const replySystemSupportTicket = (id: string, payload: { content: string }) =>
