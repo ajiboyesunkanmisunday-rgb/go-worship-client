@@ -17,6 +17,7 @@ import {
   type SystemBrandingAsset,
 } from '@/lib/api/system';
 import { toast } from 'sonner';
+import { StepUpMfaDialog, isStepUpChallenge, type StepUpMfaChallengeResponse } from '@/components/shared/step-up-mfa-dialog';
 
 type TemplateRecord = Record<string, unknown> & {
   id?: string;
@@ -132,6 +133,7 @@ export default function SystemBrandingPage() {
   const [saving, setSaving] = useState(false);
   const [toggling, setToggling] = useState<string | null>(null);
   const [backendUnavailable, setBackendUnavailable] = useState(false);
+  const [challenge, setChallenge] = useState<StepUpMfaChallengeResponse | null>(null);
 
   const reload = useCallback(() => {
     getSystemBranding()
@@ -190,7 +192,8 @@ export default function SystemBrandingPage() {
     setSaving(true);
     try {
       const { id: _id, domain: _domain, assets: _assets, updatedAt: _updatedAt, ...payload } = branding;
-      await updateSystemBranding(payload);
+      const result = await updateSystemBranding(payload);
+      if (isStepUpChallenge(result)) { setChallenge(result); return; }
       toast.success('Branding updated.');
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Save failed.');
@@ -211,7 +214,8 @@ export default function SystemBrandingPage() {
 
   const handleDeleteAsset = async (assetId: string) => {
     try {
-      await deleteSystemBrandingAsset(assetId);
+      const result = await deleteSystemBrandingAsset(assetId);
+      if (isStepUpChallenge(result)) { setChallenge(result); return; }
       toast.success('Asset removed.');
       setAssets((prev) => prev.filter((a) => a.id !== assetId));
     } catch (err) {
@@ -626,6 +630,13 @@ export default function SystemBrandingPage() {
           })}
         </div>
       </section>
+      {challenge && (
+        <StepUpMfaDialog
+          challenge={challenge}
+          onSuccess={() => { setChallenge(null); reload(); }}
+          onClose={() => setChallenge(null)}
+        />
+      )}
     </div>
   );
 }

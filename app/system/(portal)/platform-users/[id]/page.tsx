@@ -14,6 +14,7 @@ import { ArrowLeft, Mail, Shield, UserRound } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ConfirmModal } from '@/components/shared/confirm-modal';
 import { toast } from 'sonner';
+import { StepUpMfaDialog, isStepUpChallenge, type StepUpMfaChallengeResponse } from '@/components/shared/step-up-mfa-dialog';
 import Link from 'next/link';
 
 function mapRoleCode(code: string): string {
@@ -53,6 +54,7 @@ export default function SystemPlatformUserDetailPage() {
   const [loading, setLoading] = useState(true);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [challenge, setChallenge] = useState<StepUpMfaChallengeResponse | null>(null);
 
   useEffect(() => {
     if (!id) return;
@@ -107,7 +109,8 @@ export default function SystemPlatformUserDetailPage() {
     if (!id) return;
     setBusy(true);
     try {
-      await deleteSystemUser(id);
+      const result = await deleteSystemUser(id);
+      if (isStepUpChallenge(result)) { setChallenge(result); return; }
       toast.success('User deactivated.');
       router.push(back);
     } catch (e) {
@@ -211,6 +214,13 @@ export default function SystemPlatformUserDetailPage() {
         onOpenChange={setConfirmDelete}
         onConfirm={() => void handleDeactivate()}
       />
+      {challenge && (
+        <StepUpMfaDialog
+          challenge={challenge}
+          onSuccess={() => { setChallenge(null); router.push(back); }}
+          onClose={() => setChallenge(null)}
+        />
+      )}
     </div>
   );
 }

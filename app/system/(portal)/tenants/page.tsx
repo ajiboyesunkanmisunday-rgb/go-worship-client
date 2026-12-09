@@ -8,6 +8,7 @@ import Link from 'next/link';
 import { useState, useEffect } from 'react';
 import { getSystemTenants, getSystemTenantManagementPage, suspendSystemTenant, type SystemTenant } from '@/lib/api/system';
 import { toast } from 'sonner';
+import { StepUpMfaDialog, isStepUpChallenge, type StepUpMfaChallengeResponse } from '@/components/shared/step-up-mfa-dialog';
 
 const STATUS: Record<string, string> = {
   Active:    'bg-[#e7f7ee] text-[#34a853]',
@@ -19,7 +20,9 @@ const TABS = ['All Tenants', 'Active', 'Pending', 'Suspended'];
 
 function TenantActions({ id, onSuspend }: { id: string; onSuspend: () => void }) {
   const [confirm, setConfirm] = useState(false);
+  const [challenge, setChallenge] = useState<StepUpMfaChallengeResponse | null>(null);
   return (
+    <>
     <span className="flex items-center gap-3 font-medium">
       <Link href={`/system/tenants/${id}`} className="text-brand-blue no-underline">
         View
@@ -37,7 +40,8 @@ function TenantActions({ id, onSuspend }: { id: string; onSuspend: () => void })
         onConfirm={async () => {
           setConfirm(false);
           try {
-            await suspendSystemTenant(id);
+            const result = await suspendSystemTenant(id);
+            if (isStepUpChallenge(result)) { setChallenge(result); return; }
           } catch (e) {
             toast.error(e instanceof Error ? e.message : 'Failed to suspend tenant');
             return;
@@ -46,6 +50,14 @@ function TenantActions({ id, onSuspend }: { id: string; onSuspend: () => void })
         }}
       />
     </span>
+    {challenge && (
+      <StepUpMfaDialog
+        challenge={challenge}
+        onSuccess={() => { setChallenge(null); onSuspend(); }}
+        onClose={() => setChallenge(null)}
+      />
+    )}
+    </>
   );
 }
 
