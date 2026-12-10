@@ -82,7 +82,10 @@ export function FloatingChatDock() {
   const { summary, refresh } = useCommunications();
   // The platform owner starts chats with churches; everyone else with the people
   // the API lists for them.
-  const isSystemPortal = usePathname().startsWith('/system');
+  const pathname = usePathname();
+  const isSystemPortal = pathname.startsWith('/system');
+  // These pages are chat already, and the floating button would cover their Send button.
+  const onChatPage = /\/(messages|live-chat)(\/|$)/.test(pathname);
   const [open, setOpen] = useState(false);
   const [large, setLarge] = useState(false);
   const mounted = useRef(true);
@@ -266,6 +269,8 @@ export function FloatingChatDock() {
 
   const selectedConv = conversations?.find((c) => c.id === selected);
   const unreadChats = summary.unreadChats;
+
+  if (onChatPage) return null;
 
   return (
     <div
