@@ -57,6 +57,7 @@ function subToTxn(sub: SystemSubscription): SysTxn {
 }
 
 const TABS = ['All Transactions', 'Online', 'Offline'];
+const UNAVAILABLE = '—';
 
 /** System → Transactions (board 778:38441). */
 export default function SystemTransactionsPage() {
@@ -66,12 +67,13 @@ export default function SystemTransactionsPage() {
   const [paidInvoices, setPaidInvoices] = useState(0);
   const [pendingAmount, setPendingAmount] = useState('$0');
   const [totalTxnCount, setTotalTxnCount] = useState(0);
+  const [givingFailed, setGivingFailed] = useState(false);
+  const [subscriptionsFailed, setSubscriptionsFailed] = useState(false);
 
   useEffect(() => {
-
     getUnifiedDashboard('LAST_30_DAYS', 'USD', undefined, 'system')
       .then((s) => { if (s) setTotalGiving(s.totalGiving); })
-      .catch(() => {});
+      .catch(() => setGivingFailed(true));
 
     getSystemSubscriptions(0, 100)
       .then((data) => {
@@ -83,7 +85,7 @@ export default function SystemTransactionsPage() {
         setPendingAmount(String(pending));
         setTxns(subs.map(subToTxn));
       })
-      .catch(() => {});
+      .catch(() => setSubscriptionsFailed(true));
   }, []);
 
   const filtered = tab === 0 ? txns : txns.filter((t) => t.channel === TABS[tab]);
@@ -125,11 +127,20 @@ export default function SystemTransactionsPage() {
         </p>
       </div>
 
+      {subscriptionsFailed && (
+        <div className="rounded-[12px] border border-[#f5c842]/40 bg-[#fffbeb] px-6 py-4">
+          <p className="text-[14px] font-semibold text-[#92650a]">Transaction history is not available yet</p>
+          <p className="mt-1 text-[13px] text-[#92650a]">
+            The platform API running on this server does not include the transaction list, so the figures below are not shown.
+          </p>
+        </div>
+      )}
+
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-        <StatCard title="Total Giving" value={totalGiving} variant="blue" />
-        <StatCard title="Paid Invoices" value={String(paidInvoices)} variant="white" />
-        <StatCard title="Pending" value={pendingAmount} variant="green" />
-        <StatCard title="Total Transactions" value={String(totalTxnCount)} variant="white" />
+        <StatCard title="Total Giving" value={givingFailed ? UNAVAILABLE : totalGiving} variant="blue" />
+        <StatCard title="Paid Invoices" value={subscriptionsFailed ? UNAVAILABLE : String(paidInvoices)} variant="white" />
+        <StatCard title="Pending" value={subscriptionsFailed ? UNAVAILABLE : pendingAmount} variant="green" />
+        <StatCard title="Total Transactions" value={subscriptionsFailed ? UNAVAILABLE : String(totalTxnCount)} variant="white" />
         <ActionCard
           href="/system/transactions"
           title="Giving List"
