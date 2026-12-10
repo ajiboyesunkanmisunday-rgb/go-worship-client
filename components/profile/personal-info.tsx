@@ -49,7 +49,7 @@ export function PersonalInfo({ user, onUpdated }: Props) {
       )}
     >
       <div className="w-full flex justify-between items-center gap-4 border-b-[0.5px] border-[#CACACA] pb-3">
-        <h2 className="font-semibold text-[18px] text-[#243F84] leading-[27.79px] tracking-[0%]">
+        <h2 className="font-semibold text-[18px] text-brand-blue leading-[27.79px] tracking-[0%]">
           Personal Information
         </h2>
 

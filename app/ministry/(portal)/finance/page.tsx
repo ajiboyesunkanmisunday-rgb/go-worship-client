@@ -305,7 +305,7 @@ export default function MinistryFinancePage() {
                     <Tooltip formatter={(v) => [Number(v).toLocaleString(), givingSeries?.label || 'Giving']} />
                     <Bar dataKey="value" radius={[4, 4, 0, 0]} barSize={28} isAnimationActive={false}>
                       {givingTrend.map((_, i) => (
-                        <Cell key={i} fill={i === givingTrend.length - 1 ? '#243f84' : '#c8d4f5'} />
+                        <Cell key={i} fill={i === givingTrend.length - 1 ? 'var(--brand-blue)' : '#c8d4f5'} />
                       ))}
                     </Bar>
                   </BarChart>
@@ -377,7 +377,7 @@ export default function MinistryFinancePage() {
       {rawSections.length > 0 && (
         <div className="flex flex-col gap-6">
           {rawSections.map((section) => (
-            <SectionBlock key={section.type} section={section} accentColor="#243f84" />
+            <SectionBlock key={section.type} section={section} accentColor="var(--brand-blue)" />
           ))}
         </div>
       )}

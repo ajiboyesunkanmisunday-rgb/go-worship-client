@@ -2,6 +2,7 @@ import { headers } from 'next/headers';
 import { unstable_cache } from 'next/cache';
 import { resolveUpstreamFromHeaders, upstreamFetch, UPSTREAM } from './server';
 import { siteLinks } from './site-links';
+import { SITE_CONTEXT_TAG } from './site-changed';
 import { templateDesign, templateText, type TemplateDesign, type TemplateText } from './template-design';
 
 export type SiteBranding = {
@@ -269,7 +270,7 @@ async function _fetchSiteContextRaw(upstreamBase: string): Promise<SiteContext |
 export const fetchSiteContext = unstable_cache(
   _fetchSiteContextRaw,
   ['go-worship-site-context'],
-  { revalidate: 60 }
+  { revalidate: 60, tags: [SITE_CONTEXT_TAG] }
 );
 
 /** Public branding (logo, name, contact details) of the church serving the current request host. */

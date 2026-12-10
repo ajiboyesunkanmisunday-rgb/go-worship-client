@@ -85,7 +85,7 @@ export function GivingsDetail({ isIntercepted = false, id, branding }: Props) {
           {loadState === 'ready' && (
           <>
           <div className="w-full flex flex-col justify-start items-end">
-            <span className="text-[#243F84] font-bold md:text-[18px]">
+            <span className="text-brand-blue font-bold md:text-[18px]">
               Donor Information
             </span>
             <span>{payment?.payerName || '—'}</span>
@@ -95,7 +95,7 @@ export function GivingsDetail({ isIntercepted = false, id, branding }: Props) {
           </div>
 
           <div className="w-full border-y border-[#8C8C8C] py-2">
-            <span className="font-bold text-[#243F84] md:text-[18px]">
+            <span className="font-bold text-brand-blue md:text-[18px]">
               Giving Receipt
             </span>
           </div>
@@ -119,7 +119,7 @@ export function GivingsDetail({ isIntercepted = false, id, branding }: Props) {
 
           <div className="w-full flex flex-col justify-start items-start gap-4">
             <div className="bg-[#EDF3FF] w-full h-[41.5px] md:h-[60px] p-4 md:p-6 flex justify-between items-center gap-4">
-              <span className="font-bold text-[#243F84] md:text-[18px] leading-[100%] tracking-[0%]">
+              <span className="font-bold text-brand-blue md:text-[18px] leading-[100%] tracking-[0%]">
                 Subtotal:
               </span>
               <span className="font-bold leading-[100%] tracking-[0%] text-[18px]">

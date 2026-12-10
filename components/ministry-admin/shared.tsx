@@ -21,7 +21,7 @@ export function StatCard({
 }) {
   const purple = variant === 'purple';
   const sparkData = (trend && trend.length > 1) ? trend.map((v) => ({ v })) : null;
-  const sparkColor = purple ? 'rgba(255,255,255,0.8)' : '#243f84';
+  const sparkColor = purple ? 'rgba(255,255,255,0.8)' : 'var(--brand-blue)';
 
   return (
     <div

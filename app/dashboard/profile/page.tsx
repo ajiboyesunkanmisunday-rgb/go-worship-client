@@ -80,7 +80,7 @@ export default function ProfilePage() {
       <SecurityLogin />
 
       <div className="w-full rounded-[12.68px] bg-[#FBFBFB] p-6 md:p-10 lg:px-[55px] lg:py-[28px]">
-        <h2 className="font-semibold text-[18px] text-[#243F84]">Active Sessions</h2>
+        <h2 className="font-semibold text-[18px] text-brand-blue">Active Sessions</h2>
         {sessions.failed ? (
           <LoadError
             className="mt-3"

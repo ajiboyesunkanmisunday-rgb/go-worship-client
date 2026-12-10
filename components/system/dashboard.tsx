@@ -52,7 +52,7 @@ const SECTION_SUBTITLES: Record<string, string> = {
 };
 
 const barConfig = {
-  value: { label: 'Count', color: '#243f84' },
+  value: { label: 'Count', color: 'var(--brand-blue)' },
 } satisfies ChartConfig;
 
 
@@ -107,7 +107,7 @@ function SectionBlock({ section }: { section: DashboardSection }) {
             <BarChart data={chartPoints} margin={{ top: 8, right: 8, bottom: 4, left: 4 }}>
               <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={8} tick={{ fontSize: 11 }} interval={0} />
               <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 11 }} width={40} />
-              <Bar dataKey="value" fill="#243f84" radius={[4, 4, 0, 0]} barSize={20} isAnimationActive={false} />
+              <Bar dataKey="value" fill="var(--brand-blue)" radius={[4, 4, 0, 0]} barSize={20} isAnimationActive={false} />
             </BarChart>
           </ChartContainer>
         </div>
@@ -116,7 +116,7 @@ function SectionBlock({ section }: { section: DashboardSection }) {
   );
 }
 
-const PIE_COLORS = ['#243f84', '#f59e0b', '#e5e9f5'];
+const PIE_COLORS = ['var(--brand-blue)', '#f59e0b', '#e5e9f5'];
 
 function TenantStatusPie({ active, trial, total }: { active: number; trial: number; total: number }) {
   const other = Math.max(0, total - active - trial);

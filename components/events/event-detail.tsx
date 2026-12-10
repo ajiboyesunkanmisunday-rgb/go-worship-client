@@ -34,7 +34,7 @@ export function EventDetail({ isIntercepted = false, id, branding }: Props) {
     content = (
       <NoDataPlaceholder
         message="Sorry, we couldn't find the event you were looking for."
-        color="#243F84"
+        color="var(--brand-blue)"
         iconClassName="size-[45px]"
       />
     );

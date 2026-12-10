@@ -11,7 +11,7 @@ import { attendanceByMonth, last12MonthsLabel, metricValue } from '@/lib/api/das
 import { useLoad } from '@/lib/api/use-load';
 
 const chartConfig = {
-  value: { label: 'Attendance', color: '#243F84' },
+  value: { label: 'Attendance', color: 'var(--brand-blue)' },
 } satisfies ChartConfig;
 
 const loadYear = () => getUnifiedDashboard('LAST_365_DAYS', 'USD', 'ENGAGEMENT');

@@ -1,8 +1,10 @@
 import { request as httpNodeRequest, type IncomingMessage } from 'node:http';
 import { Readable } from 'node:stream';
 import { createGunzip, createInflate, createBrotliDecompress } from 'node:zlib';
+import { revalidateTag } from 'next/cache';
 import { cookies } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
+import { changesSite, SITE_CHANGED_HEADER, SITE_CONTEXT_TAG } from '@/lib/api/site-changed';
 import {
   ACCESS_COOKIE,
   API_PREFIX,
@@ -323,6 +325,11 @@ async function proxy(req: NextRequest, path: string[]) {
 
   if (renewed) {
     setSessionCookies(res, renewed.accessToken, renewed.refreshToken);
+  }
+
+  if (upstream.ok && changesSite(req.method, pathStr)) {
+    revalidateTag(SITE_CONTEXT_TAG, { expire: 0 });
+    res.headers.set(SITE_CHANGED_HEADER, '1');
   }
 
   return res;

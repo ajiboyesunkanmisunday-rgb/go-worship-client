@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowRight, Calendar, MapPin, Clock, Users, Heart, ChevronDown } from 'lucide-react';
+import { themeColours } from '@/lib/api/template-design';
 import type { SiteContext } from '@/lib/api/bootstrap';
 import { getPublicChurchEvents, type ChurchEvent } from '@/lib/api/church';
 import { cn } from '@/lib/utils';
@@ -30,13 +31,11 @@ export function ChurchLandingPage({ context }: { context: SiteContext }) {
 
   const orgName = context.branding?.organizationName ?? context.displayName ?? 'Our Church';
   const logoUrl = context.branding?.logoUrl;
-  // A template with a layout of its own also brings its colours; the others use the brand's.
   const design = context.design && context.design.layout !== 'classic' ? context.design : undefined;
   const text = design && context.templateText?.title ? context.templateText : undefined;
-  const primaryColor = design?.primary ?? context.branding?.primaryColor ?? '#1A56DB';
-  const secondaryColor = design?.primary
-    ? `color-mix(in srgb, ${design.primary} 60%, black)`
-    : context.branding?.secondaryColor ?? '#4F46E5';
+  const { primary: primaryColor, accent } = themeColours(context.design, context.branding);
+  const secondaryColor =
+    context.branding?.secondaryColor ?? `color-mix(in srgb, ${primaryColor} 60%, black)`;
 
   useEffect(() => {
     getPublicChurchEvents(0)
@@ -84,7 +83,7 @@ export function ChurchLandingPage({ context }: { context: SiteContext }) {
   return (
     <div
       className="min-h-screen bg-white font-sans antialiased"
-      style={design && designVars(design, primaryColor, context.branding?.accentColor ?? '#FAA320')}
+      style={design && designVars(design, primaryColor, accent)}
     >
       {/* Nav */}
       <nav

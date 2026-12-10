@@ -34,7 +34,7 @@ export function TemplateThumbnail({
       className={cn('block w-full bg-white', className)}
     >
       <foreignObject width={width} height={HEIGHT}>
-        <div inert className="h-full w-full bg-[#fafbff] text-left" style={designVars(design, '#263C87', '#FAA320')}>
+        <div inert className="h-full w-full bg-[#fafbff] text-left" style={designVars(design, design.primary ?? '#263C87', design.accent ?? '#FAA320')}>
           <TemplateHero
             layout={design.layout}
             text={text}

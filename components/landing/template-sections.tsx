@@ -11,8 +11,8 @@ import { cn } from '@/lib/utils';
 
 export function designVars(design: TemplateDesign, primary: string, accent: string): CSSProperties {
   return {
-    '--tpl-primary': design.primary ?? primary,
-    '--tpl-accent': design.accent ?? accent,
+    '--tpl-primary': primary,
+    '--tpl-accent': accent,
     '--tpl-radius': design.radius ?? '16px',
     '--tpl-font': design.font ?? 'inherit',
   } as CSSProperties;

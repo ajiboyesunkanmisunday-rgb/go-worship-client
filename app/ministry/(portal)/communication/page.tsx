@@ -14,7 +14,7 @@ import { getTenantCampaigns, getTenantCommunicationsSent, type SentCommunication
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis } from 'recharts';
 import * as Dialog from '@radix-ui/react-dialog';
 
-const CHART_COLORS = ['#243f84', '#22a45d', '#ff8d28', '#c8d4f5', '#eb0000'];
+const CHART_COLORS = ['var(--brand-blue)', '#22a45d', '#ff8d28', '#c8d4f5', '#eb0000'];
 
 function readRate({ totalRecipients, readRecipients }: SentCommunication): number | null {
   if (!totalRecipients || readRecipients === undefined) return null;

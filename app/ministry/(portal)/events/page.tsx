@@ -442,7 +442,7 @@ export default function MinistryEventsPage() {
     name,
     value: events.filter((e) => e.status.toUpperCase() === status).length,
   })).filter((d) => d.value > 0);
-  const COLORS = ['#243f84', '#ff8d28', '#22a45d', '#eb0000', '#34a853', '#888'];
+  const COLORS = ['var(--brand-blue)', '#ff8d28', '#22a45d', '#eb0000', '#34a853', '#888'];
 
   return (
     <div className="flex flex-col gap-5">

@@ -15,7 +15,7 @@ import { useCompletedGifts } from './use-completed-gifts';
 const chartConfig = {
   givings: {
     label: 'Amount Given',
-    color: '#243F84',
+    color: 'var(--brand-blue)',
   },
 } satisfies ChartConfig;
 

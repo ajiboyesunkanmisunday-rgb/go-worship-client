@@ -17,7 +17,7 @@ export function ChurchLetterhead({ branding, showContact = false }: { branding?:
           className="h-auto max-h-[64px] w-[146px] object-contain md:w-[174px]"
         />
       ) : (
-        name && <span className="text-[20px] font-bold text-[#243F84]">{name}</span>
+        name && <span className="text-[20px] font-bold text-brand-blue">{name}</span>
       )}
       {showContact && (
         <div className="flex w-full flex-col items-start leading-[143%]">

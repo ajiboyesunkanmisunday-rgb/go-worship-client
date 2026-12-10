@@ -1,4 +1,5 @@
 import { apiUrl } from './config';
+import { SITE_CHANGED_EVENT, SITE_CHANGED_HEADER } from './site-changed';
 
 export class ApiError extends Error {
   constructor(
@@ -46,6 +47,10 @@ export async function apiFetch<T = unknown>(
     },
     body: body !== undefined ? (isFormData ? (body as FormData) : JSON.stringify(body)) : undefined,
   });
+
+  if (res.headers.has(SITE_CHANGED_HEADER) && typeof window !== 'undefined') {
+    window.dispatchEvent(new Event(SITE_CHANGED_EVENT));
+  }
 
   const data = await parse(res);
 

@@ -56,7 +56,7 @@ export function ProfileImageSection({ user }: Props) {
       <div
         className={cn(
           'relative rounded-full size-[115px] shrink-0 flex justify-center items-center',
-          'border-6 border-t-[#EB0000] border-r-[#243F84] border-b-[#34A853] border-l-[#FF8D28]'
+          'border-6 border-t-[#EB0000] border-r-brand-blue border-b-[#34A853] border-l-[#FF8D28]'
         )}
       >
         <input
@@ -91,7 +91,7 @@ export function ProfileImageSection({ user }: Props) {
       </div>
 
       <div className="flex flex-col justify-start items-start gap-3">
-        <p className="font-semibold text-[#243F84] text-[18px] leading-[100%] tracking-[0%]">
+        <p className="font-semibold text-brand-blue text-[18px] leading-[100%] tracking-[0%]">
           {user.firstName} {user.lastName}
         </p>
         <p className="text-[#333333] text-[14px] leading-[100%] tracking-[0%]">

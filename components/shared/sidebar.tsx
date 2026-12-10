@@ -76,7 +76,7 @@ function SidebarItem({ href, label, locked, onClick, ...props }: SidebarItemProp
   );
 
   const iconColor = useMemo(
-    () => (isActive ? '#243F84' : '#333333'),
+    () => (isActive ? 'var(--brand-blue)' : '#333333'),
     [isActive]
   );
 
@@ -88,7 +88,7 @@ function SidebarItem({ href, label, locked, onClick, ...props }: SidebarItemProp
         'w-full h-[50px] p-4 flex justify-between items-center rounded-[5px]',
         'gap-4 transition-all no-underline',
         {
-          'bg-[#0075FF1A] text-[#243F84] font-bold': isActive,
+          'bg-[#0075FF1A] text-brand-blue font-bold': isActive,
           'hover:bg-brand-blue/5': !isActive,
         }
       )}
@@ -146,7 +146,7 @@ function CommunicationLinks({ onClick }: { onClick?(): void }) {
               'w-full h-[50px] p-4 flex justify-between items-center rounded-[5px]',
               'gap-4 transition-all no-underline',
               isActive
-                ? 'bg-[#0075FF1A] text-[#243F84] font-bold'
+                ? 'bg-[#0075FF1A] text-brand-blue font-bold'
                 : 'hover:bg-brand-blue/5',
             )}
           >

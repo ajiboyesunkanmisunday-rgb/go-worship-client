@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowRight, ChevronDown } from 'lucide-react';
+import { themeColours } from '@/lib/api/template-design';
 import type { SiteContext, SiteNavItem } from '@/lib/api/bootstrap';
 import { cn } from '@/lib/utils';
 import { SiteFooter } from './site-footer';
@@ -42,13 +43,9 @@ function NavLinks({ items, scrolled }: { items: SiteNavItem[]; scrolled: boolean
 export function SystemLandingPage({ context }: { context: SiteContext }) {
   const [scrolled, setScrolled] = useState(false);
 
-  // A template with a layout of its own also brings its colours; the others use the brand's.
   const design = context.design && context.design.layout !== 'classic' ? context.design : undefined;
-  const primary = design?.primary ?? context.branding?.primaryColor ?? '#263C87';
-  const secondary = design?.primary
-    ? `color-mix(in srgb, ${design.primary} 60%, black)`
-    : context.branding?.secondaryColor ?? '#0F172A';
-  const accent = design?.accent ?? context.branding?.accentColor ?? '#FAA320';
+  const { primary, accent } = themeColours(context.design, context.branding);
+  const secondary = context.branding?.secondaryColor ?? `color-mix(in srgb, ${primary} 60%, black)`;
   const logoUrl = context.branding?.logoUrl;
   const platformName = context.branding?.organizationName ?? context.displayName ?? 'Go Worship';
   const tagline = context.branding?.tagline;

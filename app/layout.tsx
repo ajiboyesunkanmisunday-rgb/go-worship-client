@@ -3,8 +3,11 @@ import type { Metadata } from 'next';
 import { NuqsAdapter } from 'nuqs/adapters/next/app';
 import { poppins, plusJakartaSans } from '@/providers/font';
 import { cn } from '@/lib/utils';
-import { ReactNode, Suspense } from 'react';
+import { CSSProperties, ReactNode, Suspense } from 'react';
 import { Toaster } from '@/components/ui/sonner';
+import { RefreshOnSiteChange } from '@/components/shared/refresh-on-site-change';
+import { fetchRequestBranding } from '@/lib/api/bootstrap';
+import { brandColourVars } from '@/lib/api/template-design';
 
 export const metadata: Metadata = {
   title: 'GoWorship',
@@ -16,9 +19,11 @@ type Props = Readonly<{
   modal: ReactNode;
 }>;
 
-export default function RootLayout({ children, modal }: Props) {
+export default async function RootLayout({ children, modal }: Props) {
+  const branding = await fetchRequestBranding();
+
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" style={brandColourVars(branding) as CSSProperties} suppressHydrationWarning>
       <body
         className={cn(
           poppins.variable,
@@ -30,6 +35,7 @@ export default function RootLayout({ children, modal }: Props) {
           {children}
           {modal}
         </NuqsAdapter>
+        <RefreshOnSiteChange />
         <Suspense>
           <Toaster />
         </Suspense>

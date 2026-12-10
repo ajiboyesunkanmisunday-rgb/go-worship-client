@@ -47,18 +47,41 @@ export function templateDesign(content: unknown): TemplateDesign {
   };
 }
 
-/**
- * The colours public pages use. A template with a layout of its own also brings
- * its colours; the others use the brand's.
- */
+type BrandColours = { primaryColor?: string; accentColor?: string } | undefined;
+
+/** The colours public pages use: the saved brand's, else the template's own. */
 export function themeColours(
   design: TemplateDesign | undefined,
-  brand: { primaryColor?: string; accentColor?: string } | undefined
+  brand: BrandColours
 ): { primary: string; accent: string } {
-  const own = design && design.layout !== 'classic' ? design : undefined;
   return {
-    primary: own?.primary ?? brand?.primaryColor ?? '#263C87',
-    accent: own?.accent ?? brand?.accentColor ?? '#FAA320',
+    primary: matching(brand?.primaryColor, COLOUR) ?? design?.primary ?? '#263C87',
+    accent: matching(brand?.accentColor, COLOUR) ?? design?.accent ?? '#FAA320',
+  };
+}
+
+/**
+ * CSS variables that recolour the whole application from the saved brand. A
+ * colour that is missing or malformed leaves the stylesheet's own in place.
+ */
+export function brandColourVars(brand: BrandColours): Record<string, string> {
+  const primary = matching(brand?.primaryColor, COLOUR);
+  const accent = matching(brand?.accentColor, COLOUR);
+  const mix = (colour: string, share: number, other: 'black' | 'white') =>
+    `color-mix(in srgb, ${colour} ${share}%, ${other})`;
+  return {
+    ...(primary && {
+      '--brand-blue': primary,
+      '--brand-dark-blue': mix(primary, 70, 'black'),
+      '--brand-navy': mix(primary, 45, 'black'),
+      '--brand-light-blue': mix(primary, 65, 'white'),
+      '--brand-lighter-blue': mix(primary, 22, 'white'),
+    }),
+    ...(accent && {
+      '--brand-yellow': accent,
+      '--brand-light-yellow': accent,
+      '--brand-lighter-yellow': mix(accent, 24, 'white'),
+    }),
   };
 }
 

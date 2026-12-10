@@ -77,7 +77,7 @@ export default function MinistryMembersPage() {
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie data={[{ name: 'Active', value: active || 1 }, { name: 'Inactive', value: inactive || 0 }]} cx="50%" cy="50%" innerRadius={45} outerRadius={70} paddingAngle={3} dataKey="value" isAnimationActive={false}>
-                    <Cell fill="#243f84" />
+                    <Cell fill="var(--brand-blue)" />
                     <Cell fill="#e5e9f5" />
                   </Pie>
                   <Tooltip formatter={(v) => [String(v), '']} />

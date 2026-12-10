@@ -24,7 +24,7 @@ const SECTION_SUBTITLES: Record<string, string> = {
 };
 
 const barConfig = {
-  value: { label: 'Count', color: '#243f84' },
+  value: { label: 'Count', color: 'var(--brand-blue)' },
 } satisfies ChartConfig;
 
 function fmt(n: number | string): string {
@@ -67,7 +67,7 @@ export function SectionMetrics({
             <BarChart data={chartPoints} margin={{ top: 8, right: 8, bottom: 4, left: 4 }}>
               <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={8} tick={{ fontSize: 11 }} interval={0} />
               <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 11 }} width={40} />
-              <Bar dataKey="value" fill="#243f84" radius={[4, 4, 0, 0]} barSize={20} isAnimationActive={false} />
+              <Bar dataKey="value" fill="var(--brand-blue)" radius={[4, 4, 0, 0]} barSize={20} isAnimationActive={false} />
             </BarChart>
           </ChartContainer>
         </div>
@@ -79,7 +79,7 @@ export function SectionMetrics({
 /** Self-contained section block used in ministry and system dashboards. */
 export function SectionBlock({
   section,
-  accentColor = '#243f84',
+  accentColor = 'var(--brand-blue)',
 }: {
   section: DashboardSection;
   accentColor?: string;

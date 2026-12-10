@@ -12,7 +12,7 @@ import { attendanceByMonth, last12MonthsLabel } from '@/lib/api/dashboard-metric
 import { useLoad } from '@/lib/api/use-load';
 
 const config = {
-  value: { label: 'Attendance', color: '#243f84' },
+  value: { label: 'Attendance', color: 'var(--brand-blue)' },
 } satisfies ChartConfig;
 
 const loadYear = () => getUnifiedDashboard('LAST_365_DAYS', 'USD', 'ENGAGEMENT');
@@ -46,7 +46,7 @@ function AttendanceChart() {
         <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 11 }} width={40} allowDecimals={false} />
         <Bar
           dataKey="value"
-          fill="#243f84"
+          fill="var(--brand-blue)"
           radius={[6, 6, 0, 0]}
           barSize={22}
           isAnimationActive={false}
