@@ -117,6 +117,12 @@ export type RecurringGivingOptions = {
 export const getRecurringGivingOptions = () =>
   api.get<RecurringGivingOptions>('/customer/recurring-giving/options');
 
+export const COLLECT_JS_CONFIGURATION_PATH = '/member/payment-methods/collect-js';
+
+/** POST /member/payment-methods — saves the card behind a one-time token from the hosted card fields. */
+export const saveMemberPaymentMethod = (paymentToken: string) =>
+  api.post<unknown>('/member/payment-methods', { paymentToken, consent: true });
+
 /** GET /customer/recurring-giving */
 export const getCustomerRecurringGiving = () =>
   api.get<R[]>('/customer/recurring-giving').then((d) => Array.isArray(d) ? d : []);

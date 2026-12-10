@@ -29,6 +29,8 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { CollectJsForm } from '@/components/givings/collect-js-form';
+import * as Dialog from '@radix-ui/react-dialog';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import {
   getCustomerPaymentMethods,
@@ -36,6 +38,8 @@ import {
   revokeCustomerPaymentMethod,
   getCustomerRecurringGiving,
   getRecurringGivingOptions,
+  saveMemberPaymentMethod,
+  COLLECT_JS_CONFIGURATION_PATH,
   type RecurringGivingOptions,
   createCustomerRecurringGiving,
   pauseCustomerRecurringGiving,
@@ -76,6 +80,7 @@ export function RecurringContent() {
   const [busy, setBusy] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [options, setOptions] = useState<RecurringGivingOptions>({});
+  const [addingCard, setAddingCard] = useState(false);
 
   const form = useForm<Schema>({
     resolver: zodResolver(schema),
@@ -203,10 +208,15 @@ export function RecurringContent() {
     <div className="flex flex-col gap-8 px-6 py-8 md:px-[60px]">
       {/* Saved payment methods */}
       <section className="flex flex-col gap-4">
-        <h2 className="text-[18px] font-bold">Payment methods</h2>
+        <div className="flex items-center justify-between">
+          <h2 className="text-[18px] font-bold">Payment methods</h2>
+          <Button size="sm" variant="outline" onClick={() => setAddingCard(true)}>
+            Add payment method
+          </Button>
+        </div>
         {methods.length === 0 ? (
           <p className="text-[14px] text-[#888]">
-            No saved cards yet. Complete a one-time gift to save a card.
+            No saved cards yet. Add a card here or complete a one-time gift to save one.
           </p>
         ) : (
           <ul className="flex flex-col gap-3">
@@ -246,6 +256,27 @@ export function RecurringContent() {
           </ul>
         )}
       </section>
+
+      <Dialog.Root open={addingCard} onOpenChange={setAddingCard}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40" />
+          <Dialog.Content className="fixed top-1/2 left-1/2 z-50 w-[94%] max-w-[440px] -translate-x-1/2 -translate-y-1/2 rounded-[16px] bg-white p-6">
+            <Dialog.Title className="text-[18px] font-bold">Save a payment method</Dialog.Title>
+            <Dialog.Description className="mt-1 mb-4 text-[12px] text-brand-gray-500">
+              Save a card for your recurring gifts.
+            </Dialog.Description>
+            {addingCard && (
+              <CollectJsForm
+                configurationUrl={COLLECT_JS_CONFIGURATION_PATH}
+                label="Save payment method"
+                consentLabel="I authorize this church to save my card for the recurring gifts I set up. I can pause or cancel those gifts."
+                submitToken={async (token) => { await saveMemberPaymentMethod(token); }}
+                onComplete={() => void load()}
+              />
+            )}
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
 
       {/* Recurring schedules */}
       <section className="flex flex-col gap-4">

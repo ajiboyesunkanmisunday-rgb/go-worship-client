@@ -127,6 +127,7 @@ declare global {
         callback?: (token: { token: string }) => void;
         [key: string]: unknown;
       }): void;
+      startPaymentRequest(): void;
     };
   }
 }
