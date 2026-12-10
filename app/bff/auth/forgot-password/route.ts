@@ -1,8 +1,11 @@
 import { randomBytes } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
+import { churchDomain } from '@/lib/api/church-domain';
 import { readJson, resolveUpstreamFromHeaders, upstreamFetch } from '@/lib/api/server';
 
 const hex16 = () => randomBytes(16).toString('hex');
+
+const CHURCH_ROOT_DOMAIN = process.env.CHURCH_ROOT_DOMAIN ?? 'go-worship.com';
 
 export async function POST(req: NextRequest) {
   const body = await readJson(
@@ -11,7 +14,7 @@ export async function POST(req: NextRequest) {
     })
   );
 
-  const { email, captchaToken, tenantId } = body ?? {};
+  const { email, captchaToken, tenantId, church } = body ?? {};
 
   if (!email) {
     return NextResponse.json({ message: 'Email is required' }, { status: 400 });
@@ -19,6 +22,14 @@ export async function POST(req: NextRequest) {
   if (!captchaToken) {
     return NextResponse.json(
       { message: 'Please complete the security check.' },
+      { status: 400 }
+    );
+  }
+
+  const domain = church ? churchDomain(String(church), CHURCH_ROOT_DOMAIN) : null;
+  if (church && !domain) {
+    return NextResponse.json(
+      { message: 'Check the church web address and try again.' },
       { status: 400 }
     );
   }
@@ -37,8 +48,10 @@ export async function POST(req: NextRequest) {
     'X-Correlation-Id': hex16(),
   };
 
+  // The API only looks for the account in one church, or on the platform itself.
   const resolvedTenant = tenantId ?? process.env.API_TENANT_ID;
-  if (resolvedTenant) headers['X-Tenant-Id'] = resolvedTenant;
+  if (domain) headers['X-Tenant-Domain'] = domain;
+  else if (resolvedTenant) headers['X-Tenant-Id'] = resolvedTenant;
 
   let upstream: Response;
   try {
@@ -61,8 +74,12 @@ export async function POST(req: NextRequest) {
   const data = await readJson(upstream);
 
   if (!upstream.ok) {
+    const message =
+      data?.code === 'TENANT_DOMAIN_NOT_FOUND'
+        ? 'No church was found at that web address.'
+        : data?.message ?? 'Failed to send reset email';
     return NextResponse.json(
-      { message: data?.message ?? 'Failed to send reset email', code: data?.code },
+      { message, code: data?.code },
       { status: upstream.status }
     );
   }

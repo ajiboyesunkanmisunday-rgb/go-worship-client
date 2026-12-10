@@ -159,8 +159,8 @@ export const verifyLoginMfa = (payload: MfaVerifyRequest) =>
 
 /* ---------------- Password recovery ---------------- */
 
-export const forgotPassword = (email: string, captchaToken: string, tenantId?: string | null) =>
-  authRoute<{ ok: true }>('/bff/auth/forgot-password', { email, captchaToken, tenantId });
+export const forgotPassword = (email: string, captchaToken: string, church?: string) =>
+  authRoute<{ ok: true }>('/bff/auth/forgot-password', { email, captchaToken, church });
 
 export const resetPassword = (token: string, newPassword: string, tenantId?: string | null) =>
   authRoute<{ ok: true }>('/bff/auth/reset-password', { token, newPassword, tenantId });

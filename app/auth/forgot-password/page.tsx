@@ -33,6 +33,7 @@ const formSchema = z.object({
   email: z.email({
     message: 'Please enter a valid email address',
   }),
+  church: z.string().max(253),
 });
 
 type FormSchema = z.infer<typeof formSchema>;
@@ -40,7 +41,7 @@ type FormSchema = z.infer<typeof formSchema>;
 export default function ForgotPasswordPage() {
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
-    defaultValues: { email: '' },
+    defaultValues: { email: '', church: '' },
   });
 
   const [formError, setFormError] = useState<string | null>(null);
@@ -57,7 +58,7 @@ export default function ForgotPasswordPage() {
   const send = async (email: string) => {
     const captchaToken = await executeRecaptcha('forgot_password');
     if (!captchaToken) throw new Error('Security check failed. Please try again.');
-    await forgotPassword(email, captchaToken);
+    await forgotPassword(email, captchaToken, form.getValues('church').trim() || undefined);
   };
 
   const onSubmit: SubmitHandler<FormSchema> = async (data) => {
@@ -134,6 +135,10 @@ export default function ForgotPasswordPage() {
                 <span className="font-medium">{sentTo}</span>, a password reset
                 link has been sent. Check your spam folder if it doesn&apos;t
                 arrive within a few minutes.
+              </p>
+              <p className="text-[14px] text-brand-gray-500">
+                No email? A new account must first sign in with the details in its
+                invitation email. A church account also needs its church web address.
               </p>
             </div>
 
@@ -222,6 +227,28 @@ export default function ForgotPasswordPage() {
                           <InputGroupAddon align="inline-end">
                             <MessageIcon className="lg:size-[24px]" />
                           </InputGroupAddon>
+                        </InputGroup>
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="church"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="lg:font-bold lg:text-[17px]">
+                        Church web address (church accounts only)
+                      </FormLabel>
+                      <FormControl>
+                        <InputGroup>
+                          <InputGroupInput
+                            placeholder="yourchurch.go-worship.com"
+                            autoCapitalize="none"
+                            {...field}
+                          />
                         </InputGroup>
                       </FormControl>
                       <FormMessage />
