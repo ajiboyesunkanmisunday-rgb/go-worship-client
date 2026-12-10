@@ -703,10 +703,6 @@ export const getSystemRolePermissions = (id: string) =>
     `/system/roles/${encodeURIComponent(id)}/permissions`
   );
 
-/** PUT /system/roles/{id}/permissions */
-export const updateSystemRolePermissions = (id: string, payload: { permissionIds: string[] }) =>
-  api.put<SystemRole>(`/system/roles/${encodeURIComponent(id)}/permissions`, payload);
-
 /* -------- System Permissions (/system/permissions) ----------------------- */
 
 export type SystemPermission = {

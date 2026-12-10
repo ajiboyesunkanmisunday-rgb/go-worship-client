@@ -11,7 +11,6 @@ import {
   getSystemRole,
   getSystemRolePermissions,
   updateSystemRole,
-  updateSystemRolePermissions,
   getSystemPermissionById,
   getSystemPermissionByCode,
   getSystemPermissionsByType,
@@ -104,8 +103,6 @@ function RoleDetailDrawer({
   const [role, setRole] = useState<SystemRole | null>(null);
   const [allPerms, setAllPerms] = useState<SystemPermission[]>([]);
   const [assigned, setAssigned] = useState<Set<string>>(new Set());
-  const [saved, setSaved] = useState<Set<string>>(new Set());
-  const [editing, setEditing] = useState(false);
   const [details, setDetails] = useState<{ name: string; description: string } | null>(null);
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -149,7 +146,6 @@ function RoleDetailDrawer({
               }
             }
             setAssigned(ids);
-            setSaved(ids);
           });
       })
       .catch(() => { setLoadError(true); })
@@ -158,35 +154,30 @@ function RoleDetailDrawer({
 
   useEffect(() => {
     if (open) load();
-    else { setRole(null); setEditing(false); setDetails(null); setAssigned(new Set()); setLoadError(false); }
+    else { setRole(null); setDetails(null); setAssigned(new Set()); setLoadError(false); }
   }, [open, load]);
 
-  const togglePerm = (permId: string) => {
-    setAssigned((prev) => {
-      const next = new Set(prev);
-      if (next.has(permId)) next.delete(permId);
-      else next.add(permId);
-      return next;
-    });
-  };
-
-  const assignable = assignablePermissions(allPerms, role?.authorityScope);
-  // Removing a permission from this role could leave nobody able to restore it.
-  const locked = role?.code === 'SUPER_SYSTEM_ADMIN';
+  const applicable = assignablePermissions(allPerms, role?.authorityScope);
 
   const finishSave = () => {
-    setEditing(false);
     setDetails(null);
     onSaved();
     load();
   };
 
-  const save = async (request: () => Promise<unknown>, successMessage: string) => {
+  const saveDetails = async () => {
+    if (!roleId || !role || !details) return;
     setSaving(true);
     try {
-      const result = await request();
+      const result = await updateSystemRole(roleId, {
+        name: details.name.trim(),
+        description: details.description.trim(),
+        priority: role.priority,
+        defaultForNewUsers: role.defaultForNewUsers,
+        active: role.active,
+      });
       if (isStepUpChallenge(result)) { setChallenge(result); return; }
-      toast.success(successMessage);
+      toast.success('Role details updated.');
       finishSave();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Save failed.');
@@ -195,34 +186,7 @@ function RoleDetailDrawer({
     }
   };
 
-  const savePermissions = () => {
-    if (!roleId) return;
-    const permissionIds = assignable.map((p) => String(p.id)).filter((id) => assigned.has(id));
-    void save(() => updateSystemRolePermissions(roleId, { permissionIds }), 'Role permissions updated.');
-  };
-
-  const saveDetails = () => {
-    if (!roleId || !role || !details) return;
-    void save(
-      () =>
-        updateSystemRole(roleId, {
-          name: details.name.trim(),
-          description: details.description.trim(),
-          priority: role.priority,
-          defaultForNewUsers: role.defaultForNewUsers,
-          active: role.active,
-        }),
-      'Role details updated.'
-    );
-  };
-
-  const cancelEditing = () => {
-    setAssigned(saved);
-    setEditing(false);
-    setDetails(null);
-  };
-
-  const grouped = assignable.reduce<Record<string, SystemPermission[]>>((acc, p) => {
+  const grouped = applicable.reduce<Record<string, SystemPermission[]>>((acc, p) => {
     const cat = String(p.resource ?? 'Other');
     (acc[cat] ??= []).push(p);
     return acc;
@@ -303,16 +267,10 @@ function RoleDetailDrawer({
                   </div>
                 )}
 
-                <p className="mt-4 text-[13px] font-semibold text-[#333]">
-                  Permissions
-                  {editing && <span className="ml-2 text-[11px] font-normal text-brand-gray-500">(check to assign)</span>}
+                <p className="mt-4 text-[13px] font-semibold text-[#333]">Permissions</p>
+                <p className="mt-1 text-[12px] text-brand-gray-500">
+                  Changing a role&apos;s permissions is not available yet.
                 </p>
-                {locked && (
-                  <p className="mt-1 text-[12px] text-brand-gray-500">
-                    These permissions are locked so that you cannot lose access to the platform.
-                    Choose another role to change what it can do.
-                  </p>
-                )}
 
                 {Object.entries(grouped).map(([cat, perms]) => (
                   <div key={cat} className="mt-3">
@@ -326,16 +284,12 @@ function RoleDetailDrawer({
                         return (
                           <label
                             key={pid}
-                            className={cn(
-                              'flex items-start gap-3 rounded-[8px] px-3 py-2.5 transition-colors',
-                              editing ? 'cursor-pointer hover:bg-[#f4f7ff]' : checked && 'bg-[#f4f7ff]'
-                            )}
+                            className={cn('flex items-start gap-3 rounded-[8px] px-3 py-2.5', checked && 'bg-[#f4f7ff]')}
                           >
                             <input
                               type="checkbox"
                               checked={checked}
-                              disabled={!editing}
-                              onChange={() => togglePerm(pid)}
+                              disabled
                               className="mt-0.5 size-4 shrink-0 accent-brand-blue"
                             />
                             <span className="flex flex-col">
@@ -355,44 +309,33 @@ function RoleDetailDrawer({
 
             {!loading && !loadError && (
               <div className="flex items-center justify-between gap-3 border-t border-[#eee] px-6 py-4">
-                {editing || details ? (
+                {details ? (
                   <>
                     <button
                       type="button"
-                      onClick={cancelEditing}
+                      onClick={() => setDetails(null)}
                       className="text-[13px] text-brand-gray-500 hover:opacity-70"
                     >
                       Cancel
                     </button>
                     <button
                       type="button"
-                      disabled={saving || (details !== null && !details.name.trim())}
-                      onClick={details ? saveDetails : savePermissions}
+                      disabled={saving || !details.name.trim()}
+                      onClick={() => void saveDetails()}
                       className="flex h-[38px] items-center gap-2 rounded-[8px] bg-brand-blue px-5 text-[13px] font-medium text-white disabled:opacity-50"
                     >
                       {saving && <Loader2 className="size-4 animate-spin" />}
-                      {saving ? 'Saving…' : details ? 'Save details' : 'Save permission assignments'}
+                      {saving ? 'Saving…' : 'Save details'}
                     </button>
                   </>
                 ) : (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => setDetails({ name: role?.name ?? '', description: role?.description ?? '' })}
-                      className="h-[38px] rounded-[8px] border border-[#ddd] px-4 text-[13px] font-medium text-[#333] hover:bg-[#f5f5f5]"
-                    >
-                      Edit name and description
-                    </button>
-                    {!locked && (
-                      <button
-                        type="button"
-                        onClick={() => setEditing(true)}
-                        className="flex h-[38px] items-center gap-2 rounded-[8px] bg-brand-blue px-5 text-[13px] font-medium text-white"
-                      >
-                        Edit permissions <ChevronRight className="size-4" />
-                      </button>
-                    )}
-                  </>
+                  <button
+                    type="button"
+                    onClick={() => setDetails({ name: role?.name ?? '', description: role?.description ?? '' })}
+                    className="ml-auto flex h-[38px] items-center gap-2 rounded-[8px] bg-brand-blue px-5 text-[13px] font-medium text-white"
+                  >
+                    Edit name and description <ChevronRight className="size-4" />
+                  </button>
                 )}
               </div>
             )}
@@ -503,7 +446,7 @@ export default function SystemRolesPage() {
           onClick={() => openRoleDrawer(r.id)}
           className="text-brand-blue hover:opacity-70"
         >
-          View / Edit permissions
+          View / Edit
         </button>
       </span>,
     ],

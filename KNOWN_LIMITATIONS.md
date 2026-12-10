@@ -31,6 +31,7 @@ The screens say the feature is not available, or the control is not shown.
 | Church admin | Trend charts on analytics tabs other than finance |
 | Sermon admin | Sermon tags; listing or deleting uploaded files (files are attached to each sermon) |
 | System admin | Editing a tenant; the Members, Giving, Groups, Events, Billing and Media tabs of a tenant |
+| System admin | Changing a role's permissions: the API cannot apply the change after the verification code |
 | System admin | Choosing a plan while creating a tenant |
 | System admin | A platform transaction list and receipts (only total giving is shown); billing totals on the plans page |
 | System admin | Support tickets, settlements, email and SMS provider settings, system health |
