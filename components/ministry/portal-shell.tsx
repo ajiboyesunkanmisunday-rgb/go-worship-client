@@ -10,6 +10,7 @@ import {
   FolderOpen,
   Globe,
   HeartHandshake,
+  History,
   Inbox,
   LayoutGrid,
   Library,
@@ -73,6 +74,7 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { href: '/ministry/finance', label: 'Finance', icon: DollarSign },
       { href: '/ministry/checkout-links', label: 'Checkout links', icon: Link2 },
+      { href: '/ministry/subscription-history', label: 'Subscription history', icon: History },
     ],
   },
   {

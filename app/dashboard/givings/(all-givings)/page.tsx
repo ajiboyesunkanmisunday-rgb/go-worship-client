@@ -23,12 +23,20 @@ export default function GivingsPage() {
           </p>
         </div>
 
-        <Link
-          href="/dashboard/givings/recurring"
-          className="flex h-9 items-center rounded-full border border-brand-blue px-5 text-[13px] font-medium text-brand-blue no-underline hover:bg-[#f4f7ff]"
-        >
-          Recurring giving
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href="/dashboard/givings/history"
+            className="flex h-9 items-center rounded-full border border-brand-blue px-5 text-[13px] font-medium text-brand-blue no-underline hover:bg-[#f4f7ff]"
+          >
+            Contribution history
+          </Link>
+          <Link
+            href="/dashboard/givings/recurring"
+            className="flex h-9 items-center rounded-full border border-brand-blue px-5 text-[13px] font-medium text-brand-blue no-underline hover:bg-[#f4f7ff]"
+          >
+            Recurring giving
+          </Link>
+        </div>
       </div>
 
       <Suspense fallback={null}>
