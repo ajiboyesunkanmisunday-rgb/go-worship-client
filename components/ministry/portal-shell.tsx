@@ -95,6 +95,7 @@ const NAV_GROUPS: NavGroup[] = [
       { href: '/ministry/messages', label: 'Messages', icon: Inbox },
       { href: '/ministry/notifications', label: 'Notifications', icon: Bell },
       { href: '/ministry/live-chat', label: 'Live Chat', icon: MessageCircle },
+      { href: '/ministry/chat-profiles', label: 'Chat profiles', icon: UserRound },
       { href: '/ministry/announcements', label: 'Announcements', icon: Megaphone },
       { href: '/ministry/communication', label: 'Send notification', icon: Send },
       { href: '/ministry/communications-sent', label: 'Sent broadcasts', icon: SendHorizontal },

@@ -678,3 +678,30 @@ export const getPublicAuthCentralCustomDomainContext = (params?: { ref?: string;
     `/public/auth/central/custom-domain-context${q ? `?${q}` : ''}`
   );
 };
+
+/* -------- Live Chat profiles (/in-app/communications/chat-profiles) ---------- */
+
+export type ChatProfileOption = { id: string; label: string };
+
+export type ChatProfile = {
+  displayName: string;
+  teamLabel?: string;
+  greeting?: string;
+};
+
+/** GET /in-app/communications/chat-profiles — staff accounts whose chat profile the caller may manage. */
+export const getChatProfileOptions = () =>
+  api.get<ChatProfileOption[]>('/in-app/communications/chat-profiles');
+
+/** GET /in-app/communications/chat-profiles/{userId} — empty when the account has no profile yet. */
+export const getChatProfile = (userId: string) =>
+  api.get<ChatProfile | null>(`/in-app/communications/chat-profiles/${encodeURIComponent(userId)}`);
+
+/** PUT /in-app/communications/chat-profiles/{userId} */
+export const saveChatProfile = (userId: string, profile: ChatProfile) =>
+  api.put<unknown>(`/in-app/communications/chat-profiles/${encodeURIComponent(userId)}`, profile);
+
+/** DELETE /in-app/communications/chat-profiles/{userId} */
+export const deleteChatProfile = (userId: string) =>
+  api.del<unknown>(`/in-app/communications/chat-profiles/${encodeURIComponent(userId)}`);
+
