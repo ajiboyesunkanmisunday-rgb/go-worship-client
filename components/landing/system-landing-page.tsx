@@ -45,7 +45,7 @@ export function SystemLandingPage({ context }: { context: SiteContext }) {
 
   const design = context.design && context.design.layout !== 'classic' ? context.design : undefined;
   const { primary, accent } = themeColours(context.design, context.branding);
-  const secondary = context.branding?.secondaryColor ?? `color-mix(in srgb, ${primary} 60%, black)`;
+  const secondary = `color-mix(in srgb, ${primary} 60%, black)`;
   const logoUrl = context.branding?.logoUrl;
   const platformName = context.branding?.organizationName ?? context.displayName ?? 'Go Worship';
   const tagline = context.branding?.tagline;

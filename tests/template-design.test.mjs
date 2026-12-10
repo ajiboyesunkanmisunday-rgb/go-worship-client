@@ -61,21 +61,22 @@ test('takes the wording written for whoever owns the site', () => {
   assert.equal(templateText(content, 'x', 'church').title, 'For churches');
 });
 
-test('the saved brand colours win over the template\'s own', () => {
-  const brand = { primaryColor: '#111111', accentColor: '#222222' };
+test('public pages use the landing page colors, never the application color', () => {
+  const brand = { primaryColor: '#000000', secondaryColor: '#111111', accentColor: '#222222' };
   const designed = { layout: 'studio', primary: '#162c4d', accent: '#d9ac64' };
 
   assert.deepEqual(themeColours(designed, brand), { primary: '#111111', accent: '#222222' });
-  assert.deepEqual(themeColours(designed, undefined), { primary: '#162c4d', accent: '#d9ac64' });
+  assert.deepEqual(themeColours(designed, { primaryColor: '#000000' }), { primary: '#162c4d', accent: '#d9ac64' });
   assert.deepEqual(themeColours(undefined, undefined), { primary: '#263C87', accent: '#FAA320' });
 });
 
-test('recolours the application from the saved brand', () => {
-  const vars = brandColourVars({ primaryColor: '#1a0a53' });
+test('the application uses its own color, never the landing page colors', () => {
+  const vars = brandColourVars({ primaryColor: '#1a0a53', secondaryColor: '#111111', accentColor: '#222222' });
 
   assert.equal(vars['--brand-blue'], '#1a0a53');
   assert.equal(vars['--brand-navy'], 'color-mix(in srgb, #1a0a53 45%, black)');
-  assert.equal(vars['--brand-yellow'], undefined);
+  assert.ok(!JSON.stringify(vars).includes('#111111'));
+  assert.ok(!JSON.stringify(vars).includes('#222222'));
 });
 
 test('keeps the stylesheet colours when the saved one is not a colour', () => {

@@ -1,11 +1,12 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { Fragment, useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/ui/password-input';
 import { cn } from '@/lib/utils';
+import { COLOUR_GROUPS } from '@/lib/api/template-design';
 import { ApiError } from '@/lib/api/client';
 import {
   getSystemBranding,
@@ -40,14 +41,17 @@ type SettingKey =
 
 function Section({
   title,
+  hint,
   children,
 }: {
   title: string;
+  hint?: string;
   children: React.ReactNode;
 }) {
   return (
     <div className="rounded-[14px] border border-[#eee] p-6">
       <h2 className="text-[16px] font-bold">{title}</h2>
+      {hint && <p className="mt-1 text-[13px] text-brand-gray-500">{hint}</p>}
       <div className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-2">{children}</div>
     </div>
   );
@@ -302,12 +306,13 @@ export function SystemSettings() {
 
       {tab === 'Branding' && (
         <div className="flex flex-col gap-5">
-          <Section title="Colours">
-            {field('primaryColor', 'Primary Color', '#1a56db')}
-            {field('secondaryColor', 'Secondary Color', '#ffffff')}
-            {field('accentColor', 'Accent Color', '#f59e0b')}
-            {field('backgroundColor', 'Background Color', '#f8fafc')}
-          </Section>
+          {COLOUR_GROUPS.map((group) => (
+            <Section key={group.title} title={group.title} hint={group.hint}>
+              {group.fields.map(({ key, label }) => (
+                <Fragment key={key}>{field(key, label, '#263C87')}</Fragment>
+              ))}
+            </Section>
+          ))}
           <Section title="Typography">
             {field('primaryFont', 'Primary Font', 'Inter')}
             {field('secondaryFont', 'Secondary Font', 'Georgia')}

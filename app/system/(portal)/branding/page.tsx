@@ -5,6 +5,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
 import { Upload, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { COLOUR_GROUPS, OTHER_COLOURS } from '@/lib/api/template-design';
 import {
   getSystemBranding,
   updateSystemBranding,
@@ -13,7 +14,6 @@ import {
   deleteSystemBrandingAsset,
   getSystemSitePages,
   setSystemSitePagePublished,
-  BRANDING_TEXT_FIELDS,
   toBrandingUpdate,
   getAccountPublicProfile,
   updateAccountPublicProfile,
@@ -146,20 +146,6 @@ function AssetSlot({
 const BRANDING_STATUSES = ['ACTIVE', 'DRAFT', 'INACTIVE', 'ARCHIVED'];
 const BRANDING_THEMES = ['LIGHT', 'DARK', 'SYSTEM', 'CUSTOM'];
 
-const BRAND_COLOR_FIELDS: [(typeof BRANDING_TEXT_FIELDS)[number], string][] = [
-  ['primaryColor', 'Primary color'],
-  ['secondaryColor', 'Secondary color'],
-  ['accentColor', 'Accent color'],
-  ['backgroundColor', 'Background color'],
-  ['surfaceColor', 'Surface color'],
-  ['textColor', 'Text color'],
-  ['mutedTextColor', 'Muted text color'],
-  ['borderColor', 'Border color'],
-  ['successColor', 'Success color'],
-  ['warningColor', 'Warning color'],
-  ['errorColor', 'Error color'],
-];
-
 const HEX_COLOR = /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 
 const INPUT_CLASS =
@@ -173,16 +159,21 @@ function colorPickerValue(value: string | undefined): string {
 
 function BrandingSection({
   title,
+  hint,
   columns = 'md:grid-cols-2',
   children,
 }: {
   title: string;
+  hint?: string;
   columns?: string;
   children: React.ReactNode;
 }) {
   return (
     <section className="flex flex-col gap-4">
-      <h2 className="text-[18px] font-bold">{title}</h2>
+      <div>
+        <h2 className="text-[18px] font-bold">{title}</h2>
+        {hint && <p className="mt-1 text-[13px] text-brand-gray-500">{hint}</p>}
+      </div>
       <div className={cn('grid grid-cols-1 gap-5 rounded-[16px] border border-[#eee] bg-white p-6', columns)}>
         {children}
       </div>
@@ -617,11 +608,18 @@ export default function SystemBrandingPage() {
           </div>
         </BrandingSection>
 
-        <BrandingSection title="Colors" columns="grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-          {BRAND_COLOR_FIELDS.map(([field, label]) => (
-            <ColorField key={field} label={label} value={branding[field]} onChange={set(field)} />
-          ))}
-        </BrandingSection>
+        {[...COLOUR_GROUPS, OTHER_COLOURS].map((group) => (
+          <BrandingSection
+            key={group.title}
+            title={group.title}
+            hint={group.hint}
+            columns="grid-cols-2 md:grid-cols-3 lg:grid-cols-4"
+          >
+            {group.fields.map(({ key, label }) => (
+              <ColorField key={key} label={label} value={branding[key]} onChange={set(key)} />
+            ))}
+          </BrandingSection>
+        ))}
 
         <BrandingSection title="Typography">
           <TextField label="Primary font" value={branding.primaryFont} onChange={set('primaryFont')} placeholder="e.g. Inter, Arial, sans-serif" />

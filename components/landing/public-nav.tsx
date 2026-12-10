@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { cn } from '@/lib/utils';
 import type { SiteContext } from '@/lib/api/bootstrap';
+import { themeColours } from '@/lib/api/template-design';
 
 function routeToHref(route: string): string {
   if (route === '/login') return '/auth/login';
@@ -21,7 +22,7 @@ export function PublicNav({ context }: { context: SiteContext | null }) {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  const primary = context?.branding?.primaryColor ?? '#263C87';
+  const { primary } = themeColours(context?.design, context?.branding);
   const logoUrl = context?.branding?.logoUrl;
   const platformName = context?.branding?.organizationName ?? 'Go Worship';
   const nav = context?.navigation ?? [];

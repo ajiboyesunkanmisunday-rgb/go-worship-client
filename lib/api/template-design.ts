@@ -47,41 +47,67 @@ export function templateDesign(content: unknown): TemplateDesign {
   };
 }
 
-type BrandColours = { primaryColor?: string; accentColor?: string } | undefined;
+/**
+ * The colors a brand holds, by where they show. The application never uses the
+ * landing page's colors, and the public pages never use the application's.
+ */
+export const COLOUR_GROUPS = [
+  {
+    title: 'Application color',
+    hint: 'Buttons, menus and highlights after signing in, and on the sign-in pages.',
+    fields: [{ key: 'primaryColor', label: 'Application color' }],
+  },
+  {
+    title: 'Landing page colors',
+    hint: 'The public pages visitors see before signing in.',
+    fields: [
+      { key: 'secondaryColor', label: 'Landing page color' },
+      { key: 'accentColor', label: 'Landing page accent' },
+    ],
+  },
+] as const;
 
-/** The colours public pages use: the saved brand's, else the template's own. */
+export const OTHER_COLOURS = {
+  title: 'Other colors',
+  hint: 'Saved with the brand. This website does not use them yet.',
+  fields: [
+    { key: 'backgroundColor', label: 'Background' },
+    { key: 'surfaceColor', label: 'Surface' },
+    { key: 'textColor', label: 'Text' },
+    { key: 'mutedTextColor', label: 'Muted text' },
+    { key: 'borderColor', label: 'Border' },
+    { key: 'successColor', label: 'Success' },
+    { key: 'warningColor', label: 'Warning' },
+    { key: 'errorColor', label: 'Error' },
+  ],
+} as const;
+
+/** The colors of the public pages: the brand's landing page colors, else the template's own. */
 export function themeColours(
   design: TemplateDesign | undefined,
-  brand: BrandColours
+  brand: { secondaryColor?: string; accentColor?: string } | undefined
 ): { primary: string; accent: string } {
   return {
-    primary: matching(brand?.primaryColor, COLOUR) ?? design?.primary ?? '#263C87',
+    primary: matching(brand?.secondaryColor, COLOUR) ?? design?.primary ?? '#263C87',
     accent: matching(brand?.accentColor, COLOUR) ?? design?.accent ?? '#FAA320',
   };
 }
 
 /**
- * CSS variables that recolour the whole application from the saved brand. A
- * colour that is missing or malformed leaves the stylesheet's own in place.
+ * CSS variables that color the application from the saved brand. A color that
+ * is missing or malformed leaves the stylesheet's own in place.
  */
-export function brandColourVars(brand: BrandColours): Record<string, string> {
+export function brandColourVars(brand: { primaryColor?: string } | undefined): Record<string, string> {
   const primary = matching(brand?.primaryColor, COLOUR);
-  const accent = matching(brand?.accentColor, COLOUR);
-  const mix = (colour: string, share: number, other: 'black' | 'white') =>
-    `color-mix(in srgb, ${colour} ${share}%, ${other})`;
+  if (!primary) return {};
+  const mix = (share: number, other: 'black' | 'white') =>
+    `color-mix(in srgb, ${primary} ${share}%, ${other})`;
   return {
-    ...(primary && {
-      '--brand-blue': primary,
-      '--brand-dark-blue': mix(primary, 70, 'black'),
-      '--brand-navy': mix(primary, 45, 'black'),
-      '--brand-light-blue': mix(primary, 65, 'white'),
-      '--brand-lighter-blue': mix(primary, 22, 'white'),
-    }),
-    ...(accent && {
-      '--brand-yellow': accent,
-      '--brand-light-yellow': accent,
-      '--brand-lighter-yellow': mix(accent, 24, 'white'),
-    }),
+    '--brand-blue': primary,
+    '--brand-dark-blue': mix(70, 'black'),
+    '--brand-navy': mix(45, 'black'),
+    '--brand-light-blue': mix(65, 'white'),
+    '--brand-lighter-blue': mix(22, 'white'),
   };
 }
 

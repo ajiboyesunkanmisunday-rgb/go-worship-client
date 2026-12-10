@@ -1,6 +1,7 @@
 'use client';
 
 import { cn } from '@/lib/utils';
+import { COLOUR_GROUPS } from '@/lib/api/template-design';
 import * as Dialog from '@radix-ui/react-dialog';
 import { TwoFactorModal } from '@/components/ministry/two-factor-modal';
 import { PencilLine, Upload, Trash2, CheckCircle2, Loader2, Plus, X } from 'lucide-react';
@@ -242,7 +243,7 @@ function SecurityTab() {
         <button
           type="button"
           onClick={() => setTwoFactor(true)}
-          className="h-9 rounded-[8px] border-[0.5px] border-brand-blue bg-brand-blue/10 px-4 text-[12px] font-medium text-brand-blue transition-colors hover:bg-[#dbe7ff]"
+          className="h-9 rounded-[8px] border-[0.5px] border-brand-blue bg-brand-blue/10 px-4 text-[12px] font-medium text-brand-blue transition-colors hover:bg-brand-blue/20"
         >
           Set up
         </button>
@@ -459,32 +460,29 @@ function BrandingTab() {
       </div>
 
       {/* Colors */}
-      <div className="rounded-[14px] bg-white p-6">
-        <h3 className="mb-4 text-[15px] font-semibold">Brand Colors</h3>
-        <div className="grid gap-4 sm:grid-cols-3">
-          {[
-            { key: 'primaryColor', label: 'Primary' },
-            { key: 'secondaryColor', label: 'Secondary' },
-            { key: 'accentColor', label: 'Accent' },
-          ].map(({ key, label }) => (
-            <div key={key} className="flex flex-col gap-1.5">
-              <label className="text-[12px] font-medium text-brand-gray-500">{label}</label>
-              <div className="flex h-[44px] items-center gap-3 rounded-[8px] border border-[#e2e2e2] bg-white px-3">
-                <input
-                  type="color"
-                  value={(data[key as keyof TenantBranding] as string) || '#243f84'}
-                  onChange={(e) => setEdits((d) => ({ ...d, [key]: e.target.value }))}
-                  aria-label={`${label} colour`}
-                  className="size-6 cursor-pointer rounded border-0 p-0"
-                />
-                <span className="text-[13px] font-mono">
-                  {(data[key as keyof TenantBranding] as string) || '#243f84'}
-                </span>
+      {COLOUR_GROUPS.map((group) => (
+        <div key={group.title} className="rounded-[14px] bg-white p-6">
+          <h3 className="text-[15px] font-semibold">{group.title}</h3>
+          <p className="mb-4 mt-1 text-[12px] text-brand-gray-500">{group.hint}</p>
+          <div className="grid gap-4 sm:grid-cols-3">
+            {group.fields.map(({ key, label }) => (
+              <div key={key} className="flex flex-col gap-1.5">
+                <label className="text-[12px] font-medium text-brand-gray-500">{label}</label>
+                <div className="flex h-[44px] items-center gap-3 rounded-[8px] border border-[#e2e2e2] bg-white px-3">
+                  <input
+                    type="color"
+                    value={data[key] || '#263C87'}
+                    onChange={(e) => setEdits((d) => ({ ...d, [key]: e.target.value }))}
+                    aria-label={label}
+                    className="size-6 cursor-pointer rounded border-0 p-0"
+                  />
+                  <span className="text-[13px] font-mono">{data[key] || '#263C87'}</span>
+                </div>
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
-      </div>
+      ))}
 
       {/* Assets */}
       <div className="rounded-[14px] bg-white p-6">

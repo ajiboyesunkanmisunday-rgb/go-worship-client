@@ -34,8 +34,7 @@ export function ChurchLandingPage({ context }: { context: SiteContext }) {
   const design = context.design && context.design.layout !== 'classic' ? context.design : undefined;
   const text = design && context.templateText?.title ? context.templateText : undefined;
   const { primary: primaryColor, accent } = themeColours(context.design, context.branding);
-  const secondaryColor =
-    context.branding?.secondaryColor ?? `color-mix(in srgb, ${primaryColor} 60%, black)`;
+  const secondaryColor = `color-mix(in srgb, ${primaryColor} 60%, black)`;
 
   useEffect(() => {
     getPublicChurchEvents(0)

@@ -6,6 +6,7 @@ import { useStepUp } from '@/components/ministry/use-step-up';
 import { ConfirmModal } from '@/components/shared/confirm-modal';
 import { LoadError } from '@/components/shared/load-error';
 import { getAccountPublicProfile, updateAccountPublicProfile, type AccountPublicProfile } from '@/lib/api/system';
+import { COLOUR_GROUPS, OTHER_COLOURS } from '@/lib/api/template-design';
 import { useLoad } from '@/lib/api/use-load';
 import {
   getTenantBranding,
@@ -319,42 +320,36 @@ export default function MinistryBrandingPage() {
       <section className="flex flex-col gap-4">
         <h2 className="text-[18px] font-bold">Brand colors</h2>
         <form onSubmit={(e) => void handleSave(e)} className="rounded-[16px] border border-[#eee] bg-white p-6">
-          <div className="grid grid-cols-2 gap-5 md:grid-cols-3 lg:grid-cols-4">
-            {(
-              [
-                ['primaryColor', 'Primary color'],
-                ['secondaryColor', 'Secondary color'],
-                ['accentColor', 'Accent color'],
-                ['backgroundColor', 'Background'],
-                ['surfaceColor', 'Surface'],
-                ['textColor', 'Text'],
-                ['mutedTextColor', 'Muted text'],
-                ['borderColor', 'Border'],
-                ['successColor', 'Success'],
-                ['warningColor', 'Warning'],
-                ['errorColor', 'Error'],
-              ] as [keyof TenantBrandingFull, string][]
-            ).map(([field, label]) => (
-              <div key={field} className="flex flex-col gap-1.5">
-                <label className="text-[13px] font-medium">{label}</label>
-                <div className="flex h-[42px] items-center gap-2 rounded-[8px] border border-[#ddd] px-3">
-                  <input
-                    type="color"
-                    value={String(branding[field] || '#263C87')}
-                    onChange={set(field)}
-                    className="size-7 cursor-pointer rounded-[4px] border border-[#ddd] bg-transparent p-0.5"
-                  />
-                  <input
-                    type="text"
-                    value={String(branding[field] ?? '')}
-                    onChange={set(field)}
-                    className="flex-1 bg-transparent font-mono text-[13px] outline-none"
-                    placeholder="#000000"
-                  />
-                </div>
+          {[...COLOUR_GROUPS, OTHER_COLOURS].map((group) => (
+            <fieldset key={group.title} className="mb-6 last-of-type:mb-0">
+              <legend className="text-[15px] font-semibold">{group.title}</legend>
+              <p className="mb-3 mt-1 text-[13px] text-brand-gray-500">{group.hint}</p>
+              <div className="grid grid-cols-2 gap-5 md:grid-cols-3 lg:grid-cols-4">
+                {group.fields.map(({ key, label }) => (
+                  <div key={key} className="flex flex-col gap-1.5">
+                    <label className="text-[13px] font-medium">{label}</label>
+                    <div className="flex h-[42px] items-center gap-2 rounded-[8px] border border-[#ddd] px-3">
+                      <input
+                        type="color"
+                        aria-label={`Pick ${label.toLowerCase()}`}
+                        value={String(branding[key] || '#263C87')}
+                        onChange={set(key)}
+                        className="size-7 cursor-pointer rounded-[4px] border border-[#ddd] bg-transparent p-0.5"
+                      />
+                      <input
+                        type="text"
+                        aria-label={label}
+                        value={String(branding[key] ?? '')}
+                        onChange={set(key)}
+                        className="w-full flex-1 bg-transparent font-mono text-[13px] outline-none"
+                        placeholder="#000000"
+                      />
+                    </div>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+            </fieldset>
+          ))}
           <div className="mt-6 flex items-center gap-3">
             <button
               type="submit"
