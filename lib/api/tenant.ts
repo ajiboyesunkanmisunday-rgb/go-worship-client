@@ -74,6 +74,8 @@ export type TenantEvent = {
   status: string;
   registrations: number;
   createdAt: string;
+  recurrenceRootId?: string;
+  recurrenceRule?: string;
 };
 
 function mapEvent(row: R): TenantEvent {
@@ -88,6 +90,8 @@ function mapEvent(row: R): TenantEvent {
     status: fieldOf(row, ['status', 'eventStatus']),
     registrations: Number(fieldOf(row, ['registrationCount', 'registrations', 'attendees', 'totalRegistrations']) || 0),
     createdAt: fmtDate(fieldOf(row, ['createdAt', 'createdDate'])),
+    recurrenceRootId: fieldOf(row, ['recurrenceRootId']) || undefined,
+    recurrenceRule: fieldOf(row, ['recurrenceRule']) || undefined,
   };
 }
 
@@ -666,6 +670,23 @@ export async function getEventRegistrations(eventId: string): Promise<EventRegis
   const data = await api.get<unknown>(`/tenant/events/registrations/events/${encodeURIComponent(eventId)}`);
   return Array.isArray(data) ? (data as EventRegistration[]) : [];
 }
+
+/** POST /tenant/events/registrations/{registrationId}/check-in */
+export const checkInEventRegistration = (registrationId: string) =>
+  api.post<unknown>(`/tenant/events/registrations/${encodeURIComponent(registrationId)}/check-in`);
+
+export type EventRecurrenceFrequency = 'DAILY' | 'WEEKLY' | 'MONTHLY';
+
+export type EventOccurrencesPayload = {
+  frequency: EventRecurrenceFrequency;
+  interval: number;
+  count: number;
+  timeZone: string;
+};
+
+/** POST /tenant/events/{eventId}/occurrences — creates draft copies and returns their ids. */
+export const generateEventOccurrences = (eventId: string, payload: EventOccurrencesPayload) =>
+  api.post<string[]>(`/tenant/events/${encodeURIComponent(eventId)}/occurrences`, payload);
 
 /** GET /tenant/events/registrations/{registrationId} */
 export const getEventRegistration = (registrationId: string) =>

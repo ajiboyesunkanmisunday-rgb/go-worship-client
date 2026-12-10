@@ -17,6 +17,9 @@ import {
   getEventRegistrations,
   getEventRegistration,
   cancelEventRegistration,
+  checkInEventRegistration,
+  generateEventOccurrences,
+  type EventRecurrenceFrequency,
   type TenantEvent,
   type EventRegistration,
   type CreateEventPayload,
@@ -41,7 +44,12 @@ type EventModal =
   | { type: 'edit'; event: TenantEvent }
   | { type: 'detail'; event: TenantEvent };
 
-function EventActionsMenu({ event, onStatusChange, onEdit, onView }: { event: TenantEvent; onStatusChange: (id: string, status: string) => void; onEdit: (e: TenantEvent) => void; onView: (e: TenantEvent) => void }) {
+function isUpcoming(event: TenantEvent): boolean {
+  const start = new Date(`${event.eventDate}T${event.eventTime || '00:00'}`);
+  return Number.isFinite(start.getTime()) && start.getTime() > Date.now();
+}
+
+function EventActionsMenu({ event, onStatusChange, onEdit, onView, onRepeat }: { event: TenantEvent; onStatusChange: (id: string, status: string) => void; onEdit: (e: TenantEvent) => void; onView: (e: TenantEvent) => void; onRepeat: (e: TenantEvent) => void }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -74,6 +82,10 @@ function EventActionsMenu({ event, onStatusChange, onEdit, onView }: { event: Te
     ...(isPublished
       ? [{ label: 'Unpublish', handler: () => run('Unpublish', () => unpublishTenantEvent(event.id), 'Draft') }]
       : [{ label: 'Publish', handler: () => run('Publish', () => publishTenantEvent(event.id), 'Published') }]
+    ),
+    ...(!isArchived && !event.recurrenceRootId && !event.recurrenceRule && isUpcoming(event)
+      ? [{ label: 'Repeat event', handler: () => { setOpen(false); onRepeat(event); } }]
+      : []
     ),
     ...(!isArchived
       ? [{ label: 'Archive', handler: () => run('Archive', () => archiveTenantEvent(event.id), 'Archived'), danger: true }]
@@ -126,6 +138,14 @@ export default function MinistryEventsPage() {
   const [attendeeId, setAttendeeId] = useState('');
   const [detailEventData, setDetailEventData] = useState<TenantEvent | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
+  const [repeatEvent, setRepeatEvent] = useState<TenantEvent | null>(null);
+  const [repeatSaving, setRepeatSaving] = useState(false);
+  const [repeatForm, setRepeatForm] = useState({
+    frequency: 'WEEKLY' as EventRecurrenceFrequency,
+    interval: 1,
+    count: 4,
+    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+  });
 
   useEffect(() => {
     getTenantEvents()
@@ -220,6 +240,37 @@ export default function MinistryEventsPage() {
     getEventRegistration(regId).then((d) => {
       setExpandedRegDetail(d);
     }).catch(() => {});
+  }
+
+  function openRepeat(event: TenantEvent) {
+    setRepeatEvent(event);
+  }
+
+  async function handleGenerateOccurrences(e: React.FormEvent) {
+    e.preventDefault();
+    if (!repeatEvent || repeatSaving) return;
+    setRepeatSaving(true);
+    try {
+      const created = await generateEventOccurrences(repeatEvent.id, repeatForm);
+      toast.success(`${Array.isArray(created) ? created.length : 0} draft dates are ready for review.`);
+      setRepeatEvent(null);
+      getTenantEvents().then(setEvents).catch(() => toast.error('Could not refresh events.'));
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not create the repeating dates.');
+    } finally {
+      setRepeatSaving(false);
+    }
+  }
+
+  async function handleCheckIn(regId: string) {
+    try {
+      await checkInEventRegistration(regId);
+      const now = new Date().toISOString();
+      setModalData((prev) => prev.map((r) => r.id === regId ? { ...r, status: 'ATTENDED', checkedInAt: now } : r));
+      toast.success('Checked in.');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not check in.');
+    }
   }
 
   async function handleCancelRegistration(regId: string) {
@@ -322,7 +373,7 @@ export default function MinistryEventsPage() {
                     <div className="flex items-center gap-2">
                       <CheckInButton eventName={e.name} highlighted={false} />
                       {e.id && (
-                        <EventActionsMenu event={e} onStatusChange={handleStatusChange} onEdit={openEdit} onView={openDetail} />
+                        <EventActionsMenu event={e} onStatusChange={handleStatusChange} onEdit={openEdit} onView={openDetail} onRepeat={openRepeat} />
                       )}
                       {e.id && (
                         <button
@@ -478,6 +529,15 @@ export default function MinistryEventsPage() {
                           <td className="py-2.5">{r.status || '—'}</td>
                           {modal?.type === 'registrations' && (
                             <td className="py-2.5">
+                              {r.id && r.status === 'REGISTERED' && (
+                                <button
+                                  type="button"
+                                  onClick={() => void handleCheckIn(r.id!)}
+                                  className="mr-3 text-[11px] font-medium text-brand-blue hover:underline"
+                                >
+                                  Check in
+                                </button>
+                              )}
                               {r.id && r.status !== 'CANCELLED' && (
                                 <button
                                   type="button"
@@ -505,6 +565,59 @@ export default function MinistryEventsPage() {
                 </table>
               )}
             </div>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
+
+      <Dialog.Root open={repeatEvent !== null} onOpenChange={(v) => { if (!v) setRepeatEvent(null); }}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40" />
+          <Dialog.Content className="fixed top-1/2 left-1/2 z-50 w-[94%] max-w-[480px] -translate-x-1/2 -translate-y-1/2 rounded-[16px] bg-white p-6">
+            <div className="flex items-start justify-between">
+              <div>
+                <Dialog.Title className="text-[18px] font-bold">Repeat event</Dialog.Title>
+                <Dialog.Description className="mt-0.5 text-[12px] text-brand-gray-500">
+                  {repeatEvent?.name}. Each date is created as a draft with its own registration, capacity and reminders. Sending the same request again does not create duplicates.
+                </Dialog.Description>
+              </div>
+              <Dialog.Close aria-label="Close">
+                <span className="flex size-8 items-center justify-center rounded-full border border-[#ddd]"><X className="size-4" /></span>
+              </Dialog.Close>
+            </div>
+            <form onSubmit={(e) => void handleGenerateOccurrences(e)} className="mt-4 grid gap-3">
+              <label className="flex flex-col gap-1.5 text-[12px] font-medium text-[#333]">
+                Frequency
+                <select
+                  value={repeatForm.frequency}
+                  onChange={(e) => setRepeatForm((f) => ({ ...f, frequency: e.target.value as EventRecurrenceFrequency }))}
+                  className="h-[40px] rounded-[8px] border border-[#ddd] bg-white px-3 text-[13px]"
+                >
+                  {['DAILY', 'WEEKLY', 'MONTHLY'].map((v) => <option key={v} value={v}>{v}</option>)}
+                </select>
+              </label>
+              <label className="flex flex-col gap-1.5 text-[12px] font-medium text-[#333]">
+                Every
+                <input type="number" min={1} max={12} required value={repeatForm.interval}
+                  onChange={(e) => setRepeatForm((f) => ({ ...f, interval: Number(e.target.value) }))}
+                  className="h-[40px] rounded-[8px] border border-[#ddd] px-3 text-[13px]" />
+              </label>
+              <label className="flex flex-col gap-1.5 text-[12px] font-medium text-[#333]">
+                Total dates, including the original
+                <input type="number" min={2} max={52} required value={repeatForm.count}
+                  onChange={(e) => setRepeatForm((f) => ({ ...f, count: Number(e.target.value) }))}
+                  className="h-[40px] rounded-[8px] border border-[#ddd] px-3 text-[13px]" />
+              </label>
+              <label className="flex flex-col gap-1.5 text-[12px] font-medium text-[#333]">
+                Time zone
+                <input required value={repeatForm.timeZone}
+                  onChange={(e) => setRepeatForm((f) => ({ ...f, timeZone: e.target.value }))}
+                  className="h-[40px] rounded-[8px] border border-[#ddd] px-3 text-[13px]" />
+              </label>
+              <button type="submit" disabled={repeatSaving}
+                className="h-[40px] rounded-[8px] bg-brand-blue text-[13px] font-medium text-white disabled:opacity-50">
+                {repeatSaving ? 'Creating…' : 'Create draft dates'}
+              </button>
+            </form>
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>
