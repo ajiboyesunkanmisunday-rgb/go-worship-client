@@ -5,6 +5,7 @@ import {
   setSessionCookies,
   upstreamFetch,
 } from '@/lib/api/server';
+import { churchSignInHeaders, keepChurchSignIn, readChurchSignIn } from '@/lib/api/church-sign-in';
 
 /**
  * Login-MFA: verify the submitted code and complete the login.
@@ -45,6 +46,7 @@ export async function POST(req: NextRequest) {
   const mfaHeaders: Record<string, string> = {
     'Content-Type': 'application/json',
     Accept: 'application/json',
+    ...churchSignInHeaders(readChurchSignIn(req)),
   };
   const browserHost = (
     req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? ''
@@ -93,5 +95,5 @@ export async function POST(req: NextRequest) {
     authLevel: data?.authLevel ?? null,
   });
   setSessionCookies(res, accessToken, data?.refreshToken, !!rememberMe);
-  return res;
+  return keepChurchSignIn(res, null);
 }

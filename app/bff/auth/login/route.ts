@@ -6,6 +6,13 @@ import {
   setSessionCookies,
   upstreamFetch,
 } from '@/lib/api/server';
+import {
+  churchSignInHeaders,
+  keepChurchSignIn,
+  startChurchSignIn,
+  typedChurchDomain,
+  type ChurchSignIn,
+} from '@/lib/api/church-sign-in';
 
 /**
  * Login BFF route.
@@ -32,7 +39,7 @@ export async function POST(req: NextRequest) {
     })
   );
 
-  const { username, email, password, captchaToken, tenantId, rememberMe } = incoming ?? {};
+  const { username, email, password, captchaToken, tenantId, rememberMe, church } = incoming ?? {};
   const identifier = username ?? email;
 
   if (!identifier || !password) {
@@ -48,6 +55,22 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  let churchSignIn: ChurchSignIn | null = null;
+  if (church) {
+    const domain = typedChurchDomain(church);
+    try {
+      churchSignIn = domain ? await startChurchSignIn(domain) : null;
+    } catch {
+      return NextResponse.json(
+        { message: 'Service temporarily unavailable. Please try again in a moment.' },
+        { status: 503 }
+      );
+    }
+    if (!churchSignIn) {
+      return NextResponse.json({ message: 'No church was found at that web address.' }, { status: 400 });
+    }
+  }
+
   const upstreamBase = resolveUpstreamFromHeaders(req.headers);
 
   // Captcha verification headers (separate ts/nonce from tenant signature).
@@ -60,9 +83,11 @@ export async function POST(req: NextRequest) {
     'X-Captcha-Ts': String(captchaTs),
     'X-Captcha-Nonce': hex16(),
     'X-Correlation-Id': hex16(),
+    ...churchSignInHeaders(churchSignIn),
   };
 
-  const resolvedTenant = tenantId ?? process.env.API_TENANT_ID;
+  // The API rejects a request that names a tenant as well as a church context.
+  const resolvedTenant = churchSignIn ? null : tenantId ?? process.env.API_TENANT_ID;
   if (resolvedTenant) headers['X-Tenant-Id'] = resolvedTenant;
 
   // Forward the browser's host as X-Forwarded-Host so the backend applies
@@ -120,7 +145,7 @@ export async function POST(req: NextRequest) {
 
   // 428 / PASSWORD_CHANGE_REQUIRED → first login, must set a real password.
   if (nextAction === 'PASSWORD_CHANGE_REQUIRED') {
-    return NextResponse.json({
+    return keepChurchSignIn(NextResponse.json({
       nextAction: 'PASSWORD_CHANGE_REQUIRED',
       passwordChangeRequired: true,
       challengeToken: data?.challengeToken ?? data?.token ?? null,
@@ -128,7 +153,7 @@ export async function POST(req: NextRequest) {
       tenantId: data?.tenantId ?? null,
       username: data?.username ?? identifier,
       message: data?.message ?? 'You must change your password on first login.',
-    });
+    }), churchSignIn);
   }
 
   if (!upstream.ok) {
@@ -156,24 +181,24 @@ export async function POST(req: NextRequest) {
     const primaryFactor: string | null =
       data?.primaryFactor ?? data?.preferredMethod ?? null;
 
-    return NextResponse.json({
+    return keepChurchSignIn(NextResponse.json({
       nextAction: 'MFA_REQUIRED',
       mfaRequired: true,
       mfaSessionId: data?.mfaSessionId ?? null,
       allowedMethods,
       primaryFactor,
-    });
+    }), churchSignIn);
   }
 
   // MFA_ENROLLMENT_REQUIRED — account has no factor yet; must enroll first.
   if (nextAction === 'MFA_ENROLLMENT_REQUIRED') {
-    return NextResponse.json({
+    return keepChurchSignIn(NextResponse.json({
       nextAction: 'MFA_ENROLLMENT_REQUIRED',
       mfaEnrollmentRequired: true,
       mfaSessionId: data?.mfaSessionId ?? null,
       eligibleMethods: data?.eligibleMethods ?? data?.availableFactors ?? [],
       message: data?.message ?? 'You must set up two-factor authentication before continuing.',
-    });
+    }), churchSignIn);
   }
 
   // ACCOUNT_ACTIVATION_REQUIRED — account exists but is not yet activated.
@@ -195,5 +220,5 @@ export async function POST(req: NextRequest) {
     mfa: data?.mfa ?? null,
   });
   setSessionCookies(res, accessToken, data?.refreshToken, !!rememberMe);
-  return res;
+  return keepChurchSignIn(res, null);
 }

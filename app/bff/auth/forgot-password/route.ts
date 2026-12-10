@@ -1,11 +1,9 @@
 import { randomBytes } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
-import { churchDomain } from '@/lib/api/church-domain';
+import { typedChurchDomain } from '@/lib/api/church-sign-in';
 import { readJson, resolveUpstreamFromHeaders, upstreamFetch } from '@/lib/api/server';
 
 const hex16 = () => randomBytes(16).toString('hex');
-
-const CHURCH_ROOT_DOMAIN = process.env.CHURCH_ROOT_DOMAIN ?? 'go-worship.com';
 
 export async function POST(req: NextRequest) {
   const body = await readJson(
@@ -26,7 +24,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const domain = church ? churchDomain(String(church), CHURCH_ROOT_DOMAIN) : null;
+  const domain = church ? typedChurchDomain(church) : null;
   if (church && !domain) {
     return NextResponse.json(
       { message: 'Check the church web address and try again.' },

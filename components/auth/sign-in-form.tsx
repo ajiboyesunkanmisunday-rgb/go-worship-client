@@ -39,6 +39,7 @@ const formSchema = z.object({
   password: z.string().min(8, {
     message: 'Password must be at least 8 characters',
   }),
+  church: z.string().max(253),
 });
 
 type FormSchema = z.infer<typeof formSchema>;
@@ -108,7 +109,7 @@ function SignInFormInner({
 
   const form = useForm<FormSchema>({
     resolver: zodResolver(formSchema),
-    defaultValues: { email: '', password: '' },
+    defaultValues: { email: '', password: '', church: '' },
   });
 
   const router = useRouter();
@@ -227,7 +228,7 @@ function SignInFormInner({
         return;
       }
 
-      const res = await login({ ...data, captchaToken, rememberMe, tenantId });
+      const res = await login({ ...data, church: data.church.trim() || undefined, captchaToken, rememberMe, tenantId });
 
       // First login on a temporary password — must set a real one now.
       if (res.passwordChangeRequired && res.challengeToken) {
@@ -373,6 +374,30 @@ function SignInFormInner({
                 </FormItem>
               )}
             />
+
+            {portalKind !== 'system' && (
+              <FormField
+                control={form.control}
+                name="church"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-[15px] font-bold lg:text-[16px]">
+                      Church web address (church accounts only)
+                    </FormLabel>
+                    <FormControl>
+                      <InputGroup className="h-[52px]">
+                        <InputGroupInput
+                          placeholder="yourchurch.go-worship.com"
+                          autoCapitalize="none"
+                          {...field}
+                        />
+                      </InputGroup>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
 
             <div className="flex w-full items-center justify-between gap-4">
               <div className="flex items-center gap-2">

@@ -8,6 +8,8 @@ export type LoginRequest = {
   captchaToken: string;
   rememberMe?: boolean;
   tenantId?: string | null;
+  /** Web address of the church the account belongs to; omit for platform accounts. */
+  church?: string;
 };
 
 export type CompleteFirstLoginRequest = {

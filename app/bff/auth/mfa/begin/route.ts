@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { readJson, resolveUpstreamFromHeaders, upstreamFetch } from '@/lib/api/server';
+import { churchSignInHeaders, readChurchSignIn } from '@/lib/api/church-sign-in';
 
 /**
  * Login-MFA: arm a challenge for the given factor.
@@ -36,7 +37,11 @@ export async function POST(req: NextRequest) {
       '/auth/mfa/begin',
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          ...churchSignInHeaders(readChurchSignIn(req)),
+        },
         body: JSON.stringify({ mfaSessionId, method }),
       },
       upstreamBase

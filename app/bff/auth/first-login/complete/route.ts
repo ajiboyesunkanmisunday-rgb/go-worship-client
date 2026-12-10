@@ -1,6 +1,7 @@
 import { randomUUID } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { readJson, resolveUpstreamFromHeaders, setSessionCookies, upstreamFetch } from '@/lib/api/server';
+import { churchSignInHeaders, keepChurchSignIn, readChurchSignIn } from '@/lib/api/church-sign-in';
 
 /**
  * Final step of the first-login flow: exchange the challenge token from the
@@ -32,12 +33,14 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  const church = readChurchSignIn(req);
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     'X-Correlation-Id': randomUUID(),
+    ...churchSignInHeaders(church),
   };
   // The backend's example sends the tenant explicitly on this call.
-  if (tenantId) headers['X-Tenant-Id'] = tenantId;
+  if (tenantId && !church) headers['X-Tenant-Id'] = tenantId;
 
   const upstreamBase = resolveUpstreamFromHeaders(req.headers);
   let upstream: Response;
@@ -87,5 +90,5 @@ export async function POST(req: NextRequest) {
     mfa: data?.mfa ?? null,
   });
   setSessionCookies(res, accessToken, data?.refreshToken);
-  return res;
+  return keepChurchSignIn(res, null);
 }
