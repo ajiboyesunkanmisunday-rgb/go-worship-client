@@ -1030,6 +1030,12 @@ function normalizeLibraryItem(raw: R, fromUpload = false): TemplateLibraryItem {
   };
 }
 
+/** GET /template-library: the shared designs, readable by platform and church administrators. */
+export async function getTemplateCatalog(): Promise<TemplateLibraryItem[]> {
+  const catalog = await api.get<unknown>('/template-library');
+  return findTableRows(catalog).map((r) => normalizeLibraryItem(r, false));
+}
+
 /** GET /template-library + /template-library/uploads (combined, client-filtered) */
 export async function getSystemTemplateLibrary(params?: {
   search?: string;
@@ -1037,12 +1043,12 @@ export async function getSystemTemplateLibrary(params?: {
   sort?: string;
 }): Promise<TemplateLibraryItem[]> {
   const [catalog, uploads] = await Promise.all([
-    api.get<unknown>('/template-library'),
+    getTemplateCatalog(),
     api.get<unknown>('/template-library/uploads'),
   ]);
 
   let result = [
-    ...findTableRows(catalog).map((r) => normalizeLibraryItem(r, false)),
+    ...catalog,
     ...findTableRows(uploads).map((r) => normalizeLibraryItem(r, true)),
   ];
 

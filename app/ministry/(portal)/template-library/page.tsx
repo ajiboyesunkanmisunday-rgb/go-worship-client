@@ -2,12 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { ChevronDown, ChevronRight, Eye, Library, Monitor, Smartphone, Tablet, X } from 'lucide-react';
-import {
-  getSiteTemplateContent,
-  getTenantSiteTemplates,
-  installSiteTemplate,
-  type SiteTemplate,
-} from '@/lib/api/tenant';
+import { getTemplateCatalog, type TemplateLibraryItem } from '@/lib/api/system';
+import { installSiteTemplate, type SiteTemplateContent } from '@/lib/api/tenant';
 import { useStepUp } from '@/components/ministry/use-step-up';
 import { LoadError } from '@/components/shared/load-error';
 import { cn } from '@/lib/utils';
@@ -15,14 +11,6 @@ import { toast } from 'sonner';
 import * as Dialog from '@radix-ui/react-dialog';
 import Link from 'next/link';
 import { TemplateThumbnail } from '@/components/landing/template-thumbnail';
-
-const COLLECTIONS = [
-  { value: 'all', label: 'Collection' },
-  { value: 'church_services', label: 'Church services' },
-  { value: 'giving', label: 'Giving' },
-  { value: 'events', label: 'Events' },
-  { value: 'subscription', label: 'Subscription' },
-];
 
 const SORT_OPTIONS = [
   { value: 'newest', label: 'Sort designs' },
@@ -42,30 +30,9 @@ const VIEWPORT_WIDTHS: Record<string, number> = {
   mobile: 390,
 };
 
-function familyLabel(tpl: SiteTemplate): string {
-  const type = tpl.templateType ?? '';
-  const map: Record<string, string> = {
-    LANDING: 'Landing',
-    GIVING: 'Giving',
-    EVENT: 'Event',
-    SUBSCRIPTION: 'Subscription',
-  };
-  return map[type.toUpperCase()] ?? type;
-}
-
-function suitabilityLabel(tpl: SiteTemplate): string {
-  const type = tpl.templateType ?? '';
-  const map: Record<string, string> = {
-    LANDING: 'Church services',
-    GIVING: 'Donations & giving',
-    EVENT: 'Events & gatherings',
-    SUBSCRIPTION: 'Membership',
-  };
-  return map[type.toUpperCase()] ?? 'General use';
-}
-
-function DesignDetailsPanel({ tpl }: { tpl: SiteTemplate }) {
+function DesignDetailsPanel({ tpl }: { tpl: TemplateLibraryItem }) {
   const [open, setOpen] = useState(false);
+  const schemaVersion = String(tpl.content?.schemaVersion ?? '');
 
   return (
     <div className="border-t border-[#f0f0f0] pt-2.5">
@@ -79,33 +46,27 @@ function DesignDetailsPanel({ tpl }: { tpl: SiteTemplate }) {
       </button>
       {open && (
         <div className="mt-2.5 flex flex-col gap-1.5 text-[11px] text-brand-gray-500">
-          {tpl.templateVersion && (
+          {tpl.version && (
             <div className="flex items-center justify-between">
               <span>Version</span>
-              <span className="font-medium text-[#333]">{tpl.templateVersion}</span>
+              <span className="font-medium text-[#333]">{tpl.version}</span>
             </div>
           )}
-          {tpl.schemaVersion && (
+          {schemaVersion && (
             <div className="flex items-center justify-between">
               <span>Schema</span>
-              <span className="font-medium text-[#333]">{tpl.schemaVersion}</span>
+              <span className="font-medium text-[#333]">{schemaVersion}</span>
             </div>
           )}
           <div className="flex items-center justify-between">
             <span>Platform</span>
             <span className="font-medium text-[#333]">Go Worship</span>
           </div>
-          {tpl.source && (
+          {tpl.createdAt && (
             <div className="flex items-center justify-between">
-              <span>Source</span>
-              <span className="font-medium text-[#333] capitalize">{tpl.source.toLowerCase()}</span>
-            </div>
-          )}
-          {tpl.updatedAt && (
-            <div className="flex items-center justify-between">
-              <span>Updated</span>
+              <span>Added</span>
               <span className="font-medium text-[#333]">
-                {new Date(tpl.updatedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                {new Date(tpl.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
               </span>
             </div>
           )}
@@ -115,12 +76,8 @@ function DesignDetailsPanel({ tpl }: { tpl: SiteTemplate }) {
   );
 }
 
-function TemplateCard({ tpl, onPreview }: { tpl: SiteTemplate; onPreview: (t: SiteTemplate) => void }) {
-  const id = tpl.id ?? tpl.code ?? '';
-  const family = familyLabel(tpl);
-  const version = tpl.templateVersion ?? '';
-  const familyVersion = [family, version].filter(Boolean).join(' / ');
-  const suitability = suitabilityLabel(tpl);
+function TemplateCard({ tpl, onPreview }: { tpl: TemplateLibraryItem; onPreview: (t: TemplateLibraryItem) => void }) {
+  const collectionVersion = [tpl.collection, tpl.version].filter(Boolean).join(' / ');
 
   return (
     <div className="flex flex-col overflow-hidden rounded-[14px] border border-[#f0f0f0] bg-white">
@@ -128,15 +85,15 @@ function TemplateCard({ tpl, onPreview }: { tpl: SiteTemplate; onPreview: (t: Si
         className="relative h-[150px] cursor-pointer bg-[#f7f8ff]"
         onClick={() => onPreview(tpl)}
       >
-        {tpl.previewUrl ? (
+        {tpl.previewImageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={tpl.previewUrl}
+            src={tpl.previewImageUrl}
             alt={tpl.name ?? 'Template preview'}
             className="h-full w-full object-cover"
           />
         ) : tpl.content ? (
-          <TemplateThumbnail content={tpl.content} name={tpl.name ?? id} audience="church" className="h-full" />
+          <TemplateThumbnail content={tpl.content} name={tpl.name ?? ''} audience="church" className="h-full" />
         ) : (
           <div className="flex h-full items-center justify-center">
             <Library className="size-10 text-brand-gray-300" />
@@ -146,19 +103,15 @@ function TemplateCard({ tpl, onPreview }: { tpl: SiteTemplate; onPreview: (t: Si
       </div>
 
       <div className="flex flex-1 flex-col gap-2.5 p-4">
-        {familyVersion && (
+        {collectionVersion && (
           <p className="text-[11px] font-medium text-brand-gray-400 uppercase tracking-wide">
-            {familyVersion}
+            {collectionVersion}
           </p>
         )}
 
         <p className="text-[14px] font-semibold leading-snug text-[#1a1a1a]">
-          {tpl.name || id}
+          {tpl.name || tpl.id}
         </p>
-
-        <span className="inline-flex self-start rounded-full bg-[#eef3ff] px-2 py-0.5 text-[10px] font-medium text-brand-blue">
-          {suitability}
-        </span>
 
         {tpl.description && (
           <p className="line-clamp-2 text-[12px] leading-relaxed text-brand-gray-500">
@@ -167,7 +120,7 @@ function TemplateCard({ tpl, onPreview }: { tpl: SiteTemplate; onPreview: (t: Si
         )}
 
         <div className="mt-auto flex items-center justify-between pt-1 text-[11px] text-brand-gray-400">
-          {version && <span>v{version}</span>}
+          {tpl.version && <span>v{tpl.version}</span>}
           <span className="ml-auto">Go Worship</span>
         </div>
 
@@ -186,27 +139,25 @@ function TemplateCard({ tpl, onPreview }: { tpl: SiteTemplate; onPreview: (t: Si
   );
 }
 
-function PreviewModal({ tpl, onClose, onInstalled }: { tpl: SiteTemplate; onClose: () => void; onInstalled: () => void }) {
+function PreviewModal({ tpl, onClose }: { tpl: TemplateLibraryItem; onClose: () => void }) {
   const { runWithStepUp, stepUpDialog } = useStepUp();
   const [viewport, setViewport] = useState('desktop');
   const [installing, setInstalling] = useState(false);
-  const family = familyLabel(tpl);
-  const version = tpl.templateVersion ?? '';
-  const familyVersion = [family, version].filter(Boolean).join(' / ');
-  const suitability = suitabilityLabel(tpl);
-
-  const iframeWidth = VIEWPORT_WIDTHS[viewport] ?? 1280;
+  const collectionVersion = [tpl.collection, tpl.version].filter(Boolean).join(' / ');
+  const previewWidth = VIEWPORT_WIDTHS[viewport] ?? 1280;
 
   const handleInstall = async () => {
-    if (!tpl.id) return;
+    const content = tpl.content as SiteTemplateContent | undefined;
+    if (!content) return;
     setInstalling(true);
     try {
-      const content = await getSiteTemplateContent(tpl.id);
       await runWithStepUp(
-        () => installSiteTemplate(tpl, content),
+        () => installSiteTemplate(
+          { code: tpl.id, name: tpl.name, description: tpl.description, templateType: 'WEB', templateVersion: tpl.version },
+          content
+        ),
         () => {
           toast.success('A draft has been created from this template.');
-          onInstalled();
           onClose();
         }
       );
@@ -225,9 +176,9 @@ function PreviewModal({ tpl, onClose, onInstalled }: { tpl: SiteTemplate; onClos
           {/* Header */}
           <div className="flex items-start justify-between gap-4 border-b border-[#f0f0f0] p-5">
             <div className="flex flex-col gap-1">
-              {familyVersion && (
+              {collectionVersion && (
                 <p className="text-[11px] font-medium uppercase tracking-wide text-brand-gray-400">
-                  {familyVersion}
+                  {collectionVersion}
                 </p>
               )}
               <Dialog.Title className="text-[18px] font-bold leading-tight">
@@ -236,9 +187,6 @@ function PreviewModal({ tpl, onClose, onInstalled }: { tpl: SiteTemplate; onClos
               {tpl.description && (
                 <p className="mt-0.5 text-[13px] text-brand-gray-500">{tpl.description}</p>
               )}
-              <span className="mt-1 inline-flex self-start rounded-full bg-[#eef3ff] px-2 py-0.5 text-[10px] font-medium text-brand-blue">
-                {suitability}
-              </span>
             </div>
             <Dialog.Close className="flex size-8 shrink-0 items-center justify-center rounded-full border border-[#ddd] text-brand-gray-400 hover:text-[#333]">
               <X className="size-4" />
@@ -266,28 +214,15 @@ function PreviewModal({ tpl, onClose, onInstalled }: { tpl: SiteTemplate; onClos
             ))}
           </div>
 
-          {/* Preview iframe */}
+          {/* Preview */}
           <div className="flex flex-1 items-center justify-center overflow-auto bg-[#f4f6fb] p-4" style={{ minHeight: 320 }}>
-            {tpl.previewUrl ? (
-              <div
-                className="overflow-hidden rounded-[8px] border border-[#ddd] bg-white shadow-sm transition-all"
-                style={{ width: Math.min(iframeWidth, 860), maxWidth: '100%' }}
-              >
-                <iframe
-                  src={tpl.previewUrl}
-                  title={tpl.name ?? 'Template preview'}
-                  className="block"
-                  style={{ width: iframeWidth, height: 440, transform: `scale(${Math.min(860, iframeWidth) / iframeWidth})`, transformOrigin: 'top left' }}
-                  sandbox="allow-scripts allow-same-origin"
-                />
-              </div>
-            ) : tpl.content ? (
-              <div className="w-full self-start" style={{ maxWidth: Math.min(iframeWidth, 860) }}>
+            {tpl.content ? (
+              <div className="w-full self-start" style={{ maxWidth: Math.min(previewWidth, 860) }}>
                 <TemplateThumbnail
                   content={tpl.content}
                   name={tpl.name ?? 'Template'}
                   audience="church"
-                  width={iframeWidth}
+                  width={previewWidth}
                   className="rounded-[8px] border border-[#ddd]"
                 />
               </div>
@@ -312,7 +247,7 @@ function PreviewModal({ tpl, onClose, onInstalled }: { tpl: SiteTemplate; onClos
               </Dialog.Close>
               <button
                 type="button"
-                disabled={installing || !tpl.id}
+                disabled={installing || !tpl.content}
                 onClick={() => void handleInstall()}
                 className="flex h-[38px] items-center gap-2 rounded-[8px] bg-brand-blue px-5 text-[13px] font-semibold text-white hover:opacity-90 disabled:opacity-50"
               >
@@ -328,16 +263,16 @@ function PreviewModal({ tpl, onClose, onInstalled }: { tpl: SiteTemplate; onClos
 }
 
 export default function TemplateLibraryPage() {
-  const [templates, setTemplates] = useState<SiteTemplate[]>([]);
+  const [templates, setTemplates] = useState<TemplateLibraryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [search, setSearch] = useState('');
   const [collection, setCollection] = useState('all');
   const [sort, setSort] = useState('newest');
-  const [previewTpl, setPreviewTpl] = useState<SiteTemplate | null>(null);
+  const [previewTpl, setPreviewTpl] = useState<TemplateLibraryItem | null>(null);
 
   const load = useCallback(() => {
-    getTenantSiteTemplates()
+    getTemplateCatalog()
       .then((data) => {
         setTemplates(data);
         setFailed(false);
@@ -348,31 +283,20 @@ export default function TemplateLibraryPage() {
 
   useEffect(() => { load(); }, [load]);
 
-  const filtered = templates.filter((t) => {
-    const q = search.toLowerCase();
-    if (q && !((t.name ?? '').toLowerCase().includes(q) || (t.description ?? '').toLowerCase().includes(q))) {
-      return false;
-    }
-    if (collection !== 'all') {
-      const type = (t.templateType ?? '').toLowerCase();
-      if (collection === 'church_services' && type !== 'landing') return false;
-      if (collection !== 'church_services' && type !== collection) return false;
-    }
-    return true;
-  });
+  const collections = [...new Set(templates.map((t) => t.collection ?? '').filter(Boolean))].sort();
+
+  const q = search.toLowerCase();
+  const filtered = templates.filter(
+    (t) =>
+      (!q || `${t.name} ${t.description} ${t.collection}`.toLowerCase().includes(q)) &&
+      (collection === 'all' || t.collection === collection)
+  );
 
   const sorted = [...filtered].sort((a, b) => {
     if (sort === 'name_asc') return (a.name ?? '').localeCompare(b.name ?? '');
     if (sort === 'name_desc') return (b.name ?? '').localeCompare(a.name ?? '');
-    return new Date(b.publishedAt ?? b.updatedAt ?? 0).getTime() - new Date(a.publishedAt ?? a.updatedAt ?? 0).getTime();
+    return (b.createdAt ?? '').localeCompare(a.createdAt ?? '');
   });
-
-  const churchServiceTemplates = sorted.filter(
-    (t) => !t.templateType || t.templateType.toUpperCase() === 'LANDING'
-  );
-  const otherTemplates = sorted.filter(
-    (t) => t.templateType && t.templateType.toUpperCase() !== 'LANDING'
-  );
 
   return (
     <div className="flex flex-col gap-5">
@@ -414,8 +338,9 @@ export default function TemplateLibraryPage() {
             onChange={(e) => setCollection(e.target.value)}
             className="h-[38px] appearance-none rounded-[8px] border border-[#e5e5e5] bg-white pl-3 pr-7 text-[13px] outline-none focus:border-brand-blue"
           >
-            {COLLECTIONS.map((c) => (
-              <option key={c.value} value={c.value}>{c.label}</option>
+            <option value="all">All collections</option>
+            {collections.map((c) => (
+              <option key={c} value={c}>{c}</option>
             ))}
           </select>
           <ChevronDown className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 size-3.5 text-brand-gray-400" />
@@ -434,7 +359,7 @@ export default function TemplateLibraryPage() {
         </div>
         {!loading && !failed && (
           <p className="ml-auto text-[13px] text-brand-gray-400">
-            {sorted.length} design{sorted.length !== 1 ? 's' : ''} · Church services collection
+            {sorted.length} design{sorted.length !== 1 ? 's' : ''}
           </p>
         )}
       </div>
@@ -449,45 +374,19 @@ export default function TemplateLibraryPage() {
           <Library className="mx-auto mb-3 size-10 text-brand-gray-300" />
           <p className="text-[14px] text-brand-gray-500">No templates found.</p>
           <p className="mt-1 text-[13px] text-brand-gray-400">
-            Installed templates appear here. Contact your platform administrator to explore more.
+            {templates.length > 0 ? 'Try a different search or collection.' : 'The library has no designs yet.'}
           </p>
         </div>
       ) : (
-        <div className="flex flex-col gap-6">
-          {churchServiceTemplates.length > 0 && (
-            <section>
-              <span className="mb-4 inline-block rounded-full bg-[#f0f4ff] px-3 py-1 text-[10px] font-semibold uppercase tracking-widest text-brand-blue">
-                For church services
-              </span>
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {churchServiceTemplates.map((tpl) => (
-                  <TemplateCard key={tpl.id ?? tpl.code ?? tpl.name} tpl={tpl} onPreview={setPreviewTpl} />
-                ))}
-              </div>
-            </section>
-          )}
-          {otherTemplates.length > 0 && (
-            <section>
-              <p className="mb-4 text-[14px] font-semibold text-[#333]">Other templates</p>
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {otherTemplates.map((tpl) => (
-                  <TemplateCard key={tpl.id ?? tpl.code ?? tpl.name} tpl={tpl} onPreview={setPreviewTpl} />
-                ))}
-              </div>
-            </section>
-          )}
-          {churchServiceTemplates.length === 0 && otherTemplates.length === 0 && (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {sorted.map((tpl) => (
-                <TemplateCard key={tpl.id ?? tpl.code ?? tpl.name} tpl={tpl} onPreview={setPreviewTpl} />
-              ))}
-            </div>
-          )}
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {sorted.map((tpl) => (
+            <TemplateCard key={tpl.id} tpl={tpl} onPreview={setPreviewTpl} />
+          ))}
         </div>
       )}
 
       {previewTpl && (
-        <PreviewModal tpl={previewTpl} onClose={() => setPreviewTpl(null)} onInstalled={load} />
+        <PreviewModal tpl={previewTpl} onClose={() => setPreviewTpl(null)} />
       )}
     </div>
   );
