@@ -96,8 +96,8 @@ export default function MinistryAdminManagementPage() {
       <h1 className="text-[26px] font-bold lg:text-[32px]">Admin Management</h1>
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard title="Total sub account" value={String(roles.length)} variant="green" trend={[1,2,2,3,3,roles.length]} />
-        <StatCard title="Active Roles" value={String(activeCount)} variant="green" trend={[1,2,2,3,activeCount]} />
+        <StatCard title="Total sub account" value={String(roles.length)} variant="green" />
+        <StatCard title="Active Roles" value={String(activeCount)} variant="green" />
         <StatCard title="Inactive Roles" value={String(inactiveCount)} variant="white" />
         <ActionCard
           variant="white"

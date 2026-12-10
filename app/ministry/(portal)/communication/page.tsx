@@ -206,7 +206,7 @@ export default function MinistryCommunicationPage() {
       <h1 className="text-[26px] font-bold lg:text-[32px]">Communication</h1>
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-        <StatCard title="Total Messages" value={String(messages.length)} variant="white" trend={[1,2,2,3,3,4,messages.length]} />
+        <StatCard title="Total Messages" value={String(messages.length)} variant="white" />
         <StatCard title="Active Recipients" value={String(activeRecipients)} variant="green" />
         <StatCard title="Unread Messages" value={String(unreadCount)} variant="white" />
         <StatCard title="Scheduled" value={String(scheduledCount)} variant="white" />

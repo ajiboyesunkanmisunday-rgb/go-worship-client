@@ -53,8 +53,8 @@ export default function MinistryMembersPage() {
       <h1 className="text-[26px] font-bold lg:text-[32px]">Members</h1>
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard title="Total Members" value={String(members.length)} variant="blue" trend={[members.length > 0 ? Math.round(members.length * 0.6) : 0, Math.round(members.length * 0.7), Math.round(members.length * 0.75), Math.round(members.length * 0.85), members.length]} />
-        <StatCard title="Active Members" value={String(active)} variant="green" trend={[Math.round(active * 0.7), Math.round(active * 0.8), Math.round(active * 0.9), active]} />
+        <StatCard title="Total Members" value={String(members.length)} variant="blue" />
+        <StatCard title="Active Members" value={String(active)} variant="green" />
         <StatCard title="Inactive Members" value={String(inactive)} variant="white" />
         <ActionCard
           href="/ministry/members/add"

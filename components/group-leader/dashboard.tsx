@@ -99,8 +99,8 @@ export function GroupLeaderDashboard() {
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard title="Total Groups" value={stats ? String(stats.totalGroups) : '0'} variant="blue" trend={[1,2,2,3,2,4,stats?.totalGroups ?? 0]} />
-        <StatCard title="Total Member" value={stats ? String(stats.totalMembers || stats.totalUsers) : String(members.length)} variant="white" trend={[5,6,7,6,8,9,members.length]} />
+        <StatCard title="Total Groups" value={stats ? String(stats.totalGroups) : '0'} variant="blue" />
+        <StatCard title="Total Member" value={stats ? String(stats.totalMembers || stats.totalUsers) : String(members.length)} variant="white" />
         <StatCard title="New Members" value={stats ? String(stats.newMembers ?? stats.newUsers ?? 0) : '0'} variant="white" />
         <StatCard title="Recent Attendance" value={stats ? String(stats.attendanceRecords ?? 0) : '0'} variant="white" />
       </div>

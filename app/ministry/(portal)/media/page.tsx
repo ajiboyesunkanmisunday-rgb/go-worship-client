@@ -92,7 +92,7 @@ export default function MinistryMediaPage() {
       <h1 className="text-[26px] font-bold lg:text-[32px]">Media</h1>
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-        <StatCard title="Total Series" value={String(series.length)} variant="blue" trend={[1,2,2,3,3,series.length]} />
+        <StatCard title="Total Series" value={String(series.length)} variant="blue" />
         <StatCard title="Total Sermon" value={String(totalSermons)} variant="green" />
         <StatCard title="Draft Sermons" value={String(draftCount)} variant="green" />
         <ActionCard href="/ministry/media/new" title="Add New Sermon" subtitle="Click here to add sermons" icon={folderIcon} />

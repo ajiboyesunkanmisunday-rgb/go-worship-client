@@ -98,9 +98,9 @@ export function SermonAdminDashboard() {
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard title="Total Series" value={stats ? String(stats.totalGroups) : String(series.length)} variant="blue" trend={[2,3,2,4,3,5,4,series.length]} />
+        <StatCard title="Total Series" value={stats ? String(stats.totalGroups) : String(series.length)} variant="blue" />
         <StatCard title="Total Sermons" value={stats ? String(stats.totalEvents) : '0'} variant="white" />
-        <StatCard title="Published Sermons" value={String(publishedCount)} variant="white" trend={[1,2,1,3,2,3,publishedCount]} />
+        <StatCard title="Published Sermons" value={String(publishedCount)} variant="white" />
         <StatCard title="Draft Sermons" value={String(draftCount)} variant="white" />
       </div>
 

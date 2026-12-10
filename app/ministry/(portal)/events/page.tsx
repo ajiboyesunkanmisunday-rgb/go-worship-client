@@ -297,8 +297,8 @@ export default function MinistryEventsPage() {
       <h1 className="text-[26px] font-bold lg:text-[32px]">Events</h1>
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard title="Total Events" value={String(events.length)} variant="blue" trend={[2,3,2,4,3,events.length]} />
-        <StatCard title="Upcoming Events" value={String(upcoming)} variant="green" trend={[1,2,1,2,upcoming]} />
+        <StatCard title="Total Events" value={String(events.length)} variant="blue" />
+        <StatCard title="Upcoming Events" value={String(upcoming)} variant="green" />
         <StatCard title="Total Registrations" value={String(totalReg)} variant="white" />
         <ActionCard
           href="/ministry/events/create"

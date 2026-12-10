@@ -82,8 +82,8 @@ export default function MinistryGroupsPage() {
       <h1 className="text-[26px] font-bold lg:text-[32px]">Group</h1>
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-        <StatCard title="Total Group" value={String(groups.length)} variant="blue" trend={[1,2,2,3,2,4,groups.length]} />
-        <StatCard title="Total Members" value={String(totalMembers)} variant="white" trend={[5,6,7,6,8,9,totalMembers]} />
+        <StatCard title="Total Group" value={String(groups.length)} variant="blue" />
+        <StatCard title="Total Members" value={String(totalMembers)} variant="white" />
         <StatCard title="Total Leader" value={String(leaders)} variant="green" />
         <ActionCard
           href="/ministry/groups/create"
