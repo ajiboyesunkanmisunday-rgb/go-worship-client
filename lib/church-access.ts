@@ -1,0 +1,34 @@
+/**
+ * Church staff are the accounts a church admin invites with a role other than
+ * administrator. The API admits them to a few of the church portal's pages, and
+ * this decides which ones to offer.
+ */
+const ADMIN_ROLES = ['TENANT_OWNER', 'TENANT_ADMIN'];
+const STAFF_ROLES = ['TENANT_MANAGER', 'TENANT_SUPPORT', 'TENANT_AUDITOR', 'TENANT_STAFF'];
+// The API does not admit auditors to event registrations or visitor follow-ups.
+const VISITOR_CARE_ROLES = ['TENANT_MANAGER', 'TENANT_SUPPORT'];
+
+function holds(roles: string[], wanted: string[]): boolean {
+  return roles.some((role) => wanted.includes(role.toUpperCase().replace(/^ROLE_/, '')));
+}
+
+export function isChurchStaff(roles: string[]): boolean {
+  return holds(roles, STAFF_ROLES) && !holds(roles, ADMIN_ROLES);
+}
+
+export function staffPages(roles: string[]): string[] {
+  const visitorCare = holds(roles, VISITOR_CARE_ROLES)
+    ? ['/ministry/event-sign-ups', '/ministry/visitor-follow-ups']
+    : [];
+  return [
+    '/ministry/dashboard',
+    ...visitorCare,
+    '/ministry/messages',
+    '/ministry/notifications',
+    '/ministry/my-account',
+  ];
+}
+
+export function staffMayOpen(roles: string[], pathname: string): boolean {
+  return staffPages(roles).some((page) => pathname === page || pathname.startsWith(`${page}/`));
+}

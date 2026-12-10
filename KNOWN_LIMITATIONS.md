@@ -51,8 +51,9 @@ The HTTPS certificate for `*.go-worship.com` names each church rather than cover
 |---------|-------|
 | Cancelling an event registration | The API supports it; the member screens do not offer it |
 | Registration lists in the ministry admin portal | Available under Events in the church admin portal |
-| A staff role between member and church admin for sermons and events | The API lets only the Tenant Administrator role, or a role holding `PERM_TENANT_SETTINGS_UPDATE`, manage sermons and events. Tenant Manager and Tenant Support reach event registrations and visitor follow-ups but not sermons or events. The ministry admin portal is built for the role code `MINISTRY_ADMIN`, which the API does not provide, and a new role holds no permissions because the API cannot save them |
+| Sermons and events for church staff | The API lets only the Tenant Administrator role, or a role holding `PERM_TENANT_SETTINGS_UPDATE`, manage sermons and events. Staff (Tenant Manager, Tenant Support, Tenant Auditor) get an overview, messages, notifications and their own account, and Managers and Support also get event sign-ups and visitor follow-ups. The ministry admin portal is built for the role code `MINISTRY_ADMIN`, which the API does not provide, and a new role holds no permissions because the API cannot save them |
 | Full audit log and its CSV export | The API stores each answer to these requests as a new audit record, so loading them runs it out of memory. The sensitive-action, role, payment-gateway and security lists are offered instead |
+| Member and billing screens for church staff | The API lets a Tenant Manager list and add members and read some billing records; the staff menu does not include these screens |
 | Mobile apps | None are published |
 
 ## Depends on configuration or content

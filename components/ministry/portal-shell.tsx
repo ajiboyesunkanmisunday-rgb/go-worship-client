@@ -44,6 +44,9 @@ import { usePathname } from 'next/navigation';
 import { RoleSwitcher } from '@/components/shared/role-switcher';
 import { useState, useEffect } from 'react';
 import { getTenantBranding } from '@/lib/api/tenant';
+import { getSessionRoles } from '@/lib/api/auth';
+import { isChurchStaff, staffMayOpen, staffPages } from '@/lib/church-access';
+import { UnavailableNotice } from '@/components/shared/unavailable-notice';
 
 type NavItem = { href: string; label: string; icon: React.ComponentType<{ className?: string }> };
 type NavGroup = { number: string; label: string; items: NavItem[] };
@@ -116,12 +119,31 @@ const NAV_GROUPS: NavGroup[] = [
   },
 ];
 
+const STAFF_ITEMS: NavItem[] = [
+  { href: '/ministry/dashboard', label: 'Overview', icon: LayoutGrid },
+  { href: '/ministry/event-sign-ups', label: 'Event sign-ups', icon: CalendarDays },
+  { href: '/ministry/visitor-follow-ups', label: 'Follow-ups', icon: HeartHandshake },
+  { href: '/ministry/messages', label: 'Messages', icon: Inbox },
+  { href: '/ministry/notifications', label: 'Notifications', icon: Bell },
+  { href: '/ministry/my-account', label: 'My account', icon: UserRound },
+];
+
+/** The menu for these roles; empty until the roles are known. */
+function navGroups(roles: string[] | null): NavGroup[] {
+  if (!roles) return [];
+  if (!isChurchStaff(roles)) return NAV_GROUPS;
+  const allowed = staffPages(roles);
+  return [{ number: '01', label: 'STAFF', items: STAFF_ITEMS.filter((item) => allowed.includes(item.href)) }];
+}
+
 function NavContent({
+  groups,
   pathname,
   openGroups,
   toggle,
   onLinkClick,
 }: {
+  groups: NavGroup[];
   pathname: string;
   openGroups: Record<number, boolean>;
   toggle: (idx: number) => void;
@@ -129,7 +151,7 @@ function NavContent({
 }) {
   return (
     <nav className="flex flex-1 flex-col overflow-y-auto pb-4">
-      {NAV_GROUPS.map((group, idx) => {
+      {groups.map((group, idx) => {
         const isOpen = !!openGroups[idx];
         const hasActive = group.items.some((item) => pathname.startsWith(item.href));
         return (
@@ -181,9 +203,9 @@ function NavContent({
   );
 }
 
-function Sidebar() {
+function Sidebar({ groups }: { groups: NavGroup[] }) {
   const pathname = usePathname();
-  const activeGroupIndex = NAV_GROUPS.findIndex((g) =>
+  const activeGroupIndex = groups.findIndex((g) =>
     g.items.some((item) => pathname.startsWith(item.href))
   );
   const [openGroups, setOpenGroups] = useState<Record<number, boolean>>(
@@ -197,7 +219,7 @@ function Sidebar() {
       <div className="px-4 py-4">
         <RoleSwitcher />
       </div>
-      <NavContent pathname={pathname} openGroups={openGroups} toggle={toggle} />
+      <NavContent groups={groups} pathname={pathname} openGroups={openGroups} toggle={toggle} />
       <div className="border-t border-[#ededed] p-4">
         <NeedHelpPill />
       </div>
@@ -205,9 +227,9 @@ function Sidebar() {
   );
 }
 
-function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
+function MobileDrawer({ groups, open, onClose }: { groups: NavGroup[]; open: boolean; onClose: () => void }) {
   const pathname = usePathname();
-  const activeGroupIndex = NAV_GROUPS.findIndex((g) =>
+  const activeGroupIndex = groups.findIndex((g) =>
     g.items.some((item) => pathname.startsWith(item.href))
   );
   const [openGroups, setOpenGroups] = useState<Record<number, boolean>>(
@@ -237,7 +259,7 @@ function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => void })
             <X className="size-4" />
           </button>
         </div>
-        <NavContent pathname={pathname} openGroups={openGroups} toggle={toggle} onLinkClick={onClose} />
+        <NavContent groups={groups} pathname={pathname} openGroups={openGroups} toggle={toggle} onLinkClick={onClose} />
         <div className="border-t border-[#ededed] p-4">
           <NeedHelpPill />
         </div>
@@ -246,7 +268,7 @@ function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => void })
   );
 }
 
-function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
+function Topbar({ staff, onMenuClick }: { staff: boolean; onMenuClick: () => void }) {
   const [orgName, setOrgName] = useState('');
 
   useEffect(() => {
@@ -287,8 +309,8 @@ function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
         </div>
 
         <AdminProfileMenu
-          profileHref="/ministry/settings"
-          settingsHref="/ministry/settings"
+          profileHref={staff ? '/ministry/my-account' : '/ministry/settings'}
+          settingsHref={staff ? undefined : '/ministry/settings'}
         />
       </div>
     </header>
@@ -297,15 +319,39 @@ function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
 
 export function PortalShell({ children }: { children: React.ReactNode }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const pathname = usePathname();
+  const [roles, setRoles] = useState<string[] | null>(null);
+
+  useEffect(() => {
+    getSessionRoles()
+      .then(setRoles)
+      // Without the roles the full menu is shown; the API still decides what each page may load.
+      .catch(() => setRoles([]));
+  }, []);
+
+  const groups = navGroups(roles);
+  const staff = roles !== null && isChurchStaff(roles);
+  const refused = staff && !staffMayOpen(roles, pathname);
+  // The menus pick which group starts open when they mount, so they remount once the roles arrive.
+  const menuKey = roles ? 'ready' : 'loading';
 
   return (
     <CommunicationProvider>
       <div className="flex min-h-screen w-full bg-white">
-        <Sidebar />
-        <MobileDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
+        <Sidebar key={`side-${menuKey}`} groups={groups} />
+        <MobileDrawer key={`drawer-${menuKey}`} groups={groups} open={drawerOpen} onClose={() => setDrawerOpen(false)} />
         <div className="flex min-w-0 flex-1 flex-col">
-          <Topbar onMenuClick={() => setDrawerOpen(true)} />
-          <main className="flex-1 bg-[#fbfcff] p-4 lg:p-6">{children}</main>
+          <Topbar staff={staff} onMenuClick={() => setDrawerOpen(true)} />
+          <main className="flex-1 bg-[#fbfcff] p-4 lg:p-6">
+            {refused ? (
+              <UnavailableNotice title="This page is for church administrators">
+                Your staff account does not include it.{' '}
+                <Link href="/ministry/dashboard" className="font-medium underline">Go to your overview</Link>
+              </UnavailableNotice>
+            ) : (
+              children
+            )}
+          </main>
         </div>
         <FloatingChatDock />
       </div>

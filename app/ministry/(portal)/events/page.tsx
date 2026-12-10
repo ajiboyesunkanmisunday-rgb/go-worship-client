@@ -2,10 +2,10 @@
 
 import { useStepUp } from '@/components/ministry/use-step-up';
 import { LoadError } from '@/components/shared/load-error';
-import { ConfirmModal } from '@/components/shared/confirm-modal';
 import { TableCard } from '@/components/shared/table-card';
 import { ActionCard, StatCard } from '@/components/ministry/shared';
 import { cn } from '@/lib/utils';
+import { EventRegistrations, formatTimestamp } from '@/components/ministry/event-registrations';
 import { ChevronDown, Plus, X, Users } from 'lucide-react';
 import {
   getTenantEvents,
@@ -17,9 +17,6 @@ import {
   recordEventAttendance,
   getEventAttendance,
   getEventRegistrations,
-  getEventRegistration,
-  cancelEventRegistration,
-  checkInEventRegistration,
   generateEventOccurrences,
   type EventAttendanceRecord,
   type EventRecurrenceFrequency,
@@ -27,7 +24,7 @@ import {
   type EventRegistration,
   type CreateEventPayload,
 } from '@/lib/api/tenant';
-import { Fragment, useCallback, useEffect, useState, useRef } from 'react';
+import { useCallback, useEffect, useState, useRef } from 'react';
 import { toast } from 'sonner';
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis } from 'recharts';
 import * as Dialog from '@radix-ui/react-dialog';
@@ -138,12 +135,6 @@ function EventActionsMenu({ event, onStatusChange, onEdit, onView, onRepeat }: {
       {stepUpDialog}
     </div>
   );
-}
-
-function formatTimestamp(value?: string): string {
-  return value
-    ? new Date(value).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })
-    : '—';
 }
 
 function AttendancePanel({ eventId }: { eventId: string }) {
@@ -259,14 +250,8 @@ function AttendancePanel({ eventId }: { eventId: string }) {
 export default function MinistryEventsPage() {
   const [events, setEvents] = useState<TenantEvent[] | null>(null);
   const [eventsFailed, setEventsFailed] = useState(false);
-  const [modalFailed, setModalFailed] = useState(false);
   const { runWithStepUp, stepUpDialog } = useStepUp();
   const [modal, setModal] = useState<EventModal | null>(null);
-  const [modalData, setModalData] = useState<EventRegistration[]>([]);
-  const [registrationToCancel, setRegistrationToCancel] = useState<{ eventId: string; regId: string } | null>(null);
-  const [modalLoading, setModalLoading] = useState(false);
-  const [expandedRegId, setExpandedRegId] = useState<string | null>(null);
-  const [expandedRegDetail, setExpandedRegDetail] = useState<EventRegistration | null>(null);
   type EditFormState = { name?: string; location?: string; eventDate?: string; eventTime?: string };
   const [editForm, setEditForm] = useState<EditFormState>({});
   const [editSaving, setEditSaving] = useState(false);
@@ -296,20 +281,8 @@ export default function MinistryEventsPage() {
     setEvents((prev) => prev?.map((e) => e.id === id ? { ...e, status: newStatus } : e) ?? null);
   }
 
-  function loadRegistrations(eventId: string) {
-    setModalData([]);
-    setModalFailed(false);
-    setModalLoading(true);
-    getEventRegistrations(eventId)
-      .then((arr) => setModalData(arr))
-      .catch(() => setModalFailed(true))
-      .finally(() => setModalLoading(false));
-  }
-
   function openRegistrations(event: TenantEvent) {
     setModal({ type: 'registrations', event });
-    setExpandedRegId(null);
-    loadRegistrations(event.id);
   }
 
   function openEdit(event: TenantEvent) {
@@ -352,20 +325,6 @@ export default function MinistryEventsPage() {
     }
   }
 
-  function handleExpandRegistration(regId: string) {
-    if (expandedRegId === regId) {
-      setExpandedRegId(null);
-      setExpandedRegDetail(null);
-      return;
-    }
-    setExpandedRegId(regId);
-    setExpandedRegDetail(null);
-    getEventRegistration(regId).then(setExpandedRegDetail).catch(() => {
-      setExpandedRegId(null);
-      toast.error('Could not load the registration.');
-    });
-  }
-
   function openRepeat(event: TenantEvent) {
     setRepeatEvent(event);
   }
@@ -390,34 +349,6 @@ export default function MinistryEventsPage() {
       toast.error(err instanceof Error ? err.message : 'Could not create the repeating dates.');
     } finally {
       setRepeatSaving(false);
-    }
-  }
-
-  async function handleCheckIn(eventId: string, regId: string) {
-    try {
-      await runWithStepUp(
-        () => checkInEventRegistration(regId),
-        () => {
-          toast.success('Checked in.');
-          loadRegistrations(eventId);
-        }
-      );
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Could not check in.');
-    }
-  }
-
-  async function handleCancelRegistration(eventId: string, regId: string) {
-    try {
-      await runWithStepUp(
-        () => cancelEventRegistration(regId),
-        () => {
-          toast.success('Registration cancelled.');
-          loadRegistrations(eventId);
-        }
-      );
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Could not cancel registration.');
     }
   }
 
@@ -633,73 +564,7 @@ export default function MinistryEventsPage() {
               <AttendancePanel eventId={modal.event.id} />
             ) : modal?.type === 'registrations' && (
               <div className="overflow-y-auto px-6 pb-6">
-                {modalLoading ? (
-                  <p className="py-8 text-center text-[13px] text-brand-gray-500">Loading…</p>
-                ) : modalFailed ? (
-                  <LoadError message="Registrations could not be loaded." onRetry={() => loadRegistrations(modal.event.id)} />
-                ) : modalData.length === 0 ? (
-                  <p className="py-8 text-center text-[13px] text-brand-gray-500">No registrations yet.</p>
-                ) : (
-                  <table className="w-full border-collapse text-[12px]">
-                    <thead>
-                      <tr className="text-left text-[11px] text-brand-gray-500">
-                        <th className="pb-2 font-medium">Name</th>
-                        <th className="pb-2 font-medium">Email</th>
-                        <th className="pb-2 font-medium">Status</th>
-                        <th className="pb-2 font-medium">Action</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {modalData.map((r, i) => (
-                        <Fragment key={r.id ?? i}>
-                          <tr className="border-t border-[#f2f2f2]">
-                            <td className="py-2.5">
-                              <button
-                                type="button"
-                                onClick={() => r.id && handleExpandRegistration(r.id)}
-                                aria-expanded={expandedRegId === r.id}
-                                className="text-left hover:underline"
-                              >
-                                {r.fullName || '—'}
-                              </button>
-                            </td>
-                            <td className="py-2.5 text-brand-gray-500">{r.email || '—'}</td>
-                            <td className="py-2.5">{r.status || '—'}</td>
-                            <td className="py-2.5">
-                              {r.id && r.status === 'REGISTERED' && (
-                                <button
-                                  type="button"
-                                  onClick={() => void handleCheckIn(modal.event.id, r.id!)}
-                                  className="mr-3 text-[11px] font-medium text-brand-blue hover:underline"
-                                >
-                                  Check in
-                                </button>
-                              )}
-                              {r.id && r.status !== 'CANCELLED' && r.status !== 'CANCELED' && (
-                                <button
-                                  type="button"
-                                  onClick={() => setRegistrationToCancel({ eventId: modal.event.id, regId: r.id! })}
-                                  className="text-[11px] font-medium text-[#eb0000] hover:underline"
-                                >
-                                  Cancel
-                                </button>
-                              )}
-                            </td>
-                          </tr>
-                          {expandedRegId === r.id && (
-                            <tr className="bg-[#f9fafb]">
-                              <td colSpan={4} className="px-2 py-2 text-[11px] text-brand-gray-500">
-                                {expandedRegDetail === null
-                                  ? 'Loading…'
-                                  : `Phone: ${expandedRegDetail.phone || '—'} | Checked in: ${formatTimestamp(expandedRegDetail.checkedInAt)}`}
-                              </td>
-                            </tr>
-                          )}
-                        </Fragment>
-                      ))}
-                    </tbody>
-                  </table>
-                )}
+                <EventRegistrations eventId={modal.event.id} />
               </div>
             )}
           </Dialog.Content>
@@ -759,15 +624,6 @@ export default function MinistryEventsPage() {
         </Dialog.Portal>
       </Dialog.Root>
 
-      <ConfirmModal
-        open={registrationToCancel !== null}
-        onOpenChange={(v) => { if (!v) setRegistrationToCancel(null); }}
-        onConfirm={() => {
-          const target = registrationToCancel;
-          setRegistrationToCancel(null);
-          if (target) void handleCancelRegistration(target.eventId, target.regId);
-        }}
-      />
       {stepUpDialog}
     </div>
   );

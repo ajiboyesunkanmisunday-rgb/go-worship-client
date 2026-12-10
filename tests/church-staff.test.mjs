@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { isChurchStaff, staffMayOpen, staffPages } from '../lib/church-access.ts';
+
+test('invited staff are told apart from church admins and members', () => {
+  assert.equal(isChurchStaff(['TENANT_MANAGER']), true);
+  assert.equal(isChurchStaff(['ROLE_TENANT_SUPPORT']), true);
+  assert.equal(isChurchStaff(['TENANT_ADMIN']), false);
+  assert.equal(isChurchStaff(['TENANT_ADMIN', 'TENANT_MANAGER']), false);
+  assert.equal(isChurchStaff(['CUSTOMER']), false);
+  assert.equal(isChurchStaff([]), false);
+});
+
+test('managers and support look after event sign-ups and follow-ups, auditors do not', () => {
+  for (const role of ['TENANT_MANAGER', 'TENANT_SUPPORT']) {
+    assert.equal(staffMayOpen([role], '/ministry/event-sign-ups'), true);
+    assert.equal(staffMayOpen([role], '/ministry/visitor-follow-ups'), true);
+  }
+  assert.equal(staffMayOpen(['TENANT_AUDITOR'], '/ministry/event-sign-ups'), false);
+  assert.equal(staffMayOpen(['TENANT_AUDITOR'], '/ministry/dashboard'), true);
+});
+
+test('staff are not offered pages the API refuses them', () => {
+  const pages = staffPages(['TENANT_MANAGER']);
+  for (const refused of ['/ministry/media', '/ministry/events', '/ministry/settings', '/ministry/users']) {
+    assert.equal(pages.includes(refused), false);
+    assert.equal(staffMayOpen(['TENANT_MANAGER'], refused), false);
+  }
+});
+
+test('a page under an allowed one is allowed, a page that only starts alike is not', () => {
+  assert.equal(staffMayOpen(['TENANT_SUPPORT'], '/ministry/messages/abc'), true);
+  assert.equal(staffMayOpen(['TENANT_SUPPORT'], '/ministry/messages-archive'), false);
+});

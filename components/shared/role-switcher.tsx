@@ -2,6 +2,7 @@
 
 import { cn } from '@/lib/utils';
 import { getSessionRoles } from '@/lib/api/auth';
+import { isChurchStaff } from '@/lib/church-access';
 import { ChevronDown, House } from 'lucide-react';
 import { useRouter, usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -39,6 +40,11 @@ const STAFF_PORTALS = [
   { roles: ['GROUP_LEADER'], href: '/group-leader/dashboard' },
 ];
 
+/** Invited staff share the church portal with administrators but are not called one. */
+function churchLabel(roles: string[]) {
+  return isChurchStaff(roles) ? 'Church Staff' : 'Church Admin';
+}
+
 function categoriesFor(roles: string[], current: Category) {
   const held = roles.map((r) => r.toUpperCase());
   const holds = (wanted: string[]) =>
@@ -56,7 +62,7 @@ function categoriesFor(roles: string[], current: Category) {
     });
   }
   if (holds(CHURCH_ADMIN_ROLES) || current === 'church-admin') {
-    categories.push({ key: 'church-admin', label: 'Church Admin', href: '/ministry/dashboard' });
+    categories.push({ key: 'church-admin', label: churchLabel(held), href: '/ministry/dashboard' });
   }
   return categories;
 }
@@ -112,7 +118,7 @@ export function RoleSwitcher() {
           <House className="size-[18px] text-[#3f44c0]" />
         </span>
         <span className="flex-1 text-left text-[13px] font-medium text-[#1a1a1a]">
-          {portal.label}
+          {portal.category === 'church-admin' ? churchLabel(roles) : portal.label}
         </span>
         <ChevronDown
           className={cn(
