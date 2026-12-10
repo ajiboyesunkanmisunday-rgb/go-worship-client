@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 import { ChartContainer, type ChartConfig } from '@/components/ui/chart';
 import { useCallback, useEffect, useState } from 'react';
 import { Bar, BarChart, Line, LineChart, XAxis, YAxis } from 'recharts';
-import { RefreshCw, MessageCircle } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { metricChart } from '@/lib/api/metric-chart';
 import { getUnifiedDashboard, type DashboardSection } from '@/lib/api/dashboard';
 import { getTenantBranding } from '@/lib/api/tenant';
@@ -268,16 +268,6 @@ export function MinistryDashboard() {
           No data available for this category.
         </div>
       )}
-
-      {/* Floating Chat button */}
-      <button
-        type="button"
-        className="fixed bottom-6 right-6 z-40 flex items-center gap-2 rounded-full bg-brand-blue px-5 py-3 text-[14px] font-semibold text-white shadow-lg hover:opacity-90 transition-opacity"
-        onClick={() => {/* chat dock handled by FloatingChatDock */ void 0}}
-      >
-        <MessageCircle className="size-5" />
-        Chat
-      </button>
     </div>
   );
 }

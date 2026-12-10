@@ -45,9 +45,10 @@ import { RoleSwitcher } from '@/components/shared/role-switcher';
 import { useState, useEffect } from 'react';
 import { getTenantBranding } from '@/lib/api/tenant';
 import { getSessionRoles } from '@/lib/api/auth';
-import { isChurchStaff, staffMayOpen, staffPages } from '@/lib/church-access';
+import { isChurchStaff, isMemberOnly, staffMayOpen, staffPages } from '@/lib/church-access';
 import { UnavailableNotice } from '@/components/shared/unavailable-notice';
 import { STAFF_ITEMS } from '@/components/ministry/staff-nav';
+import { MemberNotice } from '@/components/ministry/member-notice';
 
 type NavItem = { href: string; label: string; icon: React.ComponentType<{ className?: string }> };
 type NavGroup = { number: string; label: string; items: NavItem[] };
@@ -326,6 +327,8 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
   const refused = staff && !staffMayOpen(roles, pathname);
   // The menus pick which group starts open when they mount, so they remount once the roles arrive.
   const menuKey = roles ? 'ready' : 'loading';
+
+  if (roles && isMemberOnly(roles)) return <MemberNotice />;
 
   return (
     <CommunicationProvider>

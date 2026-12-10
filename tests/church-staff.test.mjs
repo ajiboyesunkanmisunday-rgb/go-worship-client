@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
-import { isChurchStaff, staffMayOpen, staffPages } from '../lib/church-access.ts';
+import { isChurchStaff, isMemberOnly, staffMayOpen, staffPages } from '../lib/church-access.ts';
 
 test('invited staff are told apart from church admins and members', () => {
   assert.equal(isChurchStaff(['TENANT_MANAGER']), true);
@@ -45,4 +45,16 @@ test('staff screens ask only for data the API gives staff', () => {
 
 test('the follow-up table keeps its hidden column label inside the scroller', () => {
   assert.match(read('app/ministry/(portal)/visitor-follow-ups/page.tsx'), /relative overflow-x-auto">\s*<table/);
+});
+
+test('a member account is turned away from the church portal', () => {
+  for (const roles of [['CUSTOMER'], ['ROLE_CUSTOMER'], ['GUEST']]) assert.equal(isMemberOnly(roles), true);
+  for (const roles of [['TENANT_ADMIN'], ['TENANT_MANAGER'], ['CUSTOMER', 'TENANT_ADMIN'], []]) {
+    assert.equal(isMemberOnly(roles), false);
+  }
+  assert.match(read('components/ministry/portal-shell.tsx'), /isMemberOnly\(roles\)\) return <MemberNotice/);
+});
+
+test('the church dashboard has no chat button of its own that does nothing', () => {
+  assert.doesNotMatch(read('components/ministry/dashboard.tsx'), /Chat\s*<\/button>/);
 });

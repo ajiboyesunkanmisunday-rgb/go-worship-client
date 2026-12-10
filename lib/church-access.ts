@@ -7,9 +7,15 @@ const ADMIN_ROLES = ['TENANT_OWNER', 'TENANT_ADMIN'];
 const STAFF_ROLES = ['TENANT_MANAGER', 'TENANT_SUPPORT', 'TENANT_AUDITOR', 'TENANT_STAFF'];
 // The API does not admit auditors to event registrations or visitor follow-ups.
 const VISITOR_CARE_ROLES = ['TENANT_MANAGER', 'TENANT_SUPPORT'];
+const MEMBER_ROLES = ['CUSTOMER', 'CUSTOMER_GUEST', 'GUEST', 'MEMBER'];
 
 function holds(roles: string[], wanted: string[]): boolean {
   return roles.some((role) => wanted.includes(role.toUpperCase().replace(/^ROLE_/, '')));
+}
+
+/** True for an account that holds member roles and nothing else. */
+export function isMemberOnly(roles: string[]): boolean {
+  return roles.length > 0 && roles.every((role) => holds([role], MEMBER_ROLES));
 }
 
 export function isChurchStaff(roles: string[]): boolean {
