@@ -8,13 +8,13 @@ import { getSystemSitePages, updateSystemSitePage, type SitePageView } from '@/l
 import { toast } from 'sonner';
 import { UnavailableNotice } from '@/components/shared/unavailable-notice';
 
-type PageKind = { slug: string; label: string };
+type PageKind = { slug: string; label: string; publicPath?: string };
 
 const PAGE_KINDS: PageKind[] = [
   { slug: 'terms',    label: 'Terms and conditions' },
   { slug: 'privacy',  label: 'Privacy notice' },
   { slug: 'support',  label: 'Support' },
-  { slug: 'docs',     label: 'Documentation' },
+  { slug: 'docs',     label: 'Documentation', publicPath: '/documentation' },
   { slug: 'downloads', label: 'Downloads' },
 ];
 
@@ -140,7 +140,7 @@ export default function SystemSitePagesPage() {
                   Edit content
                 </Link>
                 <a
-                  href={`/${kind.slug}`}
+                  href={kind.publicPath ?? `/${kind.slug}`}
                   target="_blank"
                   rel="noreferrer"
                   className="flex size-[36px] shrink-0 items-center justify-center rounded-[8px] border border-[#eee] text-[#666] transition-colors hover:border-brand-blue hover:text-brand-blue"
