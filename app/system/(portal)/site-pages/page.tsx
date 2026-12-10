@@ -21,6 +21,7 @@ export default function SystemSitePagesPage() {
   const [pages, setPages] = useState<SitePageView[]>([]);
   const [toggling, setToggling] = useState<string | null>(null);
   const [error, setError] = useState('');
+  const [unavailable, setUnavailable] = useState(false);
 
   const reload = useCallback(async () => {
     try {
@@ -29,8 +30,7 @@ export default function SystemSitePagesPage() {
     } catch (e) {
       const status = (e as { status?: number }).status;
       if (status === 404) {
-        // Endpoint not yet available — treat as empty.
-        setPages([]);
+        setUnavailable(true);
       } else {
         setError(e instanceof Error ? e.message : 'Failed to load pages.');
       }
@@ -79,7 +79,16 @@ export default function SystemSitePagesPage() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+      {unavailable && (
+        <div className="rounded-[12px] border border-[#f5c842]/40 bg-[#fffbeb] px-6 py-4">
+          <p className="text-[14px] font-semibold text-[#92650a]">Website information is not available yet</p>
+          <p className="mt-1 text-[13px] text-[#92650a]">
+            The platform API running on this server does not include site pages, so they cannot be viewed or edited here.
+          </p>
+        </div>
+      )}
+
+      <div className={cn('grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3', unavailable && 'hidden')}>
         {PAGE_KINDS.map((kind) => {
           const page = pages.find((p) => p.slug === kind.slug);
           const pub = page?.published ?? false;
