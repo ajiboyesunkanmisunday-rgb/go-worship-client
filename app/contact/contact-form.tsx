@@ -62,9 +62,9 @@ export function ContactForm() {
       setConsent(false);
     } catch (err) {
       setError(
-        err instanceof ApiError
+        err instanceof ApiError && err.status < 500
           ? err.message
-          : 'Your message could not be sent. Please try again.'
+          : 'Your message could not be sent. Please try again, or use the contact details on this page.'
       );
     } finally {
       setBusy(false);
