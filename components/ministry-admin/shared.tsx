@@ -165,11 +165,17 @@ function eventDateLabel(event: TenantEvent): string {
   return event.eventTime ? `${day} • ${event.eventTime}` : day;
 }
 
-export function countUpcoming(events: TenantEvent[]): number {
+function countUpcoming(events: TenantEvent[]): number {
   const now = Date.now();
   return events.filter(
     (e) => !['CANCELED', 'ARCHIVED'].includes(e.status.toUpperCase()) && (eventStart(e)?.getTime() ?? 0) > now
   ).length;
+}
+
+/** Event counts for the stat cards, with a dash while the list has not loaded. */
+export function eventTotals(events: TenantEvent[] | undefined): { total: string; upcoming: string } {
+  if (!events) return { total: '—', upcoming: '—' };
+  return { total: String(events.length), upcoming: String(countUpcoming(events)) };
 }
 
 export function EventsTable({

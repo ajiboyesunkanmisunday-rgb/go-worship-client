@@ -6,7 +6,7 @@ import { getUnifiedDashboard } from '@/lib/api/dashboard';
 import { metricValue } from '@/lib/api/dashboard-metrics';
 import { useLoad } from '@/lib/api/use-load';
 import { getProfile } from '@/lib/api/auth';
-import { EventsTable, QuickAccessCard, StatCard } from './shared';
+import { EventsTable, eventTotals, QuickAccessCard, StatCard } from './shared';
 import { LoadError } from '@/components/shared/load-error';
 import { SectionBlock } from '@/components/shared/section-block';
 
@@ -29,6 +29,7 @@ function HelloCard({ orgName, userName }: { orgName: string; userName: string })
 export function GroupLeaderDashboard() {
   const summary = useLoad(loadEngagement);
   const events = useLoad(getTenantEvents);
+  const totals = eventTotals(events.data);
   const [orgName, setOrgName] = useState('');
   const [userName, setUserName] = useState('');
 
@@ -50,9 +51,9 @@ export function GroupLeaderDashboard() {
       </div>
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard title="Total Events" value={metricValue(summary.data, 'EVENTS_IN_PERIOD', 'EVENTS')} variant="purple" />
+        <StatCard title="Total Events" value={totals.total} variant="purple" />
         <StatCard title="Total Registrations" value={metricValue(summary.data, 'REGISTRATIONS')} />
-        <StatCard title="Upcoming Events" value={metricValue(summary.data, 'UPCOMING_EVENTS')} />
+        <StatCard title="Upcoming Events" value={totals.upcoming} />
         <StatCard title="Total Checkin" value={metricValue(summary.data, 'CHECKED_IN')} />
       </div>
 

@@ -30,8 +30,8 @@ export default function MinistryAdminCheckInPage() {
 
       {allTime.failed && <LoadError message="The check-in total could not be loaded." onRetry={allTime.reload} />}
 
-      <UnavailableNotice title="Check-in is not available here yet">
-        A church administrator can check people in from the Events page of the church admin portal.
+      <UnavailableNotice title="Check-in is not available yet">
+        People cannot be checked in to an event at the moment.
       </UnavailableNotice>
 
       <EventsTable title="Events" events={events} />
