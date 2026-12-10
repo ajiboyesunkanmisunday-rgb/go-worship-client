@@ -79,7 +79,7 @@ export function ContributionHistory({ memberId }: { memberId?: string }) {
 
       {unavailable && (
         <UnavailableNotice title="Contributions are not available yet">
-          The platform API running on this server does not include contribution records.
+          Contribution records are not available for this church yet.
         </UnavailableNotice>
       )}
       {error && <p role="alert" className="text-[13px] text-[#e53e3e]">{error}</p>}

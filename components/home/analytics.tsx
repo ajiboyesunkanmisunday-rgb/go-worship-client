@@ -1,9 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { getSelfEvents, getSelfGroups } from '@/lib/api/tenant';
 import { getProfile } from '@/lib/api/auth';
-import { getCustomerPayments } from '@/lib/api/customer';
+import { useMemberEvents } from '@/components/events/use-member-events';
+import { formatGift, monthlyTotals, totalsByCurrency } from '@/components/givings/giving-format';
+import { useCompletedGifts } from '@/components/givings/use-completed-gifts';
 import { CurrencyCircleDollarIcon } from '@/icons/currency';
 import { CalendarDays, Handshake } from 'lucide-react';
 import { ReactNode, SVGProps } from 'react';
@@ -48,6 +49,7 @@ function StatCard({
   patternColor,
   icon,
   trend,
+  note,
 }: {
   title: string;
   value: string;
@@ -55,6 +57,7 @@ function StatCard({
   patternColor: string;
   icon: ReactNode;
   trend?: number[];
+  note?: string;
 }) {
   const sparkData = trend && trend.length > 1 ? trend.map((v) => ({ v })) : null;
 
@@ -98,55 +101,37 @@ function StatCard({
           </ResponsiveContainer>
         </div>
       )}
-      <p className="relative z-[1] text-[28px] font-extrabold lg:text-[40px]">
-        {value}
-      </p>
+      <div className="relative z-[1]">
+        <p className="text-[28px] font-extrabold lg:text-[40px]">{value}</p>
+        {note && <p className="text-[13px] text-brand-gray-500">{note}</p>}
+      </div>
     </div>
   );
 }
 
 export function Analytics() {
-  const [totalGiven, setTotalGiven] = useState('$0');
-  const [givingTrend, setGivingTrend] = useState<number[]>([]);
-  const [totalGroups, setTotalGroups] = useState(0);
-  const [upcomingEvents, setUpcomingEvents] = useState(0);
   const [userName, setUserName] = useState('');
+  const { state: giving } = useCompletedGifts();
+  const { state: events } = useMemberEvents();
 
   useEffect(() => {
+    // The greeting simply omits the name when the profile cannot be read.
     getProfile().then((p) => {
       const name = [p.firstName, p.lastName].filter(Boolean).join(' ');
       if (name) setUserName(name);
     }).catch(() => {});
-
-    getCustomerPayments(0, 100).then((page) => {
-      const payments = (page?.content ?? []).filter((p) => p.status === 'SUCCEEDED');
-      const sum = payments.reduce((s, p) => s + (p.amount ?? 0), 0);
-      const currency = payments[0]?.currency ?? 'USD';
-      setTotalGiven(
-        sum > 0
-          ? new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(sum)
-          : '$0'
-      );
-      // Build 6-point monthly trend from last 6 months of payments
-      const byMonth: Record<string, number> = {};
-      payments.forEach((p) => {
-        const d = new Date(String(p.createdAt ?? p.date ?? ''));
-        if (!isNaN(d.getTime())) {
-          const key = `${d.getFullYear()}-${d.getMonth()}`;
-          byMonth[key] = (byMonth[key] ?? 0) + (p.amount ?? 0);
-        }
-      });
-      const trend = Object.values(byMonth).slice(-6);
-      if (trend.length > 1) setGivingTrend(trend);
-    }).catch(() => {});
-
-    getSelfGroups().then((groups) => setTotalGroups(groups.length)).catch(() => {});
-
-    getSelfEvents().then((events) => {
-      const upcoming = events.filter((e) => e.status.toLowerCase() === 'upcoming').length;
-      setUpcomingEvents(upcoming);
-    }).catch(() => {});
   }, []);
+
+  const gifts = giving.status === 'ready' ? giving.gifts : [];
+  const totals = totalsByCurrency(gifts);
+  const totalGiven =
+    giving.status !== 'ready'
+      ? '—'
+      : totals.map((t) => formatGift(t.total, t.currency)).join(' + ') || 'No gifts yet';
+  const givingTrend =
+    totals.length === 1
+      ? monthlyTotals(gifts, totals[0].currency).slice(-6).map((m) => m.amount)
+      : [];
 
   return (
     <div className="flex w-full flex-col items-start justify-start gap-8">
@@ -165,14 +150,16 @@ export function Analytics() {
           value={totalGiven}
           bg="#E9F2FE"
           patternColor="#00479B"
-          trend={givingTrend.length > 1 ? givingTrend : undefined}
+          trend={givingTrend.some(Boolean) ? givingTrend : undefined}
+          note={giving.status === 'failed' ? 'Could not load your giving' : undefined}
           icon={
             <CurrencyCircleDollarIcon className="size-[19px] shrink-0 lg:size-[26px]" />
           }
         />
         <StatCard
           title="Total Group"
-          value={String(totalGroups)}
+          value="—"
+          note="Groups are not available yet"
           bg="#FFF7E9"
           patternColor="#E9A23B"
           icon={
@@ -181,7 +168,8 @@ export function Analytics() {
         />
         <StatCard
           title="Upcoming Event"
-          value={String(upcomingEvents)}
+          value={events.status === 'ready' ? String(events.upcoming.length) : '—'}
+          note={events.status === 'failed' ? 'Could not load events' : undefined}
           bg="#FFFFFF"
           patternColor="#9AA4B2"
           icon={

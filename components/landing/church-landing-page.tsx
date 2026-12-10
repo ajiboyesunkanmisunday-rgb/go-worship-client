@@ -5,46 +5,25 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowRight, Calendar, MapPin, Clock, Users, Heart, ChevronDown } from 'lucide-react';
 import type { SiteContext } from '@/lib/api/bootstrap';
-import { getPublicUpcomingEvents } from '@/lib/api/public';
+import { getPublicChurchEvents, type ChurchEvent } from '@/lib/api/church';
 import { cn } from '@/lib/utils';
 
-type LandingEvent = {
-  id?: string;
-  title?: string;
-  name?: string;
-  date?: string;
-  startDate?: string;
-  time?: string;
-  startTime?: string;
-  location?: string;
-  venue?: string;
-  imageUrl?: string;
-  coverImageUrl?: string;
-  attendeeCount?: number;
-};
-
-function formatEventDate(dateStr?: string): string {
-  if (!dateStr) return '';
-  try {
-    return new Date(dateStr).toLocaleDateString('en-US', {
-      weekday: 'short', month: 'short', day: 'numeric',
-    });
-  } catch { return dateStr; }
+function formatEventDate(startAt: string): string {
+  const date = new Date(startAt);
+  return Number.isNaN(date.getTime())
+    ? ''
+    : date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 }
 
-function formatEventTime(timeStr?: string): string {
-  if (!timeStr) return '';
-  try {
-    const d = new Date(timeStr);
-    if (!isNaN(d.getTime())) {
-      return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-    }
-    return timeStr;
-  } catch { return timeStr; }
+function formatEventTime(startAt: string): string {
+  const date = new Date(startAt);
+  return Number.isNaN(date.getTime())
+    ? ''
+    : date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 }
 
 export function ChurchLandingPage({ context }: { context: SiteContext }) {
-  const [events, setEvents] = useState<LandingEvent[]>([]);
+  const [events, setEvents] = useState<ChurchEvent[]>([]);
   const [scrolled, setScrolled] = useState(false);
 
   const orgName = context.branding?.organizationName ?? context.displayName ?? 'Our Church';
@@ -53,15 +32,9 @@ export function ChurchLandingPage({ context }: { context: SiteContext }) {
   const secondaryColor = context.branding?.secondaryColor ?? '#4F46E5';
 
   useEffect(() => {
-    getPublicUpcomingEvents()
-      .then((data) => {
-        const list = Array.isArray(data)
-          ? data
-          : ((data as Record<string, unknown>)['items'] ?? []);
-        if (Array.isArray(list)) {
-          setEvents((list as LandingEvent[]).slice(0, 3));
-        }
-      })
+    getPublicChurchEvents(0)
+      .then((list) => setEvents(list.slice(0, 3)))
+      // The page is complete without this section, so it is left out on failure.
       .catch(() => {});
   }, []);
 
@@ -241,39 +214,24 @@ export function ChurchLandingPage({ context }: { context: SiteContext }) {
             </div>
 
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {events.map((ev, i) => {
-                const title = ev.title ?? ev.name ?? 'Church Event';
-                const date = formatEventDate(ev.startDate ?? ev.date);
-                const time = formatEventTime(ev.startTime ?? ev.time ?? ev.startDate ?? ev.date);
-                const location = ev.venue ?? ev.location;
-                const cover = ev.coverImageUrl ?? ev.imageUrl;
+              {events.map((ev) => {
+                const date = formatEventDate(ev.startAt);
+                const time = formatEventTime(ev.startAt);
 
                 return (
                   <div
-                    key={ev.id ?? i}
+                    key={ev.id}
                     className="group overflow-hidden rounded-2xl border border-[#eee] bg-white shadow-sm transition-shadow hover:shadow-md"
                   >
-                    {cover ? (
-                      <div className="relative h-48 overflow-hidden">
-                        <Image
-                          src={cover}
-                          alt={title}
-                          fill
-                          className="object-cover transition-transform duration-500 group-hover:scale-105"
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent" />
-                      </div>
-                    ) : (
-                      <div
-                        className="flex h-48 items-center justify-center"
-                        style={gradientStyle}
-                      >
-                        <Calendar className="size-12 text-white/60" />
-                      </div>
-                    )}
+                    <div
+                      className="flex h-48 items-center justify-center"
+                      style={gradientStyle}
+                    >
+                      <Calendar className="size-12 text-white/60" />
+                    </div>
 
                     <div className="p-5">
-                      <h3 className="line-clamp-2 text-[17px] font-bold text-[#111]">{title}</h3>
+                      <h3 className="line-clamp-2 text-[17px] font-bold text-[#111]">{ev.title}</h3>
 
                       <div className="mt-3 flex flex-col gap-1.5">
                         {date && (
@@ -288,21 +246,23 @@ export function ChurchLandingPage({ context }: { context: SiteContext }) {
                             {time}
                           </div>
                         )}
-                        {location && (
+                        {ev.location && (
                           <div className="flex items-center gap-2 text-[13px] text-[#555]">
                             <MapPin className="size-3.5 shrink-0" style={{ color: primaryColor }} />
-                            <span className="line-clamp-1">{location}</span>
+                            <span className="line-clamp-1">{ev.location}</span>
                           </div>
                         )}
                       </div>
 
-                      <Link
-                        href="/auth/login"
-                        className="mt-4 flex h-10 items-center justify-center rounded-[8px] text-[13px] font-semibold text-white transition-opacity hover:opacity-90"
-                        style={ctaStyle}
-                      >
-                        Sign in to register
-                      </Link>
+                      {ev.registrationRequired && (
+                        <Link
+                          href={`/auth/login?next=${encodeURIComponent(`/dashboard/events/${ev.id}/register`)}`}
+                          className="mt-4 flex h-10 items-center justify-center rounded-[8px] text-[13px] font-semibold text-white transition-opacity hover:opacity-90"
+                          style={ctaStyle}
+                        >
+                          Sign in to register
+                        </Link>
+                      )}
                     </div>
                   </div>
                 );
@@ -312,7 +272,7 @@ export function ChurchLandingPage({ context }: { context: SiteContext }) {
         </section>
       )}
 
-      {/* Guest giving section */}
+      {/* Giving section */}
       <section className="px-6 py-24">
         <div
           className="relative mx-auto max-w-4xl overflow-hidden rounded-3xl px-8 py-16 text-center lg:px-16"
@@ -335,18 +295,12 @@ export function ChurchLandingPage({ context }: { context: SiteContext }) {
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
               <Link
-                href="/checkout"
+                href="/auth/login?next=/dashboard/givings/give"
                 className="flex h-[52px] items-center gap-2 rounded-full bg-white px-8 text-[15px] font-bold transition-opacity hover:opacity-90"
                 style={{ color: primaryColor }}
               >
-                Give as Guest
-                <ArrowRight className="size-4" />
-              </Link>
-              <Link
-                href="/auth/login"
-                className="flex h-[52px] items-center gap-2 rounded-full border-2 border-white/40 px-8 text-[15px] font-semibold text-white transition-colors hover:border-white hover:bg-white/10"
-              >
                 Sign in to Give
+                <ArrowRight className="size-4" />
               </Link>
             </div>
           </div>

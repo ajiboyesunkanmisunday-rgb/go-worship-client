@@ -1,17 +1,9 @@
 /**
- * Public giving checkout API.
+ * Giving checkout configuration, payment status and the hosted card lightbox.
  *
- * Confirmed from live OpenAPI spec:
- *   GET  /public/checkout/config
- *   POST /public/checkout/donations
- *   POST /public/checkout/donations/{paymentReference}/token
- *   GET  /public/checkout/sessions/{checkoutToken}/status
- *
- * Flow: getCheckoutConfig → createDonation (returns CheckoutSessionResponse with redirectUrl)
- *       → window.location.href = session.redirectUrl
- *
- * For COLLECT_JS integration type: createDonation first (get paymentReference),
- * then CollectJS captures card → exchangeCollectJsToken → redirect.
+ * Backend:
+ *   GET /public/checkout/config
+ *   GET /public/checkout/sessions/{checkoutToken}/status
  */
 
 import { api } from './client';
@@ -27,16 +19,12 @@ export type CheckoutConfig = {
   publicKey?: string;
   checkoutUrl?: string;
   branding?: Record<string, unknown>;
-  /** Not in current spec — may be populated by future backend additions. */
-  campuses?: { id: string; name: string }[];
-  funds?: { id: string; name: string }[];
-  currencies?: string[];
 };
 
 /** GET /public/checkout/config. Fails when the host does not belong to a church that accepts gifts. */
 export const getCheckoutConfig = () => api.get<CheckoutConfig>('/public/checkout/config');
 
-/* -------- Guest donation checkout (DonationCheckoutRequest) -------- */
+/* -------- Donation checkout -------- */
 
 export type IntegrationType = 'COLLECT_JS' | 'COLLECT_CHECKOUT' | 'PROVIDER_REDIRECT' | 'TOKENIZED';
 export type RedirectPreference =
@@ -45,21 +33,6 @@ export type RedirectPreference =
   | 'DONATION_CONFIRMATION'
   | 'SUBSCRIPTION_BILLING'
   | 'NONE';
-
-export type CreateDonationRequest = {
-  campusId: string;
-  fundId: string;
-  amount: number;
-  currency: string;
-  idempotencyKey: string;
-  integrationType: IntegrationType;
-  redirectPreference: RedirectPreference;
-  checkoutLinkToken?: string;
-  paymentMethodId?: string;
-  donorName?: string;
-  donorEmail?: string;
-  note?: string;
-};
 
 /** Returned by all donation creation + token exchange endpoints. */
 export type CheckoutSessionResponse = {
@@ -75,22 +48,6 @@ export type CheckoutSessionResponse = {
   issuedAt?: string;
   expiresAt?: string;
 };
-
-/** POST /public/checkout/donations — creates a guest donation, returns session with redirectUrl. */
-export const createDonation = (payload: CreateDonationRequest) =>
-  api.post<CheckoutSessionResponse>('/public/checkout/donations', payload);
-
-/**
- * POST /public/checkout/donations/{paymentReference}/token
- *
- * COLLECT_JS flow only: exchange a CollectJS paymentToken for a checkout session.
- * For COLLECT_CHECKOUT / PROVIDER_REDIRECT, createDonation already returns redirectUrl.
- */
-export const exchangeCollectJsToken = (paymentReference: string, paymentToken: string) =>
-  api.post<CheckoutSessionResponse>(
-    `/public/checkout/donations/${encodeURIComponent(paymentReference)}/token`,
-    { paymentToken }
-  );
 
 /* -------- Gateway helpers -------- */
 
@@ -134,35 +91,36 @@ declare global {
 const COLLECT_JS_CDN =
   'https://leadremit.transactiongateway.com/token/Collect.js';
 
-function loadScript(src: string): Promise<void> {
+function loadScript(publicKey: string): Promise<void> {
   return new Promise((resolve, reject) => {
-    if (document.querySelector(`script[src="${src}"]`)) return resolve();
+    if (window.CollectJS && document.querySelector(`script[src="${COLLECT_JS_CDN}"]`)) return resolve();
     const s = document.createElement('script');
-    s.src = src;
+    s.src = COLLECT_JS_CDN;
     s.async = true;
+    s.setAttribute('data-tokenization-key', publicKey);
+    s.setAttribute('data-variant', 'lightbox');
     s.onload = () => resolve();
-    s.onerror = () => reject(new Error(`Failed to load script: ${src}`));
+    s.onerror = () => {
+      s.remove();
+      reject(new Error('Secure card entry could not load. Refresh the page and try again.'));
+    };
     document.head.appendChild(s);
   });
 }
 
 /**
- * COLLECT_JS flow: load the Collect.js lightbox, return the payment token.
- * Pass the token to exchangeCollectJsToken to complete the checkout session.
+ * COLLECT_JS flow: open the Collect.js lightbox and resolve with the payment
+ * token, which the caller exchanges to complete the checkout session.
  */
 export async function startCollectJs(publicKey: string): Promise<string> {
-  await loadScript(`${COLLECT_JS_CDN}?tokenization-key=${publicKey}`);
+  await loadScript(publicKey);
   return new Promise<string>((resolve, reject) => {
-    if (!window.CollectJS) return reject(new Error('CollectJS not available'));
-    window.CollectJS.configure({
+    const collect = window.CollectJS;
+    if (!collect) return reject(new Error('Secure card entry could not start. Refresh the page and try again.'));
+    collect.configure({
       variant: 'lightbox',
       callback: (token) => resolve(token.token),
     });
-    const btn = document.createElement('button');
-    btn.setAttribute('data-tokenization-key', publicKey);
-    btn.style.display = 'none';
-    document.body.appendChild(btn);
-    btn.click();
-    document.body.removeChild(btn);
+    collect.startPaymentRequest();
   });
 }

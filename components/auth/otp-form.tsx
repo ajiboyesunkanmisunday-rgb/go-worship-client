@@ -8,24 +8,22 @@ import {
 } from '@/components/ui/input-otp';
 import { REGEXP_ONLY_DIGITS } from 'input-otp';
 import Image from 'next/image';
-import Link from 'next/link';
 import { FormEvent, useEffect, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 
 type OtpFormProps = {
-  email?: string;
   onVerify(otp: string): void | Promise<void>;
   onResend?(): void;
   verifyLabel?: string;
-  /** Number of OTP slots. Default 5 (forgot-password); use 6 for MFA. */
+  /** Number of OTP slots. */
   digits?: number;
   /** Description shown above the OTP slots. */
   label?: ReactNode;
-  /** Heading rendered as h1 after the logo, replacing the default fallback. */
+  /** Heading rendered as h1 after the logo, shown instead of `label`. */
   title?: string;
-  /** Optional node rendered above the logo (e.g. reset-flow progress bar). */
+  /** Optional node rendered above the logo. */
   header?: ReactNode | null;
-  /** Footer row under the resend/timer line. Defaults to the sign-up link. */
+  /** Footer row under the resend/timer line. */
   footer?: ReactNode | null;
 };
 
@@ -33,11 +31,10 @@ const SLOT_CLASS =
   'size-[52px] rounded-[6px] border-[0.5px] border-[#3E3E3E] text-[22px] font-bold lg:size-[64px] lg:text-[32px]';
 
 export function OtpForm({
-  email,
   onVerify,
   onResend,
   verifyLabel = 'Verify Code',
-  digits = 5,
+  digits = 6,
   label,
   title,
   header,
@@ -91,14 +88,8 @@ export function OtpForm({
 
       {title ? (
         <h1 className="text-[24px] font-bold -tracking-[0.02em] lg:text-[30px]">{title}</h1>
-      ) : label ? (
-        <p className="text-[16px] font-medium">{label}</p>
       ) : (
-        <h1 className="text-[24px] font-bold -tracking-[0.02em] lg:text-[30px]">
-          Enter Verification code sent to
-          <br />
-          <span className="font-light">{email || 'your email'}</span>
-        </h1>
+        <p className="text-[16px] font-medium">{label}</p>
       )}
 
       <form className="flex w-full flex-col gap-8" onSubmit={handleSubmit}>
@@ -143,16 +134,7 @@ export function OtpForm({
           )}
         </div>
 
-        {footer === undefined ? (
-          <p className="text-[15px] font-light">
-            Don&apos;t have any?{' '}
-            <Link href="/auth/signup" className="font-bold text-brand-orange">
-              Create an account
-            </Link>
-          </p>
-        ) : (
-          footer
-        )}
+        {footer}
       </form>
     </div>
   );

@@ -31,7 +31,7 @@ import { FormAlert } from '@/components/ui/form-alert';
 import { portalForRoles, isRoleAllowedForPortal, type PortalKind } from '@/lib/portal';
 import { executeRecaptcha } from '@/lib/recaptcha';
 import { login, logout, googleLogin, getAuthStatus, getAuthRoutes, getPublicAuthCentralContext, startPublicAuthCentral, getPublicAuthCentralWorkspaceContext, getPublicAuthCentralCustomDomainContext } from '@/lib/api/auth';
-import { signInWithGoogle } from '@/lib/google-identity';
+import { GOOGLE_CLIENT_ID, signInWithGoogle } from '@/lib/google-identity';
 import { useSiteContext } from '@/lib/site-context';
 
 const formSchema = z.object({
@@ -101,10 +101,9 @@ function SignInFormInner({
   // Google login rules (spec: sign-in-form.tsx, go-worship-frontend-spec.md):
   //   TENANT admin portal (disableGoogle=true) → never show (system/ministry portals pass this)
   //   CUSTOMER portal → show when tenant config allows (customerGoogleLogin)
-  const showGoogle =
-    disableGoogle
-      ? false
-      : (context?.authentication?.customerGoogleLogin ?? true);
+  const memberSignIn =
+    !disableGoogle && (context?.authentication?.customerGoogleLogin ?? true);
+  const showGoogle = memberSignIn && Boolean(GOOGLE_CLIENT_ID);
   const subtitleText = subtitle ?? 'Go-Worship church administration and giving platform.';
 
   const form = useForm<FormSchema>({
@@ -146,15 +145,21 @@ function SignInFormInner({
       setSessionBanner('Your session has expired. Please sign in again.');
     }
     if (ctxRef) {
+      const handoffFailed = () =>
+        setFormError(
+          'We could not continue your sign-in from the previous page. Sign in below, or go back and try again.'
+        );
       getPublicAuthCentralContext(ctxRef)
-        .then((ctx) => {
-          if (ctx.entryPoint) {
-            startPublicAuthCentral({ entryPoint: ctx.entryPoint, returnPath: ctx.returnPath })
-              .then((r) => { if (r.authenticationUrl) window.location.replace(r.authenticationUrl); })
-              .catch(() => {});
-          }
+        .then(async (ctx) => {
+          if (!ctx.entryPoint) return handoffFailed();
+          const { authenticationUrl } = await startPublicAuthCentral({
+            entryPoint: ctx.entryPoint,
+            returnPath: ctx.returnPath,
+          });
+          if (!authenticationUrl) return handoffFailed();
+          window.location.replace(authenticationUrl);
         })
-        .catch(() => {});
+        .catch(handoffFailed);
     }
   }, [reason, ctxRef]);
 
@@ -445,7 +450,7 @@ function SignInFormInner({
               </p>
             )}
 
-            {showGuest && showGoogle && signupHref && (
+            {showGuest && memberSignIn && signupHref && (
               <p className="text-center text-[14px] font-light text-brand-gray-500">
                 Just browsing?{' '}
                 <Link href="/auth/guest" className="font-medium text-brand-blue hover:underline">

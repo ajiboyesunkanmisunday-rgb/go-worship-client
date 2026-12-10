@@ -17,6 +17,7 @@ import {
 import { QRCodeSVG } from 'qrcode.react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { LoadError } from '@/components/shared/load-error';
 import { cn } from '@/lib/utils';
 import {
   getMfaSettings,
@@ -92,6 +93,7 @@ const METHOD_DEFS: {
 export function MfaManager() {
   const [settings, setSettings] = useState<MfaSettings | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [enrolling, setEnrolling] = useState<Enrolling | null>(null);
   const [selected, setSelected] = useState<MfaMethod | null>(null);
   const [code, setCode] = useState('');
@@ -102,11 +104,17 @@ export function MfaManager() {
     try {
       const res = await getMfaSettings();
       setSettings(res.data ?? null);
+      setLoadFailed(!res.data);
     } catch {
-      // Not available.
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
+  };
+
+  const retry = () => {
+    setLoading(true);
+    void refresh();
   };
 
   useEffect(() => { refresh(); }, []);
@@ -249,11 +257,11 @@ export function MfaManager() {
       <div className="flex items-center gap-2.5">
         <ShieldCheck className="size-5 text-[#22a45d]" aria-hidden="true" />
         <h2 className="text-[18px] font-bold">Two-factor authentication</h2>
-        {!loading && anyEnabled ? (
+        {loading || loadFailed ? null : anyEnabled ? (
           <span className="rounded-full bg-[#e7f7ee] px-2.5 py-0.5 text-[11px] font-medium text-[#22a45d]">On</span>
-        ) : !loading ? (
+        ) : (
           <span className="rounded-full bg-[#f3f4f6] px-2.5 py-0.5 text-[11px] font-medium text-[#6b7280]">Off</span>
-        ) : null}
+        )}
       </div>
       <p className="mt-1 text-[13px] text-brand-gray-500">
         Add a second verification step at sign-in. When multiple methods are active, sign-in uses the highest-priority one.
@@ -263,6 +271,12 @@ export function MfaManager() {
         <div className="mt-6 flex items-center gap-2 text-[13px] text-brand-gray-500">
           <Loader2 className="size-4 animate-spin" aria-hidden="true" /> Loading your security settings…
         </div>
+      ) : loadFailed ? (
+        <LoadError
+          className="mt-6"
+          message="Your two-factor settings could not be loaded."
+          onRetry={retry}
+        />
       ) : (
         <>
           {/* Active methods — priority list */}

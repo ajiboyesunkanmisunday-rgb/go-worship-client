@@ -1,14 +1,14 @@
 'use client';
 
-import { useMemo, useState, useEffect } from 'react';
+import { useMemo } from 'react';
 import { SheetPage } from '../ui/sheet-page';
 import Link from 'next/link';
 import { ChurchLetterhead } from '@/components/shared/church-letterhead';
 import type { SiteBranding } from '@/lib/api/bootstrap';
 import { cn } from '@/lib/utils';
-import type { Event } from '@/types/event';
 import { NoDataPlaceholder } from '../ui/no-data-placeholder';
-import { getSelfEvent } from '@/lib/api/tenant';
+import { EventsLoadError } from './events-load-error';
+import { findMemberEvent, formatEventTime, useMemberEvents } from './use-member-events';
 
 type Props = {
   isIntercepted?: boolean;
@@ -21,41 +21,35 @@ export function EventDetail({ isIntercepted = false, id, branding }: Props) {
     () => (isIntercepted ? undefined : '/dashboard/events'),
     [isIntercepted]
   );
+  const { state, reload } = useMemberEvents();
+  const event = state.status === 'ready' ? findMemberEvent(state, id) : undefined;
+  const isPast = state.status === 'ready' && state.past.some((e) => e.id === id);
 
-  const [event, setEvent] = useState<Event | null>(null);
-
-  useEffect(() => {
-    getSelfEvent(id).then((e) => {
-      if (!e) return;
-      setEvent({
-        id: e.id,
-        name: e.name,
-        eventDate: e.eventDate,
-        eventTime: e.eventTime || '00:00',
-        location: e.location,
-        type: e.type,
-        status: e.status.toLowerCase(),
-        createdAt: e.createdAt,
-        registered: true,
-        eventImg: '',
-        description: e.description,
-      });
-    }).catch(() => {});
-  }, [id]);
-
-  let content = null;
-  if (event) {
+  let content;
+  if (state.status === 'loading') {
+    content = <p role="status" className="text-[14px] text-brand-gray-400">Loading event…</p>;
+  } else if (state.status === 'failed') {
+    content = <EventsLoadError unavailable={state.unavailable} onRetry={reload} />;
+  } else if (!event) {
+    content = (
+      <NoDataPlaceholder
+        message="Sorry, we couldn't find the event you were looking for."
+        color="#243F84"
+        iconClassName="size-[45px]"
+      />
+    );
+  } else {
     content = (
       <>
         <ChurchLetterhead branding={branding} />
 
         <div className="w-full flex flex-col justify-start items-start gap-4">
           <h1 className="font-medium text-[18px] md:text-[22px] leading-[119%] tracking-[0%]">
-            {event.name}
+            {event.title}
           </h1>
 
           <p className="text-[14px] text-brand-gray-500">
-            {[event.eventDate, event.eventTime, event.location].filter(Boolean).join(' · ')}
+            {[formatEventTime(event.startAt), event.location].filter(Boolean).join(' · ')}
           </p>
 
           {event.description && (
@@ -63,25 +57,25 @@ export function EventDetail({ isIntercepted = false, id, branding }: Props) {
           )}
         </div>
 
-        <div className="w-full flex flex-col justify-start items-start gap-4">
-          <Link
-            href={`/dashboard/events/${event.id}/register`}
-            className="flex h-[45.8px] w-full items-center justify-center rounded-[8px] bg-brand-blue text-[18px] font-medium text-white no-underline hover:opacity-90"
-          >
-            Register
-          </Link>
-        </div>
+        {!isPast && (
+          <div className="w-full flex flex-col justify-start items-start gap-4">
+            {event.registered ? (
+              <p role="status" className="text-[14px] font-medium text-[#22A45D]">
+                You are registered for this event.
+              </p>
+            ) : event.registrationRequired ? (
+              <Link
+                href={`/dashboard/events/${event.id}/register`}
+                className="flex h-[45.8px] w-full items-center justify-center rounded-[8px] bg-brand-blue text-[18px] font-medium text-white no-underline hover:opacity-90"
+              >
+                Register
+              </Link>
+            ) : (
+              <p className="text-[14px] text-brand-gray-500">No registration needed.</p>
+            )}
+          </div>
+        )}
       </>
-    );
-  }
-
-  if (!event) {
-    content = (
-      <NoDataPlaceholder
-        message="Sorry, we couldn't find the event you were looking for."
-        color="#243F84"
-        iconClassName="size-[45px]"
-      />
     );
   }
 

@@ -1,5 +1,5 @@
-import { ExploreGroups } from '@/components/groups/explore-groups';
+import { GroupsUnavailableSheet } from '@/components/groups/groups-unavailable';
 
 export default function DiscoverGroupsPage() {
-  return <ExploreGroups />;
+  return <GroupsUnavailableSheet title="Explore Groups" />;
 }

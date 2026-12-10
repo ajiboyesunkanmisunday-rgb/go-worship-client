@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils';
 import Image from 'next/image';
 import { NeedHelpButton } from '@/components/shared/need-help';
 import { useSiteContext } from '@/lib/site-context';
+import { BrandMark } from '@/components/shared/brand-mark';
 
 type AuthShellProps = {
   children?: React.ReactNode;
@@ -14,7 +15,7 @@ type AuthShellProps = {
   /** Left church image source. Defaults to the shared auth photo. */
   imgSrc?: string;
   imgAlt?: string;
-  /** Override the left-panel logo (overrides context branding + CCI fallback). */
+  /** Override the left-panel logo from the church's branding. */
   logoSrc?: string;
   /** CSS classes for the left-panel <Image>. Defaults to 'object-cover mix-blend-hard-light'. */
   imgClassName?: string;
@@ -50,22 +51,7 @@ export function AuthShell({
         <aside className="relative hidden w-[46%] shrink-0 overflow-hidden bg-brand-blue lg:block">
           {/* Logo at top */}
           <div className="p-10">
-            {logoUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={logoUrl}
-                alt={orgName ?? 'Leadremit'}
-                className="h-[30px] w-auto object-contain"
-              />
-            ) : (
-              <Image
-                src="/auth/cci-logo-white.svg"
-                alt={orgName ?? 'Church logo'}
-                width={160}
-                height={30}
-                className="h-[30px] w-auto"
-              />
-            )}
+            <BrandMark logoUrl={logoUrl} name={orgName} className="h-[30px] w-auto" />
           </div>
           {/* Triangle pattern */}
           <svg
@@ -113,22 +99,11 @@ export function AuthShell({
           sizes="47vw"
           className={imgClassName}
         />
-        {logoUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={logoUrl}
-            alt={orgName ?? 'Organization logo'}
-            className="absolute top-8 left-8 z-10 w-[38%] max-w-[200px] object-contain"
-          />
-        ) : (
-          <Image
-            src="/auth/cci-logo-white.svg"
-            alt={orgName ?? 'Church logo'}
-            width={200}
-            height={36}
-            className="absolute top-8 left-8 z-10 w-[38%] max-w-[200px]"
-          />
-        )}
+        <BrandMark
+          logoUrl={logoUrl}
+          name={orgName}
+          className="absolute top-8 left-8 z-10 max-w-[200px]"
+        />
       </div>
 
       {/* Right: content column */}

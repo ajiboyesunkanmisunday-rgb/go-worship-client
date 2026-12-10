@@ -29,6 +29,7 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { LoadError } from '@/components/shared/load-error';
 import { CollectJsForm } from '@/components/givings/collect-js-form';
 import * as Dialog from '@radix-ui/react-dialog';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
@@ -79,7 +80,9 @@ export function RecurringContent() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [showForm, setShowForm] = useState(false);
-  const [options, setOptions] = useState<RecurringGivingOptions>({});
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [options, setOptions] = useState<RecurringGivingOptions | null>(null);
+  const [optionsFailed, setOptionsFailed] = useState(false);
   const [addingCard, setAddingCard] = useState(false);
 
   const form = useForm<Schema>({
@@ -93,23 +96,27 @@ export function RecurringContent() {
     },
   });
 
-  const load = async () => {
+  const fetchGiving = () =>
+    Promise.all([getCustomerPaymentMethods(), getCustomerRecurringGiving()])
+      .then(([pm, rg]) => {
+        setMethods(pm as unknown as PaymentMethod[]);
+        setSchedules(rg as unknown as RecurringGiving[]);
+      })
+      .catch(() => setLoadFailed(true))
+      .finally(() => setLoading(false));
+
+  const fetchOptions = () =>
+    getRecurringGivingOptions().then(setOptions).catch(() => setOptionsFailed(true));
+
+  const load = () => {
     setLoading(true);
-    try {
-      const [pm, rg] = await Promise.all([getCustomerPaymentMethods(), getCustomerRecurringGiving()]);
-      setMethods(Array.isArray(pm) ? (pm as unknown as PaymentMethod[]) : []);
-      setSchedules(Array.isArray(rg) ? (rg as unknown as RecurringGiving[]) : []);
-    } catch {
-      toast.error('Could not load giving data');
-    } finally {
-      setLoading(false);
-    }
+    setLoadFailed(false);
+    return fetchGiving();
   };
 
-  useEffect(() => { load(); }, []);
-
   useEffect(() => {
-    getRecurringGivingOptions().then(setOptions).catch(() => setOptions({}));
+    void fetchGiving();
+    void fetchOptions();
   }, []);
 
   const onSubmit: SubmitHandler<Schema> = async (data) => {
@@ -204,6 +211,14 @@ export function RecurringContent() {
     return <p className="py-10 text-center text-[14px] text-[#888]">Loading…</p>;
   }
 
+  if (loadFailed) {
+    return (
+      <div className="px-6 py-8 md:px-[60px]">
+        <LoadError message="Your saved cards and recurring gifts could not be loaded." onRetry={() => void load()} />
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-8 px-6 py-8 md:px-[60px]">
       {/* Saved payment methods */}
@@ -289,7 +304,22 @@ export function RecurringContent() {
           )}
         </div>
 
-        {showForm && (
+        {showForm && optionsFailed && (
+          <LoadError
+            message="The list of funds could not be loaded."
+            onRetry={() => { setOptionsFailed(false); void fetchOptions(); }}
+          />
+        )}
+        {showForm && !optionsFailed && !options && (
+          <p role="status" className="text-[14px] text-[#888]">Loading funds…</p>
+        )}
+        {showForm && !optionsFailed && options && !options.funds?.length && (
+          <p className="text-[14px] text-[#888]">
+            Your church has not set up any funds for recurring gifts yet.
+          </p>
+        )}
+
+        {showForm && !optionsFailed && !!options?.funds?.length && (
           <Form {...form}>
             <form
               onSubmit={form.handleSubmit(onSubmit)}
@@ -366,20 +396,12 @@ export function RecurringContent() {
                   <FormItem>
                     <FormLabel>Fund / Purpose</FormLabel>
                     <FormControl>
-                      {options.funds?.length ? (
-                        <NativeSelect className="h-[44px]" {...field}>
-                          <NativeSelectOption value="">Select a fund</NativeSelectOption>
-                          {options.funds.map((fund) => (
-                            <NativeSelectOption key={fund.id} value={fund.id}>{fund.name}</NativeSelectOption>
-                          ))}
-                        </NativeSelect>
-                      ) : (
-                        <Input
-                          placeholder="Fund ID (e.g. tithe)"
-                          className="h-[44px]"
-                          {...field}
-                        />
-                      )}
+                      <NativeSelect className="h-[44px]" {...field}>
+                        <NativeSelectOption value="">Select a fund</NativeSelectOption>
+                        {options.funds!.map((fund) => (
+                          <NativeSelectOption key={fund.id} value={fund.id}>{fund.name}</NativeSelectOption>
+                        ))}
+                      </NativeSelect>
                     </FormControl>
                     <FormMessage />
                   </FormItem>

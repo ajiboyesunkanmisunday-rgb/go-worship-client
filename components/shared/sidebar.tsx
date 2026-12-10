@@ -5,11 +5,13 @@ import { DotsNineIcon } from '@/icons/dots';
 import { NotepadIcon } from '@/icons/notes';
 import { HandshakeIcon, UserIcon } from '@/icons/socials';
 import { useCommunications } from '@/components/shared/communications-provider';
+import { RoleSwitcher } from '@/components/shared/role-switcher';
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
-import { Bell, Lock, Mail, PlayCircle, Radio } from 'lucide-react';
+import { Bell, Lock, Mail, Menu, PlayCircle, Radio } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { SVGProps, useMemo } from 'react';
+import { SVGProps, useMemo, useState } from 'react';
 
 const BASE_PATH = '/dashboard';
 
@@ -112,7 +114,7 @@ function CommunicationBadge({ count }: { count: number }) {
   );
 }
 
-function CommunicationLinks() {
+function CommunicationLinks({ onClick }: { onClick?(): void }) {
   const pathname = usePathname();
   const { summary } = useCommunications();
 
@@ -139,6 +141,7 @@ function CommunicationLinks() {
           <Link
             key={href}
             href={href}
+            onClick={onClick}
             className={cn(
               'w-full h-[50px] p-4 flex justify-between items-center rounded-[5px]',
               'gap-4 transition-all no-underline',
@@ -177,11 +180,30 @@ export function SidebarDesktop() {
   );
 }
 
-export function Sidebar() {
+export function SidebarMobile() {
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
+
   return (
-    <>
-      <SidebarDesktop />
-      {/* <SidebarMobile /> */}
-    </>
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetTrigger
+        className="flex size-10 shrink-0 items-center justify-center rounded-[8px] border border-[#ededed] lg:hidden"
+        aria-label="Open navigation menu"
+      >
+        <Menu className="size-5" />
+      </SheetTrigger>
+      <SheetContent side="left" className="w-[280px] bg-white" aria-describedby={undefined}>
+        <SheetTitle className="sr-only">Navigation</SheetTitle>
+        <div className="px-5 pt-14">
+          <RoleSwitcher />
+        </div>
+        <nav className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-5 pb-6">
+          {SIDEBAR_ITEMS.map((item) => (
+            <SidebarItem key={item.href} {...item} onClick={close} />
+          ))}
+          <CommunicationLinks onClick={close} />
+        </nav>
+      </SheetContent>
+    </Sheet>
   );
 }

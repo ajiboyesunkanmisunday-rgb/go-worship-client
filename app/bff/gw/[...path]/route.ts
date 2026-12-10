@@ -243,11 +243,9 @@ async function proxy(req: NextRequest, path: string[]) {
       if (renewed) upstream = await send(renewed.accessToken);
     }
   } catch (err) {
+    console.error('API request failed:', err instanceof Error ? err.message : err);
     return NextResponse.json(
-      {
-        message: 'Upstream API unreachable',
-        detail: err instanceof Error ? err.message : String(err),
-      },
+      { message: 'The service is temporarily unavailable. Please try again.' },
       { status: 502 }
     );
   }
@@ -269,13 +267,14 @@ async function proxy(req: NextRequest, path: string[]) {
     return res;
   }
 
-  const text = await upstream.text();
+  // Uploaded documents and images come through here, and decoding them as text corrupts them.
+  const payload = await upstream.arrayBuffer();
 
   // If still 401 after refresh attempt (or no refresh token was present),
   // check whether the backend sent IDLE_TIMEOUT so the client can surface the
   // right reason on the login page.
   if (upstream.status === 401 && isMfaPath) {
-    return new NextResponse(text || null, {
+    return new NextResponse(payload.byteLength ? payload : null, {
       status: 401,
       headers: { 'Content-Type': contentType || 'application/json' },
     });
@@ -284,7 +283,7 @@ async function proxy(req: NextRequest, path: string[]) {
   if (upstream.status === 401) {
     let bodyCode: string | null = null;
     try {
-      const parsed = JSON.parse(text);
+      const parsed = JSON.parse(new TextDecoder().decode(payload));
       bodyCode = parsed?.code ?? null;
     } catch { /* ignore */ }
 
@@ -301,10 +300,13 @@ async function proxy(req: NextRequest, path: string[]) {
     return res;
   }
 
-  const res = new NextResponse(text || null, {
+  const disposition = upstream.headers.get('content-disposition');
+  const res = new NextResponse(payload.byteLength ? payload : null, {
     status: upstream.status,
     headers: {
       'Content-Type': contentType || 'application/json',
+      'X-Content-Type-Options': 'nosniff',
+      ...(disposition ? { 'Content-Disposition': disposition } : {}),
     },
   });
 

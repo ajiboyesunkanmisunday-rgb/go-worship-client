@@ -4,8 +4,10 @@ import { cn } from '@/lib/utils';
 import {
   getInAppConversation,
   getInAppConversations,
+  getInAppConversationTargets,
   markInAppReceiptRead,
   sendInAppMessage,
+  startInAppConversation,
   type InAppCommunication,
   type InAppConversation,
 } from '@/lib/api/auth';
@@ -14,6 +16,8 @@ import {
   getSystemCommunicationTargets,
 } from '@/lib/api/system';
 import { useCommunications } from '@/components/shared/communications-provider';
+import { LoadError } from '@/components/shared/load-error';
+import { usePathname } from 'next/navigation';
 import {
   ArrowLeft,
   Maximize2,
@@ -76,14 +80,22 @@ function convName(c: InAppConversation) {
 
 export function FloatingChatDock() {
   const { summary, refresh } = useCommunications();
+  // The platform owner starts chats with churches; everyone else with the people
+  // the API lists for them.
+  const isSystemPortal = usePathname().startsWith('/system');
   const [open, setOpen] = useState(false);
   const [large, setLarge] = useState(false);
   const mounted = useRef(true);
 
   // Conversation state
-  const [conversations, setConversations] = useState<InAppConversation[]>([]);
+  const [conversations, setConversations] = useState<InAppConversation[] | null>(null);
+  const [conversationsFailed, setConversationsFailed] = useState(false);
   const [selected, setSelected] = useState<string>();
-  const [messages, setMessages] = useState<InAppCommunication[]>([]);
+  // `messages` is null when that conversation failed to load.
+  const [thread, setThread] = useState<{ conversationId: string; messages: InAppCommunication[] | null }>();
+  const current = thread?.conversationId === selected ? thread : undefined;
+  const messages = current?.messages;
+  const messagesFailed = messages === null;
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState('');
   const [draft, setDraft] = useState('');
@@ -91,7 +103,8 @@ export function FloatingChatDock() {
 
   // New chat state
   const [view, setView] = useState<'list' | 'picker' | 'firstMessage'>('list');
-  const [targets, setTargets] = useState<Target[]>([]);
+  const [targets, setTargets] = useState<Target[] | null>(null);
+  const [targetsFailed, setTargetsFailed] = useState(false);
   const [pickedTarget, setPickedTarget] = useState<Target | null>(null);
   const [firstMsg, setFirstMsg] = useState('');
   const [composeSending, setComposeSending] = useState(false);
@@ -134,45 +147,65 @@ export function FloatingChatDock() {
       const data = await getInAppConversations();
       if (!mounted.current) return;
       setConversations(data);
+      setConversationsFailed(false);
       setSelected((prev) => {
         if (autoSelectFirst && data.length > 0) return data[0].id;
         return data.some((c) => c.id === prev) ? prev : data[0]?.id;
       });
-    } catch { /* keep existing */ }
+    } catch {
+      if (mounted.current) setConversationsFailed(true);
+    }
   }, []);
 
   const loadMessages = useCallback(async (convId: string) => {
+    let data: InAppCommunication[];
     try {
-      const data = await getInAppConversation(convId);
-      if (!mounted.current) return;
-      setMessages(data);
-      const unread = data.filter((m) => m.receiptId && !m.read);
-      if (unread.length) {
-        await Promise.all(unread.map((m) => markInAppReceiptRead(m.receiptId!)));
-        await refresh();
-      }
-    } catch { /* keep existing */ }
+      data = await getInAppConversation(convId);
+    } catch {
+      if (mounted.current) setThread({ conversationId: convId, messages: null });
+      return;
+    }
+    if (!mounted.current) return;
+    setThread({ conversationId: convId, messages: data });
+    const unread = data.filter((m) => m.receiptId && !m.read);
+    if (!unread.length) return;
+    try {
+      await Promise.all(unread.map((m) => markInAppReceiptRead(m.receiptId!)));
+      await refresh();
+    } catch (error) {
+      // The messages stay unread and are marked again the next time they load.
+      console.error('Could not mark chat messages as read', error);
+    }
   }, [refresh]);
+
+  const loadTargets = useCallback(async () => {
+    try {
+      const list = isSystemPortal
+        ? ((await getSystemCommunicationTargets()) as Target[])
+        : await getInAppConversationTargets('CHAT');
+      if (!mounted.current) return;
+      setTargets(list.filter((t) => t.id && t.label));
+      setTargetsFailed(false);
+    } catch {
+      if (mounted.current) setTargetsFailed(true);
+    }
+  }, [isSystemPortal]);
 
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
 
   useEffect(() => {
     if (!open) return;
     void loadConversations();
-    getSystemCommunicationTargets()
-      .then((arr) => setTargets((arr as Target[]).filter((t) => t.id && t.label)))
-      .catch(() => {});
-  }, [open, loadConversations]);
+    void loadTargets();
+  }, [open, loadConversations, loadTargets]);
 
   useEffect(() => {
-    if (!selected) return;
-    setMessages([]);
-    void loadMessages(selected);
+    if (selected) void loadMessages(selected);
   }, [selected, loadMessages]);
 
   useEffect(() => {
     messagesEnd.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages]);
+  }, [thread]);
 
   useEffect(() => {
     const handler = () => {
@@ -207,13 +240,19 @@ export function FloatingChatDock() {
     setComposeSending(true);
     setComposeError('');
     try {
-      await sendSystemCommunication({
-        type: 'CHAT',
-        audienceMode: 'INDIVIDUAL',
-        tenantIds: [pickedTarget.id],
-        subject: `Chat with ${pickedTarget.label}`,
-        body: firstMsg.trim(),
-      });
+      const subject = `Chat with ${pickedTarget.label}`;
+      const body = firstMsg.trim();
+      if (isSystemPortal) {
+        await sendSystemCommunication({
+          type: 'CHAT',
+          audienceMode: 'INDIVIDUAL',
+          tenantIds: [pickedTarget.id],
+          subject,
+          body,
+        });
+      } else {
+        await startInAppConversation({ type: 'CHAT', recipientId: pickedTarget.id, subject, body });
+      }
       setView('list');
       setPickedTarget(null);
       setFirstMsg('');
@@ -225,7 +264,7 @@ export function FloatingChatDock() {
     }
   };
 
-  const selectedConv = conversations.find((c) => c.id === selected);
+  const selectedConv = conversations?.find((c) => c.id === selected);
   const unreadChats = summary.unreadChats;
 
   return (
@@ -283,7 +322,11 @@ export function FloatingChatDock() {
             {/* Conversation list */}
             <aside className="flex h-full w-[160px] shrink-0 flex-col border-r border-[#f0f0f0] bg-white">
               <div className="flex flex-1 flex-col overflow-y-auto">
-                {conversations.length === 0 ? (
+                {conversationsFailed ? (
+                  <LoadError className="m-2 w-auto px-2" message="Chats could not be loaded." onRetry={() => void loadConversations()} />
+                ) : !conversations ? (
+                  <p className="p-3 text-center text-[11px] text-brand-gray-400">Loading…</p>
+                ) : conversations.length === 0 ? (
                   <div className="flex flex-1 flex-col items-center justify-center gap-2 p-3 text-center">
                     <p className="text-[11px] text-brand-gray-400">No chats yet.</p>
                     <button type="button" onClick={() => setView('picker')} className="text-[11px] text-brand-blue hover:underline">Start one</button>
@@ -323,13 +366,20 @@ export function FloatingChatDock() {
             {/* Right pane */}
             <div className="flex flex-1 flex-col overflow-hidden bg-[#f7f8fc]">
 
-              {/* Tenant picker */}
+              {/* Recipient picker */}
               {view === 'picker' && (
                 <div className="flex flex-1 flex-col overflow-y-auto bg-white">
-                  <p className="px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-brand-gray-400">Select tenant</p>
-                  {targets.length === 0
-                    ? <p className="px-3 py-2 text-[12px] text-brand-gray-400">No tenants.</p>
-                    : targets.map((t) => (
+                  <p className="px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-brand-gray-400">
+                    {isSystemPortal ? 'Select church' : 'Choose who to message'}
+                  </p>
+                  {targetsFailed ? (
+                    <LoadError className="mx-3 w-auto" message="The list could not be loaded." onRetry={() => void loadTargets()} />
+                  ) : !targets ? (
+                    <p className="px-3 py-2 text-[12px] text-brand-gray-400">Loading…</p>
+                  ) : targets.length === 0 ? (
+                    <p className="px-3 py-2 text-[12px] text-brand-gray-400">Nobody is available to chat.</p>
+                  ) : (
+                    targets.map((t) => (
                       <button
                         key={t.id}
                         type="button"
@@ -340,7 +390,7 @@ export function FloatingChatDock() {
                         <span className="text-[12px] font-medium text-[#111]">{t.label}</span>
                       </button>
                     ))
-                  }
+                  )}
                 </div>
               )}
 
@@ -379,10 +429,14 @@ export function FloatingChatDock() {
                   ) : (
                     <>
                       <div className="flex flex-1 flex-col gap-2 overflow-y-auto p-3">
-                        {messages.length === 0 && (
-                          <p className="text-center text-[12px] text-brand-gray-400">No messages yet.</p>
-                        )}
-                        {messages.map((msg) => {
+                        {messagesFailed ? (
+                          <LoadError message="Messages could not be loaded." onRetry={() => void loadMessages(selected)} />
+                        ) : !messages?.length ? (
+                          <p className="text-center text-[12px] text-brand-gray-400">
+                            {messages ? 'No messages yet.' : 'Loading…'}
+                          </p>
+                        ) : null}
+                        {!messagesFailed && messages?.map((msg) => {
                           const isMe = !msg.receiptId;
                           return (
                             <div key={msg.id} className={cn('flex flex-col gap-0.5', isMe ? 'items-end' : 'items-start')}>

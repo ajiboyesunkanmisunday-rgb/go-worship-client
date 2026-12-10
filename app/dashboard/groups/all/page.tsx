@@ -1,5 +1,5 @@
-import { AllGroups } from '@/components/groups/all-groups';
+import { GroupsUnavailableSheet } from '@/components/groups/groups-unavailable';
 
 export default function AllGroupsPage() {
-  return <AllGroups />;
+  return <GroupsUnavailableSheet title="All My Groups" />;
 }

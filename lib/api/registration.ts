@@ -13,22 +13,8 @@ import { api, ApiError } from './client';
  *   username              -> the email itself; the API requires it and the
  *                            design never asks for one
  *
- * Two fields deliberately do NOT go into the request body:
- *
- *   church          The tenant. The backend registers the user "in the current
- *                   tenant", resolved from the request host — it is never
- *                   accepted from the body. The form shows it read-only.
- *   location        The user's campus. The data model does support this —
- *                   UserAccount.campus exists — but CustomerProvisionRequest
- *                   has no campusId, and campuses are only listable via
- *                   /tenant/admin/campuses, which a signed-out visitor cannot
- *                   call. So it can't be set at registration yet.
- *
- *   gender          Not present anywhere in the API.
- *
- * The last three are open questions with the backend team; see
- * docs/backend-issues.md. Until they're resolved these values are collected
- * and kept client-side rather than silently discarded.
+ * The church is not part of the request body: the backend registers the member
+ * in the tenant that owns the request host.
  */
 
 export type SignUpDetails = {
@@ -37,8 +23,6 @@ export type SignUpDetails = {
   email: string;
   phoneNumber: string;
   churchPosition: string;
-  gender?: string;
-  location?: string;
 };
 
 export type CustomerProvisionRequest = {

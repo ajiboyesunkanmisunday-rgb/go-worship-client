@@ -16,46 +16,34 @@ type Props = {
 export function ProfileImageSection({ user }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [selected, setSelected] = useState<{ file: File; url: string } | null>(null);
+  const [uploadedUrl, setUploadedUrl] = useState<string>();
+  const [brokenUrl, setBrokenUrl] = useState<string>();
   const [uploading, setUploading] = useState(false);
 
   const handleUpload = async () => {
-    if (!selectedFile) return;
+    if (!selected) return;
     setUploading(true);
     try {
-      await uploadSelfAvatar(selectedFile);
+      const saved = await uploadSelfAvatar(selected.file);
+      setUploadedUrl(saved.avatarUrl ?? selected.url);
+      setSelected(null);
       toast.success('Profile photo updated.');
-      setSelectedFile(null);
-    } catch {
-      toast.error('Could not upload photo.');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not upload photo.');
     } finally {
       setUploading(false);
     }
   };
 
-  const getuserImgSrc = () => {
-    if (selectedFile) {
-      return URL.createObjectURL(selectedFile);
-    }
-
-    if (user.profileImage) {
-      return user.profileImage;
-    }
-
-    return '/User.svg';
-  };
+  const storedUrl = uploadedUrl ?? user.profileImage;
+  const photo = selected?.url ?? (storedUrl !== brokenUrl ? storedUrl : undefined);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      setSelectedFile(file);
+      setSelected({ file, url: URL.createObjectURL(file) });
     }
-  };
-
-  const getImgDimensions = () => {
-    if (selectedFile) return { width: 115, height: 115 };
-    if (user.profileImage) return { width: 115, height: 115 };
-    return { width: 77, height: 77 };
   };
 
   return (
@@ -80,14 +68,13 @@ export function ProfileImageSection({ user }: Props) {
         />
 
         <Image
-          src={getuserImgSrc()}
+          src={photo ?? '/User.svg'}
           alt="User Image"
-          width={getImgDimensions().width}
-          height={getImgDimensions().height}
-          className={cn('object-cover shrink-0', {
-            'w-[77px] h-[77px]': !selectedFile && !user.profileImage,
-            'w-full h-full rounded-full': selectedFile || user.profileImage,
-          })}
+          width={photo ? 115 : 77}
+          height={photo ? 115 : 77}
+          unoptimized={Boolean(photo)}
+          onError={() => setBrokenUrl(photo)}
+          className={cn('object-cover shrink-0', photo ? 'w-full h-full rounded-full' : 'w-[77px] h-[77px]')}
         />
 
         <Button
@@ -110,10 +97,7 @@ export function ProfileImageSection({ user }: Props) {
         <p className="text-[#333333] text-[14px] leading-[100%] tracking-[0%]">
           {user.role}
         </p>
-        <p className="text-[#333333] text-[14px] leading-[100%] tracking-[0%]">
-          {user.location}
-        </p>
-        {selectedFile && (
+        {selected && (
           <Button
             size="sm"
             disabled={uploading}

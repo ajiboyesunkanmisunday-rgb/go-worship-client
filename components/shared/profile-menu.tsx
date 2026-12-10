@@ -2,16 +2,16 @@
 
 import { ConfirmModal } from '@/components/shared/confirm-modal';
 import { cn } from '@/lib/utils';
-import { LogOut, UserRound, UserRoundX } from 'lucide-react';
+import { LogOut, UserRound } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { getProfile, logout as apiLogout } from '@/lib/api/auth';
+import { getProfile } from '@/lib/api/auth';
+import { useSignOut } from '@/components/shared/use-sign-out';
 
 /**
  * Avatar menu in the member top bar — surfaces the Profile page actions
- * (view profile / deactivate / log out) without navigating first.
+ * (view profile / log out) without navigating first.
  */
 export function ProfileMenu({
   name: nameProp,
@@ -22,9 +22,8 @@ export function ProfileMenu({
   email?: string;
   profileHref?: string;
 }) {
-  const router = useRouter();
+  const signOut = useSignOut();
   const [open, setOpen] = useState(false);
-  const [deactivate, setDeactivate] = useState(false);
   const [logout, setLogout] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const [displayName, setDisplayName] = useState(nameProp ?? '');
@@ -115,18 +114,6 @@ export function ProfileMenu({
               type="button"
               onClick={() => {
                 setOpen(false);
-                setDeactivate(true);
-              }}
-              className="flex w-full items-center gap-2.5 rounded-[8px] px-3 py-2.5 text-left text-[13px] text-[#343434] transition-colors hover:bg-[#f4f7ff]"
-            >
-              <UserRoundX className="size-4" />
-              Deactivate account
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setOpen(false);
                 setLogout(true);
               }}
               className="flex w-full items-center gap-2.5 rounded-[8px] px-3 py-2.5 text-left text-[13px] text-[#eb0000] transition-colors hover:bg-[#fde8e8]"
@@ -139,20 +126,11 @@ export function ProfileMenu({
       )}
 
       <ConfirmModal
-        open={deactivate}
-        onOpenChange={setDeactivate}
-        onConfirm={() => {
-          setDeactivate(false);
-          router.push('/auth/login');
-        }}
-      />
-      <ConfirmModal
         open={logout}
         onOpenChange={setLogout}
-        onConfirm={async () => {
+        onConfirm={() => {
           setLogout(false);
-          try { await apiLogout(); } catch { /* fall through */ }
-          router.push('/auth/login');
+          void signOut();
         }}
       />
     </div>

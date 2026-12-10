@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils';
 import { Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTopbarQuery } from './topbar-search';
 
 export type SmartRow = {
   /** Rendered cells. */
@@ -63,10 +64,8 @@ export function SmartTable({
   filterAll?: string;
   emptyNode?: React.ReactNode;
   /**
-   * When true (default) the dropdown filters rows by `group`. Set false for a
-   * decorative dropdown that only displays a selection — e.g. the design's
-   * date-range picker (Today / Last 7 days / …), where Search is the real
-   * filter. Mirrors the behaviour of the DataTable date-range control.
+   * When true (default) the dropdown filters rows by `group`. When false the
+   * options do not correspond to row content, so no dropdown is shown.
    */
   filterByGroup?: boolean;
   showSearch?: boolean;
@@ -84,19 +83,20 @@ export function SmartTable({
   const [filter, setFilter] = useState(filterAll);
   const [newest, setNewest] = useState(true);
   const [page, setPage] = useState(0);
+  const topbarQuery = useTopbarQuery();
 
   const visible = useMemo(() => {
-    let out = rows;
-    if (query.trim()) {
-      const q = query.toLowerCase();
-      out = out.filter((r) => r.text.join(' ').toLowerCase().includes(q));
-    }
+    const terms = [query, topbarQuery].map((t) => t.trim().toLowerCase()).filter(Boolean);
+    let out = rows.filter((r) => {
+      const text = r.text.join(' ').toLowerCase();
+      return terms.every((t) => text.includes(t));
+    });
     if (filterByGroup && filterOptions && filter !== filterAll) {
       out = out.filter((r) => r.group === filter);
     }
     if (sortToggle && !newest) out = [...out].reverse();
     return out;
-  }, [rows, query, filter, newest, filterOptions, filterAll, filterByGroup, sortToggle]);
+  }, [rows, query, topbarQuery, filter, newest, filterOptions, filterAll, filterByGroup, sortToggle]);
 
   const pageCount = Math.max(1, Math.ceil(visible.length / pageSize));
   const current = Math.min(page, pageCount - 1);
@@ -171,7 +171,7 @@ export function SmartTable({
             </button>
           )}
 
-          {filterOptions && (
+          {filterOptions && filterByGroup && (
             <select
               value={filter}
               onChange={(e) => {
@@ -192,7 +192,7 @@ export function SmartTable({
       </div>
 
       <div className="mt-4 overflow-x-auto">
-        <table className="w-full min-w-[760px] border-collapse">
+        <table data-filters-own-rows className="w-full min-w-[760px] border-collapse">
           <thead>
             <tr
               className={cn(

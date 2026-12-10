@@ -3,27 +3,37 @@
 import { cn } from '@/lib/utils';
 import { getInAppInbox, type InAppCommunication } from '@/lib/api/auth';
 import { useCommunications } from '@/components/shared/communications-provider';
+import { LoadError } from '@/components/shared/load-error';
 import { Bell } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 export function NotificationsBell({
   tone = 'light',
   viewAllHref = '/dashboard/notifications',
 }: {
   tone?: 'light' | 'dark';
-  viewAllHref?: string;
+  /** Pass null in a portal that has no notifications page. */
+  viewAllHref?: string | null;
 }) {
   const { summary } = useCommunications();
   const [open, setOpen] = useState(false);
-  const [items, setItems] = useState<InAppCommunication[]>([]);
+  const [items, setItems] = useState<InAppCommunication[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
+  const load = useCallback(() => {
     getInAppInbox('NOTIFICATION')
-      .then((data) => setItems(data.filter((n) => !n.read).slice(0, 8)))
-      .catch(() => {});
-  }, [summary.unreadNotifications]);
+      .then((data) => {
+        setItems(data.filter((n) => !n.read).slice(0, 8));
+        setFailed(false);
+      })
+      .catch(() => setFailed(true));
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load, summary.unreadNotifications]);
 
   useEffect(() => {
     if (!open) return;
@@ -75,22 +85,28 @@ export function NotificationsBell({
         >
           <div className="flex items-center justify-between">
             <h2 className="text-[18px] font-bold text-brand-blue">Notifications</h2>
-            <Link
-              href={viewAllHref}
-              onClick={() => setOpen(false)}
-              className="text-[12px] text-brand-blue hover:underline"
-            >
-              View all
-            </Link>
+            {viewAllHref && (
+              <Link
+                href={viewAllHref}
+                onClick={() => setOpen(false)}
+                className="text-[12px] text-brand-blue hover:underline"
+              >
+                View all
+              </Link>
+            )}
           </div>
 
           <ul className="mt-3 flex flex-col">
-            {items.length === 0 && (
-              <li className="py-6 text-center text-[13px] text-brand-gray-400">
-                No new notifications.
+            {failed ? (
+              <li>
+                <LoadError message="Notifications could not be loaded." onRetry={load} />
               </li>
-            )}
-            {items.map((n) => (
+            ) : !items?.length ? (
+              <li className="py-6 text-center text-[13px] text-brand-gray-400">
+                {items ? 'No new notifications.' : 'Loading…'}
+              </li>
+            ) : null}
+            {!failed && items?.map((n) => (
               <li
                 key={n.id}
                 className="flex items-start gap-3 rounded-[10px] bg-[#f6f6f6] px-3 py-3"

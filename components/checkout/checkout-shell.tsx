@@ -3,6 +3,7 @@
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
 import { useSiteContext } from '@/lib/site-context';
+import { BrandMark } from '@/components/shared/brand-mark';
 
 type CheckoutShellProps = {
   children?: React.ReactNode;
@@ -18,8 +19,7 @@ type CheckoutShellProps = {
  */
 export function CheckoutShell({ children, contentClassName }: CheckoutShellProps) {
   const { context } = useSiteContext();
-  const orgName = context?.branding?.organizationName ?? context?.displayName ?? 'Your Church';
-  const logoUrl = context?.branding?.logoUrl ?? '';
+  const orgName = context?.branding?.organizationName ?? context?.displayName;
   return (
     <main className="relative flex min-h-screen w-full flex-col items-stretch gap-6 bg-[#f7f7ff] px-4 py-4 lg:flex-row lg:items-center lg:gap-8 lg:px-6 lg:py-6">
       {/* Left: hero image with dark overlay + logo + headline */}
@@ -35,22 +35,11 @@ export function CheckoutShell({ children, contentClassName }: CheckoutShellProps
         />
         <div className="absolute inset-0 bg-black/40" />
 
-        {logoUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={logoUrl}
-            alt={orgName}
-            className="absolute top-8 left-8 z-10 w-[38%] max-w-[200px] object-contain"
-          />
-        ) : (
-          <Image
-            src="/auth/cci-logo-white.svg"
-            alt={orgName}
-            width={200}
-            height={36}
-            className="absolute top-8 left-8 z-10 w-[38%] max-w-[200px]"
-          />
-        )}
+        <BrandMark
+          logoUrl={context?.branding?.logoUrl}
+          name={orgName}
+          className="absolute top-8 left-8 z-10 max-w-[200px]"
+        />
 
         <div className="absolute inset-x-0 bottom-16 z-10 flex flex-col items-center gap-4 px-10 text-center text-white">
           <h2 className="text-[36px] font-bold leading-[1.08] -tracking-[0.02em] xl:text-[48px]">

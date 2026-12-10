@@ -22,12 +22,14 @@ import {
   stepUpTokenId,
   stepUpVerifyMfa,
   type StepUpMfaChallengeResponse,
+  type StepUpVerifyResponse,
 } from '@/lib/api/auth';
 import { ApiError } from '@/lib/api/client';
 
 type Props = {
   challenge: StepUpMfaChallengeResponse;
-  onSuccess(): void;
+  /** Receives the verify response, which carries the result of the action that was waiting. */
+  onSuccess(outcome?: StepUpVerifyResponse): void;
   onClose(): void;
   onError?: (message: string) => void;
 };
@@ -103,7 +105,7 @@ export function StepUpMfaDialog({ challenge, onSuccess, onClose, onError }: Prop
         return;
       }
       toast.success('Action confirmed');
-      onSuccess();
+      onSuccess(outcome);
     } catch (e) {
       if (!(e instanceof ApiError)) {
         setError(e instanceof Error ? e.message : 'Invalid code');
@@ -140,7 +142,7 @@ export function StepUpMfaDialog({ challenge, onSuccess, onClose, onError }: Prop
         <div>
           <h2 className="text-[20px] font-bold">Verify sensitive action</h2>
           <p className="mt-1.5 text-[13px] text-[#666]">
-            Verify this action with your enrolled authentication method. Your provisioning form stays open.
+            Verify this action with your enrolled authentication method. Your form stays open.
           </p>
         </div>
 

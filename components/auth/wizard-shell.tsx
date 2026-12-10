@@ -4,6 +4,8 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import { NeedHelpButton } from './auth-shell';
+import { BrandMark } from '@/components/shared/brand-mark';
+import { useSiteContext } from '@/lib/site-context';
 
 type WizardShellProps = {
   children?: React.ReactNode;
@@ -28,6 +30,7 @@ export function WizardShell({
   contentClassName,
 }: WizardShellProps) {
   const router = useRouter();
+  const { context } = useSiteContext();
 
   return (
     <main className="relative flex min-h-screen w-full bg-white">
@@ -41,12 +44,10 @@ export function WizardShell({
           sizes="35vw"
           className="object-cover mix-blend-hard-light"
         />
-        <Image
-          src="/auth/cci-logo-white.svg"
-          alt="Church logo"
-          width={181}
-          height={32}
-          className="absolute top-32 left-20 z-10 w-[181px]"
+        <BrandMark
+          logoUrl={context?.branding?.logoUrl}
+          name={context?.branding?.organizationName ?? context?.displayName}
+          className="absolute top-32 left-20 z-10 max-w-[181px]"
         />
         <div className="absolute inset-x-0 top-[30%] z-10 flex flex-col items-center gap-4 px-10 text-center text-white">
           <h2 className="font-poppins text-[32px] leading-[1.08] font-bold -tracking-[0.01em] xl:text-[40px]">

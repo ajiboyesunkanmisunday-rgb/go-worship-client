@@ -1,14 +1,15 @@
 'use client';
 
 import { cn } from '@/lib/utils';
+import { getSessionRoles } from '@/lib/api/auth';
 import { ChevronDown, House } from 'lucide-react';
 import { useRouter, usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
 /**
- * Role switcher — matches the Figma design exactly: the button shows the
- * CURRENT role name, and the dropdown offers the three account categories
- * (Member / Staff · Volunteer / Church Admin) with the active one highlighted.
+ * Role switcher: the button shows the current portal, and the dropdown offers
+ * the account categories (Member, Staff / Volunteer, Church Admin) that the
+ * signed-in user's roles can open.
  */
 
 /** Specific portal -> label shown on the button + which category it belongs to. */
@@ -20,11 +21,45 @@ const PORTALS = [
   { match: '/ministry', label: 'Church Admin', category: 'church-admin' },
 ] as const;
 
-const CATEGORIES = [
-  { key: 'member', label: 'Member', href: '/dashboard' },
-  { key: 'staff', label: 'Staff / Volunteer', href: '/ministry-admin/dashboard' },
-  { key: 'church-admin', label: 'Church Admin', href: '/ministry/dashboard' },
-] as const;
+type Category = (typeof PORTALS)[number]['category'];
+
+const CHURCH_ADMIN_ROLES = [
+  'TENANT_OWNER',
+  'TENANT_ADMIN',
+  'TENANT_MANAGER',
+  'TENANT_STAFF',
+  'TENANT_SUPPORT',
+  'TENANT_AUDITOR',
+];
+
+/** Staff portals in the order they are preferred when a user holds several roles. */
+const STAFF_PORTALS = [
+  { roles: ['MINISTRY_ADMIN'], href: '/ministry-admin/dashboard' },
+  { roles: ['SERMON_ADMIN', 'MEDIA_ADMIN'], href: '/sermon-admin/dashboard' },
+  { roles: ['GROUP_LEADER'], href: '/group-leader/dashboard' },
+];
+
+function categoriesFor(roles: string[], current: Category) {
+  const held = roles.map((r) => r.toUpperCase());
+  const holds = (wanted: string[]) =>
+    wanted.some((w) => held.some((r) => r.includes(w)));
+  const staff = STAFF_PORTALS.find((p) => holds(p.roles));
+
+  const categories: { key: Category; label: string; href: string }[] = [
+    { key: 'member', label: 'Member', href: '/dashboard' },
+  ];
+  if (staff || current === 'staff') {
+    categories.push({
+      key: 'staff',
+      label: 'Staff / Volunteer',
+      href: staff?.href ?? STAFF_PORTALS[0].href,
+    });
+  }
+  if (holds(CHURCH_ADMIN_ROLES) || current === 'church-admin') {
+    categories.push({ key: 'church-admin', label: 'Church Admin', href: '/ministry/dashboard' });
+  }
+  return categories;
+}
 
 function currentPortal(pathname: string) {
   // Longest match first so /ministry-admin doesn't collide with /ministry.
@@ -38,6 +73,15 @@ export function RoleSwitcher() {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const portal = currentPortal(pathname);
+  const [roles, setRoles] = useState<string[]>([]);
+  const categories = categoriesFor(roles, portal.category);
+
+  useEffect(() => {
+    getSessionRoles()
+      .then(setRoles)
+      // Without the roles only the current portal and the member area are offered.
+      .catch(() => setRoles([]));
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -83,7 +127,7 @@ export function RoleSwitcher() {
           role="menu"
           className="absolute left-2 top-[calc(100%+4px)] z-50 w-[190px] rounded-[12px] bg-white p-2 shadow-[0_10px_36px_rgba(0,0,0,0.16)]"
         >
-          {CATEGORIES.map((c) => {
+          {categories.map((c) => {
             const isActive = c.key === portal.category;
             return (
               <button

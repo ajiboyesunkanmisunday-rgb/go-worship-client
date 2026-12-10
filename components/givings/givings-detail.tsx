@@ -4,9 +4,9 @@ import { useMemo, useState, useEffect } from 'react';
 import { SheetPage } from '../ui/sheet-page';
 import { ChurchLetterhead } from '@/components/shared/church-letterhead';
 import type { SiteBranding } from '@/lib/api/bootstrap';
-import { cn, formatCurrency } from '@/lib/utils';
-import { Button } from '../ui/button';
-import { getCustomerPaymentById, receiptUrl, customerDocumentDownloadUrl, type PaymentStatusResponse } from '@/lib/api/customer';
+import { cn } from '@/lib/utils';
+import { getCustomerPaymentById, getDonationFundNames, type PaymentResponse } from '@/lib/api/customer';
+import { formatGift, giftDate, giftStatus, giftType, paymentMethodName } from './giving-format';
 
 type Props = {
   isIntercepted?: boolean;
@@ -21,7 +21,8 @@ export function GivingsDetail({ isIntercepted = false, id, branding }: Props) {
     () => (isIntercepted ? undefined : '/dashboard/givings'),
     [isIntercepted]
   );
-  const [payment, setPayment] = useState<PaymentStatusResponse | null>(null);
+  const [payment, setPayment] = useState<PaymentResponse | null>(null);
+  const [fund, setFund] = useState('—');
   const [loadState, setLoadState] = useState<LoadState>('loading');
 
   useEffect(() => {
@@ -31,6 +32,11 @@ export function GivingsDetail({ isIntercepted = false, id, branding }: Props) {
         if (!live) return;
         setPayment(value);
         setLoadState('ready');
+        getDonationFundNames()
+          .then((names) => {
+            if (live) setFund(names.get(value.businessReferenceId ?? '') ?? '—');
+          })
+          .catch(() => {});
       })
       .catch(() => {
         if (live) setLoadState('failed');
@@ -40,25 +46,21 @@ export function GivingsDetail({ isIntercepted = false, id, branding }: Props) {
     };
   }, [id]);
 
-  const amount = payment?.amount ?? 0;
-  const dateStr = payment
-    ? new Date(String(payment['paidAt'] ?? payment['requestedAt'] ?? '')).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
+  const amount = formatGift(payment?.amount, payment?.currency);
+  const date = payment ? giftDate(payment) : null;
+  const dateStr = date
+    ? date.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
     : '—';
-  const status = payment?.status
-    ? payment.status.charAt(0).toUpperCase() + payment.status.slice(1).toLowerCase()
-    : '—';
-  const reference = payment?.paymentReference ?? payment?.id ?? '—';
-  const statusColor = status.toUpperCase() === 'SUCCEEDED' || status.toLowerCase() === 'successful' ? '#22A45D' : '#ff8d28';
-
-  const donorName = payment
-    ? String(payment['donorName'] ?? payment['payerName'] ?? payment['customerName'] ?? payment['fullName'] ?? '—')
-    : '—';
-  const donorEmail = payment
-    ? String(payment['donorEmail'] ?? payment['payerEmail'] ?? payment['customerEmail'] ?? payment['email'] ?? '—')
-    : '—';
-  const donorPhone = payment
-    ? String(payment['donorPhone'] ?? payment['payerPhone'] ?? payment['customerPhone'] ?? payment['phone'] ?? payment['mobilePhone'] ?? '—')
-    : '—';
+  const status = giftStatus(payment?.status);
+  const statusColor = status === 'Successful' ? '#22A45D' : '#ff8d28';
+  const details = [
+    ['Donation Date', dateStr],
+    ['Amount Given', amount],
+    ['Fund/Campaign', fund],
+    ['Donation Type', giftType(payment?.source)],
+    ['Payment Method', paymentMethodName(payment?.gatewayType)],
+    ['Transaction ID', payment?.paymentReference ?? payment?.id ?? '—'],
+  ];
 
   return (
     <SheetPage className="w-full max-w-[665px]! gap-0" backLink={returnUrl}>
@@ -86,22 +88,10 @@ export function GivingsDetail({ isIntercepted = false, id, branding }: Props) {
             <span className="text-[#243F84] font-bold md:text-[18px]">
               Donor Information
             </span>
-            <span>{donorName}</span>
-            <a
-              href={`mailto:${donorEmail}`}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {donorEmail}
-            </a>
-
-            <a
-              href={`tel:${donorPhone}`}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {donorPhone}
-            </a>
+            <span>{payment?.payerName || '—'}</span>
+            {payment?.payerEmail && (
+              <a href={`mailto:${payment.payerEmail}`}>{payment.payerEmail}</a>
+            )}
           </div>
 
           <div className="w-full border-y border-[#8C8C8C] py-2">
@@ -111,35 +101,12 @@ export function GivingsDetail({ isIntercepted = false, id, branding }: Props) {
           </div>
 
           <div className="w-full flex flex-col justify-start items-start gap-4">
-            <div className="w-full flex justify-between items-center gap-4">
-              <span>Donation Date</span>
-              <span className="text-right">{dateStr}</span>
-            </div>
-
-            <div className="w-full flex justify-between items-center gap-4">
-              <span>Amount Given</span>
-              <span className="text-right">{formatCurrency(amount)}</span>
-            </div>
-
-            <div className="w-full flex justify-between items-center gap-4">
-              <span>Fund/Campaign</span>
-              <span className="text-right">{String(payment?.['purpose'] ?? '—')}</span>
-            </div>
-
-            <div className="w-full flex justify-between items-center gap-4">
-              <span>Donation Type</span>
-              <span className="text-right">{String(payment?.['donationType'] ?? '—')}</span>
-            </div>
-
-            <div className="w-full flex justify-between items-center gap-4">
-              <span>Payment Method</span>
-              <span className="text-right">{String(payment?.['gatewayType'] ?? '—')}</span>
-            </div>
-
-            <div className="w-full flex justify-between items-center gap-4">
-              <span>Transaction ID</span>
-              <span className="text-right">{reference}</span>
-            </div>
+            {details.map(([label, value]) => (
+              <div key={label} className="w-full flex justify-between items-center gap-4">
+                <span>{label}</span>
+                <span className="text-right">{value}</span>
+              </div>
+            ))}
 
             <div className="w-full flex justify-between items-center gap-4">
               <span>Status</span>
@@ -156,36 +123,10 @@ export function GivingsDetail({ isIntercepted = false, id, branding }: Props) {
                 Subtotal:
               </span>
               <span className="font-bold leading-[100%] tracking-[0%] text-[18px]">
-                {formatCurrency(amount)}
+                {amount}
               </span>
             </div>
-
-            <Button
-              className="w-full h-[41.5px] md:h-[60px] font-bold text-[16px]! md:text-[18px]!"
-              size="lg"
-              disabled={!payment}
-              onClick={() => {
-                const rid = payment?.id ?? payment?.paymentReference;
-                if (rid) window.open(receiptUrl(rid), '_blank');
-              }}
-            >
-              Download Receipt
-            </Button>
-            {payment?.['documentId'] != null && (
-              <Button
-                className="w-full h-[41.5px] md:h-[60px] font-bold text-[16px]! md:text-[18px]!"
-                size="lg"
-                variant="outline"
-                onClick={() => {
-                  const docId = String(payment['documentId']);
-                  window.open(customerDocumentDownloadUrl(docId), '_blank');
-                }}
-              >
-                Download Document
-              </Button>
-            )}
           </div>
-
           </>
           )}
 

@@ -23,7 +23,6 @@ import {
 import { NoDataPlaceholder } from './no-data-placeholder';
 import { Button } from './button';
 import {
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   ChevronsLeft,
@@ -46,6 +45,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from './dropdown-menu';
+import { LoadError } from '../shared/load-error';
 
 type DataTableRef = {
   resetPagination(): void;
@@ -76,20 +76,17 @@ type Props<Data extends Record<string, unknown>, Value extends keyof Data> = {
 
   refetch?(): void;
 
-  /** Hide the search / export / date-range controls in the table header. */
+  /** Hide the search and export controls in the table header. */
   hideControls?: boolean;
 
   ref?: Ref<DataTableRef>;
 };
-
-const DATE_RANGES = ['Today', 'Last 7 days', '30 days', '1 year'];
 
 export function DataTable<
   Data extends Record<string, unknown>,
   Value extends keyof Data
 >({ ref, ...props }: Props<Data, Value>) {
   const [globalFilter, setGlobalFilter] = useState('');
-  const [dateRange, setDateRange] = useState(DATE_RANGES[0]);
 
   const pagination = useMemo(
     () => ({
@@ -184,40 +181,30 @@ export function DataTable<
             >
               Export CSV
             </button>
-
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button
-                  type="button"
-                  className="flex h-9 items-center gap-2 rounded-[6px] border-[0.5px] border-brand-blue bg-white px-3 text-[13px] font-medium text-brand-blue transition-colors hover:bg-brand-blue/5"
-                >
-                  {dateRange}
-                  <ChevronDown className="size-4" />
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                {DATE_RANGES.map((range) => (
-                  <DropdownMenuItem
-                    key={range}
-                    onClick={() => setDateRange(range)}
-                  >
-                    {range}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
           </div>
         )}
       </div>
 
-      {table.getRowModel().rows?.length === 0 && (
-        <NoDataPlaceholder
-          message={props.noDataMessage}
-          className="max-w-[300px]"
+      {props.isLoading ? (
+        <p role="status" className="py-10 text-[14px] text-brand-gray-400">
+          Loading…
+        </p>
+      ) : props.isError ? (
+        <LoadError
+          message="This list could not be loaded."
+          onRetry={props.refetch}
+          className="max-w-[400px]"
         />
+      ) : (
+        table.getRowModel().rows.length === 0 && (
+          <NoDataPlaceholder
+            message={props.noDataMessage}
+            className="max-w-[300px]"
+          />
+        )
       )}
 
-      {table.getRowModel().rows?.length > 0 && (
+      {!props.isLoading && !props.isError && table.getRowModel().rows.length > 0 && (
         <>
           <Table>
             <TableHeader>

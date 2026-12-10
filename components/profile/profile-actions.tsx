@@ -3,9 +3,8 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { Button } from '../ui/button';
-import { logout as apiLogout } from '@/lib/api/auth';
+import { useSignOut } from '../shared/use-sign-out';
 
 function ConfirmModal({
   open,
@@ -52,19 +51,11 @@ function ConfirmModal({
 }
 
 export function ProfileActions() {
-  const router = useRouter();
-  const [deactivateOpen, setDeactivateOpen] = useState(false);
+  const signOut = useSignOut();
   const [logoutOpen, setLogoutOpen] = useState(false);
 
   return (
     <div className="flex w-full items-center justify-center gap-4 pt-2">
-      <button
-        type="button"
-        onClick={() => setDeactivateOpen(true)}
-        className="h-[56px] w-full max-w-[244px] rounded-[5px] border border-brand-red text-[16px] font-semibold text-brand-red transition-colors hover:bg-brand-red/5 lg:text-[17px]"
-      >
-        Deactivate account
-      </button>
       <button
         type="button"
         onClick={() => setLogoutOpen(true)}
@@ -74,17 +65,11 @@ export function ProfileActions() {
       </button>
 
       <ConfirmModal
-        open={deactivateOpen}
-        onOpenChange={setDeactivateOpen}
-        onConfirm={() => setDeactivateOpen(false)}
-      />
-      <ConfirmModal
         open={logoutOpen}
         onOpenChange={setLogoutOpen}
-        onConfirm={async () => {
+        onConfirm={() => {
           setLogoutOpen(false);
-          try { await apiLogout(); } catch { /* fall through */ }
-          router.push('/auth/login');
+          void signOut();
         }}
       />
     </div>

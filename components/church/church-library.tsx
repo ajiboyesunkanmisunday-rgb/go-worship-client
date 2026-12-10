@@ -4,6 +4,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
+import { LoadError } from '@/components/shared/load-error';
 import { UnavailableNotice, isUnavailableError } from '@/components/shared/unavailable-notice';
 import {
   getLiveStreams,
@@ -76,6 +77,8 @@ export function SermonLibrary({ audience = 'member' }: { audience?: ChurchAudien
   const [series, setSeries] = useState<SermonSeries[]>([]);
   const [loaded, setLoaded] = useState<{ key: string; data: Page<Sermon> } | null>(null);
   const [unavailable, setUnavailable] = useState(false);
+  const [failedKey, setFailedKey] = useState('');
+  const [attempt, setAttempt] = useState(0);
   const [selected, setSelected] = useState<Sermon | null>(null);
   const [playbackFailed, setPlaybackFailed] = useState(false);
 
@@ -85,6 +88,7 @@ export function SermonLibrary({ audience = 'member' }: { audience?: ChurchAudien
 
   const sermonKey = `${page}|${seriesId}|${search}`;
   const sermons = loaded?.key === sermonKey ? loaded.data : null;
+  const failed = failedKey === sermonKey;
 
   useEffect(() => {
     let live = true;
@@ -93,11 +97,10 @@ export function SermonLibrary({ audience = 'member' }: { audience?: ChurchAudien
       .catch((e: unknown) => {
         if (!live) return;
         if (isUnavailableError(e)) setUnavailable(true);
-        else toast.error(e instanceof Error ? e.message : 'Could not load messages.');
-        setLoaded({ key: sermonKey, data: { content: [], totalPages: 0 } });
+        else setFailedKey(sermonKey);
       });
     return () => { live = false; };
-  }, [audience, page, seriesId, search, sermonKey]);
+  }, [audience, page, seriesId, search, sermonKey, attempt]);
 
   async function open(sermon: Sermon) {
     try {
@@ -119,7 +122,7 @@ export function SermonLibrary({ audience = 'member' }: { audience?: ChurchAudien
 
       {unavailable && (
         <UnavailableNotice title="Sermons are not available yet">
-          The platform API running on this server does not include the sermon library.
+          Your church has not made its sermon library available yet.
         </UnavailableNotice>
       )}
 
@@ -144,7 +147,13 @@ export function SermonLibrary({ audience = 'member' }: { audience?: ChurchAudien
         </form>
       )}
 
-      {!sermons && !unavailable && <p role="status" className="text-[13px] text-brand-gray-400">Loading messages…</p>}
+      {failed && (
+        <LoadError
+          message="Messages could not be loaded."
+          onRetry={() => { setFailedKey(''); setAttempt((n) => n + 1); }}
+        />
+      )}
+      {!sermons && !unavailable && !failed && <p role="status" className="text-[13px] text-brand-gray-400">Loading messages…</p>}
       {sermons && !unavailable && items.length === 0 && (
         <p className="rounded-[14px] bg-white p-8 text-center text-[13px] text-brand-gray-500">
           {search || seriesId ? 'No messages match your search.' : 'No messages have been published yet.'}
@@ -211,9 +220,12 @@ export function LiveServices({ audience = 'member' }: { audience?: ChurchAudienc
   const [page, setPage] = useState(0);
   const [loaded, setLoaded] = useState<{ page: number; data: Page<Broadcast> } | null>(null);
   const [unavailable, setUnavailable] = useState(false);
+  const [failedPage, setFailedPage] = useState<number | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [watching, setWatching] = useState<Broadcast | null>(null);
 
   const streams = loaded?.page === page ? loaded.data : null;
+  const failed = failedPage === page;
 
   useEffect(() => {
     let live = true;
@@ -222,11 +234,10 @@ export function LiveServices({ audience = 'member' }: { audience?: ChurchAudienc
       .catch((e: unknown) => {
         if (!live) return;
         if (isUnavailableError(e)) setUnavailable(true);
-        else toast.error(e instanceof Error ? e.message : 'Could not load live services.');
-        setLoaded({ page, data: { content: [], totalPages: 0 } });
+        else setFailedPage(page);
       });
     return () => { live = false; };
-  }, [audience, page]);
+  }, [audience, page, attempt]);
 
   const items = streams?.content ?? [];
   const player = watching ? safePlayerUrl(watching.playerUrl) : undefined;
@@ -237,10 +248,16 @@ export function LiveServices({ audience = 'member' }: { audience?: ChurchAudienc
 
       {unavailable && (
         <UnavailableNotice title="Live services are not available yet">
-          The platform API running on this server does not include live services.
+          Your church has not made live services available yet.
         </UnavailableNotice>
       )}
-      {!streams && !unavailable && <p role="status" className="text-[13px] text-brand-gray-400">Loading live services…</p>}
+      {failed && (
+        <LoadError
+          message="Live services could not be loaded."
+          onRetry={() => { setFailedPage(null); setAttempt((n) => n + 1); }}
+        />
+      )}
+      {!streams && !unavailable && !failed && <p role="status" className="text-[13px] text-brand-gray-400">Loading live services…</p>}
       {streams && !unavailable && items.length === 0 && (
         <p className="rounded-[14px] bg-white p-8 text-center text-[13px] text-brand-gray-500">
           No broadcasts have been published yet.

@@ -3,57 +3,57 @@ import { PersonalInfo } from '@/components/profile/personal-info';
 import { ProfileActions } from '@/components/profile/profile-actions';
 import { ProfileImageSection } from '@/components/profile/profile-image';
 import { SecurityLogin } from '@/components/profile/security-login';
+import { LoadError } from '@/components/shared/load-error';
 import { cn } from '@/lib/utils';
 import { UserProfile } from '@/types/user';
-import { getProfile, listSessions, revokeSession, type SessionInfo } from '@/lib/api/auth';
-import { useEffect, useState } from 'react';
-import { getTenantBranding } from '@/lib/api/tenant';
+import { getProfile, listSessions, revokeSession } from '@/lib/api/auth';
+import { useLoad } from '@/lib/api/use-load';
+import { useState } from 'react';
+import { toast } from 'sonner';
 
-const emptyProfile: UserProfile = {
-  id: 'me',
-  firstName: '',
-  lastName: '',
-  email: '',
-  phoneNumber: '',
-  church: '',
-  gender: '',
-  location: '',
-  role: '',
-};
+async function loadMemberProfile(): Promise<UserProfile> {
+  const p = await getProfile();
+  return {
+    id: p.id ?? 'me',
+    profileImage: p.avatarUrl,
+    firstName: p.firstName ?? '',
+    lastName: p.lastName ?? '',
+    email: p.email ?? '',
+    phoneNumber: p.mobilePhone ?? '',
+    church: '',
+    gender: '',
+    location: '',
+    role: '',
+  };
+}
+
+async function loadSessions() {
+  const sessions = await listSessions();
+  if (!Array.isArray(sessions)) throw new Error('Unexpected sessions response.');
+  return sessions;
+}
+
+function ProfileDetails({ initial }: { initial: UserProfile }) {
+  const [user, setUser] = useState(initial);
+
+  return (
+    <>
+      <ProfileImageSection user={user} />
+      <PersonalInfo user={user} onUpdated={(updated) => setUser((prev) => ({ ...prev, ...updated }))} />
+    </>
+  );
+}
 
 export default function ProfilePage() {
-  const [user, setUser] = useState<UserProfile>(emptyProfile);
-  const [sessions, setSessions] = useState<SessionInfo[]>([]);
+  const profile = useLoad(loadMemberProfile);
+  const sessions = useLoad(loadSessions);
   const [revokingId, setRevokingId] = useState<string | null>(null);
-
-  useEffect(() => {
-    getProfile().then((p) => {
-      if (!p) return;
-      setUser({
-        id: p.id ?? 'me',
-        firstName: p.firstName ?? '',
-        lastName: p.lastName ?? '',
-        email: p.email ?? '',
-        phoneNumber: p.mobilePhone ?? '',
-        church: '',
-        gender: '',
-        location: '',
-        role: p.roles?.[0] ?? '',
-      });
-    }).catch(() => {});
-    getTenantBranding().then((b) => {
-      if (b.organizationName) setUser((prev) => ({ ...prev, church: prev.church || b.organizationName! }));
-    }).catch(() => {});
-    listSessions().then((data) => {
-      if (Array.isArray(data)) setSessions(data);
-    }).catch(() => {});
-  }, []);
 
   function handleRevoke(id: string) {
     setRevokingId(id);
     revokeSession(id)
-      .then(() => setSessions((prev) => prev.filter((s) => (s.id ?? s.sessionId) !== id)))
-      .catch(() => {})
+      .then(sessions.reload)
+      .catch(() => toast.error('That session could not be signed out. It is still active.'))
       .finally(() => setRevokingId(null));
   }
 
@@ -70,17 +70,30 @@ export default function ProfilePage() {
         </p>
       </div>
 
-      <ProfileImageSection user={user} />
-      <PersonalInfo user={user} onUpdated={(updated) => setUser((prev) => ({ ...prev, ...updated }))} />
+      {profile.failed ? (
+        <LoadError message="Your profile could not be loaded." onRetry={profile.reload} />
+      ) : profile.data ? (
+        <ProfileDetails initial={profile.data} />
+      ) : (
+        <p className="text-[13px] text-brand-gray-500">Loading your profile…</p>
+      )}
       <SecurityLogin />
 
       <div className="w-full rounded-[12.68px] bg-[#FBFBFB] p-6 md:p-10 lg:px-[55px] lg:py-[28px]">
         <h2 className="font-semibold text-[18px] text-[#243F84]">Active Sessions</h2>
-        {sessions.length === 0 ? (
-          <p className="mt-2 text-[13px] text-brand-gray-500">You are currently signed in on this device.</p>
+        {sessions.failed ? (
+          <LoadError
+            className="mt-3"
+            message="Your active sessions could not be loaded."
+            onRetry={sessions.reload}
+          />
+        ) : !sessions.data ? (
+          <p className="mt-2 text-[13px] text-brand-gray-500">Loading your sessions…</p>
+        ) : sessions.data.length === 0 ? (
+          <p className="mt-2 text-[13px] text-brand-gray-500">No active sessions to show.</p>
         ) : (
           <div className="mt-4 flex flex-col gap-3">
-            {sessions.map((s) => {
+            {sessions.data.map((s) => {
               const id = s.id ?? s.sessionId ?? '';
               return (
                 <div key={id} className="flex items-center justify-between rounded-[8px] border border-[#e8e8e8] bg-white px-4 py-3">

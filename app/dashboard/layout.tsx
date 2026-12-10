@@ -1,5 +1,5 @@
 import { Header } from '@/components/shared/header';
-import { Sidebar } from '@/components/shared/sidebar';
+import { SidebarDesktop } from '@/components/shared/sidebar';
 import { IdleTimeout } from '@/components/auth/idle-timeout';
 import { SiteContextProvider } from '@/lib/site-context';
 import { CommunicationProvider } from '@/components/shared/communications-provider';
@@ -47,7 +47,7 @@ export default async function DashboardLayout({
         >
           <IdleTimeout />
           <Header />
-          <Sidebar />
+          <SidebarDesktop />
           <div className="w-full px-6 pt-[110px] pb-10 lg:pl-[274px] lg:pt-[120px] max-w-[1440px] mx-auto">
             {children}
           </div>

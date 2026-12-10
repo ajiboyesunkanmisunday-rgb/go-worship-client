@@ -1,56 +1,56 @@
 'use client';
 
-import { Giving } from '@/types/giving';
 import { DataTable } from '../ui/data-table';
 import { Button } from '../ui/button';
 import Link from 'next/link';
 import { ColumnDef, OnChangeFn, PaginationState } from '@tanstack/react-table';
 import { format } from 'date-fns';
-import { cn, formatCurrency } from '@/lib/utils';
+import { cn } from '@/lib/utils';
+import type { PaymentResponse } from '@/lib/api/customer';
+import { formatGift, giftDate, giftStatus, giftType, paymentMethodName } from './giving-format';
 
-const columns: ColumnDef<Giving>[] = [
+export type GivingRow = PaymentResponse & { fund?: string };
+
+const columns: ColumnDef<GivingRow>[] = [
   {
     header: 'Date',
     cell: (info) => info.getValue(),
-    accessorFn: (row) => format(new Date(row.dateCreated), 'MMM d, yyyy'),
+    accessorFn: (row) => {
+      const date = giftDate(row);
+      return date ? format(date, 'MMM d, yyyy') : '—';
+    },
   },
   {
     header: 'Amount',
     cell: (info) => info.getValue(),
-    accessorFn: (row) => formatCurrency(row.amount),
+    accessorFn: (row) => formatGift(row.amount, row.currency),
   },
   {
     header: 'Fund/Campaign',
-    accessorKey: 'campaign',
+    cell: (info) => info.getValue(),
+    accessorFn: (row) => row.fund ?? '—',
   },
   {
     header: 'Payment Method',
-    accessorKey: 'paymentMethod',
+    cell: (info) => info.getValue(),
+    accessorFn: (row) => paymentMethodName(row.gatewayType),
   },
   {
     header: 'Type',
-    accessorKey: 'type',
+    cell: (info) => info.getValue(),
+    accessorFn: (row) => giftType(row.source),
   },
   {
     header: 'Status',
-    cell: (info) => info.getValue(),
-    accessorFn: (row) => {
-      const key = row.status.toLowerCase();
-      // The design labels a completed giving "Successful".
-      const label =
-        key === 'completed'
-          ? 'Successful'
-          : key === 'failed'
-            ? 'Failed'
-            : key === 'pending'
-              ? 'Pending'
-              : row.status;
+    accessorFn: (row) => giftStatus(row.status),
+    cell: (info) => {
+      const label = String(info.getValue());
       return (
         <span
           className={cn('font-medium', {
-            'text-[#34A853]': key === 'completed',
-            'text-[#EB0000]': key === 'failed',
-            'text-[#FF8D28]': key === 'pending',
+            'text-[#34A853]': label === 'Successful',
+            'text-[#EB0000]': label === 'Failed',
+            'text-[#FF8D28]': label === 'Pending',
           })}
         >
           {label}
@@ -60,8 +60,7 @@ const columns: ColumnDef<Giving>[] = [
   },
   {
     header: 'Receipt',
-    cell: (info) => info.getValue(),
-    accessorFn: (row) => (
+    cell: ({ row }) => (
       <Button
         className={cn(
           'roudned-full min-h-[34px] max-h-[34px] font-normal',
@@ -69,8 +68,8 @@ const columns: ColumnDef<Giving>[] = [
         )}
         asChild
       >
-        <Link scroll={false} href={`/dashboard/givings/${row.id}`}>
-          Download
+        <Link scroll={false} href={`/dashboard/givings/${row.original.id}`}>
+          View
         </Link>
       </Button>
     ),
@@ -80,36 +79,23 @@ const columns: ColumnDef<Giving>[] = [
 type Props = {
   title: string;
   isLoading?: boolean;
-  isFetching?: boolean;
+  isError?: boolean;
+  refetch?: () => void;
   totalItems: number;
   pageCount: number;
-  data: Giving[];
+  data: GivingRow[];
   pagination: PaginationState;
   setPagination: OnChangeFn<PaginationState>;
 };
 
-export function GivingsTable({
-  title,
-  isLoading,
-  isFetching,
-  totalItems,
-  pageCount,
-  data,
-  pagination,
-  setPagination,
-}: Props) {
+export function GivingsTable({ title, data, ...table }: Props) {
   return (
-    <DataTable<Giving, keyof Giving>
+    <DataTable<GivingRow, keyof GivingRow>
       title={title}
       columns={columns}
       data={data}
       noDataMessage="You don't have any recent activity yet"
-      pageCount={pageCount}
-      pagination={pagination}
-      setPagination={setPagination}
-      totalItems={totalItems}
-      isLoading={isLoading}
-      isFetching={isFetching}
+      {...table}
     />
   );
 }

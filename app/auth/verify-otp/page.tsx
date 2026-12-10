@@ -3,9 +3,7 @@
 import { safeNextPath } from '@/lib/utils';
 import { AuthLayout } from '@/components/auth/layout';
 import { OtpForm } from '@/components/auth/otp-form';
-import { ResetProgress } from '@/components/auth/reset-progress';
-import { beginLoginMfa, forgotPassword, getMfaPushStatus, verifyLoginMfa } from '@/lib/api/auth';
-import { executeRecaptcha } from '@/lib/recaptcha';
+import { beginLoginMfa, getMfaPushStatus, verifyLoginMfa } from '@/lib/api/auth';
 import { toast } from 'sonner';
 import { portalForRoles } from '@/lib/portal';
 import { FormAlert } from '@/components/ui/form-alert';
@@ -244,37 +242,22 @@ function LoginMfaPage({
   );
 }
 
-function ForgotPasswordOtpPage({ email }: { email?: string | null }) {
-  const router = useRouter();
-
-  const handleResend = email
-    ? async () => {
-        try {
-          const captchaToken = await executeRecaptcha('forgot_password');
-          if (captchaToken) await forgotPassword(email, captchaToken);
-          toast.success('Code resent. Check your inbox.', { position: 'bottom-right', duration: 4000 });
-        } catch {
-          toast.error('Failed to resend code. Try again.', { position: 'bottom-right', duration: 4000 });
-        }
-      }
-    : undefined;
-
+function NoPendingSignIn() {
   return (
     <AuthLayout imgSrc="/auth/church.jpg" imgAlt="Church">
-      <OtpForm
-        email={email ?? undefined}
-        onVerify={(otp) => router.push(`/auth/set-password?token=${encodeURIComponent(otp)}`)}
-        onResend={handleResend}
-        header={<ResetProgress step={2} />}
-        footer={
-          <p className="text-[15px] font-light">
-            Remember your password?{' '}
-            <Link href="/auth/login" className="font-bold text-brand-orange">
-              Sign in
-            </Link>
-          </p>
-        }
-      />
+      <div className="mx-auto flex w-full max-w-[460px] flex-col gap-4">
+        <h1 className="text-[28px] font-bold -tracking-[0.03em]">Nothing to verify</h1>
+        <p className="text-[15px] font-light">
+          Sign in to receive a verification code. To reset your password, use the link we
+          email you.
+        </p>
+        <Link href="/auth/login" className="font-bold text-brand-orange">
+          Sign in
+        </Link>
+        <Link href="/auth/forgot-password" className="font-medium text-brand-blue">
+          Reset your password
+        </Link>
+      </div>
     </AuthLayout>
   );
 }
@@ -285,7 +268,6 @@ function VerifyOtpPageInner({ shellProps }: { shellProps?: ShellProps }) {
   const rawMethods = params.get('methods') ?? '';
   const primaryFactor = params.get('primary') ?? null;
   const nextPath = safeNextPath(params.get('next'));
-  const email = params.get('email');
   const rememberMe = params.get('remember') === '1';
 
   if (mfaSessionId) {
@@ -305,7 +287,7 @@ function VerifyOtpPageInner({ shellProps }: { shellProps?: ShellProps }) {
     );
   }
 
-  return <ForgotPasswordOtpPage email={email} />;
+  return <NoPendingSignIn />;
 }
 
 export default function VerifyOTPPage({ shellProps }: { shellProps?: ShellProps } = {}) {

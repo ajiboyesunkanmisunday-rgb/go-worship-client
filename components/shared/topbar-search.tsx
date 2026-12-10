@@ -2,12 +2,31 @@
 
 import { cn } from '@/lib/utils';
 import { Search, X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+
+let sharedQuery = '';
+const listeners = new Set<() => void>();
+
+function publishQuery(query: string) {
+  sharedQuery = query;
+  listeners.forEach((notify) => notify());
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+/** The top-bar search text, for tables that filter all their pages themselves. */
+export function useTopbarQuery() {
+  return useSyncExternalStore(subscribe, () => sharedQuery, () => '');
+}
 
 /**
- * Portal top-bar search. Filters the rows of whatever table is on the current
- * page (and hides cards that don't match), so the control actually does
- * something rather than just accepting text.
+ * Portal top-bar search. Tables that call `useTopbarQuery` filter their own
+ * data; on other tables it hides the rendered rows that do not match.
  */
 export function TopbarSearch({
   tone = 'light',
@@ -22,9 +41,12 @@ export function TopbarSearch({
   useEffect(() => {
     const q = query.trim().toLowerCase();
     if (q) touched.current = true;
+    publishQuery(query);
     if (!touched.current) return;
 
-    const rows = document.querySelectorAll<HTMLElement>('tbody tr');
+    const rows = document.querySelectorAll<HTMLElement>(
+      'table:not([data-filters-own-rows]) tbody tr'
+    );
     rows.forEach((tr) => {
       const text = (tr.textContent ?? '').toLowerCase();
       tr.style.display = !q || text.includes(q) ? '' : 'none';
@@ -36,6 +58,8 @@ export function TopbarSearch({
       });
     };
   }, [query]);
+
+  useEffect(() => () => publishQuery(''), []);
 
   const dark = tone === 'dark';
 
@@ -58,7 +82,8 @@ export function TopbarSearch({
       <input
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        placeholder="Search"
+        placeholder="Search this page"
+        aria-label="Search this page"
         className={cn(
           'w-full bg-transparent text-[13px] outline-none',
           dark

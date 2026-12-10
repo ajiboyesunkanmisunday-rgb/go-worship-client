@@ -3,23 +3,17 @@
 import { cn } from '@/lib/utils';
 import { LogOut, Settings, UserRound } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { getProfile, logout } from '@/lib/api/auth';
+import { getProfile, getSessionRoles } from '@/lib/api/auth';
+import { useSignOut } from '@/components/shared/use-sign-out';
 
-function roleLabel(roles: string[] | undefined): string {
-  if (!roles?.length) return 'Admin';
-  const r = roles[0];
-  const map: Record<string, string> = {
-    SUPER_ADMIN: 'Super Admin',
-    SYSTEM_ADMIN: 'System Admin',
-    CHURCH_ADMIN: 'Church Admin',
-    SERMON_ADMIN: 'Sermon Admin',
-    GROUP_LEADER: 'Group Leader',
-    MINISTRY_ADMIN: 'Ministry Admin',
-    ADMIN: 'Admin',
-  };
-  return map[r] ?? r.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+function roleLabel(roles: string[]): string {
+  if (!roles.length) return '';
+  const r = roles[0].replace(/^ROLE_/, '');
+  return r
+    .toLowerCase()
+    .replace(/_/g, ' ')
+    .replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
 export function AdminProfileMenu({
@@ -28,10 +22,11 @@ export function AdminProfileMenu({
   tone = 'light',
 }: {
   profileHref: string;
-  settingsHref: string;
+  /** Omit when the portal has no settings page apart from the profile. */
+  settingsHref?: string;
   tone?: 'light' | 'dark';
 }) {
-  const router = useRouter();
+  const signOut = useSignOut();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const [displayName, setDisplayName] = useState('');
@@ -40,11 +35,11 @@ export function AdminProfileMenu({
   useEffect(() => {
     getProfile()
       .then((p) => {
-        if (!p) return;
-        const full = p.displayName ?? [p.firstName, p.lastName].filter(Boolean).join(' ');
-        if (full) setDisplayName(full);
-        setDisplayRole(roleLabel(p.roles));
+        if (p.displayName) setDisplayName(p.displayName);
       })
+      .catch(() => {});
+    getSessionRoles()
+      .then((roles) => setDisplayRole(roleLabel(roles)))
       .catch(() => {});
   }, []);
 
@@ -64,10 +59,9 @@ export function AdminProfileMenu({
     };
   }, [open]);
 
-  const handleLogout = async () => {
+  const handleLogout = () => {
     setOpen(false);
-    try { await logout(); } catch { /* fall through */ }
-    router.push('/auth/login');
+    void signOut();
   };
 
   const initials = displayName
@@ -164,14 +158,16 @@ export function AdminProfileMenu({
               Profile
             </Link>
 
-            <Link
-              href={settingsHref}
-              onClick={() => setOpen(false)}
-              className="flex items-center gap-2.5 rounded-[8px] px-3 py-2.5 text-[13px] text-[#343434] no-underline transition-colors hover:bg-[#f4f7ff]"
-            >
-              <Settings className="size-4" />
-              Settings
-            </Link>
+            {settingsHref && (
+              <Link
+                href={settingsHref}
+                onClick={() => setOpen(false)}
+                className="flex items-center gap-2.5 rounded-[8px] px-3 py-2.5 text-[13px] text-[#343434] no-underline transition-colors hover:bg-[#f4f7ff]"
+              >
+                <Settings className="size-4" />
+                Settings
+              </Link>
+            )}
 
             <button
               type="button"

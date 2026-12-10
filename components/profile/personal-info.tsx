@@ -102,15 +102,7 @@ function ProfileInfo({ user }: ProfileInfoProps) {
         label="Phone Number"
         content={user?.phoneNumber || 'Not Specified'}
       />
-      <ProfileInfoItem
-        label="Location"
-        content={user?.location || 'Not Specified'}
-      />
-
-      <ProfileInfoItem
-        label="User role"
-        content={user?.role || 'Not Specified'}
-      />
+      {user?.role && <ProfileInfoItem label="User role" content={user.role} />}
     </div>
   );
 }
@@ -119,20 +111,12 @@ const profileFormSchema = z.object({
   firstName: z.string().min(1, {
     message: 'First name is required',
   }),
-  lastName: z.string().min(1, {
-    message: 'Last name is required',
-  }),
+  lastName: z.string(),
   email: z.email({
     message: 'Please enter a valid email address',
   }),
   phoneNumber: z.string().min(1, {
     message: 'Phone number is required',
-  }),
-  location: z.string().min(1, {
-    message: 'Location is required',
-  }),
-  userRole: z.string().min(1, {
-    message: 'User role is required',
   }),
 });
 
@@ -152,24 +136,25 @@ function ProfileInfoForm({ user, submitRef, onSuccess }: ProfileInfoFormProps) {
       lastName: user?.lastName || '',
       email: user?.email || '',
       phoneNumber: user?.phoneNumber || '',
-      location: user?.location || '',
-      userRole: user?.role || '',
     },
   });
 
   const submitHandler: SubmitHandler<ProfileFormSchema> = async (data) => {
     try {
-      await updateProfile({
+      const saved = await updateProfile({
         firstName: data.firstName,
         lastName: data.lastName,
         mobilePhone: data.phoneNumber,
       });
       toast.success('Profile updated');
-    } catch {
-      toast.error('Failed to update profile');
-      return;
+      onSuccess?.({
+        firstName: saved.firstName ?? '',
+        lastName: saved.lastName ?? '',
+        phoneNumber: saved.mobilePhone ?? '',
+      });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Failed to update profile');
     }
-    onSuccess?.({ firstName: data.firstName, lastName: data.lastName, phoneNumber: data.phoneNumber });
   };
 
   return (
@@ -235,40 +220,6 @@ function ProfileInfoForm({ user, submitRef, onSuccess }: ProfileInfoFormProps) {
               <FormLabel>Phone number</FormLabel>
               <FormControl>
                 <Input {...field} placeholder="Phone Number" />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        <FormField
-          control={form.control}
-          name="location"
-          render={({ field }) => (
-            <FormItem className="col-span-2 md:col-span-1">
-              <FormLabel>Location</FormLabel>
-              <FormControl>
-                <Input {...field} placeholder="Location" />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        <FormField
-          control={form.control}
-          name="userRole"
-          render={({ field }) => (
-            <FormItem className="col-span-2 md:col-span-1">
-              <FormLabel>User role</FormLabel>
-              <FormControl>
-                <Input
-                  readOnly
-                  disabled
-                  placeholder="User Role"
-                  value={field.value}
-                  ref={field.ref}
-                />
               </FormControl>
               <FormMessage />
             </FormItem>

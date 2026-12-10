@@ -183,7 +183,7 @@ export function PasswordForm({ onSuccess }: Props) {
             type="submit"
             disabled={submitting}
           >
-            {submitting ? 'Creating account…' : 'Verify'}
+            {submitting ? 'Creating account…' : 'Create account'}
           </Button>
 
           <div className="w-full flex justify-start items-center gap-2">

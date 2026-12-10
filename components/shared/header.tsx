@@ -1,10 +1,10 @@
 'use client';
 
 import { cn } from '@/lib/utils';
-import { Search } from 'lucide-react';
 import { CurrencyCircleDollarIcon } from '@/icons/currency';
 import { NotificationsBell } from '@/components/shared/notifications-bell';
 import { RoleSwitcher } from '@/components/shared/role-switcher';
+import { SidebarMobile } from '@/components/shared/sidebar';
 import { ProfileMenu } from '@/components/shared/profile-menu';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -54,14 +54,6 @@ function HeaderActions() {
 
       <NotificationsBell />
 
-      <div className="hidden h-9 w-[180px] items-center gap-2 rounded-[6px] border-[0.5px] border-[#cdcdcd] px-3 xl:flex">
-        <input
-          placeholder="Search your group"
-          className="w-full bg-transparent text-[12px] outline-none placeholder:text-brand-gray-400"
-        />
-        <Search className="size-4 shrink-0 text-brand-gray-400" />
-      </div>
-
       <ProfileMenu />
     </div>
   );
@@ -73,12 +65,15 @@ export function Header() {
       className={cn(
         // z-30 keeps the header (and its role-switcher / notifications dropdowns)
         // above the fixed sidebar (z-20), while staying below dialogs (z-50).
-        'fixed top-0 z-30 flex h-[80px] w-full items-center gap-4 border-b border-[#EDEDED]',
-        'bg-white px-6'
+        'fixed top-0 z-30 flex h-[80px] w-full items-center gap-2 border-b border-[#EDEDED]',
+        'bg-white px-3 sm:gap-4 sm:px-6'
       )}
     >
-      <RoleSwitcher />
-      <div className="h-8 w-px bg-[#EDEDED]" />
+      <SidebarMobile />
+      <div className="hidden lg:block">
+        <RoleSwitcher />
+      </div>
+      <div className="hidden h-8 w-px bg-[#EDEDED] lg:block" />
       <CompanyInfo />
       <div className="ml-auto">
         <HeaderActions />

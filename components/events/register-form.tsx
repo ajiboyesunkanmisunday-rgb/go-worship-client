@@ -1,71 +1,66 @@
 'use client';
 
-import { z } from 'zod';
-import { SubmitHandler, useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 import Image from 'next/image';
 import { ArrowLeft } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { SheetPage } from '../ui/sheet-page';
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '../ui/form';
-import { Input } from '../ui/input';
-import { NativeSelect, NativeSelectOption } from '../ui/native-select';
 import { Button } from '../ui/button';
-import { getSelfEvent } from '@/lib/api/tenant';
-import { toast } from 'sonner';
-import type { Event } from '@/types/event';
-
-const schema = z.object({
-  fullName: z.string().min(1, { message: 'Please enter your name' }),
-  email: z.email({ message: 'Please enter a valid email address' }),
-  phone: z.string().optional(),
-  // No asterisk on this one in the design, so it must not block submission.
-  // It rests on "Online" there, which is the default below.
-  joinMethod: z.string().optional(),
-});
-
-type Schema = z.infer<typeof schema>;
+import { FormAlert } from '../ui/form-alert';
+import { registerForEvent } from '@/lib/api/customer';
+import { EventsLoadError } from './events-load-error';
+import { findMemberEvent, formatEventTime, useMemberEvents } from './use-member-events';
 
 export function RegisterForm() {
   const router = useRouter();
-  const params = useParams<{ id: string }>();
-  const [event, setEvent] = useState<Event | null>(null);
+  const { id } = useParams<{ id: string }>();
+  const { state, reload } = useMemberEvents();
+  const [submitting, setSubmitting] = useState(false);
+  const [confirmed, setConfirmed] = useState(false);
+  const [error, setError] = useState('');
 
-  useEffect(() => {
-    getSelfEvent(params.id).then((e) => {
-      if (!e) return;
-      setEvent({
-        id: e.id,
-        name: e.name,
-        eventDate: e.eventDate,
-        eventTime: e.eventTime || '00:00',
-        location: e.location,
-        type: e.type,
-        status: e.status.toLowerCase(),
-        createdAt: e.createdAt,
-        registered: true,
-        eventImg: '',
-      });
-    }).catch(() => {});
-  }, [params.id]);
+  const event = state.status === 'ready' ? findMemberEvent(state, id) : undefined;
+  const isPast = state.status === 'ready' && state.past.some((e) => e.id === id);
 
-  const form = useForm<Schema>({
-    resolver: zodResolver(schema),
-    defaultValues: { fullName: '', email: '', phone: '', joinMethod: 'online' },
-  });
+  async function register() {
+    setSubmitting(true);
+    setError('');
+    try {
+      await registerForEvent(id);
+      setConfirmed(true);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Your registration could not be completed.');
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
-  const onSubmit: SubmitHandler<Schema> = async (_data) => {
-    // /self/events/:id/register not in backend — listed in KNOWN_LIMITATIONS.
-    toast.error('Event registration is not available — this endpoint does not exist in the current backend version.');
-  };
+  let content;
+  if (state.status === 'loading') {
+    content = <p role="status" className="text-center text-[14px] text-brand-gray-400">Loading event…</p>;
+  } else if (state.status === 'failed') {
+    content = <EventsLoadError unavailable={state.unavailable} onRetry={reload} />;
+  } else if (!event || isPast) {
+    content = <p className="text-center text-[14px] text-brand-gray-500">This event is not open for registration.</p>;
+  } else if (confirmed) {
+    content = <FormAlert variant="success">Your registration is confirmed.</FormAlert>;
+  } else if (event.registered) {
+    content = <p className="text-center text-[14px] text-brand-gray-500">You are already registered for this event.</p>;
+  } else if (!event.registrationRequired) {
+    content = <p className="text-center text-[14px] text-brand-gray-500">This event does not need registration.</p>;
+  } else {
+    content = (
+      <>
+        <p className="text-center text-[14px] text-brand-gray-500">
+          You will be registered with the name and contact details on your account.
+        </p>
+        {error && <FormAlert variant="error">{error}</FormAlert>}
+        <Button size="lg" type="button" className="h-[56px] w-full" disabled={submitting} onClick={() => void register()}>
+          {submitting ? 'Registering…' : 'Register'}
+        </Button>
+      </>
+    );
+  }
 
   return (
     <SheetPage
@@ -92,116 +87,16 @@ export function RegisterForm() {
             className="h-[22px] w-[64px]"
           />
           <h1 className="max-w-[420px] text-[24px] leading-[120%] font-bold -tracking-[0.02em] lg:text-[28px]">
-            Register for {event?.name ?? 'Event'}
+            Register for {event?.title ?? 'event'}
           </h1>
+          {event && (
+            <p className="text-[14px] text-brand-gray-500">
+              {[formatEventTime(event.startAt), event.location].filter(Boolean).join(' · ')}
+            </p>
+          )}
         </div>
 
-        {event?.eventImg && (
-          <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[12px]">
-            <Image
-              src={event.eventImg}
-              alt=""
-              fill
-              sizes="600px"
-              className="object-cover"
-            />
-          </div>
-        )}
-
-        <Form {...form}>
-          <form
-            className="flex w-full flex-col gap-5"
-            onSubmit={form.handleSubmit(onSubmit)}
-          >
-            <FormField
-              control={form.control}
-              name="fullName"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="text-[15px] font-medium">
-                    Full Name*
-                  </FormLabel>
-                  <FormControl>
-                    <Input
-                      className="h-[52px]"
-                      placeholder="Enter full name"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="email"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="text-[15px] font-medium">
-                    Email Address*
-                  </FormLabel>
-                  <FormControl>
-                    <Input
-                      type="email"
-                      className="h-[52px]"
-                      placeholder="Enter email address"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="phone"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="text-[15px] font-medium">
-                    Phone number
-                  </FormLabel>
-                  <FormControl>
-                    <Input
-                      className="h-[52px]"
-                      placeholder="Enter phone number"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="joinMethod"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="text-[15px] font-medium">
-                    How will you join the conference
-                  </FormLabel>
-                  <FormControl>
-                    <NativeSelect className="h-[52px]" {...field}>
-                      <NativeSelectOption value="online">
-                        Online
-                      </NativeSelectOption>
-                      <NativeSelectOption value="onsite">
-                        Onsite
-                      </NativeSelectOption>
-                    </NativeSelect>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <Button size="lg" type="submit" className="mt-2 h-[56px] w-full">
-              Register
-            </Button>
-          </form>
-        </Form>
+        {content}
       </div>
     </SheetPage>
   );

@@ -2,7 +2,7 @@
 
 import * as Dialog from '@radix-ui/react-dialog';
 import { cn } from '@/lib/utils';
-import { HelpCircle, Mail, MessageCircle, X } from 'lucide-react';
+import { HelpCircle, Mail, X } from 'lucide-react';
 import Image from 'next/image';
 import { useState } from 'react';
 
@@ -12,12 +12,6 @@ const CONTACTS = [
     label: 'Email support',
     value: 'support@go-worship.com',
     href: 'mailto:support@go-worship.com',
-  },
-  {
-    icon: MessageCircle,
-    label: 'Live chat',
-    value: 'Mon – Fri, 9am – 5pm EST',
-    href: '#',
   },
 ];
 
@@ -51,7 +45,7 @@ function HelpDialog({
               Need Help?
             </Dialog.Title>
             <Dialog.Description className="mt-1 text-[13px] text-brand-gray-500">
-              Our support team is here for you. Reach us any of these ways.
+              Email our support team and tell us what you need help with.
             </Dialog.Description>
           </div>
 

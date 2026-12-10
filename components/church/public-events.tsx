@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { toast } from 'sonner';
+import { LoadError } from '@/components/shared/load-error';
 import { UnavailableNotice, isUnavailableError } from '@/components/shared/unavailable-notice';
 import { PUBLIC_EVENTS_PAGE_SIZE, getPublicChurchEvents, type ChurchEvent } from '@/lib/api/church';
 import { downloadCalendar } from '@/lib/church-calendar';
@@ -17,8 +17,11 @@ export function PublicEvents() {
   const [page, setPage] = useState(0);
   const [loaded, setLoaded] = useState<{ page: number; events: ChurchEvent[] } | null>(null);
   const [unavailable, setUnavailable] = useState(false);
+  const [failedPage, setFailedPage] = useState<number | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   const events = loaded?.page === page ? loaded.events : null;
+  const failed = failedPage === page;
 
   useEffect(() => {
     let live = true;
@@ -27,11 +30,10 @@ export function PublicEvents() {
       .catch((e: unknown) => {
         if (!live) return;
         if (isUnavailableError(e)) setUnavailable(true);
-        else toast.error(e instanceof Error ? e.message : 'Could not load events.');
-        setLoaded({ page, events: [] });
+        else setFailedPage(page);
       });
     return () => { live = false; };
-  }, [page]);
+  }, [page, attempt]);
 
   return (
     <div className="flex flex-col gap-5">
@@ -42,10 +44,16 @@ export function PublicEvents() {
 
       {unavailable && (
         <UnavailableNotice title="Events are not available yet">
-          The platform API running on this server does not include public events.
+          This church has not made its events available online yet.
         </UnavailableNotice>
       )}
-      {!events && !unavailable && <p role="status" className="text-[13px] text-brand-gray-400">Loading upcoming events…</p>}
+      {failed && (
+        <LoadError
+          message="Events could not be loaded."
+          onRetry={() => { setFailedPage(null); setAttempt((n) => n + 1); }}
+        />
+      )}
+      {!events && !unavailable && !failed && <p role="status" className="text-[13px] text-brand-gray-400">Loading upcoming events…</p>}
       {events && !unavailable && events.length === 0 && page === 0 && (
         <p className="rounded-[14px] bg-white p-8 text-center text-[13px] text-brand-gray-500">
           No upcoming events have been published yet.
@@ -69,7 +77,9 @@ export function PublicEvents() {
             <div className="mt-auto flex flex-wrap items-center gap-2 pt-2">
               <button type="button" className={BUTTON} onClick={() => downloadCalendar(event)}>Add to calendar</button>
               {event.registrationRequired ? (
-                <Link href="/auth/login" className={PRIMARY}>Sign in to register</Link>
+                <Link href={`/auth/login?next=${encodeURIComponent(`/dashboard/events/${event.id}/register`)}`} className={PRIMARY}>
+                  Sign in to register
+                </Link>
               ) : (
                 <span className="text-[12px] text-brand-gray-500">No registration needed</span>
               )}

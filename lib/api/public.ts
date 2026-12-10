@@ -1,15 +1,13 @@
 /**
- * Public pages API — reference data and public event listings.
+ * Public pages API — reference data, the contact form and published website pages.
  *
  * Backend:
- *   GET /public/pages/events/upcoming
  *   GET /public/pages/reference/countries
  *   GET /public/pages/reference/currencies
- *   GET /public/pages/reference/states
- *   GET /public/pages/reference/cities
  */
 
 import { api } from './client';
+import type { SitePageView } from './system';
 import { executeRecaptchaWithKey } from '../recaptcha';
 
 export type CountryOption = {
@@ -27,17 +25,6 @@ export type CurrencyOption = {
   symbol?: string;
 };
 
-export type LocationPage = {
-  items?: { id?: number; name?: string; [key: string]: unknown }[];
-  page?: number;
-  size?: number;
-  hasNext?: boolean;
-};
-
-/** GET /public/pages/events/upcoming */
-export const getPublicUpcomingEvents = () =>
-  api.get<unknown[]>('/public/pages/events/upcoming');
-
 /** GET /public/pages/reference/countries */
 export const getPublicCountries = () =>
   api.get<CountryOption[]>('/public/pages/reference/countries');
@@ -45,18 +32,6 @@ export const getPublicCountries = () =>
 /** GET /public/pages/reference/currencies */
 export const getPublicCurrencies = () =>
   api.get<CurrencyOption[]>('/public/pages/reference/currencies');
-
-/** GET /public/pages/reference/states?countryCode={code} */
-export const getPublicStates = (countryCode?: string) =>
-  api.get<LocationPage>(
-    `/public/pages/reference/states${countryCode ? `?countryCode=${encodeURIComponent(countryCode)}` : ''}`
-  );
-
-/** GET /public/pages/reference/cities?stateId={id} */
-export const getPublicCities = (stateId?: number) =>
-  api.get<LocationPage>(
-    `/public/pages/reference/cities${stateId != null ? `?stateId=${stateId}` : ''}`
-  );
 
 /** GET /public/pages/contact/config */
 export const getContactMessageConfig = () =>
@@ -89,3 +64,10 @@ export async function sendContactMessage(siteKey: string, body: ContactMessageBo
   });
 }
 
+/** GET /public/site-pages/{slug} */
+export const getPublicSitePage = (slug: string) =>
+  api.get<SitePageView>(`/public/site-pages/${encodeURIComponent(slug)}`);
+
+/** GET /public/site-pages/{slug}/file, for a page published as a document. */
+export const publicSitePageFileUrl = (slug: string) =>
+  `/bff/gw/public/site-pages/${encodeURIComponent(slug)}/file`;

@@ -149,7 +149,7 @@ export function FinancialHistory({ scope }: { scope: HistoryScope }) {
 
       {unavailable && (
         <UnavailableNotice title="History is not available yet">
-          The platform API running on this server does not include this history, so it cannot be shown or exported.
+          This history is not available for your account yet, so it cannot be shown or exported.
         </UnavailableNotice>
       )}
       {error && (

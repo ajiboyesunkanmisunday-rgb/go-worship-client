@@ -13,6 +13,8 @@ import {
   type EventNotificationPreference,
 } from '@/lib/api/auth';
 import { useCommunications } from '@/components/shared/communications-provider';
+import { LoadError } from '@/components/shared/load-error';
+import { useLoad } from '@/lib/api/use-load';
 import { Archive, Bell } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
@@ -31,41 +33,34 @@ function formatDate(iso: string) {
   }
 }
 
+const loadNotifications = () => getInAppInbox('NOTIFICATION');
+
 export default function NotificationsPage() {
   const { refresh } = useCommunications();
-  const [items, setItems] = useState<InAppCommunication[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { data: items, failed, reload } = useLoad(loadNotifications);
+  const preference = useLoad(getInAppEventNotificationPreference);
+  const [savedPreference, setSavedPreference] = useState<EventNotificationPreference>();
   const [upcomingEvents, setUpcomingEvents] = useState<unknown[]>([]);
-  const [notifPref, setNotifPref] = useState<EventNotificationPreference>({});
   const [savingPref, setSavingPref] = useState(false);
-
-  const load = async () => {
-    try {
-      const data = await getInAppInbox('NOTIFICATION');
-      setItems(data);
-    } catch {
-      toast.error('Could not load notifications.');
-    } finally {
-      setLoading(false);
-    }
-  };
+  const notifPref = savedPreference ?? preference.data;
 
   useEffect(() => {
-    void load();
     getInAppUpcomingEvents().then((data) => { if (Array.isArray(data)) setUpcomingEvents(data); }).catch(() => {});
-    getInAppEventNotificationPreference().then(setNotifPref).catch(() => {});
-    const handler = () => void load();
-    window.addEventListener('gw:communication', handler);
-    return () => window.removeEventListener('gw:communication', handler);
   }, []);
 
+  useEffect(() => {
+    window.addEventListener('gw:communication', reload);
+    return () => window.removeEventListener('gw:communication', reload);
+  }, [reload]);
+
   const handleToggleNotifPref = async () => {
+    if (!notifPref) return;
     setSavingPref(true);
     try {
       const updated = await updateInAppEventNotificationPreference({
         eventNotificationsEnabled: !notifPref.eventNotificationsEnabled,
       });
-      setNotifPref(updated);
+      setSavedPreference(updated);
     } catch {
       toast.error('Could not update preference.');
     } finally {
@@ -81,7 +76,8 @@ export default function NotificationsPage() {
       } else {
         await markInAppReceiptRead(item.receiptId);
       }
-      await Promise.all([load(), refresh()]);
+      reload();
+      await refresh();
     } catch {
       toast.error('Failed to update notification.');
     }
@@ -91,7 +87,8 @@ export default function NotificationsPage() {
     if (!item.receiptId) return;
     try {
       await archiveInAppReceipt(item.receiptId);
-      await Promise.all([load(), refresh()]);
+      reload();
+      await refresh();
     } catch {
       toast.error('Failed to archive notification.');
     }
@@ -106,27 +103,44 @@ export default function NotificationsPage() {
           </span>
           <div>
             <h1 className="text-[22px] font-bold">Notifications</h1>
-            <p className="text-[13px] text-brand-gray-500">
-              {items.filter((i) => !i.read).length} unread
-            </p>
+            {items && (
+              <p className="text-[13px] text-brand-gray-500">
+                {items.filter((i) => !i.read).length} unread
+              </p>
+            )}
           </div>
         </div>
         <div className="flex items-center gap-2 rounded-[8px] border border-[#e8e8e8] bg-white px-3 py-2">
           <span className="text-[12px] text-brand-gray-500">Event notifications</span>
-          <button
-            type="button"
-            disabled={savingPref}
-            onClick={() => void handleToggleNotifPref()}
-            className={cn(
-              'relative h-5 w-9 rounded-full transition-colors disabled:opacity-50',
-              notifPref.eventNotificationsEnabled ? 'bg-[#34a853]' : 'bg-[#ddd]'
-            )}
-          >
-            <span className={cn(
-              'absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform',
-              notifPref.eventNotificationsEnabled ? 'left-4' : 'left-0.5'
-            )} />
-          </button>
+          {notifPref ? (
+            <button
+              type="button"
+              role="switch"
+              aria-checked={Boolean(notifPref.eventNotificationsEnabled)}
+              aria-label="Event notifications"
+              disabled={savingPref}
+              onClick={() => void handleToggleNotifPref()}
+              className={cn(
+                'relative h-5 w-9 rounded-full transition-colors disabled:opacity-50',
+                notifPref.eventNotificationsEnabled ? 'bg-[#34a853]' : 'bg-[#ddd]'
+              )}
+            >
+              <span className={cn(
+                'absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform',
+                notifPref.eventNotificationsEnabled ? 'left-4' : 'left-0.5'
+              )} />
+            </button>
+          ) : preference.failed ? (
+            <button
+              type="button"
+              onClick={preference.reload}
+              className="text-[12px] font-medium text-red-700 hover:underline"
+            >
+              Could not load. Try again
+            </button>
+          ) : (
+            <span className="text-[12px] text-brand-gray-400">Loading…</span>
+          )}
         </div>
       </div>
 
@@ -149,20 +163,22 @@ export default function NotificationsPage() {
       )}
 
       <div className="flex flex-col gap-2">
-        {loading && (
+        {failed && <LoadError message="Your notifications could not be loaded." onRetry={reload} />}
+
+        {!failed && !items && (
           <div className="flex items-center justify-center py-16">
             <span className="size-6 animate-spin rounded-full border-2 border-brand-blue border-t-transparent" />
           </div>
         )}
 
-        {!loading && items.length === 0 && (
+        {items?.length === 0 && (
           <div className="flex flex-col items-center justify-center gap-3 rounded-[14px] bg-white py-16">
             <Bell className="size-10 text-brand-gray-300" />
             <p className="text-[15px] text-brand-gray-400">No notifications yet.</p>
           </div>
         )}
 
-        {items.map((item) => (
+        {items?.map((item) => (
           <div
             key={item.id}
             className={cn(

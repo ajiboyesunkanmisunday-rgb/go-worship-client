@@ -92,6 +92,14 @@ export const googleLogin = (payload: GoogleLoginRequest) =>
 
 export const logout = () => authRoute<{ ok: true }>('/bff/auth/logout');
 
+/** GET /bff/auth/roles. The signed-in user's roles, for choosing which portal links to show. */
+export async function getSessionRoles(): Promise<string[]> {
+  const res = await fetch('/bff/auth/roles', { credentials: 'same-origin' });
+  if (!res.ok) throw new ApiError('Could not load your roles.', res.status, null);
+  const body = (await res.json()) as { roles?: string[] };
+  return body.roles ?? [];
+}
+
 export const completeFirstLogin = (payload: CompleteFirstLoginRequest) =>
   authRoute<{ ok: true; roles: string[] }>(
     '/bff/auth/first-login/complete',
@@ -169,19 +177,70 @@ export const changePassword = (
 
 /* ---------------- Self profile ---------------- */
 
-export type Profile = {
+/** SelfProfileResponse, returned by GET and PUT /self/profile and the avatar upload. */
+type SelfProfile = {
   id?: string;
+  fullName?: string;
+  email?: string;
+  phone?: string;
+  jobTitle?: string;
+  department?: string;
+  preferredLocale?: string;
+  preferredTimezone?: string;
+  marketingOptIn?: boolean;
+  avatarPath?: string;
+};
+
+/** The API stores a single name; the screens show it as first and last names. */
+export type Profile = SelfProfile & {
   firstName?: string;
   lastName?: string;
   displayName?: string;
-  email?: string;
   mobilePhone?: string;
-  roles?: string[];
+  /** Set only when `avatarPath` is an address a browser can load, not a storage key. */
+  avatarUrl?: string;
 };
 
-export const getProfile = () => api.get<Profile>('/self/profile');
-export const updateProfile = (payload: Partial<Profile>) =>
-  api.put<Profile>('/self/profile', payload);
+function toProfile(stored: SelfProfile): Profile {
+  const [firstName = '', ...otherNames] = (stored.fullName ?? '').trim().split(/\s+/);
+  const path = stored.avatarPath ?? '';
+  return {
+    ...stored,
+    firstName,
+    lastName: otherNames.join(' '),
+    displayName: stored.fullName,
+    mobilePhone: stored.phone,
+    avatarUrl: /^(https:\/\/|\/(?!\/))/i.test(path) ? path : undefined,
+  };
+}
+
+export const getProfile = () => api.get<SelfProfile>('/self/profile').then(toProfile);
+
+/**
+ * PUT /self/profile. The stored values are sent along with the changes, so a
+ * field the calling screen does not edit is not cleared.
+ */
+export async function updateProfile(changes: Partial<Profile>): Promise<Profile> {
+  const current = await getProfile();
+  const renamed = changes.firstName !== undefined || changes.lastName !== undefined;
+  const fullName = renamed
+    ? [changes.firstName ?? current.firstName, changes.lastName ?? current.lastName]
+        .filter(Boolean)
+        .join(' ')
+    : (changes.fullName ?? current.fullName);
+
+  const saved = await api.put<SelfProfile>('/self/profile', {
+    fullName,
+    email: changes.email ?? current.email,
+    phone: changes.mobilePhone ?? changes.phone ?? current.phone,
+    jobTitle: current.jobTitle,
+    department: current.department,
+    preferredLocale: current.preferredLocale,
+    preferredTimezone: current.preferredTimezone,
+    marketingOptIn: current.marketingOptIn,
+  });
+  return toProfile(saved);
+}
 
 /* ---------------- Active sessions (confirmed: DO chunk) ---------------- */
 
@@ -418,7 +477,7 @@ export async function uploadSelfAvatar(file: File): Promise<Profile> {
     const body = await res.json().catch(() => null);
     throw new Error((body as Record<string, unknown>)?.message as string || `Upload failed (${res.status})`);
   }
-  return res.json() as Promise<Profile>;
+  return toProfile((await res.json()) as SelfProfile);
 }
 
 /* -------- Auth token / policy / status -------- */
@@ -454,19 +513,10 @@ export const startGuestOtp = (email: string, captchaToken: string) =>
 
 /** POST /bff/auth/guest/otp/verify — verifies OTP, sets guest session cookie */
 export const verifyGuestOtp = (email: string, tokenId: string, code: string) =>
-  authRoute<{ ok: boolean; userType?: string; canUpgrade?: boolean }>(
+  authRoute<{ ok: boolean; userType?: string }>(
     '/bff/auth/guest/otp/verify',
     { email, tokenId, code }
   );
-
-/** POST /tenant/admin/users/guests/upgrade-to-customer — not implemented in backend; listed in KNOWN_LIMITATIONS. */
-export const upgradeGuestToCustomer = (_payload: {
-  displayName?: string;
-  rawPassword?: string;
-  confirmPassword?: string;
-}): Promise<unknown> => {
-  throw new Error('Guest account upgrade is not available — this endpoint does not exist in the current backend version.');
-};
 
 /* -------- In-App Communications (/in-app/communications) --------------- */
 

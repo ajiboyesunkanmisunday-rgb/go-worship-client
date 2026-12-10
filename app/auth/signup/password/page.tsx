@@ -7,8 +7,8 @@ export default function PasswordPage() {
   const router = useRouter();
 
   return (
-    <WizardShell step={2} backHref="/auth/signup/account-details">
-      <PasswordForm onSuccess={() => router.push('/auth/signup/otp-verify')} />
+    <WizardShell step={2} totalSteps={2} backHref="/auth/signup/account-details">
+      <PasswordForm onSuccess={() => router.push('/auth/signup/success')} />
     </WizardShell>
   );
 }

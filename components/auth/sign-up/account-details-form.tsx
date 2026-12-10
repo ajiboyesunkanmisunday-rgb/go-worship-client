@@ -25,8 +25,7 @@ import { useSiteContext } from '@/lib/site-context';
 
 /**
  * Required-ness follows the red asterisks in the design: First Name, Last
- * Name, Email, Phone Number and Church Position are marked required; Church,
- * Gender and Location are not.
+ * Name, Email, Phone Number and Church Position are marked required.
  *
  * `church` is the tenant the user is signing up under. It's resolved from the
  * domain rather than chosen, so the field is display-only.
@@ -47,8 +46,6 @@ const formSchema = z.object({
   churchPosition: z.string({ error: 'Church position is required' }).min(1, {
     message: 'Church position is required',
   }),
-  gender: z.string().optional(),
-  location: z.string().optional(),
 });
 
 type FormSchema = z.infer<typeof formSchema>;
@@ -88,8 +85,6 @@ export function AccountDetailsForm({ onSuccess }: Props) {
       email: storedData.email || '',
       phoneNumber: storedData.phoneNumber || '',
       churchPosition: storedData.churchPosition || '',
-      gender: storedData.gender || '',
-      location: storedData.location || '',
     },
   });
 
@@ -226,52 +221,6 @@ export function AccountDetailsForm({ onSuccess }: Props) {
                     </NativeSelectOption>
                     <NativeSelectOption value="guest">
                       Guest
-                    </NativeSelectOption>
-                  </NativeSelect>
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          <FormField
-            control={form.control}
-            name="gender"
-            render={({ field }) => (
-              <FormItem className="col-span-2 md:col-span-1">
-                <FormLabel>Gender</FormLabel>
-                <FormControl>
-                  <NativeSelect {...field}>
-                    <NativeSelectOption value="" disabled hidden>Male</NativeSelectOption>
-                    <NativeSelectOption value="male">Male</NativeSelectOption>
-                    <NativeSelectOption value="female">
-                      Female
-                    </NativeSelectOption>
-                  </NativeSelect>
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          <FormField
-            control={form.control}
-            name="location"
-            render={({ field }) => (
-              <FormItem className="col-span-2 md:col-span-1">
-                <FormLabel>Location</FormLabel>
-                <FormControl>
-                  <NativeSelect {...field} className="w-full">
-                    <NativeSelectOption value="" disabled hidden>Campus 4</NativeSelectOption>
-                    <NativeSelectOption value="campus_4">
-                      Campus 4
-                    </NativeSelectOption>
-                    <NativeSelectOption value="zone_2">Zone 2</NativeSelectOption>
-                    <NativeSelectOption value="campus_1">
-                      Campus 1
-                    </NativeSelectOption>
-                    <NativeSelectOption value="head_quarters">
-                      Head Quarters
                     </NativeSelectOption>
                   </NativeSelect>
                 </FormControl>

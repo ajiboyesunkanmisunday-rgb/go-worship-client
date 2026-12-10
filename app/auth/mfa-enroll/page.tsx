@@ -8,6 +8,7 @@ import {
   beginMfaEnrollment,
   completeEmailMfaEnrollment,
   completeTotpMfaEnrollment,
+  getSessionRoles,
   type OtpEmailEnrollBeginResponse,
   type TotpEnrollBeginResponse,
 } from '@/lib/api/auth';
@@ -105,7 +106,8 @@ function MfaEnrollInner({ shellProps }: { shellProps?: ShellProps }) {
       });
     }
     setPhase('done');
-    const destination = nextPath ?? '/dashboard';
+    const destination =
+      nextPath ?? portalForRoles(await getSessionRoles().catch(() => []));
     router.replace(destination);
   };
 

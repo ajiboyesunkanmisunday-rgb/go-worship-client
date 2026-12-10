@@ -31,10 +31,8 @@ export function TableCard({
   filterOptions?: string[];
   filterAll?: string;
   /**
-   * When true (default) the dropdown filters rows by matching their text.
-   * Set false for a decorative dropdown that only displays a selection — e.g.
-   * the design's date-range picker or a "sort by" column selector, where the
-   * options don't correspond to row content and Search is the real filter.
+   * When true (default) the dropdown filters rows by matching their text. When
+   * false the options do not correspond to row content, so no dropdown is shown.
    */
   filterByRow?: boolean;
   children: React.ReactNode;
@@ -101,7 +99,7 @@ export function TableCard({
           >
             Export CSV
           </button>
-          {filterOptions && (
+          {filterOptions && filterByRow && (
             <select
               value={filter}
               onChange={(e) => setFilter(e.target.value)}

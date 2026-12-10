@@ -60,7 +60,6 @@ export async function POST(req: NextRequest) {
     ok: true,
     userType: data?.claims?.userType ?? 'CUSTOMER_GUEST',
     roles: data?.claims?.roles ?? [],
-    canUpgrade: true,
   });
 
   setSessionCookies(res, accessToken, data?.refreshToken ?? null);

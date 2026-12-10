@@ -4,8 +4,9 @@
  * Member giving form — authenticated customer checkout via LeadRemit gateway.
  *
  * Live flow:
- *   POST /customer/payments/donations   → CheckoutSessionResponse { requiresRedirect, redirectUrl }
- *   window.location.href = redirectUrl  → hosted payment page navigates away
+ *   GET  /customer/recurring-giving/options → the church's funds, campuses and currencies
+ *   POST /customer/payments/donations       → CheckoutSessionResponse { requiresRedirect, redirectUrl }
+ *   window.location.href = redirectUrl      → hosted payment page navigates away
  */
 
 import { z } from 'zod';
@@ -29,15 +30,19 @@ import { Input } from '../ui/input';
 import { NativeSelect, NativeSelectOption } from '../ui/native-select';
 import { Button } from '../ui/button';
 import { getCheckoutConfig, chooseIntegration, startCollectJs, type CheckoutConfig } from '@/lib/api/checkout';
-import { createCustomerDonation, exchangeCustomerCollectJsToken } from '@/lib/api/customer';
+import {
+  createCustomerDonation,
+  exchangeCustomerCollectJsToken,
+  getRecurringGivingOptions,
+  type RecurringGivingOptions,
+} from '@/lib/api/customer';
 
 const schema = z.object({
   fullName: z.string().optional(),
   email: z.email({ message: 'Please enter a valid email address' }),
-  donorDetails: z.string().optional(),
-  campusId: z.string().optional(),
-  currency: z.string().optional(),
-  amount: z.string().min(1, { message: 'Please enter an amount' }),
+  campusId: z.string().min(1, { message: 'Please select a campus' }),
+  currency: z.string().min(1, { message: 'Please select a currency' }),
+  amount: z.string().refine((v) => Number(v) > 0, { message: 'Please enter an amount' }),
   purpose: z.string().min(1, { message: 'Please select a purpose' }),
   note: z.string().optional(),
 });
@@ -47,6 +52,7 @@ type Schema = z.infer<typeof schema>;
 export function DonateForm() {
   const router = useRouter();
   const [config, setConfig] = useState<CheckoutConfig | null>(null);
+  const [options, setOptions] = useState<RecurringGivingOptions | null>(null);
   const [configError, setConfigError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -55,9 +61,8 @@ export function DonateForm() {
     defaultValues: {
       fullName: '',
       email: '',
-      donorDetails: '',
       campusId: '',
-      currency: 'USD',
+      currency: '',
       amount: '',
       purpose: '',
       note: '',
@@ -65,10 +70,16 @@ export function DonateForm() {
   });
 
   useEffect(() => {
-    getCheckoutConfig()
-      .then((cfg) => {
+    Promise.all([getCheckoutConfig(), getRecurringGivingOptions()])
+      .then(([cfg, available]) => {
         setConfig(cfg);
-        if (cfg.currencies?.[0]) form.setValue('currency', cfg.currencies[0]);
+        setOptions(available);
+        if (!available.funds?.length || !available.campuses?.length || !available.currencies?.length) {
+          setConfigError('Your church has not finished setting up online giving yet.');
+          return;
+        }
+        form.setValue('currency', available.currencies[0].code);
+        if (available.campuses.length === 1) form.setValue('campusId', available.campuses[0].id);
       })
       .catch((e) => {
         setConfigError(
@@ -85,26 +96,25 @@ export function DonateForm() {
     }
 
     setSubmitting(true);
-    const amount = parseFloat(data.amount);
-    const currency = data.currency || 'USD';
 
     try {
-      const integrationType = chooseIntegration(config ?? {});
+      const integrationType = chooseIntegration(config);
       const session = await createCustomerDonation({
-        campusId: data.campusId ?? '',
+        campusId: data.campusId,
         fundId: data.purpose,
-        amount,
-        currency,
+        amount: parseFloat(data.amount),
+        currency: data.currency,
         idempotencyKey: crypto.randomUUID(),
         integrationType,
         redirectPreference: 'PAYMENT_STATUS',
         donorName: data.fullName || undefined,
         donorEmail: data.email,
+        note: data.note?.trim() || undefined,
       });
 
       if (integrationType === 'COLLECT_JS') {
         if (!session.paymentReference) throw new Error('Payment reference missing. Please try again.');
-        if (!config?.publicKey) throw new Error('Payment configuration missing. Please contact support.');
+        if (!config.publicKey) throw new Error('Payment configuration missing. Please contact support.');
         const paymentToken = await startCollectJs(config.publicKey);
         const tokenSession = await exchangeCustomerCollectJsToken(session.paymentReference, paymentToken);
         if (!tokenSession.redirectUrl) throw new Error('Checkout session did not return a redirect URL. Please try again.');
@@ -198,44 +208,22 @@ export function DonateForm() {
 
             <FormField
               control={form.control}
-              name="donorDetails"
+              name="campusId"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-[15px] font-medium">
-                    Donor Details
-                  </FormLabel>
+                  <FormLabel className="text-[15px] font-medium">Campus*</FormLabel>
                   <FormControl>
                     <NativeSelect className="h-[52px]" {...field}>
-                      <NativeSelectOption value="">Select donor type</NativeSelectOption>
-                      <NativeSelectOption value="member">Member</NativeSelectOption>
-                      <NativeSelectOption value="guest">Guest</NativeSelectOption>
+                      <NativeSelectOption value="">Select a campus</NativeSelectOption>
+                      {(options?.campuses ?? []).map((c) => (
+                        <NativeSelectOption key={c.id} value={c.id}>{c.name}</NativeSelectOption>
+                      ))}
                     </NativeSelect>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
-
-            {(config?.campuses?.length ?? 0) > 0 && (
-              <FormField
-                control={form.control}
-                name="campusId"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-[15px] font-medium">Campus</FormLabel>
-                    <FormControl>
-                      <NativeSelect className="h-[52px]" {...field}>
-                        <NativeSelectOption value="">Select a campus</NativeSelectOption>
-                        {config!.campuses!.map((c) => (
-                          <NativeSelectOption key={c.id} value={c.id}>{c.name}</NativeSelectOption>
-                        ))}
-                      </NativeSelect>
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            )}
 
             <FormField
               control={form.control}
@@ -247,8 +235,8 @@ export function DonateForm() {
                   </FormLabel>
                   <FormControl>
                     <NativeSelect className="h-[52px]" {...field}>
-                      {(config?.currencies ?? ['USD', 'CAD', 'NGN', 'GBP']).map((c) => (
-                        <NativeSelectOption key={c} value={c}>{c}</NativeSelectOption>
+                      {(options?.currencies ?? []).map((c) => (
+                        <NativeSelectOption key={c.code} value={c.code}>{c.code}</NativeSelectOption>
                       ))}
                     </NativeSelect>
                   </FormControl>
@@ -282,20 +270,9 @@ export function DonateForm() {
                   <FormControl>
                     <NativeSelect className="h-[52px]" {...field}>
                       <NativeSelectOption value="">Select a purpose</NativeSelectOption>
-                      {(config?.funds ?? []).length > 0
-                        ? config!.funds!.map((f) => (
-                            <NativeSelectOption key={f.id} value={f.id}>
-                              {f.name}
-                            </NativeSelectOption>
-                          ))
-                        : (
-                          <>
-                            <NativeSelectOption value="tithe">Tithe</NativeSelectOption>
-                            <NativeSelectOption value="offering">Offering</NativeSelectOption>
-                            <NativeSelectOption value="thanksgiving">Thanksgiving</NativeSelectOption>
-                            <NativeSelectOption value="others">Others</NativeSelectOption>
-                          </>
-                        )}
+                      {(options?.funds ?? []).map((f) => (
+                        <NativeSelectOption key={f.id} value={f.id}>{f.name}</NativeSelectOption>
+                      ))}
                     </NativeSelect>
                   </FormControl>
                   <FormMessage />
@@ -320,7 +297,7 @@ export function DonateForm() {
             <Button
               size="lg"
               type="submit"
-              disabled={submitting || !!configError}
+              disabled={submitting || !options || !!configError}
               className="mt-2 h-[56px] w-full"
             >
               {submitting ? 'Processing…' : 'Give Generously'}

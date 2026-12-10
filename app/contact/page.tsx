@@ -18,6 +18,7 @@ export default async function ContactPage() {
   const address = branding?.publicAddress;
   const phone = branding?.publicPhone;
   const publicEmail = branding?.publicEmail;
+  const hasContactDetails = Boolean(address || phone || publicEmail);
 
   return (
     <div className="min-h-screen bg-[#fafbff]">
@@ -30,57 +31,61 @@ export default async function ContactPage() {
           </p>
         </div>
 
-        <div className="grid gap-10 lg:grid-cols-[320px_1fr]">
-          {/* Left column — contact cards */}
-          <div className="flex flex-col gap-5">
-            <ContactCard
-              icon={<MapPin className="size-5 text-brand-blue" />}
-              title="Our address"
-              content={address ?? '100 N. Holliday Street, Baltimore, MD 21202'}
-              action={
-                <a
-                  href={`https://maps.google.com/?q=${encodeURIComponent(address ?? '100 N. Holliday Street, Baltimore, MD 21202')}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-[13px] font-medium text-brand-blue hover:underline"
-                >
-                  Get directions
-                  <ExternalLink className="size-3" />
-                </a>
-              }
-            />
-            <ContactCard
-              icon={<Phone className="size-5 text-brand-blue" />}
-              title="Call the church"
-              content={phone ?? ''}
-              action={
-                phone ? (
-                  <a
-                    href={`tel:${phone}`}
-                    className="text-[13px] font-medium text-brand-blue hover:underline"
-                  >
-                    {phone}
-                  </a>
-                ) : null
-              }
-            />
-            <ContactCard
-              icon={<Mail className="size-5 text-brand-blue" />}
-              title="Email our team"
-              label="DROP US A LINE"
-              content={publicEmail ?? 'support@go-worship.com'}
-              action={
-                <a
-                  href={`mailto:${publicEmail ?? 'support@go-worship.com'}`}
-                  className="text-[13px] font-medium text-brand-blue hover:underline break-all"
-                >
-                  {publicEmail ?? 'support@go-worship.com'}
-                </a>
-              }
-            />
-          </div>
+        <div className={hasContactDetails ? 'grid gap-10 lg:grid-cols-[320px_1fr]' : 'max-w-2xl'}>
+          {hasContactDetails && (
+            <div className="flex flex-col gap-5">
+              {address && (
+                <ContactCard
+                  icon={<MapPin className="size-5 text-brand-blue" />}
+                  title="Our address"
+                  content={address}
+                  action={
+                    <a
+                      href={`https://maps.google.com/?q=${encodeURIComponent(address)}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 text-[13px] font-medium text-brand-blue hover:underline"
+                    >
+                      Get directions
+                      <ExternalLink className="size-3" />
+                    </a>
+                  }
+                />
+              )}
+              {phone && (
+                <ContactCard
+                  icon={<Phone className="size-5 text-brand-blue" />}
+                  title="Call the church"
+                  content={phone}
+                  action={
+                    <a
+                      href={`tel:${phone}`}
+                      className="text-[13px] font-medium text-brand-blue hover:underline"
+                    >
+                      {phone}
+                    </a>
+                  }
+                />
+              )}
+              {publicEmail && (
+                <ContactCard
+                  icon={<Mail className="size-5 text-brand-blue" />}
+                  title="Email our team"
+                  label="DROP US A LINE"
+                  content={publicEmail}
+                  action={
+                    <a
+                      href={`mailto:${publicEmail}`}
+                      className="text-[13px] font-medium text-brand-blue hover:underline break-all"
+                    >
+                      {publicEmail}
+                    </a>
+                  }
+                />
+              )}
+            </div>
+          )}
 
-          {/* Right column — enquiry form */}
           <div className="rounded-[20px] bg-white p-8 shadow-sm">
             <ContactForm />
           </div>

@@ -1,11 +1,10 @@
 'use client';
 
-import { useState, useEffect } from 'react';
 import { NotepadIcon2 } from '@/icons/notes';
 import { cn } from '@/lib/utils';
 import { Button } from '../ui/button';
 import Link from 'next/link';
-import { getSelfEvents } from '@/lib/api/tenant';
+import { useMemberEvents } from './use-member-events';
 
 type AnalyticsCardProps = {
   title: string;
@@ -72,24 +71,9 @@ function AnalyticsCard({
 }
 
 export function Analytics() {
-  const [counts, setCounts] = useState({ upcoming: 0, registered: 0, past: 0 });
-
-  useEffect(() => {
-    getSelfEvents()
-      .then((data) => {
-        const upcoming = data.filter((e) => {
-          const s = e.status.toLowerCase();
-          return s.includes('upcoming') || s === 'active';
-        }).length;
-        const past = data.filter((e) => {
-          const s = e.status.toLowerCase();
-          return s.includes('past') || s.includes('completed') || s.includes('ended');
-        }).length;
-        const registered = data.length;
-        setCounts({ upcoming, registered, past });
-      })
-      .catch(() => {});
-  }, []);
+  const { state } = useMemberEvents();
+  const count = (list: 'upcoming' | 'registered' | 'past') =>
+    state.status === 'ready' ? String(state[list].length) : '—';
 
   return (
     <div className="w-full flex flex-col justify-start items-start gap-10">
@@ -114,19 +98,19 @@ export function Analytics() {
       <div className="w-full grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-4">
         <AnalyticsCard
           title="Upcoming Events"
-          value={String(counts.upcoming)}
+          value={count('upcoming')}
           className="bg-[#E9F2FE]"
           href="/dashboard/events/upcoming"
         />
         <AnalyticsCard
           title="Registered Events"
-          value={String(counts.registered)}
+          value={count('registered')}
           className="bg-[#FFF7E9]"
           href="/dashboard/events/registered"
         />
         <AnalyticsCard
           title="Past Events"
-          value={String(counts.past)}
+          value={count('past')}
           className="bg-[#FFFFFF]"
           iconBgColor="#F6F6F6"
           href="/dashboard/events/past"

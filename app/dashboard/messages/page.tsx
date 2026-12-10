@@ -9,8 +9,10 @@ import {
   type InAppCommunication,
 } from '@/lib/api/auth';
 import { useCommunications } from '@/components/shared/communications-provider';
+import { LoadError } from '@/components/shared/load-error';
+import { useLoad } from '@/lib/api/use-load';
 import { Archive, Bell, Mail } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { toast } from 'sonner';
 
 function formatDate(iso: string) {
@@ -27,28 +29,16 @@ function formatDate(iso: string) {
   }
 }
 
+const loadMessages = () => getInAppInbox('MESSAGE');
+
 export default function MessagesPage() {
   const { refresh } = useCommunications();
-  const [items, setItems] = useState<InAppCommunication[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  const load = async () => {
-    try {
-      const data = await getInAppInbox('MESSAGE');
-      setItems(data);
-    } catch {
-      toast.error('Could not load messages.');
-    } finally {
-      setLoading(false);
-    }
-  };
+  const { data: items, failed, reload } = useLoad(loadMessages);
 
   useEffect(() => {
-    void load();
-    const handler = () => void load();
-    window.addEventListener('gw:communication', handler);
-    return () => window.removeEventListener('gw:communication', handler);
-  }, []);
+    window.addEventListener('gw:communication', reload);
+    return () => window.removeEventListener('gw:communication', reload);
+  }, [reload]);
 
   const toggleRead = async (item: InAppCommunication) => {
     if (!item.receiptId) return;
@@ -58,7 +48,8 @@ export default function MessagesPage() {
       } else {
         await markInAppReceiptRead(item.receiptId);
       }
-      await Promise.all([load(), refresh()]);
+      reload();
+      await refresh();
     } catch {
       toast.error('Failed to update message.');
     }
@@ -68,7 +59,8 @@ export default function MessagesPage() {
     if (!item.receiptId) return;
     try {
       await archiveInAppReceipt(item.receiptId);
-      await Promise.all([load(), refresh()]);
+      reload();
+      await refresh();
     } catch {
       toast.error('Failed to archive message.');
     }
@@ -82,27 +74,31 @@ export default function MessagesPage() {
         </span>
         <div>
           <h1 className="text-[22px] font-bold">Messages</h1>
-          <p className="text-[13px] text-brand-gray-500">
-            {items.filter((i) => !i.read).length} unread
-          </p>
+          {items && (
+            <p className="text-[13px] text-brand-gray-500">
+              {items.filter((i) => !i.read).length} unread
+            </p>
+          )}
         </div>
       </div>
 
       <div className="flex flex-col gap-2">
-        {loading && (
+        {failed && <LoadError message="Your messages could not be loaded." onRetry={reload} />}
+
+        {!failed && !items && (
           <div className="flex items-center justify-center py-16">
             <span className="size-6 animate-spin rounded-full border-2 border-brand-blue border-t-transparent" />
           </div>
         )}
 
-        {!loading && items.length === 0 && (
+        {items?.length === 0 && (
           <div className="flex flex-col items-center justify-center gap-3 rounded-[14px] bg-white py-16">
             <Mail className="size-10 text-brand-gray-300" />
             <p className="text-[15px] text-brand-gray-400">No messages yet.</p>
           </div>
         )}
 
-        {items.map((item) => (
+        {items?.map((item) => (
           <div
             key={item.id}
             className={cn(

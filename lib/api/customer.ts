@@ -1,107 +1,74 @@
 /**
- * Customer (member) payment history, payment methods, recurring giving and documents.
+ * Customer (member) payment history, payment methods, recurring giving and events.
  *
  * Backend:
- *   GET  /customer/payments                    → Page<EntityTransport>
- *   GET  /customer/payments/{id}               → EntityTransport
+ *   GET  /customer/payments                    → Page<PaymentResponse>
+ *   GET  /customer/payments/{id}               → PaymentResponse
+ *   GET  /member/contributions                 → Page<ContributionHistoryRow>
  *   GET  /customer/payment-methods             → PaymentMethodResponse[]
  *   GET  /customer/recurring-giving            → RecurringGivingSchedule[]
  *   POST /customer/payments/donations          → CheckoutSessionResponse
- *   GET  /customer/documents/{documentId}/download
  */
 
 import { api } from './client';
 import type { CheckoutSessionResponse, IntegrationType, RedirectPreference } from './checkout';
+import type { ChurchEvent, Page } from './church';
 
 export type PaymentResponse = {
   id: string;
-  paymentReference: string;
-  purpose?: string;
+  paymentReference?: string;
+  purpose?: 'DONATION' | 'TENANT_SUBSCRIPTION';
+  source?: string;
   status?: string;
   amount?: number;
   currency?: string;
+  payerName?: string;
+  payerEmail?: string;
+  /** The donation this payment settles. */
+  businessReferenceId?: string;
+  gatewayType?: string;
   requestedAt?: string;
   paidAt?: string;
-  [key: string]: unknown;
-};
-
-export type CustomerPaymentsPage = {
-  content?: PaymentResponse[];
-  totalElements?: number;
-  totalPages?: number;
-  page?: number;
-  size?: number;
 };
 
 type R = Record<string, unknown>;
 
-function mapContribution(c: R): PaymentResponse {
-  const receivedAt = (c['receivedAt'] ?? c['paidAt'] ?? c['requestedAt']) as string | undefined;
-  const id = String(c['id'] ?? c['donationId'] ?? '');
-  return {
-    id,
-    paymentReference: String(c['paymentReference'] ?? id),
-    status: String(c['status'] ?? ''),
-    amount: c['amount'] != null ? Number(c['amount']) : undefined,
-    currency: String(c['currency'] ?? 'USD'),
-    paidAt: receivedAt,
-    requestedAt: receivedAt,
-    fundId: c['fundId'],
-    donorName: c['donorName'],
-    donorEmail: c['donorEmail'],
-    tenantId: c['tenantId'],
-  };
-}
+const MAX_PAGES = 50;
 
-/** Map a PaymentResponse to the giving display shape used in the UI. */
-export function paymentToGiving(p: PaymentResponse) {
-  return {
-    id: p.id,
-    reference: p.paymentReference,
-    amount: p.amount ?? 0,
-    currency: p.currency ?? 'USD',
-    purpose: (p['fundId'] as string) ?? p.purpose ?? 'Donation',
-    status: p.status ?? 'UNKNOWN',
-    date: p.paidAt ?? p.requestedAt ?? '',
-  };
+async function getAllPages<T>(load: (page: number) => Promise<Page<T>>): Promise<T[]> {
+  const items: T[] = [];
+  let totalPages = 1;
+  for (let page = 0; page < totalPages; page += 1) {
+    // A partial list would produce wrong totals, so refuse rather than truncate.
+    if (page === MAX_PAGES) throw new Error('There are too many records to show here.');
+    const result = await load(page);
+    items.push(...result.content);
+    totalPages = result.totalPages;
+  }
+  return items;
 }
 
 /** GET /customer/payments — server-paged payment history. */
-export const getCustomerPayments = async (page = 0, size = 20): Promise<CustomerPaymentsPage> => {
-  const data = await api.get<unknown>(`/customer/payments?page=${page}&size=${size}`);
-  const d = (data && typeof data === 'object') ? data as R : {};
-  const arr: R[] = Array.isArray(d['content']) ? (d['content'] as R[]) : Array.isArray(data) ? (data as R[]) : [];
-  return {
-    content: arr.map(mapContribution),
-    totalElements: d['totalElements'] != null ? Number(d['totalElements']) : arr.length,
-    totalPages: d['totalPages'] != null ? Number(d['totalPages']) : (Math.ceil(arr.length / size) || 1),
-    page,
-    size,
-  };
-};
-
-export type PaymentStatusResponse = {
-  id?: string;
-  paymentReference?: string;
-  status?: string;
-  amount?: number;
-  currency?: string;
-  [key: string]: unknown;
-};
+export const getCustomerPayments = (page = 0, size = 20) =>
+  api.get<Page<PaymentResponse>>(`/customer/payments?page=${page}&size=${size}`);
 
 /** GET /customer/payments/{id} */
-export const getCustomerPaymentById = async (id: string): Promise<PaymentStatusResponse> => {
-  const data = await api.get<R>(`/customer/payments/${encodeURIComponent(id)}`);
-  const resolvedId = String(data['id'] ?? data['donationId'] ?? '');
-  return {
-    id: resolvedId,
-    paymentReference: String(data['paymentReference'] ?? resolvedId),
-    status: String(data['status'] ?? ''),
-    amount: data['amount'] != null ? Number(data['amount']) : undefined,
-    currency: String(data['currency'] ?? 'USD'),
-    ...data,
-  };
-};
+export const getCustomerPaymentById = (id: string) =>
+  api.get<PaymentResponse>(`/customer/payments/${encodeURIComponent(id)}`);
+
+/** Every successful gift of the signed-in member. */
+export async function getCompletedGifts(): Promise<PaymentResponse[]> {
+  const payments = await getAllPages((page) => getCustomerPayments(page, 100));
+  return payments.filter((p) => p.status === 'SUCCEEDED' && p.purpose !== 'TENANT_SUBSCRIPTION');
+}
+
+/** GET /member/contributions — fund name for each of the member's donations, keyed by donation id. */
+export async function getDonationFundNames(): Promise<Map<string, string>> {
+  const rows = await getAllPages((page) =>
+    api.get<Page<{ id: string; fund?: string }>>(`/member/contributions?page=${page}&size=100`)
+  );
+  return new Map(rows.flatMap((row) => (row.fund ? [[row.id, row.fund] as const] : [])));
+}
 
 /** GET /customer/payment-methods */
 export const getCustomerPaymentMethods = () =>
@@ -151,11 +118,6 @@ export const revokeCustomerPaymentMethod = (paymentMethodId: string) =>
 export const setDefaultCustomerPaymentMethod = (paymentMethodId: string) =>
   api.patch<unknown>(`/customer/payment-methods/${encodeURIComponent(paymentMethodId)}/default`);
 
-/** URL to view a giving receipt PDF (MinIO reference via BFF proxy). */
-export function receiptUrl(receiptId: string) {
-  return `/bff/gw/customer/receipts/${receiptId}/pdf`;
-}
-
 /* -------- Customer donation checkout (authenticated giving flow) -------- */
 
 export type CustomerDonationRequest = {
@@ -181,7 +143,6 @@ export const createCustomerDonation = (payload: CustomerDonationRequest) =>
  * POST /customer/payments/donations/{paymentReference}/token
  *
  * COLLECT_JS flow (authenticated): exchange a CollectJS paymentToken for a checkout session.
- * Authenticated counterpart to the public exchangeCollectJsToken in checkout.ts.
  */
 export const exchangeCustomerCollectJsToken = (paymentReference: string, paymentToken: string) =>
   api.post<CheckoutSessionResponse>(
@@ -189,11 +150,38 @@ export const exchangeCustomerCollectJsToken = (paymentReference: string, payment
     { paymentToken }
   );
 
-/**
- * GET /customer/documents/{documentId}/download
- * Returns a redirect or signed URL to download the document.
- * Use via BFF proxy; the response may be a redirect to a presigned MinIO URL.
- */
-export function customerDocumentDownloadUrl(documentId: string): string {
-  return `/bff/gw/customer/documents/${encodeURIComponent(documentId)}/download`;
+/* -------- Member events -------- */
+
+export type MemberEventRegistration = {
+  id: string;
+  eventId: string;
+  eventTitle: string;
+  startAt?: string;
+  location?: string;
+  status: string;
+};
+
+const EVENTS_PAGE_SIZE = 50;
+
+/** GET /in-app/communications/events/upcoming — published upcoming events of the member's church. */
+export async function getMemberUpcomingEvents(): Promise<ChurchEvent[]> {
+  const events: ChurchEvent[] = [];
+  for (let page = 0; page < MAX_PAGES; page += 1) {
+    const batch = await api.get<ChurchEvent[]>(
+      `/in-app/communications/events/upcoming?page=${page}&size=${EVENTS_PAGE_SIZE}`
+    );
+    events.push(...batch);
+    if (batch.length < EVENTS_PAGE_SIZE) break;
+  }
+  return events;
 }
+
+/** GET /member/church/events/registrations — the signed-in member's own registrations. */
+export const getMyEventRegistrations = () =>
+  getAllPages((page) =>
+    api.get<Page<MemberEventRegistration>>(`/member/church/events/registrations?page=${page}`)
+  );
+
+/** POST /member/church/events/{eventId}/registrations */
+export const registerForEvent = (eventId: string) =>
+  api.post<unknown>(`/member/church/events/${encodeURIComponent(eventId)}/registrations`);

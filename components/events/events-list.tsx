@@ -1,132 +1,81 @@
 'use client';
 
-import { cn } from '@/lib/utils';
-import { Event } from '@/types/event';
 import { ColumnDef } from '@tanstack/react-table';
-import { format } from 'date-fns';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
-import { useRef } from 'react';
 import { usePaginationParams } from '@/hooks/use-pagination-params';
 import { DataTable } from '../ui/data-table';
-import { getSelfEvents } from '@/lib/api/tenant';
+import { EventsLoadError } from './events-load-error';
+import { formatEventTime, useMemberEvents, type MemberEvent } from './use-member-events';
+
+const columns: ColumnDef<MemberEvent>[] = [
+  {
+    header: 'Event Name',
+    accessorKey: 'title',
+  },
+  {
+    header: 'Date & Time',
+    cell: (info) => info.getValue(),
+    accessorFn: (event) => formatEventTime(event.startAt) || '—',
+  },
+  {
+    header: 'Location',
+    accessorFn: (event) => event.location || '—',
+    cell: (info) => info.getValue(),
+  },
+  {
+    header: 'Type',
+    accessorFn: (event) => event.eventType?.replaceAll('_', ' ').toLowerCase() || '—',
+    cell: (info) => <span className="capitalize">{String(info.getValue())}</span>,
+  },
+  {
+    header: 'Registration',
+    accessorFn: (event) =>
+      event.registered ? 'Registered' : event.registrationRequired ? 'Open' : 'Not needed',
+    cell: (info) => info.getValue(),
+  },
+  {
+    header: 'Action',
+    cell: ({ row: { original: event } }) =>
+      event.registrationRequired && !event.registered ? (
+        <Link
+          href={`/dashboard/events/${event.id}/register`}
+          className="font-medium text-[#22A45D] no-underline hover:underline"
+        >
+          Register
+        </Link>
+      ) : (
+        <Link
+          href={`/dashboard/events/${event.id}`}
+          className="font-medium text-brand-blue no-underline hover:underline"
+        >
+          View
+        </Link>
+      ),
+  },
+];
 
 export function EventsList() {
   const { pagination, setPagination } = usePaginationParams();
-  const [data, setData] = useState<Event[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isFetching, setIsFetching] = useState(false);
-  const [totalItems, setTotalItems] = useState(0);
-  const [pageCount, setPageCount] = useState(0);
-  const isInitialLoad = useRef(true);
+  const { state, reload } = useMemberEvents();
 
-  const columns: ColumnDef<Event>[] = [
-    {
-      header: 'Event Name',
-      accessorKey: 'name',
-    },
-    {
-      header: 'Date & Time',
-      cell: (info) => info.getValue(),
-      accessorFn: (event) =>
-        `${format(new Date(`${event.eventDate}T${event.eventTime}`), 'MMM d, yyyy')} • ${format(
-          new Date(`${event.eventDate}T${event.eventTime}`),
-          'h:mm a'
-        )}`,
-    },
-    {
-      header: 'Location',
-      accessorKey: 'location',
-    },
-    {
-      header: 'Type',
-      accessorKey: 'type',
-    },
-    {
-      header: 'Status',
-      cell: (info) => info.getValue(),
-      accessorFn: (event) => (
-        <span className={cn('capitalize')}>{event.status}</span>
-      ),
-    },
-    {
-      header: 'Action',
-      cell: (info) => info.getValue(),
-      accessorFn: (event) =>
-        event.registered ? (
-          <Link
-            href={`/dashboard/events/${event.id}`}
-            className="font-medium text-brand-blue no-underline hover:underline"
-          >
-            View
-          </Link>
-        ) : (
-          <Link
-            href={`/dashboard/events/${event.id}/register`}
-            className="font-medium text-[#22A45D] no-underline hover:underline"
-          >
-            Register
-          </Link>
-        ),
-    },
-  ];
+  if (state.status === 'failed') {
+    return <EventsLoadError unavailable={state.unavailable} onRetry={reload} />;
+  }
 
-  useEffect(() => {
-    const loadData = async () => {
-      if (isInitialLoad.current) {
-        setIsLoading(true);
-        isInitialLoad.current = false;
-      } else {
-        setIsFetching(true);
-      }
-
-      try {
-        const pageIndex = pagination?.pageIndex ?? 0;
-        const pageSize = pagination?.pageSize ?? 10;
-
-        const all = await getSelfEvents();
-        const mapped: Event[] = all.map((e) => ({
-          id: e.id,
-          name: e.name,
-          eventDate: e.eventDate,
-          eventTime: e.eventTime || '00:00',
-          location: e.location,
-          type: e.type,
-          status: e.status.toLowerCase(),
-          createdAt: e.createdAt,
-          registered: true,
-          eventImg: '',
-        }));
-        const start = pageIndex * pageSize;
-        setData(mapped.slice(start, start + pageSize));
-        setTotalItems(mapped.length);
-        setPageCount(Math.ceil(mapped.length / pageSize));
-      } catch (error) {
-        console.error('Error fetching events:', error);
-      } finally {
-        setIsLoading(false);
-        setIsFetching(false);
-      }
-    };
-
-    // Only load if pagination is defined
-    if (pagination) {
-      loadData();
-    }
-  }, [pagination]);
+  const events = state.status === 'ready' ? state.upcoming : [];
+  const start = pagination.pageIndex * pagination.pageSize;
 
   return (
-    <DataTable<Event, keyof Event>
-      title="Recent events"
+    <DataTable<MemberEvent, keyof MemberEvent>
+      title="Upcoming events"
       columns={columns}
-      data={data}
-      noDataMessage="You don't have any recent activity yet"
-      pageCount={pageCount}
+      data={events.slice(start, start + pagination.pageSize)}
+      noDataMessage="No upcoming events."
+      pageCount={Math.ceil(events.length / pagination.pageSize)}
       pagination={pagination}
       setPagination={setPagination}
-      totalItems={totalItems}
-      isLoading={isLoading}
-      isFetching={isFetching}
+      totalItems={events.length}
+      isLoading={state.status === 'loading'}
     />
   );
 }

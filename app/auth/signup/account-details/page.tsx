@@ -7,7 +7,7 @@ export default function AccountDetailsPage() {
   const router = useRouter();
 
   return (
-    <WizardShell step={1} backHref="/auth/signup/choose-account">
+    <WizardShell step={1} totalSteps={2} backHref="/auth/signup/choose-account">
       <AccountDetailsForm
         onSuccess={() => router.push('/auth/signup/password')}
       />

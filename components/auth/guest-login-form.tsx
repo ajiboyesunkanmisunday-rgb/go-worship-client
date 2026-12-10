@@ -67,14 +67,8 @@ export function GuestLoginForm({
     if (code.length < 6) { setError('Please enter the 6-digit code'); return; }
     setBusy(true);
     try {
-      const data = await verifyGuestOtp(email, tokenId, code);
-      // If the backend says the guest can upgrade, offer the upgrade flow first.
-      // The upgrade page has a "Continue as guest" skip link that goes to redirectTo.
-      if (data.canUpgrade) {
-        router.push('/auth/upgrade-account');
-      } else {
-        router.push(redirectTo);
-      }
+      await verifyGuestOtp(email, tokenId, code);
+      router.push(redirectTo);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Something went wrong. Please try again.');
     } finally { setBusy(false); }

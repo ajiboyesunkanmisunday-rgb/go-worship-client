@@ -97,7 +97,6 @@ function SecurityInfo() {
       <ProfileInfoItem label="Last changed" content={lastChanged} />
       <ProfileInfoItem label="Password strength" content={strength} />
       <ProfileInfoItem label="MFA" content={mfaEnabled} />
-      <ProfileInfoItem label="Notification" content="Email" />
       {policyMaxAge != null && (
         <ProfileInfoItem label="Password expires" content={`Every ${policyMaxAge} days`} />
       )}
@@ -186,8 +185,6 @@ function SecurityInfoForm({ submitRef, onSuccess }: SecurityInfoFormProps) {
             </FormItem>
           )}
         />
-
-        <ProfileInfoItem label="Notification" content="Email" />
 
         <button className="sr-only" type="submit" ref={submitRef}>
           Submit
