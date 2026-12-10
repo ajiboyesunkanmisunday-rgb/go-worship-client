@@ -79,7 +79,9 @@ export function NotificationsBell({
         <div
           role="menu"
           className={cn(
-            'absolute right-0 top-[calc(100%+16px)] z-50 w-[380px] max-w-[calc(100vw-2rem)]',
+            // The bell is not at the right edge, so on a phone the panel spans the screen instead of hanging from it.
+            'fixed inset-x-4 z-50 mt-4 max-h-[calc(100dvh-6rem)] overflow-y-auto',
+            'sm:absolute sm:left-auto sm:right-0 sm:top-full sm:max-h-none sm:w-[380px]',
             'rounded-[16px] border border-[#EDEDED] bg-white p-5 shadow-[0_12px_40px_rgba(0,0,0,0.12)]',
           )}
         >
