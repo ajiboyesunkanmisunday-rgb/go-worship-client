@@ -1,13 +1,15 @@
 import type { NextRequest, NextResponse } from 'next/server';
-import { churchDomain } from './church-domain';
-import { readJson, upstreamFetch } from './server';
+import { churchDomain, visitedDomain } from './church-domain';
+import { isSystemOwnerFrontendHost, readJson, upstreamFetch } from './server';
 
 /**
- * Server-only. Signs a church account in from the platform's own address.
+ * Server-only. Signs a church account in, from the church's own address or
+ * from the platform's.
  *
  * The API looks for an account on the platform unless the sign-in names a church
  * by tenant ID. The ID is needed again for the verification code, so it is kept
- * in a short-lived cookie between the two steps.
+ * in a short-lived cookie between the two steps. These calls go straight to the
+ * API: the web server in front of a custom domain removes the tenant ID header.
  */
 const CHURCH_ROOT_DOMAIN = process.env.CHURCH_ROOT_DOMAIN ?? 'go-worship.com';
 const COOKIE = 'gw_signin_church';
@@ -28,6 +30,18 @@ export async function findChurchTenantId(domain: string): Promise<string | null>
   if (res.status >= 500) throw new Error(`Church lookup failed with ${res.status}`);
   const body = await readJson(res);
   return typeof body?.tenantId === 'string' ? body.tenantId : null;
+}
+
+/**
+ * The church whose address a request arrived on, or null when it is not a
+ * church's. Throws when the API cannot be reached.
+ */
+export async function findVisitedChurch(req: NextRequest) {
+  const host = req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? '';
+  const domain = visitedDomain(host, isSystemOwnerFrontendHost);
+  if (!domain) return null;
+  const tenantId = await findChurchTenantId(domain);
+  return tenantId ? { domain, tenantId } : null;
 }
 
 export const readSignInChurch = (req: NextRequest) => req.cookies.get(COOKIE)?.value ?? null;

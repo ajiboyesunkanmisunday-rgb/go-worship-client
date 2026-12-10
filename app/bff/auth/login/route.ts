@@ -4,9 +4,15 @@ import {
   readJson,
   resolveUpstreamFromHeaders,
   setSessionCookies,
+  UPSTREAM,
   upstreamFetch,
 } from '@/lib/api/server';
-import { findChurchTenantId, keepSignInChurch, typedChurchDomain } from '@/lib/api/church-sign-in';
+import {
+  findChurchTenantId,
+  findVisitedChurch,
+  keepSignInChurch,
+  typedChurchDomain,
+} from '@/lib/api/church-sign-in';
 
 /**
  * Login BFF route.
@@ -50,22 +56,24 @@ export async function POST(req: NextRequest) {
   }
 
   let churchTenantId: string | null = null;
-  if (church) {
-    const domain = typedChurchDomain(church);
-    try {
+  try {
+    if (church) {
+      const domain = typedChurchDomain(church);
       churchTenantId = domain ? await findChurchTenantId(domain) : null;
-    } catch {
-      return NextResponse.json(
-        { message: 'Service temporarily unavailable. Please try again in a moment.' },
-        { status: 503 }
-      );
+    } else {
+      churchTenantId = (await findVisitedChurch(req))?.tenantId ?? null;
     }
-    if (!churchTenantId) {
-      return NextResponse.json({ message: 'No church was found at that web address.' }, { status: 400 });
-    }
+  } catch {
+    return NextResponse.json(
+      { message: 'Service temporarily unavailable. Please try again in a moment.' },
+      { status: 503 }
+    );
+  }
+  if (church && !churchTenantId) {
+    return NextResponse.json({ message: 'No church was found at that web address.' }, { status: 400 });
   }
 
-  const upstreamBase = resolveUpstreamFromHeaders(req.headers);
+  const upstreamBase = churchTenantId ? UPSTREAM : resolveUpstreamFromHeaders(req.headers);
 
   // Captcha verification headers (separate ts/nonce from tenant signature).
   const captchaTs = Date.now();

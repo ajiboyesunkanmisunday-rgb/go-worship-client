@@ -10,3 +10,12 @@ export function churchDomain(typed: string, rootDomain: string): string | null {
   const full = host.includes('.') ? host : `${host}.${rootDomain}`;
   return HOSTNAME.test(full) ? full : null;
 }
+
+/**
+ * The host a request arrived on, when it could be a church's own address or
+ * custom domain: a public host name that is not one of the platform's.
+ */
+export function visitedDomain(host: string, isPlatformHost: (name: string) => boolean): string | null {
+  const name = host.split(':')[0].trim().toLowerCase();
+  return HOSTNAME.test(name) && !isPlatformHost(name) ? name : null;
+}

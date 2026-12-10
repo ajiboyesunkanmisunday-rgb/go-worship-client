@@ -1,7 +1,7 @@
 import { randomBytes } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
-import { typedChurchDomain } from '@/lib/api/church-sign-in';
-import { readJson, resolveUpstreamFromHeaders, upstreamFetch } from '@/lib/api/server';
+import { findVisitedChurch, typedChurchDomain } from '@/lib/api/church-sign-in';
+import { readJson, resolveUpstreamFromHeaders, UPSTREAM, upstreamFetch } from '@/lib/api/server';
 
 const hex16 = () => randomBytes(16).toString('hex');
 
@@ -24,15 +24,25 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const domain = church ? typedChurchDomain(church) : null;
+  let domain = church ? typedChurchDomain(church) : null;
   if (church && !domain) {
     return NextResponse.json(
       { message: 'Check the church web address and try again.' },
       { status: 400 }
     );
   }
+  if (!church) {
+    try {
+      domain = (await findVisitedChurch(req))?.domain ?? null;
+    } catch {
+      return NextResponse.json(
+        { message: 'Service temporarily unavailable. Please try again.' },
+        { status: 503 }
+      );
+    }
+  }
 
-  const upstreamBase = resolveUpstreamFromHeaders(req.headers);
+  const upstreamBase = domain ? UPSTREAM : resolveUpstreamFromHeaders(req.headers);
   const timestamp = Date.now();
   const nonce = hex16();
 

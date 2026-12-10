@@ -39,7 +39,7 @@ The screens say the feature is not available, or the control is not shown.
 
 ## Church web addresses
 
-A church's landing page needs two things from the web server that are not in place for `*.go-worship.com`: the address has to be routed to this app (with `/api/` still going to the API), and the HTTPS certificate has to cover it. Until then a church address shows a certificate warning and then an API "Not Found" reply. Church accounts sign in from the platform address.
+The HTTPS certificate for `*.go-worship.com` names each church rather than covering every subdomain, so a newly created church shows a certificate warning until the web server's certificate is extended to include its address.
 
 ## Not offered by this client
 

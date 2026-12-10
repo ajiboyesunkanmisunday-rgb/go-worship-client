@@ -3,6 +3,7 @@ import {
   readJson,
   resolveUpstreamFromHeaders,
   setSessionCookies,
+  UPSTREAM,
   upstreamFetch,
 } from '@/lib/api/server';
 import { keepSignInChurch, readSignInChurch } from '@/lib/api/church-sign-in';
@@ -41,13 +42,13 @@ export async function POST(req: NextRequest) {
     payload.tokenId = tokenId;
   }
 
-  const upstreamBase = resolveUpstreamFromHeaders(req.headers);
+  const church = readSignInChurch(req);
+  const upstreamBase = church ? UPSTREAM : resolveUpstreamFromHeaders(req.headers);
 
   const mfaHeaders: Record<string, string> = {
     'Content-Type': 'application/json',
     Accept: 'application/json',
   };
-  const church = readSignInChurch(req);
   if (church) mfaHeaders['X-Tenant-Id'] = church;
   const browserHost = (
     req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? ''

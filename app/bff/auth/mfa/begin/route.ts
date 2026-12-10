@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { readJson, resolveUpstreamFromHeaders, upstreamFetch } from '@/lib/api/server';
+import { readJson, resolveUpstreamFromHeaders, UPSTREAM, upstreamFetch } from '@/lib/api/server';
 import { readSignInChurch } from '@/lib/api/church-sign-in';
 
 /**
@@ -30,8 +30,8 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const upstreamBase = resolveUpstreamFromHeaders(req.headers);
   const church = readSignInChurch(req);
+  const upstreamBase = church ? UPSTREAM : resolveUpstreamFromHeaders(req.headers);
   let upstream: Response;
   try {
     upstream = await upstreamFetch(
