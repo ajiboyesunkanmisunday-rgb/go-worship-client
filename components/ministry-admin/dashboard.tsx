@@ -1,11 +1,16 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { getTenantEvents, getTenantBranding, type TenantEvent } from '@/lib/api/tenant';
-import { getUnifiedDashboard, type UnifiedDashboardStats, type DashboardSection } from '@/lib/api/dashboard';
+import { getTenantEvents, getTenantBranding } from '@/lib/api/tenant';
+import { getUnifiedDashboard } from '@/lib/api/dashboard';
+import { metricValue } from '@/lib/api/dashboard-metrics';
+import { useLoad } from '@/lib/api/use-load';
 import { getProfile } from '@/lib/api/auth';
-import { EventsTable, QuickAccessCard, StatCard, type EventRow } from './shared';
+import { EventsTable, QuickAccessCard, StatCard } from './shared';
+import { LoadError } from '@/components/shared/load-error';
 import { SectionBlock } from '@/components/shared/section-block';
+
+const loadEngagement = () => getUnifiedDashboard('LAST_30_DAYS', 'USD', 'ENGAGEMENT');
 
 function HelloCard({ orgName, userName }: { orgName: string; userName: string }) {
   return (
@@ -22,9 +27,8 @@ function HelloCard({ orgName, userName }: { orgName: string; userName: string })
 }
 
 export function GroupLeaderDashboard() {
-  const [stats, setStats] = useState<UnifiedDashboardStats | null>(null);
-  const [rawSections, setRawSections] = useState<DashboardSection[]>([]);
-  const [recentEvents, setRecentEvents] = useState<EventRow[]>([]);
+  const summary = useLoad(loadEngagement);
+  const events = useLoad(getTenantEvents);
   const [orgName, setOrgName] = useState('');
   const [userName, setUserName] = useState('');
 
@@ -36,21 +40,6 @@ export function GroupLeaderDashboard() {
       const name = [p.firstName, p.lastName].filter(Boolean).join(' ');
       if (name) setUserName(name);
     }).catch(() => {});
-    getUnifiedDashboard('LAST_30_DAYS', 'USD', 'ENGAGEMENT').then((s) => {
-      if (s) { setStats(s); setRawSections(s.rawSections); }
-    }).catch(() => {});
-    getTenantEvents().then((events) => {
-      const mapped: EventRow[] = events.slice(0, 5).map((e: TenantEvent) => ({
-        name: e.name,
-        date: e.eventDate
-          ? `${new Date(e.eventDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}${e.eventTime ? ` • ${e.eventTime}` : ''}`
-          : '',
-        location: e.location,
-        registrations: String(e.registrations),
-        status: e.status.charAt(0).toUpperCase() + e.status.slice(1).toLowerCase(),
-      }));
-      setRecentEvents(mapped);
-    }).catch(() => {});
   }, []);
 
   return (
@@ -61,21 +50,22 @@ export function GroupLeaderDashboard() {
       </div>
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard title="Total Events" value={stats ? String(stats.totalEvents) : '0'} variant="purple" />
-        <StatCard title="Total Registrations" value={stats ? String(stats.totalRegistrations ?? 0) : '0'} />
-        <StatCard title="Upcoming Events" value={stats ? String(stats.upcomingEvents) : '0'} />
-        <StatCard title="Total Checkin" value={stats ? String(stats.checkedIn ?? 0) : '0'} />
+        <StatCard title="Total Events" value={metricValue(summary.data, 'EVENTS_IN_PERIOD', 'EVENTS')} variant="purple" />
+        <StatCard title="Total Registrations" value={metricValue(summary.data, 'REGISTRATIONS')} />
+        <StatCard title="Upcoming Events" value={metricValue(summary.data, 'UPCOMING_EVENTS')} />
+        <StatCard title="Total Checkin" value={metricValue(summary.data, 'CHECKED_IN')} />
       </div>
 
-      {rawSections.length > 0 && (
+      {summary.failed && <LoadError message="The event figures could not be loaded." onRetry={summary.reload} />}
+      {summary.data && summary.data.rawSections.length > 0 && (
         <div className="flex flex-col gap-6">
-          {rawSections.map((section) => (
+          {summary.data.rawSections.map((section) => (
             <SectionBlock key={section.type} section={section} accentColor="#454ae3" />
           ))}
         </div>
       )}
 
-      <EventsTable title="Recent Events" rows={recentEvents} />
+      <EventsTable title="Recent Events" events={events} limit={5} />
     </div>
   );
 }

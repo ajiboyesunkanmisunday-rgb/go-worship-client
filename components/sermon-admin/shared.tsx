@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 import { FolderClosed, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { SmartTable, type SmartRow } from '@/components/shared/smart-table';
-import { useState, useEffect } from 'react';
+import type { PublicationStatus } from './content';
 
 /* ---------------- Quick Access ---------------- */
 
@@ -34,12 +34,6 @@ function QuickCard({
 }
 
 export function QuickAccess() {
-  const [storageSubtitle, setStorageSubtitle] = useState('View media library');
-
-  useEffect(() => {
-    // /tenant/media/storage-stats not in backend API — disabled.
-  }, []);
-
   return (
     <div className="rounded-[14px] bg-white p-5">
       <h2 className="text-[16px] font-bold">Quick Access</h2>
@@ -47,7 +41,7 @@ export function QuickAccess() {
         <QuickCard
           href="/sermon-admin/media"
           title="Uploaded Media"
-          subtitle={storageSubtitle}
+          subtitle="View media library"
           icon={
             <span className="flex size-9 items-center justify-center rounded-[8px] bg-[#ff8d28]">
               <FolderClosed className="size-5 text-white" />
@@ -65,7 +59,7 @@ export function QuickAccess() {
           }
         />
         <QuickCard
-          href="/sermon-admin/series"
+          href="/sermon-admin/series/create"
           title="Create new series"
           subtitle="Click here to create series"
           icon={
@@ -81,21 +75,14 @@ export function QuickAccess() {
 
 /* ---------------- Status text ---------------- */
 
-const STATUS_COLOR: Record<string, string> = {
+const STATUS_COLOR: Record<PublicationStatus, string> = {
   Published: 'text-[#34a853]',
-  Active: 'text-[#34a853]',
-  Uploading: 'text-[#ff8d28]',
-  Inactive: 'text-[#ff8d28]',
-  Scheduled: 'text-brand-blue',
   Draft: 'text-[#eb0000]',
+  Unknown: 'text-[#333]',
 };
 
-export function StatusText({ value }: { value: string }) {
-  return (
-    <span className={cn('font-medium', STATUS_COLOR[value] ?? 'text-[#333]')}>
-      {value}
-    </span>
-  );
+export function StatusText({ value }: { value: PublicationStatus }) {
+  return <span className={cn('font-medium', STATUS_COLOR[value])}>{value}</span>;
 }
 
 /* ---------------- Data card (SmartTable wrapper) ---------------- */
@@ -106,16 +93,12 @@ export function DataCard({
   rows,
   filterOptions,
   filterAll,
-  showSearch = true,
-  sortToggle = false,
 }: {
   title: string;
   headers: string[];
   rows: SmartRow[];
   filterOptions?: string[];
   filterAll?: string;
-  showSearch?: boolean;
-  sortToggle?: boolean;
 }) {
   return (
     <SmartTable
@@ -124,39 +107,51 @@ export function DataCard({
       rows={rows}
       filterOptions={filterOptions}
       filterAll={filterAll}
-      showSearch={showSearch}
-      sortToggle={sortToggle}
       exportLabel="Export CSV"
       headerRowClassName="bg-[#f7f9fc]"
     />
   );
 }
 
-/* ---------------- Row action ---------------- */
+/* ---------------- Row actions ---------------- */
 
-export function ViewEditButton({
-  variant,
-  href,
-}: {
-  variant: 'view' | 'edit';
-  href?: string;
-}) {
-  const className = cn(
-    'flex h-8 w-[52px] items-center justify-center rounded-[6px] text-[11px] text-white no-underline',
-    variant === 'view' ? 'bg-brand-blue' : 'bg-brand-gray-300'
-  );
-  const label = variant === 'view' ? 'View' : 'Edit';
-
-  if (href) {
-    return (
-      <Link href={href} className={className}>
-        {label}
-      </Link>
-    );
-  }
+/** "View" for a published record, "Edit" for a draft. */
+export function ViewEditButton({ status, href }: { status: PublicationStatus; href: string }) {
+  const view = status !== 'Draft';
   return (
-    <button type="button" className={className}>
-      {label}
+    <Link
+      href={view ? href : `${href}/edit`}
+      className={cn(
+        'flex h-8 w-[52px] items-center justify-center rounded-[6px] text-[11px] text-white no-underline',
+        view ? 'bg-brand-blue' : 'bg-brand-gray-300'
+      )}
+    >
+      {view ? 'View' : 'Edit'}
+    </Link>
+  );
+}
+
+export function PublishButton({
+  status,
+  disabled,
+  onClick,
+}: {
+  status: PublicationStatus;
+  disabled: boolean;
+  onClick: () => void;
+}) {
+  if (status === 'Unknown') return null;
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onClick}
+      className={cn(
+        'flex h-8 min-w-[64px] items-center justify-center rounded-[6px] text-[11px] text-white disabled:opacity-50',
+        status === 'Published' ? 'bg-brand-gray-400' : 'bg-green-600'
+      )}
+    >
+      {status === 'Published' ? 'Unpublish' : 'Publish'}
     </button>
   );
 }

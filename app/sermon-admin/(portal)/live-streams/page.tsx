@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, type FormEvent } from 'react';
+import { useState, useCallback, type FormEvent } from 'react';
 import { Loader2, Radio, Pencil, Trash2, PlusCircle } from 'lucide-react';
 import {
   getTenantLiveStreams,
@@ -10,12 +10,21 @@ import {
   type TenantLiveStream,
   type LiveStreamPayload,
 } from '@/lib/api/tenant';
+import { useLoad } from '@/lib/api/use-load';
+import { LoadError } from '@/components/shared/load-error';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
+
+const STATUS_LABELS: Record<string, string> = {
+  DRAFT: 'Draft',
+  SCHEDULED: 'Scheduled',
+  LIVE: 'Live',
+  ENDED: 'Ended',
+};
 
 function statusColor(status?: string) {
   if (status === 'LIVE') return 'bg-[#fde8e8] text-[#e53e3e]';
@@ -51,28 +60,14 @@ const BLANK: LiveStreamPayload = {
 };
 
 export default function LiveStreamsPage() {
-  const [streams, setStreams] = useState<TenantLiveStream[]>([]);
-  const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(0);
-  const [totalPages, setTotalPages] = useState(0);
+  const list = useLoad(useCallback(() => getTenantLiveStreams(page), [page]));
+  const streams = list.data?.content ?? [];
+  const totalPages = list.data?.totalPages ?? 0;
   const [form, setForm] = useState<LiveStreamPayload>(BLANK);
   const [editing, setEditing] = useState<TenantLiveStream | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [busy, setBusy] = useState(false);
-
-  const load = (p = page) => {
-    setLoading(true);
-    getTenantLiveStreams(p)
-      .then((res) => {
-        const r = res as { content?: TenantLiveStream[]; totalPages?: number };
-        setStreams(r.content ?? []);
-        setTotalPages(r.totalPages ?? 0);
-      })
-      .catch(() => toast.error('Could not load live streams.'))
-      .finally(() => setLoading(false));
-  };
-
-  useEffect(() => { load(); }, [page]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const openNew = () => {
     setEditing(null);
@@ -101,7 +96,7 @@ export default function LiveStreamsPage() {
     try {
       await deleteTenantLiveStream(s.id);
       toast.success('Live stream removed.');
-      load();
+      list.reload();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Could not delete.');
     } finally {
@@ -126,7 +121,7 @@ export default function LiveStreamsPage() {
         toast.success('Live stream created.');
       }
       setShowForm(false);
-      load();
+      list.reload();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Could not save.');
     } finally {
@@ -205,8 +200,8 @@ export default function LiveStreamsPage() {
                   onChange={(e) => setForm((f) => ({ ...f, status: e.target.value }))}
                   className="h-[40px]"
                 >
-                  {['DRAFT', 'SCHEDULED', 'LIVE', 'ENDED'].map((v) => (
-                    <NativeSelectOption key={v} value={v}>{v}</NativeSelectOption>
+                  {Object.entries(STATUS_LABELS).map(([value, label]) => (
+                    <NativeSelectOption key={value} value={value}>{label}</NativeSelectOption>
                   ))}
                 </NativeSelect>
               </div>
@@ -246,7 +241,9 @@ export default function LiveStreamsPage() {
       )}
 
       <div className="rounded-[14px] bg-white p-6">
-        {loading ? (
+        {list.failed ? (
+          <LoadError message="Live streams could not be loaded." onRetry={list.reload} />
+        ) : list.loading ? (
           <div className="flex justify-center py-10">
             <Loader2 className="size-6 animate-spin text-brand-blue" />
           </div>
@@ -275,7 +272,7 @@ export default function LiveStreamsPage() {
                     </td>
                     <td className="py-3 pr-4">
                       <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${statusColor(s.status)}`}>
-                        {s.status ?? 'DRAFT'}
+                        {s.status ? (STATUS_LABELS[s.status] ?? s.status) : '—'}
                       </span>
                     </td>
                     <td className="py-3 pr-4 text-brand-gray-500">

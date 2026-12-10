@@ -1,7 +1,12 @@
 'use client';
 
-import { cn } from '@/lib/utils';
+import { LoadingCard } from '@/components/ministry-admin/loading-card';
+import { LoadError } from '@/components/shared/load-error';
 import { SmartTable, type SmartRow } from '@/components/shared/smart-table';
+import { UnavailableNotice } from '@/components/shared/unavailable-notice';
+import type { TenantMember } from '@/lib/api/tenant';
+import type { Load } from '@/lib/api/use-load';
+import { cn } from '@/lib/utils';
 import Link from 'next/link';
 
 /* ---------------- Quick access ---------------- */
@@ -31,76 +36,38 @@ export function QuickAccessCard({
   );
 }
 
-/* ---------------- Filterable data table ---------------- */
+/* ---------------- Groups ---------------- */
 
-export type TableRow = {
-  cells: string[];
-  status: 'Active' | 'Inactive';
-  href?: string;
-  group?: string;
-};
-
-export function DataPanel({
-  title,
-  columns,
-  rows,
-  filterOptions,
-}: {
-  title: string;
-  columns: string[];
-  rows: TableRow[];
-  filterOptions?: string[];
-}) {
-  const smartRows: SmartRow[] = rows.map((row, i) => ({
-    group: row.group,
-    text: [...row.cells, row.status],
-    cells: [
-      ...row.cells.map((c, j) => (
-        <span key={j} className={cn(j === 0 && 'font-medium')}>
-          {c}
-        </span>
-      )),
-      <span
-        key="status"
-        className={cn(
-          'font-medium',
-          row.status === 'Active' ? 'text-[#34a853]' : 'text-[#eb0000]'
-        )}
-      >
-        {row.status}
-      </span>,
-      row.href ? (
-        <Link
-          key="action"
-          href={row.href}
-          className={cn(
-            'flex h-8 w-[52px] items-center justify-center rounded-[6px] text-[11px] text-white no-underline',
-            i < 2 ? 'bg-brand-blue' : 'bg-brand-gray-300'
-          )}
-        >
-          View
-        </Link>
-      ) : (
-        <span
-          key="action"
-          className={cn(
-            'flex h-8 w-[52px] items-center justify-center rounded-[6px] text-[11px] text-white',
-            i < 2 ? 'bg-brand-blue' : 'bg-brand-gray-300'
-          )}
-        >
-          View
-        </span>
-      ),
-    ],
-  }));
-
+export function GroupsUnavailable() {
   return (
-    <SmartTable
-      title={title}
-      headers={[...columns, 'Status', 'Action']}
-      rows={smartRows}
-      filterOptions={filterOptions}
-      filterAll="All groups"
-    />
+    <UnavailableNotice title="Groups are not available yet">
+      Groups cannot be viewed, created or edited at the moment.
+    </UnavailableNotice>
   );
+}
+
+/* ---------------- Member list ---------------- */
+
+export function MemberList({ members, limit }: { members: Load<TenantMember[]>; limit?: number }) {
+  if (members.failed) return <LoadError message="Members could not be loaded." onRetry={members.reload} />;
+  if (!members.data) return <LoadingCard label="Loading members…" />;
+
+  const rows: SmartRow[] = members.data.slice(0, limit).map((m) => {
+    const cells = [m.name, m.phone || '—', m.email, m.joinedAt || '—'];
+    return {
+      text: [...cells, m.status],
+      cells: [
+        <span key="name" className="font-medium">{m.name}</span>,
+        ...cells.slice(1),
+        <span
+          key="status"
+          className={cn('font-medium', m.status === 'Active' ? 'text-[#34a853]' : 'text-[#eb0000]')}
+        >
+          {m.status}
+        </span>,
+      ],
+    };
+  });
+
+  return <SmartTable title="Member List" headers={['Name', 'Phone', 'Email', 'Join Date', 'Status']} rows={rows} />;
 }

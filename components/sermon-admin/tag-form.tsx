@@ -1,18 +1,10 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import {
-  NativeSelect,
-  NativeSelectOption,
-} from '@/components/ui/native-select';
-import { Textarea } from '@/components/ui/textarea';
 import { SheetPage } from '@/components/ui/sheet-page';
 import { ArrowLeft } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { FormEvent, useState } from 'react';
-
-type TagData = { name: string; description: string; status: string };
+import { UnavailableNotice } from '@/components/shared/unavailable-notice';
 
 /** Add / Edit tag slide-over (Figma 151:12062 add, 151:12406 edit). */
 export function TagForm({
@@ -24,23 +16,11 @@ export function TagForm({
   id?: string;
 }) {
   const router = useRouter();
-  const isEdit = mode === 'edit';
   const back = backTo ?? '/sermon-admin/tags';
-  const [tag] = useState<TagData>({ name: '', description: '', status: 'Active' });
-  const [formKey] = useState(0);
-  const [submitError, setSubmitError] = useState<string | null>(null);
-
-  const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setSubmitError('Tag management is not available — this endpoint does not exist in the current backend version.');
-  };
+  const title = mode === 'edit' ? 'Edit tag' : 'Add new tag';
 
   return (
-    <SheetPage
-      className="w-full max-w-[665px]!"
-      backLink={back}
-      title={isEdit ? 'Edit tag' : 'Add new tag'}
-    >
+    <SheetPage className="w-full max-w-[665px]!" backLink={back} title={title}>
       <div className="flex h-full w-full flex-col gap-6 overflow-y-auto px-6 pt-[64px] pb-10 md:px-[60px]">
         <button
           type="button"
@@ -51,62 +31,15 @@ export function TagForm({
           <ArrowLeft className="size-6" />
         </button>
 
-        <h1 className="text-center text-[24px] font-bold">
-          {isEdit ? 'Edit tag' : 'Add new tag'}
-        </h1>
+        <h1 className="text-center text-[24px] font-bold">{title}</h1>
 
-        <form key={formKey} className="flex flex-col gap-5" onSubmit={onSubmit}>
-          <div className="flex flex-col gap-1.5">
-            <label className="text-[13px] font-medium text-[#333]">
-              Tag Name &#42;
-            </label>
-            <Input
-              name="tagName"
-              className="h-[48px]"
-              placeholder="Enter tag name"
-              defaultValue={isEdit ? tag.name : undefined}
-            />
-          </div>
+        <UnavailableNotice title="Tags are not available yet">
+          Tags cannot be added or changed at the moment.
+        </UnavailableNotice>
 
-          <div className="flex flex-col gap-1.5">
-            <label className="text-[13px] font-medium text-[#333]">
-              Description / Summary
-            </label>
-            <Textarea
-              name="description"
-              className="min-h-[120px]"
-              placeholder="Enter brief description"
-              defaultValue={isEdit ? tag.description : undefined}
-            />
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <label className="text-[13px] font-medium text-[#333]">Status</label>
-            <NativeSelect
-              name="status"
-              className="h-[48px]"
-              defaultValue={isEdit ? tag.status : 'Active'}
-            >
-              <NativeSelectOption value="Active">Active</NativeSelectOption>
-              <NativeSelectOption value="Inactive">Inactive</NativeSelectOption>
-            </NativeSelect>
-          </div>
-
-          {submitError && (
-            <p role="alert" className="rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">
-              {submitError}
-            </p>
-          )}
-
-          <Button size="lg" type="submit" className="mt-2 h-[52px] w-full">
-            Save
-          </Button>
-          <Button asChild size="lg" variant="outline" className="h-[52px] w-full">
-            <button type="button" onClick={() => router.push(back)}>
-              Cancel
-            </button>
-          </Button>
-        </form>
+        <Button size="lg" variant="outline" className="h-[52px] w-full" onClick={() => router.push(back)}>
+          Close
+        </Button>
       </div>
     </SheetPage>
   );

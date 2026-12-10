@@ -1,6 +1,5 @@
 'use client';
 
-import { cn } from '@/lib/utils';
 import {
   CircleUser,
   FileText,
@@ -16,11 +15,10 @@ import { CommunicationProvider } from '@/components/shared/communications-provid
 import { FloatingChatDock } from '@/components/shared/floating-chat-dock';
 import { TopbarSearch } from '@/components/shared/topbar-search';
 import Image from 'next/image';
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
 import { RoleSwitcher } from '@/components/shared/role-switcher';
 import { useState, useEffect } from 'react';
 import { getTenantBranding } from '@/lib/api/tenant';
+import { MobileNav, NavLinks } from '@/components/ministry-admin/portal-nav';
 
 const NAV_ITEMS = [
   { href: '/sermon-admin/dashboard', label: 'Dashboard', icon: LayoutGrid },
@@ -33,39 +31,16 @@ const NAV_ITEMS = [
 ];
 
 function Sidebar() {
-  const pathname = usePathname();
-
   return (
     <aside className="sticky top-0 hidden h-screen w-[210px] shrink-0 flex-col gap-4 border-r border-[#ededed] bg-white p-4 lg:flex">
       <RoleSwitcher />
-
-      <nav className="flex flex-1 flex-col gap-1">
-        {NAV_ITEMS.map((item) => {
-          const isActive = pathname.startsWith(item.href);
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={cn(
-                'flex h-[44px] items-center gap-3 rounded-[6px] px-3 text-[13px] no-underline transition-colors',
-                isActive
-                  ? 'bg-brand-blue font-medium text-white'
-                  : 'text-[#343434] hover:bg-brand-blue/5'
-              )}
-            >
-              <item.icon className="size-[18px] shrink-0" />
-              {item.label}
-            </Link>
-          );
-        })}
-      </nav>
+      <NavLinks items={NAV_ITEMS} />
     </aside>
   );
 }
 
 function Topbar() {
   const [orgName, setOrgName] = useState('');
-  const [orgLocation, setOrgLocation] = useState('');
 
   useEffect(() => {
     getTenantBranding()
@@ -77,10 +52,13 @@ function Topbar() {
 
   return (
     <header className="flex h-[64px] items-center justify-between gap-4 border-b border-[#ededed] bg-white px-6">
-      <TopbarSearch />
+      <div className="flex min-w-0 flex-1 items-center gap-2">
+        <MobileNav items={NAV_ITEMS} />
+        <TopbarSearch />
+      </div>
 
       <div className="flex items-center gap-5">
-        <NotificationsBell />
+        <NotificationsBell viewAllHref={null} />
 
         <div className="flex items-center gap-3">
           <Image
@@ -91,15 +69,11 @@ function Topbar() {
           />
           <div className="hidden flex-col md:flex">
             <p className="text-[13px] font-bold">{orgName}</p>
-            <span className="text-[12px] text-brand-gray-500">
-              {orgLocation}
-            </span>
           </div>
         </div>
 
         <AdminProfileMenu
           profileHref="/sermon-admin/profile"
-          settingsHref="/sermon-admin/profile"
         />
       </div>
     </header>

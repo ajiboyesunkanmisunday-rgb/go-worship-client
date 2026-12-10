@@ -2,15 +2,20 @@
 
 import { StatCard } from '@/components/ministry/shared';
 import { ClipboardList, Plus, SquareCheckBig } from 'lucide-react';
-import { DataPanel, QuickAccessCard, type TableRow } from './shared';
+import { MemberList, QuickAccessCard } from './shared';
 import { useState, useEffect } from 'react';
-import { getTenantMembers, getTenantBranding, type TenantMember } from '@/lib/api/tenant';
-import { getUnifiedDashboard, type UnifiedDashboardStats, type DashboardSection } from '@/lib/api/dashboard';
+import { getTenantMembers, getTenantBranding } from '@/lib/api/tenant';
+import { getUnifiedDashboard } from '@/lib/api/dashboard';
+import { metricValue } from '@/lib/api/dashboard-metrics';
+import { useLoad } from '@/lib/api/use-load';
 import { getProfile } from '@/lib/api/auth';
+import { LoadError } from '@/components/shared/load-error';
 import { SectionBlock } from '@/components/shared/section-block';
 
 const GREEN_ICON =
   'flex size-10 items-center justify-center rounded-full bg-[#22a45d] text-white';
+
+const loadOperations = () => getUnifiedDashboard('LAST_30_DAYS', 'USD', 'TENANT_OPERATIONS');
 
 export function QuickAccess() {
   return (
@@ -39,8 +44,8 @@ export function QuickAccess() {
         />
         <QuickAccessCard
           href="/group-leader/engagement"
-          title="Attendance"
-          subtitle="Click here to view attendance"
+          title="Engagement Metrics"
+          subtitle="Click here to view engagement"
           icon={
             <span className={GREEN_ICON}>
               <ClipboardList className="size-5" />
@@ -53,21 +58,12 @@ export function QuickAccess() {
 }
 
 export function GroupLeaderDashboard() {
-  const [members, setMembers] = useState<TenantMember[]>([]);
-  const [stats, setStats] = useState<UnifiedDashboardStats | null>(null);
-  const [rawSections, setRawSections] = useState<DashboardSection[]>([]);
-  const [loading, setLoading] = useState(true);
+  const members = useLoad(getTenantMembers);
+  const summary = useLoad(loadOperations);
   const [userName, setUserName] = useState('');
   const [orgName, setOrgName] = useState('');
 
   useEffect(() => {
-    getTenantMembers()
-      .then(setMembers)
-      .catch(() => {})
-      .finally(() => setLoading(false));
-    getUnifiedDashboard('LAST_30_DAYS', 'USD', 'TENANT_OPERATIONS').then((s) => {
-      if (s) { setStats(s); setRawSections(s.rawSections); }
-    }).catch(() => {});
     getProfile().then((p) => {
       const name = [p.firstName, p.lastName].filter(Boolean).join(' ');
       if (name) setUserName(name);
@@ -76,11 +72,6 @@ export function GroupLeaderDashboard() {
       if (b.organizationName) setOrgName(b.organizationName);
     }).catch(() => {});
   }, []);
-
-  const rows: TableRow[] = members.slice(0, 5).map((m) => ({
-    cells: [m.name, m.phone || '—', m.email, m.joinedAt || '—'],
-    status: m.status === 'Active' ? 'Active' : ('Inactive' as const),
-  }));
 
   return (
     <div className="flex flex-col gap-5">
@@ -99,32 +90,22 @@ export function GroupLeaderDashboard() {
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard title="Total Groups" value={stats ? String(stats.totalGroups) : '0'} variant="blue" />
-        <StatCard title="Total Member" value={stats ? String(stats.totalMembers || stats.totalUsers) : String(members.length)} variant="white" />
-        <StatCard title="New Members" value={stats ? String(stats.newMembers ?? stats.newUsers ?? 0) : '0'} variant="white" />
-        <StatCard title="Recent Attendance" value={stats ? String(stats.attendanceRecords ?? 0) : '0'} variant="white" />
+        <StatCard title="Total Groups" value="—" variant="blue" subtitle="Not available yet" />
+        <StatCard title="Total Member" value={members.data ? String(members.data.length) : '—'} variant="white" />
+        <StatCard title="New Members" value={metricValue(summary.data, 'NEW_USERS')} variant="white" />
+        <StatCard title="Recent Attendance" value={metricValue(summary.data, 'ATTENDANCE_RECORDS')} variant="white" />
       </div>
 
-      {rawSections.length > 0 && (
+      {summary.failed && <LoadError message="The dashboard figures could not be loaded." onRetry={summary.reload} />}
+      {summary.data && summary.data.rawSections.length > 0 && (
         <div className="flex flex-col gap-6">
-          {rawSections.map((section) => (
+          {summary.data.rawSections.map((section) => (
             <SectionBlock key={section.type} section={section} accentColor="#22a45d" />
           ))}
         </div>
       )}
 
-      {loading ? (
-        <div className="rounded-[14px] bg-white p-8 text-center text-[14px] text-brand-gray-400">
-          Loading members…
-        </div>
-      ) : (
-        <DataPanel
-          title="Member List"
-          columns={['Name', 'Phone', 'Email', 'Join Date']}
-          rows={rows}
-          filterOptions={['Choir', 'Youth Fellowship', "Men's Group", 'Women Group']}
-        />
-      )}
+      <MemberList members={members} limit={5} />
     </div>
   );
 }

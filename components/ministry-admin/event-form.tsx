@@ -13,7 +13,7 @@ import {
   isStepUpChallenge,
   type StepUpMfaChallengeResponse,
 } from '@/components/shared/step-up-mfa-dialog';
-import { ArrowLeft, Pencil, UploadCloud } from 'lucide-react';
+import { ArrowLeft, Pencil } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { FormEvent, useState } from 'react';
 import { createTenantEvent, type EventType } from '@/lib/api/tenant';
@@ -126,15 +126,6 @@ export function EventForm({ backPath }: { backPath?: string } = {}) {
         <h1 className="text-center text-[24px] font-bold">Create Event</h1>
 
         <form className="flex flex-col gap-5" onSubmit={onSubmit}>
-          {/* Cover image dropzone */}
-          <div className="flex flex-col items-center justify-center gap-2 rounded-[8px] border border-[#e5e5e5] bg-[#fafafa] px-6 py-14 text-center">
-            <UploadCloud className="size-6 text-brand-gray-500" />
-            <p className="text-[12px] text-brand-gray-500">Drag or drop Image</p>
-            <p className="text-[12px] text-brand-gray-500">
-              Recommended size: 50mb
-            </p>
-          </div>
-
           <Field label={<>Event Name&#42;</>} error={fieldErrors.name}>
             <PencilInput name="name" placeholder="Enter event name" />
           </Field>
@@ -210,7 +201,7 @@ export function EventForm({ backPath }: { backPath?: string } = {}) {
           onError={(msg) => {
             setChallenge(null);
             if (msg?.includes('ILLEGAL_STATE') || msg?.includes('No executor')) {
-              setSubmitError('Event creation is not available in the current backend version.');
+              setSubmitError('Events cannot be created at the moment. Your event was not saved.');
             } else {
               setSubmitError(msg ?? 'Verification failed. Please try again.');
             }

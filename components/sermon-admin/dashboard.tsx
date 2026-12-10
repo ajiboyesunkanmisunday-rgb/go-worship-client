@@ -1,36 +1,28 @@
 'use client';
 
 import { StatCard } from '@/components/ministry/shared';
-import type { SmartRow } from '@/components/shared/smart-table';
-import { DataCard, QuickAccess, StatusText, ViewEditButton } from './shared';
 import { useEffect, useState } from 'react';
-import { getTenantBranding } from '@/lib/api/tenant';
-import { getUnifiedDashboard, type UnifiedDashboardStats, type DashboardSection } from '@/lib/api/dashboard';
-import { getProfile } from '@/lib/api/auth';
-import { getTenantSeries as fetchTenantSeries } from '@/lib/api/tenant';
+import { LoadingCard } from '@/components/ministry-admin/loading-card';
+import { LoadError } from '@/components/shared/load-error';
 import { SectionBlock } from '@/components/shared/section-block';
+import { getProfile } from '@/lib/api/auth';
+import { getUnifiedDashboard } from '@/lib/api/dashboard';
+import { getTenantBranding, getTenantSeries, getTenantSermons } from '@/lib/api/tenant';
+import { useLoad } from '@/lib/api/use-load';
+import { publicationStatus } from './content';
+import { SeriesTable } from './series-table';
+import { QuickAccess } from './shared';
 
-export const SERIES_STATUSES = [
-  'Published',
-  'Uploading',
-  'Scheduled',
-  'Draft',
-];
-
-type SeriesItem = { name: string; desc: string; count: string; status: string; date: string };
+const loadContentDashboard = () => getUnifiedDashboard('LAST_30_DAYS', 'USD', 'CONTENT');
 
 export function SermonAdminDashboard() {
-  const [stats, setStats] = useState<UnifiedDashboardStats | null>(null);
-  const [rawSections, setRawSections] = useState<DashboardSection[]>([]);
-  const [series, setSeries] = useState<SeriesItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const series = useLoad(getTenantSeries);
+  const sermons = useLoad(getTenantSermons);
+  const summary = useLoad(loadContentDashboard);
   const [userName, setUserName] = useState('');
   const [orgName, setOrgName] = useState('');
 
   useEffect(() => {
-    getUnifiedDashboard('LAST_30_DAYS', 'USD', 'CONTENT').then((s) => {
-      if (s) { setStats(s); setRawSections(s.rawSections); }
-    }).catch(() => {});
     getProfile().then((p) => {
       const name = [p.firstName, p.lastName].filter(Boolean).join(' ');
       if (name) setUserName(name);
@@ -38,49 +30,10 @@ export function SermonAdminDashboard() {
     getTenantBranding().then((b) => {
       if (b.organizationName) setOrgName(b.organizationName);
     }).catch(() => {});
-
-    fetchTenantSeries()
-      .then((arr) => {
-        const mapped: SeriesItem[] = arr.map((s) => {
-          const rawDate = String(s.createdAt ?? s.publishedAt ?? '');
-          const date = rawDate ? new Date(rawDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
-          const rawStatus = String(s.status ?? 'Draft');
-          const st = rawStatus.toUpperCase();
-          const status = st.includes('PUBLISH') || st === 'ACTIVE' || st === 'LIVE' ? 'Published'
-            : st.includes('SCHEDUL') ? 'Scheduled'
-            : st.includes('UPLOAD') || st.includes('PROCESS') ? 'Uploading'
-            : 'Draft';
-          return {
-            name: String(s.title ?? ''),
-            desc: String(s.description ?? ''),
-            count: '0',
-            status, date,
-          };
-        }).filter((s) => s.name);
-        setSeries(mapped);
-      })
-      .catch(() => {})
-      .finally(() => setLoading(false));
   }, []);
 
-  const publishedCount = series.filter((s) => s.status === 'Published').length;
-  const draftCount = series.filter((s) => s.status === 'Draft').length;
-
-  const liveRows: SmartRow[] = series.map((s, i) => ({
-    group: s.status,
-    text: [s.name, s.desc, s.count, s.status, s.date],
-    cells: [
-      <span key="n" className="font-medium">{s.name}</span>,
-      s.desc, s.count,
-      <StatusText key="s" value={s.status} />,
-      s.date,
-      <ViewEditButton
-        key="a"
-        variant={s.status === 'Published' ? 'view' : 'edit'}
-        href={s.status === 'Published' ? `/sermon-admin/sermons/${i + 1}` : `/sermon-admin/sermons/${i + 1}/edit`}
-      />,
-    ],
-  }));
+  const countSermons = (status: 'Published' | 'Draft') =>
+    sermons.data ? String(sermons.data.filter((s) => publicationStatus(s) === status).length) : '—';
 
   return (
     <div className="flex flex-col gap-5">
@@ -98,32 +51,29 @@ export function SermonAdminDashboard() {
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard title="Total Series" value={stats ? String(stats.totalGroups) : String(series.length)} variant="blue" />
-        <StatCard title="Total Sermons" value={stats ? String(stats.totalEvents) : '0'} variant="white" />
-        <StatCard title="Published Sermons" value={String(publishedCount)} variant="white" />
-        <StatCard title="Draft Sermons" value={String(draftCount)} variant="white" />
+        <StatCard title="Total Series" value={series.data ? String(series.data.length) : '—'} variant="blue" />
+        <StatCard title="Total Sermons" value={sermons.data ? String(sermons.data.length) : '—'} variant="white" />
+        <StatCard title="Published Sermons" value={countSermons('Published')} variant="white" />
+        <StatCard title="Draft Sermons" value={countSermons('Draft')} variant="white" />
       </div>
 
-      {rawSections.length > 0 && (
+      {sermons.failed && <LoadError message="Sermons could not be loaded." onRetry={sermons.reload} />}
+
+      {summary.failed && <LoadError message="The content summary could not be loaded." onRetry={summary.reload} />}
+      {summary.data && summary.data.rawSections.length > 0 && (
         <div className="flex flex-col gap-6">
-          {rawSections.map((section) => (
+          {summary.data.rawSections.map((section) => (
             <SectionBlock key={section.type} section={section} />
           ))}
         </div>
       )}
 
-      {loading ? (
-        <div className="rounded-[14px] bg-white p-8 text-center text-[14px] text-brand-gray-400">
-          Loading series…
-        </div>
+      {series.failed ? (
+        <LoadError message="Series could not be loaded." onRetry={series.reload} />
+      ) : !series.data ? (
+        <LoadingCard label="Loading series…" />
       ) : (
-        <DataCard
-          title="Recent Activity"
-          headers={['Series Name', 'Description', 'No. of Sermons', 'Status', 'Created On', '']}
-          rows={liveRows}
-          filterOptions={SERIES_STATUSES}
-          filterAll="All status"
-        />
+        <SeriesTable series={series.data} sermons={sermons.data} />
       )}
     </div>
   );

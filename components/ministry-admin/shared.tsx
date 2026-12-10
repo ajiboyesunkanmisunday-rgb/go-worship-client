@@ -1,5 +1,9 @@
 import { cn } from '@/lib/utils';
+import { LoadError } from '@/components/shared/load-error';
 import { SmartTable, type SmartRow } from '@/components/shared/smart-table';
+import type { TenantEvent } from '@/lib/api/tenant';
+import type { Load } from '@/lib/api/use-load';
+import { LoadingCard } from './loading-card';
 import { ArrowUpRight, CheckSquare, NotebookText, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { Area, AreaChart, ResponsiveContainer } from 'recharts';
@@ -139,66 +143,69 @@ export function QuickAccessCard() {
   );
 }
 
-const STATUS_COLORS: Record<string, string> = {
-  Upcoming: 'text-brand-blue',
-  Completed: 'text-[#34a853]',
-  Reoccurring: 'text-[#ff8d28]',
-  Ongoing: 'text-[#ff8d28]',
-  Cancelled: 'text-[#eb0000]',
+const STATUSES: Record<string, { label: string; color: string }> = {
+  DRAFT: { label: 'Draft', color: 'text-[#3e3e3e]' },
+  PUBLISHED: { label: 'Published', color: 'text-brand-blue' },
+  IN_PROGRESS: { label: 'In progress', color: 'text-[#ff8d28]' },
+  COMPLETED: { label: 'Completed', color: 'text-[#34a853]' },
+  CANCELED: { label: 'Canceled', color: 'text-[#eb0000]' },
+  ARCHIVED: { label: 'Archived', color: 'text-[#3e3e3e]' },
 };
 
-export type EventRow = {
-  name: string;
-  date: string;
-  location: string;
-  registrations: string;
-  status: string;
-};
+/** `eventDate` and `eventTime` are in the viewer's time zone. */
+function eventStart(event: TenantEvent): Date | null {
+  const start = new Date(`${event.eventDate}T${event.eventTime || '00:00'}`);
+  return Number.isNaN(start.getTime()) ? null : start;
+}
+
+function eventDateLabel(event: TenantEvent): string {
+  const start = eventStart(event);
+  if (!start) return '—';
+  const day = start.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  return event.eventTime ? `${day} • ${event.eventTime}` : day;
+}
+
+export function countUpcoming(events: TenantEvent[]): number {
+  const now = Date.now();
+  return events.filter(
+    (e) => !['CANCELED', 'ARCHIVED'].includes(e.status.toUpperCase()) && (eventStart(e)?.getTime() ?? 0) > now
+  ).length;
+}
 
 export function EventsTable({
   title,
-  rows,
-  actionLabel = 'View',
+  events,
+  limit,
 }: {
   title: string;
-  rows: EventRow[];
-  actionLabel?: string;
+  events: Load<TenantEvent[]>;
+  limit?: number;
 }) {
-  const smartRows: SmartRow[] = rows.map((e) => ({
-    group: e.status,
-    text: [e.name, e.date, e.location, e.registrations, e.status],
-    cells: [
-      <span key="n" className="font-poppins text-[12px] font-light">{e.name}</span>,
-      <span key="d" className="font-poppins text-[12px] font-light">{e.date}</span>,
-      <span key="l" className="font-poppins text-[12px] font-light">{e.location}</span>,
-      <span key="r" className="font-poppins text-[12px] font-light text-[#3e3e3e]">{e.registrations}</span>,
-      <span
-        key="s"
-        className={cn(
-          'font-poppins text-[12px] font-light',
-          STATUS_COLORS[e.status] ?? 'text-[#3e3e3e]'
-        )}
-      >
-        {e.status}
-      </span>,
-      <Link
-        key="a"
-        href="/ministry-admin/events/create"
-        className="flex h-8 w-[70px] items-center justify-center rounded-[5px] bg-brand-blue text-[11px] text-white no-underline"
-      >
-        {actionLabel}
-      </Link>,
-    ],
-  }));
+  if (events.failed) return <LoadError message="Events could not be loaded." onRetry={events.reload} />;
+  if (!events.data) return <LoadingCard label="Loading events…" />;
+
+  const rows: SmartRow[] = events.data.slice(0, limit).map((e) => {
+    const date = eventDateLabel(e);
+    const location = e.location || '—';
+    const status = STATUSES[e.status.toUpperCase()] ?? { label: e.status || '—', color: 'text-[#3e3e3e]' };
+    return {
+      text: [e.name, date, location, status.label],
+      cells: [
+        <span key="n" className="font-poppins text-[12px] font-light">{e.name}</span>,
+        <span key="d" className="font-poppins text-[12px] font-light">{date}</span>,
+        <span key="l" className="font-poppins text-[12px] font-light">{location}</span>,
+        <span key="s" className={cn('font-poppins text-[12px] font-light', status.color)}>
+          {status.label}
+        </span>,
+      ],
+    };
+  });
 
   return (
     <SmartTable
       title={title}
-      headers={['Event Name', 'Date & Time', 'Location', 'Registrations', 'Status', 'Action']}
-      rows={smartRows}
-      filterOptions={['Last 7 days', '30 days', '1 year']}
-      filterAll="Today"
-      filterByGroup={false}
+      headers={['Event Name', 'Date & Time', 'Location', 'Status']}
+      rows={rows}
       headerRowClassName="bg-[#f3f6ff]"
     />
   );

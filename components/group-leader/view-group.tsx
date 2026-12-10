@@ -2,35 +2,13 @@
 
 import { Button } from '@/components/ui/button';
 import { SheetPage } from '@/components/ui/sheet-page';
-import { cn } from '@/lib/utils';
 import { ArrowLeft } from 'lucide-react';
-import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { useState, useEffect } from 'react';
-import { getTenantGroup, type TenantGroup } from '@/lib/api/tenant';
+import { GroupsUnavailable } from './shared';
 
-function ReadonlyField({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <label className="text-[13px] font-medium text-[#333]">{label}</label>
-      <div className="flex h-[48px] items-center rounded-[6px] border border-[#e5e5e5] px-3 text-[14px] text-brand-gray-500">
-        {value || '—'}
-      </div>
-    </div>
-  );
-}
-
-export function ViewGroup({ id }: { id?: string }) {
+export function ViewGroup() {
   const router = useRouter();
   const back = '/group-leader/groups';
-  const [group, setGroup] = useState<TenantGroup>(
-    { id: '', name: '', description: '', memberCount: 0, leaderId: '', leaderName: '', status: 'Active', createdAt: '' }
-  );
-
-  useEffect(() => {
-    if (!id) return;
-    getTenantGroup(id).then((g: TenantGroup | null) => { if (g) setGroup(g); }).catch(() => {});
-  }, [id]);
 
   return (
     <SheetPage
@@ -51,68 +29,11 @@ export function ViewGroup({ id }: { id?: string }) {
           <h1 className="text-[20px] font-bold text-brand-blue">Group Overview</h1>
         </div>
 
-        <div className="flex items-center gap-3">
-          <Image
-            src="/auth/infinity-blue.svg"
-            alt="Group"
-            width={44}
-            height={44}
-            className="size-11 rounded-full"
-          />
-          <div>
-            <p className="text-[10px] text-brand-gray-500">Group Name:</p>
-            <p className="text-[20px] font-bold text-brand-blue">
-              {group.name}
-            </p>
-            <p className="text-[12px] text-brand-gray-500">
-              {group.description || 'Small Group'}
-            </p>
-            <p className="flex items-center gap-1.5 text-[12px] text-brand-gray-500">
-              {group.createdAt ? `Created on ${group.createdAt}` : ''}
-              <span className="inline-flex items-center gap-1">
-                <span className={cn(
-                  'size-2 rounded-full',
-                  group.status?.toLowerCase() === 'active' ? 'bg-[#34a853]' : 'bg-[#eb0000]'
-                )} />
-                {group.status || 'Active'}
-              </span>
-            </p>
-          </div>
-        </div>
+        <GroupsUnavailable />
 
-        <div className="flex flex-col gap-5">
-          <h2 className="text-[15px] font-bold">Group Information</h2>
-          <ReadonlyField label="Group Description*" value={group.description} />
-          <ReadonlyField label="Meeting Frequency*" value={group.meetingFrequency || '—'} />
-          <ReadonlyField label="Meeting Day*" value={group.meetingDays?.join(', ') || '—'} />
-          <ReadonlyField label="Meeting Time*" value={group.meetingTime || '—'} />
-          <ReadonlyField label="Group Leader*" value={group.leaderName} />
-          <ReadonlyField label="Venue Name*" value={group.venueName || '—'} />
-          <ReadonlyField label="Online Meeting Link*" value={group.onlineMeetingLink || '—'} />
-        </div>
-
-        <div className="flex flex-col gap-3">
-          <Button
-            size="lg"
-            className="h-[52px] w-full"
-            onClick={() => router.push(`${back}/${id ?? group.id}/edit`)}
-          >
-            Edit Group
-          </Button>
-          <Button
-            asChild
-            size="lg"
-            variant="outline"
-            className="h-[52px] w-full"
-          >
-            <button
-              type="button"
-              onClick={() => router.push(back)}
-            >
-              Close
-            </button>
-          </Button>
-        </div>
+        <Button size="lg" variant="outline" className="h-[52px] w-full" onClick={() => router.push(back)}>
+          Close
+        </Button>
       </div>
     </SheetPage>
   );

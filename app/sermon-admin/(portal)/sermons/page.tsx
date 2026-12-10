@@ -1,115 +1,96 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { StatCard } from '@/components/ministry/shared';
-import type { SmartRow } from '@/components/shared/smart-table';
+import { LoadingCard } from '@/components/ministry-admin/loading-card';
+import {
+  formatDate,
+  publicationStatus,
+  PUBLICATION_STATUSES,
+  togglePublication,
+} from '@/components/sermon-admin/content';
 import {
   DataCard,
+  PublishButton,
   QuickAccess,
   StatusText,
   ViewEditButton,
 } from '@/components/sermon-admin/shared';
-import { getTenantSermons, publishTenantSermon, unpublishTenantSermon } from '@/lib/api/tenant';
-
-type Sermon = { id: string; title: string; speaker: string; series: string; date: string; status: string };
+import { LoadError } from '@/components/shared/load-error';
+import type { SmartRow } from '@/components/shared/smart-table';
+import { getTenantSeries, getTenantSermons } from '@/lib/api/tenant';
+import { useLoad } from '@/lib/api/use-load';
 
 export default function SermonAdminSermonsPage() {
-  const [sermons, setSermons] = useState<Sermon[]>([]);
-  const [loading, setLoading] = useState(true);
+  const sermons = useLoad(getTenantSermons);
+  const series = useLoad(getTenantSeries);
+  const [busyId, setBusyId] = useState('');
 
-  useEffect(() => {
-    getTenantSermons()
-      .then((arr) => {
-        const mapped: Sermon[] = arr.map((s) => {
-          const rawDate = String(s.publishedAt ?? s.createdAt ?? '');
-          const date = rawDate ? new Date(rawDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
-          const rawStatus = String(s.status ?? 'Draft');
-          const st = rawStatus.toUpperCase();
-          const status = st.includes('PUBLISH') ? 'Published'
-            : st.includes('SCHEDUL') ? 'Scheduled'
-            : 'Draft';
-          return {
-            id: String(s.id ?? s.sermonId ?? ''),
-            title: String(s.title ?? ''),
-            speaker: String(s.speakerName ?? ''),
-            series: '',
-            date,
-            status,
-          };
-        }).filter((s) => s.title);
-        setSermons(mapped);
-      })
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, []);
-
-  const draftCount = sermons.filter((s) => s.status === 'Draft').length;
-
-  const togglePublish = (idx: number) => {
-    const s = sermons[idx];
-    if (!s.id) return;
-    const fn = s.status === 'Published' ? unpublishTenantSermon : publishTenantSermon;
-    fn(s.id)
-      .then(() => {
-        setSermons((prev) => prev.map((item, i) =>
-          i === idx ? { ...item, status: item.status === 'Published' ? 'Draft' : 'Published' } : item
-        ));
-      })
-      .catch(() => {});
+  const seriesTitle = (seriesId: string | undefined) => {
+    if (!seriesId) return '—';
+    return series.data?.find((s) => (s.id ?? s.seriesId) === seriesId)?.title ?? '—';
   };
 
-  const rows: SmartRow[] = sermons.map((s, i) => ({
-    group: s.status,
-    text: [s.title, s.speaker, s.series, s.date, s.status, 'Audio'],
-    cells: [
-      <span key="t" className="font-medium">{s.title}</span>,
-      s.speaker,
-      s.series,
-      s.date,
-      <StatusText key="s" value={s.status} />,
-      'Audio',
-      <div key="a" className="flex items-center gap-1.5">
-        <ViewEditButton
-          variant={s.status === 'Published' ? 'view' : 'edit'}
-          href={
-            s.status === 'Published'
-              ? `/sermon-admin/sermons/${s.id || i + 1}`
-              : `/sermon-admin/sermons/${s.id || i + 1}/edit`
-          }
-        />
-        {s.id && (s.status === 'Published' || s.status === 'Draft') && (
-          <button
-            type="button"
-            onClick={() => togglePublish(i)}
-            className={`flex h-8 min-w-[64px] items-center justify-center rounded-[6px] text-[11px] text-white ${s.status === 'Published' ? 'bg-brand-gray-400' : 'bg-green-600'}`}
-          >
-            {s.status === 'Published' ? 'Unpublish' : 'Publish'}
-          </button>
-        )}
-      </div>,
-    ],
-  }));
+  const rows: SmartRow[] = (sermons.data ?? []).map((s) => {
+    const id = s.id ?? s.sermonId ?? '';
+    const title = s.title ?? '';
+    const speaker = s.speakerName ?? '';
+    const date = formatDate(s.sermonDate);
+    const status = publicationStatus(s);
+    const recording = s.mediaObjectKey ? 'Attached' : 'None';
+
+    return {
+      group: status,
+      text: [title, speaker, seriesTitle(s.seriesId), date, status, recording],
+      cells: [
+        <span key="t" className="font-medium">{title}</span>,
+        speaker,
+        seriesTitle(s.seriesId),
+        date,
+        <StatusText key="s" value={status} />,
+        recording,
+        <div key="a" className="flex items-center gap-1.5">
+          <ViewEditButton status={status} href={`/sermon-admin/sermons/${id}`} />
+          <PublishButton
+            status={status}
+            disabled={busyId === id}
+            onClick={async () => {
+              setBusyId(id);
+              if (await togglePublication('Sermon', id, status)) sermons.reload();
+              setBusyId('');
+            }}
+          />
+        </div>,
+      ],
+    };
+  });
 
   return (
     <div className="flex flex-col gap-5">
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[0.9fr_1.1fr]">
         <div className="grid grid-cols-2 gap-4">
-          <StatCard title="Total Sermons" value={String(sermons.length)} variant="blue" />
-          <StatCard title="Draft Sermons" value={String(draftCount)} variant="white" />
+          <StatCard title="Total Sermons" value={sermons.data ? String(sermons.data.length) : '—'} variant="blue" />
+          <StatCard
+            title="Draft Sermons"
+            value={sermons.data ? String(sermons.data.filter((s) => publicationStatus(s) === 'Draft').length) : '—'}
+            variant="white"
+          />
         </div>
         <QuickAccess />
       </div>
 
-      {loading ? (
-        <div className="rounded-[14px] bg-white p-8 text-center text-[14px] text-brand-gray-400">
-          Loading sermons…
-        </div>
+      {series.failed && <LoadError message="Series names could not be loaded." onRetry={series.reload} />}
+
+      {sermons.failed ? (
+        <LoadError message="Sermons could not be loaded." onRetry={sermons.reload} />
+      ) : !sermons.data ? (
+        <LoadingCard label="Loading sermons…" />
       ) : (
         <DataCard
           title="Recent Activity"
-          headers={['Sermon Title', 'Speaker', 'Series', 'Date', 'Status', 'Media', '']}
+          headers={['Sermon Title', 'Speaker', 'Series', 'Date', 'Status', 'Recording', '']}
           rows={rows}
-          filterOptions={['Published', 'Draft', 'Scheduled']}
+          filterOptions={PUBLICATION_STATUSES}
           filterAll="All status"
         />
       )}

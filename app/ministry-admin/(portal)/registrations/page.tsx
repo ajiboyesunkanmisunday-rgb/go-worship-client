@@ -1,51 +1,34 @@
 'use client';
 
 import {
+  countUpcoming,
   EventsTable,
   QuickAccessCard,
   StatCard,
-  type EventRow,
 } from '@/components/ministry-admin/shared';
+import { UnavailableNotice } from '@/components/shared/unavailable-notice';
 import { getTenantEvents } from '@/lib/api/tenant';
-import { useEffect, useState } from 'react';
+import { useLoad } from '@/lib/api/use-load';
 
 export default function MinistryAdminRegistrationsPage() {
-  const [rows, setRows] = useState<EventRow[]>([]);
-  const [total, setTotal] = useState(0);
-
-  useEffect(() => {
-    getTenantEvents().then((events) => {
-      const mapped: EventRow[] = events.map((e) => {
-        let date = e.eventDate
-          ? new Date(e.eventDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-          : '—';
-        if (e.eventTime) date += ` • ${e.eventTime}`;
-        return {
-          name: e.name,
-          date,
-          location: e.location || '—',
-          registrations: String(e.registrations),
-          status: e.status,
-        };
-      });
-      setRows(mapped);
-      setTotal(mapped.length);
-    }).catch(() => {});
-  }, []);
-
-  const active = rows.filter((r) => /upcoming|ongoing|active/i.test(r.status)).length;
+  const events = useLoad(getTenantEvents);
 
   return (
     <div className="flex flex-col gap-5">
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-4">
-        <StatCard title="Total Events" value={String(total)} variant="purple" />
-        <StatCard title="Upcoming Events" value={String(active)} />
+        <StatCard title="Total Events" value={events.data ? String(events.data.length) : '—'} variant="purple" />
+        <StatCard title="Upcoming Events" value={events.data ? String(countUpcoming(events.data)) : '—'} />
         <div className="lg:col-span-2">
           <QuickAccessCard />
         </div>
       </div>
 
-      <EventsTable title="Registrations" rows={rows} actionLabel="View" />
+      <UnavailableNotice title="Registration lists are not available here yet">
+        A church administrator can see who has registered for an event from the Events page of the church admin
+        portal.
+      </UnavailableNotice>
+
+      <EventsTable title="Events" events={events} />
     </div>
   );
 }

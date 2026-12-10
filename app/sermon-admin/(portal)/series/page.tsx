@@ -1,113 +1,42 @@
 'use client';
 
-import { useState, useEffect } from 'react';
 import { StatCard } from '@/components/ministry/shared';
-import { SERIES_STATUSES } from '@/components/sermon-admin/dashboard';
-import { DataCard, QuickAccess, StatusText, ViewEditButton } from '@/components/sermon-admin/shared';
-import type { SmartRow } from '@/components/shared/smart-table';
-import { getTenantSeries, publishTenantSeries, unpublishTenantSeries } from '@/lib/api/tenant';
-
-type Series = { id: string; name: string; desc: string; count: string; status: string; date: string };
+import { LoadingCard } from '@/components/ministry-admin/loading-card';
+import { publicationStatus } from '@/components/sermon-admin/content';
+import { SeriesTable } from '@/components/sermon-admin/series-table';
+import { QuickAccess } from '@/components/sermon-admin/shared';
+import { LoadError } from '@/components/shared/load-error';
+import { getTenantSeries, getTenantSermons } from '@/lib/api/tenant';
+import { useLoad } from '@/lib/api/use-load';
 
 export default function SermonAdminSeriesPage() {
-  const [series, setSeries] = useState<Series[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    getTenantSeries()
-      .then((arr) => {
-        const mapped: Series[] = arr.map((s) => {
-          const rawDate = String(s.createdAt ?? s.publishedAt ?? '');
-          const date = rawDate ? new Date(rawDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
-          const rawStatus = String(s.status ?? 'Draft');
-          const st = rawStatus.toUpperCase();
-          const status = st.includes('PUBLISH') || st === 'ACTIVE' || st === 'LIVE' ? 'Published'
-            : st.includes('SCHEDUL') ? 'Scheduled'
-            : st.includes('UPLOAD') || st.includes('PROCESS') ? 'Uploading'
-            : 'Draft';
-          return {
-            id: String(s.id ?? s.seriesId ?? ''),
-            name: String(s.title ?? ''),
-            desc: String(s.description ?? ''),
-            count: '0',
-            status,
-            date,
-          };
-        }).filter((s) => s.name);
-        setSeries(mapped);
-      })
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, []);
-
-  const draftCount = series.filter((s) => s.status === 'Draft').length;
-
-  const togglePublish = (idx: number) => {
-    const s = series[idx];
-    if (!s.id) return;
-    const fn = s.status === 'Published' ? unpublishTenantSeries : publishTenantSeries;
-    fn(s.id)
-      .then(() => {
-        setSeries((prev) => prev.map((item, i) =>
-          i === idx ? { ...item, status: item.status === 'Published' ? 'Draft' : 'Published' } : item
-        ));
-      })
-      .catch(() => {});
-  };
-
-  const rows: SmartRow[] = series.map((s, i) => ({
-    group: s.status,
-    text: [s.name, s.desc, s.count, s.status, s.date],
-    cells: [
-      <span key="n" className="font-medium">{s.name}</span>,
-      s.desc,
-      s.count,
-      <StatusText key="s" value={s.status} />,
-      s.date,
-      <div key="a" className="flex items-center gap-1.5">
-        <ViewEditButton
-          variant={s.status === 'Published' ? 'view' : 'edit'}
-          href={
-            s.status === 'Published'
-              ? `/sermon-admin/series/${s.id || i + 1}`
-              : `/sermon-admin/series/${s.id || i + 1}/edit`
-          }
-        />
-        {s.id && (s.status === 'Published' || s.status === 'Draft') && (
-          <button
-            type="button"
-            onClick={() => togglePublish(i)}
-            className={`flex h-8 min-w-[64px] items-center justify-center rounded-[6px] text-[11px] text-white ${s.status === 'Published' ? 'bg-brand-gray-400' : 'bg-green-600'}`}
-          >
-            {s.status === 'Published' ? 'Unpublish' : 'Publish'}
-          </button>
-        )}
-      </div>,
-    ],
-  }));
+  const series = useLoad(getTenantSeries);
+  const sermons = useLoad(getTenantSermons);
 
   return (
     <div className="flex flex-col gap-5">
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[0.9fr_1.1fr]">
         <div className="grid grid-cols-2 gap-4">
-          <StatCard title="Total Series" value={String(series.length)} variant="blue" />
-          <StatCard title="Draft Sermons" value={String(draftCount)} variant="white" />
+          <StatCard title="Total Series" value={series.data ? String(series.data.length) : '—'} variant="blue" />
+          <StatCard
+            title="Draft Series"
+            value={series.data ? String(series.data.filter((s) => publicationStatus(s) === 'Draft').length) : '—'}
+            variant="white"
+          />
         </div>
         <QuickAccess />
       </div>
 
-      {loading ? (
-        <div className="rounded-[14px] bg-white p-8 text-center text-[14px] text-brand-gray-400">
-          Loading series…
-        </div>
+      {sermons.failed && (
+        <LoadError message="Sermon counts could not be loaded." onRetry={sermons.reload} />
+      )}
+
+      {series.failed ? (
+        <LoadError message="Series could not be loaded." onRetry={series.reload} />
+      ) : !series.data ? (
+        <LoadingCard label="Loading series…" />
       ) : (
-        <DataCard
-          title="Recent Activity"
-          headers={['Series Name', 'Description', 'No. of Sermons', 'Status', 'Created On', '']}
-          rows={rows}
-          filterOptions={SERIES_STATUSES}
-          filterAll="All status"
-        />
+        <SeriesTable series={series.data} sermons={sermons.data} onChanged={series.reload} />
       )}
     </div>
   );
