@@ -201,16 +201,16 @@ export async function getTenantMember(id: string): Promise<TenantMember | null> 
 }
 
 /** PUT /tenant/admin/users/{userId} */
-export const updateTenantUser = (userId: string, payload: Record<string, unknown>) =>
+export const updateTenantUser = (userId: string, payload: { displayName: string }) =>
   api.put<unknown>(`/tenant/admin/users/${encodeURIComponent(userId)}`, payload);
 
-/** GET /tenant/admin/users/{userId}/roles */
-export const getTenantUserRoles = (userId: string) =>
-  api.get<Record<string, unknown>[]>(`/tenant/admin/users/${encodeURIComponent(userId)}/roles`);
+/** GET /tenant/admin/users/{userId}/roles. Returns the ids of the assigned roles. */
+export const getTenantUserRoleIds = (userId: string) =>
+  api.get<string[]>(`/tenant/admin/users/${encodeURIComponent(userId)}/roles`);
 
-/** POST /tenant/admin/users/{userId}/roles */
-export const setTenantUserRoles = (userId: string, payload: { roleIds: string[] }) =>
-  api.post<unknown>(`/tenant/admin/users/${encodeURIComponent(userId)}/roles`, payload);
+/** POST /tenant/admin/users/{userId}/roles. Adds one role; the API has no route that removes one. */
+export const assignTenantUserRole = (userId: string, roleId: string) =>
+  api.post<unknown>(`/tenant/admin/users/${encodeURIComponent(userId)}/roles`, { roleId });
 
 /** POST /tenant/admin/users/{userId}/migrate-to-customer */
 export const migrateTenantUserToCustomer = (userId: string) =>

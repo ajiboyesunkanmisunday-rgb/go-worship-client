@@ -9,7 +9,8 @@ import { useRouter } from 'next/navigation';
 import { useState, useEffect, useRef } from 'react';
 import {
   getTenantMember,
-  getTenantUserRoles,
+  getTenantRoles,
+  getTenantUserRoleIds,
   activateTenantUser,
   suspendTenantUser,
   unlockTenantUser,
@@ -96,12 +97,11 @@ export function MemberOverview({ id }: { id?: string }) {
   useEffect(() => {
     if (!id) return;
     getTenantMember(id).then((m: TenantMember | null) => { if (m) setMember(m); }).catch(() => {});
-    getTenantUserRoles(id)
-      .then((arr) => {
-        const names = arr.map((r) => String(r['name'] ?? r['roleName'] ?? '')).filter(Boolean);
-        setRoles(names);
-      })
-      .catch(() => {});
+    Promise.all([getTenantRoles(), getTenantUserRoleIds(id)])
+      .then(([all, assignedIds]) =>
+        setRoles(all.filter((r) => assignedIds.includes(String(r.id))).map((r) => String(r.name ?? r.code)))
+      )
+      .catch(() => toast.error('Roles could not be loaded.'));
   }, [id]);
 
   function withToast(label: string, fn: () => Promise<unknown>, onSuccess?: () => void) {
