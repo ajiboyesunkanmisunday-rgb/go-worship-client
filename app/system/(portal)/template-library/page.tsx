@@ -71,7 +71,7 @@ function TemplateCard({
           </div>
         )}
         <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100">
-          <div className="flex items-center gap-1 rounded-full bg-white/90 px-3 py-1.5 text-[12px] font-medium text-[#152242]">
+          <div className="flex items-center gap-1 rounded-full bg-white/90 px-3 py-1.5 text-[12px] font-medium text-brand-navy">
             <Eye className="size-3.5" /> Preview
           </div>
         </div>
@@ -81,7 +81,7 @@ function TemplateCard({
         <div className="flex items-start justify-between gap-2">
           <p className="text-[14px] font-semibold leading-tight">{String(item.name ?? 'Untitled')}</p>
           {item.version && (
-            <span className="shrink-0 rounded-full bg-brand-blue/10 px-2 py-0.5 text-[10px] font-medium text-[#152242]">
+            <span className="shrink-0 rounded-full bg-brand-blue/10 px-2 py-0.5 text-[10px] font-medium text-brand-navy">
               v{item.version}
             </span>
           )}
@@ -107,7 +107,7 @@ function TemplateCard({
           <button
             type="button"
             onClick={() => onPreview(item)}
-            className="flex flex-1 items-center justify-center gap-1.5 h-[34px] rounded-[6px] bg-[#152242] text-[12px] font-medium text-white hover:opacity-90"
+            className="flex flex-1 items-center justify-center gap-1.5 h-[34px] rounded-[6px] bg-brand-navy text-[12px] font-medium text-white hover:opacity-90"
           >
             <Eye className="size-3.5" /> Preview &amp; install
           </button>
@@ -177,7 +177,7 @@ function UploadModal({ onClose, onUploaded }: { onClose: () => void; onUploaded:
                 value={form.name}
                 onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
                 required
-                className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-[#152242]"
+                className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-navy"
                 placeholder="e.g. Modern Church Landing"
               />
             </div>
@@ -187,7 +187,7 @@ function UploadModal({ onClose, onUploaded }: { onClose: () => void; onUploaded:
                 value={form.description}
                 onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
                 rows={2}
-                className="rounded-[8px] border border-[#ddd] px-3 py-2.5 text-[13px] outline-none focus:border-[#152242] resize-none"
+                className="rounded-[8px] border border-[#ddd] px-3 py-2.5 text-[13px] outline-none focus:border-brand-navy resize-none"
               />
             </div>
             <div className="flex flex-col gap-1.5">
@@ -197,7 +197,7 @@ function UploadModal({ onClose, onUploaded }: { onClose: () => void; onUploaded:
                 value={form.templateJson}
                 onChange={(e) => setForm((p) => ({ ...p, templateJson: e.target.value }))}
                 rows={6}
-                className="rounded-[8px] border border-[#ddd] px-3 py-2.5 text-[12px] font-mono outline-none focus:border-[#152242] resize-none"
+                className="rounded-[8px] border border-[#ddd] px-3 py-2.5 text-[12px] font-mono outline-none focus:border-brand-navy resize-none"
                 placeholder='{"designTokens": {…}, "applicationShell": {…}, "views": {…}}'
               />
             </div>
@@ -206,7 +206,7 @@ function UploadModal({ onClose, onUploaded }: { onClose: () => void; onUploaded:
               <button
                 type="submit"
                 disabled={saving || !form.name || !form.templateJson.trim()}
-                className="flex h-[42px] items-center gap-2 rounded-[8px] bg-[#152242] px-5 text-[13px] font-medium text-white disabled:opacity-50"
+                className="flex h-[42px] items-center gap-2 rounded-[8px] bg-brand-navy px-5 text-[13px] font-medium text-white disabled:opacity-50"
               >
                 {saving ? 'Uploading…' : 'Upload template'}
               </button>
@@ -257,7 +257,7 @@ function PreviewModal({ item, onInstall, onClose }: { item: TemplateLibraryItem;
 
           <div className="flex flex-wrap gap-3 mb-5">
             {item.version && (
-              <span className="rounded-full bg-brand-blue/10 px-2.5 py-1 text-[11px] font-medium text-[#152242]">
+              <span className="rounded-full bg-brand-blue/10 px-2.5 py-1 text-[11px] font-medium text-brand-navy">
                 v{item.version}
               </span>
             )}
@@ -290,7 +290,7 @@ function PreviewModal({ item, onInstall, onClose }: { item: TemplateLibraryItem;
               type="button"
               disabled={installing || !item.content}
               onClick={() => void handleInstall()}
-              className="flex h-[42px] items-center gap-2 rounded-[8px] bg-[#152242] px-5 text-[13px] font-medium text-white disabled:opacity-50"
+              className="flex h-[42px] items-center gap-2 rounded-[8px] bg-brand-navy px-5 text-[13px] font-medium text-white disabled:opacity-50"
             >
               {installing ? 'Installing…' : 'Install template'}
             </button>
@@ -386,7 +386,7 @@ export default function SystemTemplateLibraryPage() {
             <button
               type="button"
               onClick={() => setUploadOpen(true)}
-              className="flex h-[38px] items-center gap-2 rounded-[8px] bg-[#152242] px-4 text-[13px] font-medium text-white hover:opacity-90"
+              className="flex h-[38px] items-center gap-2 rounded-[8px] bg-brand-navy px-4 text-[13px] font-medium text-white hover:opacity-90"
             >
               <Upload className="size-3.5" /> Upload or paste template
             </button>
@@ -402,7 +402,7 @@ export default function SystemTemplateLibraryPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by name or style…"
-            className="h-[40px] w-full rounded-[8px] border border-[#EDEDED] bg-white pl-9 pr-3 text-[13px] outline-none focus:border-[#152242]"
+            className="h-[40px] w-full rounded-[8px] border border-[#EDEDED] bg-white pl-9 pr-3 text-[13px] outline-none focus:border-brand-navy"
           />
         </div>
 
@@ -410,7 +410,7 @@ export default function SystemTemplateLibraryPage() {
           <select
             value={collection}
             onChange={(e) => setCollection(e.target.value)}
-            className="h-[40px] appearance-none rounded-[8px] border border-[#EDEDED] bg-white pl-3 pr-8 text-[13px] outline-none focus:border-[#152242] cursor-pointer"
+            className="h-[40px] appearance-none rounded-[8px] border border-[#EDEDED] bg-white pl-3 pr-8 text-[13px] outline-none focus:border-brand-navy cursor-pointer"
           >
             {COLLECTIONS.map((c) => (
               <option key={c.value} value={c.value}>{c.label}</option>
@@ -423,7 +423,7 @@ export default function SystemTemplateLibraryPage() {
           <select
             value={sort}
             onChange={(e) => setSort(e.target.value)}
-            className="h-[40px] appearance-none rounded-[8px] border border-[#EDEDED] bg-white pl-3 pr-8 text-[13px] outline-none focus:border-[#152242] cursor-pointer"
+            className="h-[40px] appearance-none rounded-[8px] border border-[#EDEDED] bg-white pl-3 pr-8 text-[13px] outline-none focus:border-brand-navy cursor-pointer"
           >
             {SORT_OPTIONS.map((s) => (
               <option key={s.value} value={s.value}>{s.label}</option>

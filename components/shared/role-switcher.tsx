@@ -141,7 +141,7 @@ export function RoleSwitcher() {
                 className={cn(
                   'flex w-full items-center rounded-[8px] px-3 py-2.5 text-left text-[14px] transition-colors',
                   isActive
-                    ? 'bg-[#dbe4f5] font-medium text-[#3f5b9c]'
+                    ? 'bg-brand-blue/10 font-medium text-brand-blue'
                     : 'text-[#1a1a1a] hover:bg-[#f4f7ff]'
                 )}
               >

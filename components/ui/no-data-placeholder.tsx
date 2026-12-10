@@ -24,7 +24,7 @@ function NoDataIcon({
         cy="75.6925"
         rx="39.0164"
         ry="2.34098"
-        fill="#2B2A7F"
+        fill="var(--brand-blue)"
       />
       <path
         fillRule="evenodd"

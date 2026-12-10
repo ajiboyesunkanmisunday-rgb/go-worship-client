@@ -210,7 +210,7 @@ export function IdleTimeout({ loginPath = '/auth/login' }: { loginPath?: string 
               cy="60"
               r="50"
               fill="none"
-              stroke="#1e40af"
+              stroke="var(--brand-blue)"
               strokeWidth="6"
               strokeLinecap="round"
               strokeDasharray={CIRCUMFERENCE}
@@ -218,7 +218,7 @@ export function IdleTimeout({ loginPath = '/auth/login' }: { loginPath?: string 
               style={{ transition: 'stroke-dashoffset 0.5s linear' }}
             />
           </svg>
-          <span className="absolute text-[28px] font-bold tabular-nums text-[#1e40af]">
+          <span className="absolute text-[28px] font-bold tabular-nums text-brand-blue">
             {`${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, '0')}`}
           </span>
         </div>
@@ -241,7 +241,7 @@ export function IdleTimeout({ loginPath = '/auth/login' }: { loginPath?: string 
           </Button>
           <Button
             size="lg"
-            className="h-[48px] flex-1 bg-[#1e3a5f] hover:bg-[#162d4a] text-white"
+            className="h-[48px] flex-1 bg-brand-blue hover:bg-brand-blue/90 text-white"
             onClick={staySignedIn}
           >
             Continue session

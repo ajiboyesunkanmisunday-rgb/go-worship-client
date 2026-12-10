@@ -191,7 +191,7 @@ function Sidebar() {
     });
 
   return (
-    <aside className="sticky top-0 hidden h-screen w-[220px] shrink-0 flex-col bg-[#152242] lg:flex">
+    <aside className="sticky top-0 hidden h-screen w-[220px] shrink-0 flex-col bg-brand-navy lg:flex">
       <div className="flex items-center gap-2 px-5 py-5">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/leadremit-logo-white.svg" alt="Leadremit" className="h-[26px] w-auto" />
@@ -203,7 +203,7 @@ function Sidebar() {
 
 function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
   return (
-    <header className="flex h-[60px] items-center justify-between gap-4 bg-[#152242] px-4 lg:px-6">
+    <header className="flex h-[60px] items-center justify-between gap-4 bg-brand-navy px-4 lg:px-6">
       <div className="flex items-center gap-3">
         <button
           type="button"
@@ -264,7 +264,7 @@ function MobileDrawer({
         aria-hidden="true"
       />
       {/* Drawer */}
-      <div className="fixed inset-y-0 left-0 z-50 flex w-[260px] flex-col bg-[#152242] lg:hidden">
+      <div className="fixed inset-y-0 left-0 z-50 flex w-[260px] flex-col bg-brand-navy lg:hidden">
         <div className="flex items-center justify-between px-5 py-5">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/leadremit-logo-white.svg" alt="Leadremit" className="h-[26px] w-auto" />
@@ -293,7 +293,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
 
   return (
     <CommunicationProvider>
-      <div className="flex min-h-screen w-full bg-[#152242]">
+      <div className="flex min-h-screen w-full bg-brand-navy">
         <Sidebar />
         <MobileDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
         <div className="flex min-w-0 flex-1 flex-col">

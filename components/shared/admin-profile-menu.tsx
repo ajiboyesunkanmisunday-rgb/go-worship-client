@@ -122,7 +122,7 @@ export function AdminProfileMenu({
           className="absolute right-0 top-[calc(100%+10px)] z-50 w-[260px] overflow-hidden rounded-[14px] border border-[#e8e8e8] bg-white shadow-[0_16px_48px_rgba(0,0,0,0.16)]"
         >
           {/* Leadremit branded header */}
-          <div className="flex items-center gap-2 bg-[#152242] px-4 py-3">
+          <div className="flex items-center gap-2 bg-brand-navy px-4 py-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/leadremit-logo-white.svg"
