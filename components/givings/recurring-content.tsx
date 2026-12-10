@@ -35,6 +35,8 @@ import {
   setDefaultCustomerPaymentMethod,
   revokeCustomerPaymentMethod,
   getCustomerRecurringGiving,
+  getRecurringGivingOptions,
+  type RecurringGivingOptions,
   createCustomerRecurringGiving,
   pauseCustomerRecurringGiving,
   resumeCustomerRecurringGiving,
@@ -73,6 +75,7 @@ export function RecurringContent() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [showForm, setShowForm] = useState(false);
+  const [options, setOptions] = useState<RecurringGivingOptions>({});
 
   const form = useForm<Schema>({
     resolver: zodResolver(schema),
@@ -99,6 +102,10 @@ export function RecurringContent() {
   };
 
   useEffect(() => { load(); }, []);
+
+  useEffect(() => {
+    getRecurringGivingOptions().then(setOptions).catch(() => setOptions({}));
+  }, []);
 
   const onSubmit: SubmitHandler<Schema> = async (data) => {
     setBusy(true);
@@ -287,10 +294,13 @@ export function RecurringContent() {
                       <FormLabel>Currency</FormLabel>
                       <FormControl>
                         <NativeSelect className="h-[44px]" {...field}>
-                          <NativeSelectOption value="USD">USD</NativeSelectOption>
-                          <NativeSelectOption value="NGN">NGN</NativeSelectOption>
-                          <NativeSelectOption value="GBP">GBP</NativeSelectOption>
-                          <NativeSelectOption value="CAD">CAD</NativeSelectOption>
+                          {options.currencies?.length
+                            ? options.currencies.map((c) => (
+                                <NativeSelectOption key={c.code} value={c.code}>{c.code}</NativeSelectOption>
+                              ))
+                            : ['USD', 'NGN', 'GBP', 'CAD'].map((code) => (
+                                <NativeSelectOption key={code} value={code}>{code}</NativeSelectOption>
+                              ))}
                         </NativeSelect>
                       </FormControl>
                     </FormItem>
@@ -325,11 +335,20 @@ export function RecurringContent() {
                   <FormItem>
                     <FormLabel>Fund / Purpose</FormLabel>
                     <FormControl>
-                      <Input
-                        placeholder="Fund ID (e.g. tithe)"
-                        className="h-[44px]"
-                        {...field}
-                      />
+                      {options.funds?.length ? (
+                        <NativeSelect className="h-[44px]" {...field}>
+                          <NativeSelectOption value="">Select a fund</NativeSelectOption>
+                          {options.funds.map((fund) => (
+                            <NativeSelectOption key={fund.id} value={fund.id}>{fund.name}</NativeSelectOption>
+                          ))}
+                        </NativeSelect>
+                      ) : (
+                        <Input
+                          placeholder="Fund ID (e.g. tithe)"
+                          className="h-[44px]"
+                          {...field}
+                        />
+                      )}
                     </FormControl>
                     <FormMessage />
                   </FormItem>

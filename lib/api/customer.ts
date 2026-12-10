@@ -107,6 +107,16 @@ export const getCustomerPaymentById = async (id: string): Promise<PaymentStatusR
 export const getCustomerPaymentMethods = () =>
   api.get<R[]>('/customer/payment-methods').then((d) => Array.isArray(d) ? d : []);
 
+export type RecurringGivingOptions = {
+  funds?: { id: string; name: string }[];
+  campuses?: { id: string; name: string }[];
+  currencies?: { code: string; name: string }[];
+};
+
+/** GET /customer/recurring-giving/options */
+export const getRecurringGivingOptions = () =>
+  api.get<RecurringGivingOptions>('/customer/recurring-giving/options');
+
 /** GET /customer/recurring-giving */
 export const getCustomerRecurringGiving = () =>
   api.get<R[]>('/customer/recurring-giving').then((d) => Array.isArray(d) ? d : []);
