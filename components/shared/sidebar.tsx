@@ -6,7 +6,7 @@ import { NotepadIcon } from '@/icons/notes';
 import { HandshakeIcon, UserIcon } from '@/icons/socials';
 import { useCommunications } from '@/components/shared/communications-provider';
 import { cn } from '@/lib/utils';
-import { Bell, Lock, Mail } from 'lucide-react';
+import { Bell, Lock, Mail, PlayCircle, Radio } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { SVGProps, useMemo } from 'react';
@@ -35,6 +35,16 @@ const SIDEBAR_ITEMS = [
     label: 'Group',
     icon: HandshakeIcon,
     locked: true,
+  },
+  {
+    href: '/dashboard/sermons',
+    label: 'Sermons',
+    icon: PlayCircle,
+  },
+  {
+    href: '/dashboard/live',
+    label: 'Live services',
+    icon: Radio,
   },
   {
     href: '/dashboard/profile',
