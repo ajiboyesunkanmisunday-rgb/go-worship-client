@@ -61,6 +61,17 @@ export function preloadRecaptcha(): void {
   getSiteKey().then(loadScript).catch(() => {});
 }
 
+/** Same as {@link executeRecaptcha} for a site key the caller already resolved. */
+export async function executeRecaptchaWithKey(siteKey: string, action: string): Promise<string | null> {
+  try {
+    await loadScript(siteKey);
+    await new Promise<void>((r) => window.grecaptcha!.ready(() => r()));
+    return await window.grecaptcha!.execute(siteKey, { action });
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Mints a fresh v3 token for the given action. Call it on form submit.
  * Returns null if reCAPTCHA can't load (caller decides how to surface it).

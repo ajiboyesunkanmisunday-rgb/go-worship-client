@@ -6,6 +6,8 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { api } from '@/lib/api/client';
 import { ApiError } from '@/lib/api/client';
+import { getContactMessageConfig, sendContactMessage } from '@/lib/api/public';
+import { isUnavailableError } from '@/components/shared/unavailable-notice';
 import { CheckCircle } from 'lucide-react';
 
 type SubmitResult = {
@@ -33,13 +35,21 @@ export function ContactForm() {
     setBusy(true);
     setError(null);
     try {
-      const result = await api.post<SubmitResult>('/public/pages/enquiries', {
+      const fields = {
         name: name.trim(),
         email: email.trim(),
         subject: subject.trim(),
         message: message.trim(),
-        consentGiven: true,
-      });
+      };
+      let siteKey = '';
+      try {
+        siteKey = (await getContactMessageConfig()).siteKey?.trim() ?? '';
+      } catch (configError) {
+        if (!isUnavailableError(configError)) throw configError;
+      }
+      const result: SubmitResult = siteKey
+        ? await sendContactMessage(siteKey, { ...fields, consent: true })
+        : await api.post<SubmitResult>('/public/pages/enquiries', { ...fields, consentGiven: true });
       type R = Record<string, unknown>;
       const inner = ((result as R)?.data as R | undefined) ?? (result as R);
       const ref =
