@@ -8,6 +8,7 @@ import type { SiteContext } from '@/lib/api/bootstrap';
 import { getPublicChurchEvents, type ChurchEvent } from '@/lib/api/church';
 import { cn } from '@/lib/utils';
 import { SiteFooter } from './site-footer';
+import { designVars, TemplateFeatures, TemplateHero } from './template-sections';
 
 function formatEventDate(startAt: string): string {
   const date = new Date(startAt);
@@ -29,8 +30,13 @@ export function ChurchLandingPage({ context }: { context: SiteContext }) {
 
   const orgName = context.branding?.organizationName ?? context.displayName ?? 'Our Church';
   const logoUrl = context.branding?.logoUrl;
-  const primaryColor = context.branding?.primaryColor ?? '#1A56DB';
-  const secondaryColor = context.branding?.secondaryColor ?? '#4F46E5';
+  // A template with a layout of its own also brings its colours; the others use the brand's.
+  const design = context.design && context.design.layout !== 'classic' ? context.design : undefined;
+  const text = design && context.templateText?.title ? context.templateText : undefined;
+  const primaryColor = design?.primary ?? context.branding?.primaryColor ?? '#1A56DB';
+  const secondaryColor = design?.primary
+    ? `color-mix(in srgb, ${design.primary} 60%, black)`
+    : context.branding?.secondaryColor ?? '#4F46E5';
 
   useEffect(() => {
     getPublicChurchEvents(0)
@@ -53,8 +59,33 @@ export function ChurchLandingPage({ context }: { context: SiteContext }) {
     background: primaryColor,
   };
 
+  const heroLinks = (
+    <>
+      <Link
+        href="/auth/login"
+        className="flex h-[56px] items-center gap-2 rounded-full bg-white px-8 text-[16px] font-semibold transition-opacity hover:opacity-90"
+        style={{ color: primaryColor }}
+      >
+        Sign in to your account
+        <ArrowRight className="size-5" />
+      </Link>
+
+      {context.registration?.customerRegistration && (
+        <Link
+          href="/auth/signup"
+          className="flex h-[56px] items-center gap-2 rounded-full border-2 border-white/40 px-8 text-[16px] font-semibold text-white backdrop-blur-sm transition-colors hover:border-white hover:bg-white/10"
+        >
+          New here? Join us
+        </Link>
+      )}
+    </>
+  );
+
   return (
-    <div className="min-h-screen bg-white font-sans antialiased">
+    <div
+      className="min-h-screen bg-white font-sans antialiased"
+      style={design && designVars(design, primaryColor, context.branding?.accentColor ?? '#FAA320')}
+    >
       {/* Nav */}
       <nav
         className={cn(
@@ -115,85 +146,90 @@ export function ChurchLandingPage({ context }: { context: SiteContext }) {
         </div>
       </nav>
 
-      {/* Hero */}
-      <section
-        className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-6 pb-24 pt-32 text-center"
-        style={gradientStyle}
-      >
-        {/* Decorative circles */}
-        <div className="pointer-events-none absolute inset-0 overflow-hidden">
-          <div className="absolute -left-32 -top-32 size-[500px] rounded-full bg-white/5" />
-          <div className="absolute -bottom-48 -right-24 size-[600px] rounded-full bg-white/5" />
-          <div className="absolute left-1/2 top-1/2 size-[800px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/[0.03]" />
-        </div>
-
-        {logoUrl && (
-          <div className="relative mb-8">
-            <div className="absolute inset-0 rounded-full bg-white/20 blur-xl" />
-            <Image
-              src={logoUrl}
-              alt={orgName}
-              width={96}
-              height={96}
-              className="relative size-24 rounded-2xl object-contain shadow-2xl"
-            />
-          </div>
-        )}
-
-        <h1 className="relative mx-auto max-w-4xl text-[48px] font-extrabold leading-tight tracking-tight text-white lg:text-[72px]">
-          Welcome to<br />
-          <span className="text-white/90">{orgName}</span>
-        </h1>
-
-        <p className="relative mt-6 max-w-xl text-[18px] leading-relaxed text-white/80 lg:text-[20px]">
-          A community of faith, hope, and love. Join us as we worship together and grow in God&apos;s grace.
-        </p>
-
-        <div className="relative mt-10 flex flex-wrap items-center justify-center gap-4">
-          <Link
-            href="/auth/login"
-            className="flex h-[56px] items-center gap-2 rounded-full bg-white px-8 text-[16px] font-semibold transition-opacity hover:opacity-90"
-            style={{ color: primaryColor }}
-          >
-            Sign in to your account
-            <ArrowRight className="size-5" />
-          </Link>
-
-          {context.registration?.customerRegistration && (
-            <Link
-              href="/auth/signup"
-              className="flex h-[56px] items-center gap-2 rounded-full border-2 border-white/40 px-8 text-[16px] font-semibold text-white backdrop-blur-sm transition-colors hover:border-white hover:bg-white/10"
-            >
-              New here? Join us
-            </Link>
+      {design && text?.title ? (
+        <>
+          <TemplateHero
+            layout={design.layout}
+            text={text}
+            title={text.title}
+            tagline={context.branding?.tagline}
+            actions={heroLinks}
+            fullHeight
+          />
+          {text.features.length > 0 && (
+            <section className="bg-[#fafbff] px-6 py-24">
+              <div className="mx-auto max-w-6xl">
+                <TemplateFeatures layout={design.layout} features={text.features} />
+              </div>
+            </section>
           )}
-        </div>
-
-        {/* Scroll indicator */}
-        {events.length > 0 && (
-          <div className="absolute bottom-10 flex flex-col items-center gap-1">
-            <ChevronDown className="size-6 animate-bounce text-white/60" />
-          </div>
-        )}
-      </section>
-
-      {/* Stats strip */}
-      <section className="border-y border-[#f0f0f0] bg-white">
-        <div className="mx-auto grid max-w-5xl grid-cols-2 divide-x divide-[#f0f0f0] lg:grid-cols-4">
-          {[
-            { icon: Users, label: 'Community', value: 'Growing Together' },
-            { icon: Heart, label: 'Worship', value: 'Every Week' },
-            { icon: Calendar, label: 'Events', value: 'All Year Long' },
-            { icon: MapPin, label: 'Location', value: 'Near You' },
-          ].map(({ icon: Icon, label, value }) => (
-            <div key={label} className="flex flex-col items-center gap-1 px-6 py-8 text-center">
-              <Icon className="size-6 text-[#999]" />
-              <p className="mt-1 text-[15px] font-semibold text-[#111]">{value}</p>
-              <p className="text-[12px] text-[#999]">{label}</p>
+        </>
+      ) : (
+        <>
+          <section
+            className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-6 pb-24 pt-32 text-center"
+            style={gradientStyle}
+          >
+            {/* Decorative circles */}
+            <div className="pointer-events-none absolute inset-0 overflow-hidden">
+              <div className="absolute -left-32 -top-32 size-[500px] rounded-full bg-white/5" />
+              <div className="absolute -bottom-48 -right-24 size-[600px] rounded-full bg-white/5" />
+              <div className="absolute left-1/2 top-1/2 size-[800px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/[0.03]" />
             </div>
-          ))}
-        </div>
-      </section>
+
+            {logoUrl && (
+              <div className="relative mb-8">
+                <div className="absolute inset-0 rounded-full bg-white/20 blur-xl" />
+                <Image
+                  src={logoUrl}
+                  alt={orgName}
+                  width={96}
+                  height={96}
+                  className="relative size-24 rounded-2xl object-contain shadow-2xl"
+                />
+              </div>
+            )}
+
+            <h1 className="relative mx-auto max-w-4xl text-[48px] font-extrabold leading-tight tracking-tight text-white lg:text-[72px]">
+              Welcome to<br />
+              <span className="text-white/90">{orgName}</span>
+            </h1>
+
+            <p className="relative mt-6 max-w-xl text-[18px] leading-relaxed text-white/80 lg:text-[20px]">
+              A community of faith, hope, and love. Join us as we worship together and grow in God&apos;s grace.
+            </p>
+
+            <div className="relative mt-10 flex flex-wrap items-center justify-center gap-4">
+              {heroLinks}
+            </div>
+
+            {/* Scroll indicator */}
+            {events.length > 0 && (
+              <div className="absolute bottom-10 flex flex-col items-center gap-1">
+                <ChevronDown className="size-6 animate-bounce text-white/60" />
+              </div>
+            )}
+          </section>
+
+          {/* Stats strip */}
+          <section className="border-y border-[#f0f0f0] bg-white">
+            <div className="mx-auto grid max-w-5xl grid-cols-2 divide-x divide-[#f0f0f0] lg:grid-cols-4">
+              {[
+                { icon: Users, label: 'Community', value: 'Growing Together' },
+                { icon: Heart, label: 'Worship', value: 'Every Week' },
+                { icon: Calendar, label: 'Events', value: 'All Year Long' },
+                { icon: MapPin, label: 'Location', value: 'Near You' },
+              ].map(({ icon: Icon, label, value }) => (
+                <div key={label} className="flex flex-col items-center gap-1 px-6 py-8 text-center">
+                  <Icon className="size-6 text-[#999]" />
+                  <p className="mt-1 text-[15px] font-semibold text-[#111]">{value}</p>
+                  <p className="text-[12px] text-[#999]">{label}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+        </>
+      )}
 
       {/* Upcoming Events */}
       {events.length > 0 && (

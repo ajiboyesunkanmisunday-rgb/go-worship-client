@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Plus, X, Globe, Trash2, Eye, Archive, BookOpen } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
@@ -21,6 +21,7 @@ import { StepUpMfaDialog, isStepUpChallenge } from '@/components/shared/step-up-
 import type { StepUpMfaChallengeResponse } from '@/components/shared/step-up-mfa-dialog';
 import { UnavailableNotice, isUnavailableError } from '@/components/shared/unavailable-notice';
 import { LoadError } from '@/components/shared/load-error';
+import { TemplatePreviewDialog } from '@/components/landing/template-preview-dialog';
 
 type SiteTemplate = Record<string, unknown> & {
   id?: string;
@@ -233,6 +234,9 @@ export default function SystemSiteTemplatesPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [editTemplate, setEditTemplate] = useState<SiteTemplate | null>(null);
   const [viewContent, setViewContent] = useState<SiteTemplate | null>(null);
+  const [previewTemplate, setPreviewTemplate] = useState<SiteTemplate | null>(null);
+  const previewId = String(previewTemplate?.id ?? previewTemplate?.templateId ?? '');
+  const loadPreview = useCallback(() => getSystemSiteTemplateContent(previewId), [previewId]);
   const [challenge, setChallenge] = useState<StepUpMfaChallengeResponse | null>(null);
   const [pendingSuccessMsg, setPendingSuccessMsg] = useState('');
 
@@ -455,11 +459,11 @@ export default function SystemSiteTemplatesPage() {
                             onClick={() => setEditTemplate(t)}
                             className="text-brand-blue hover:opacity-70"
                           >
-                            Edit visually
+                            Edit
                           </button>
                           <button
                             type="button"
-                            onClick={() => setViewContent(t)}
+                            onClick={() => setPreviewTemplate(t)}
                             className="text-brand-gray-500 hover:text-brand-blue"
                           >
                             Preview
@@ -469,7 +473,7 @@ export default function SystemSiteTemplatesPage() {
                             onClick={() => setViewContent(t)}
                             className="text-brand-gray-500 hover:text-brand-blue"
                           >
-                            View/edit content
+                            View content
                           </button>
 
                           {/* Status-dependent actions */}
@@ -566,6 +570,14 @@ export default function SystemSiteTemplatesPage() {
       </Dialog.Root>
 
       {viewContent && <ContentModal template={viewContent} onClose={() => setViewContent(null)} />}
+      {previewTemplate && (
+        <TemplatePreviewDialog
+          name={String(previewTemplate.name ?? 'Template')}
+          audience="platform"
+          load={loadPreview}
+          onClose={() => setPreviewTemplate(null)}
+        />
+      )}
 
       {challenge && (
         <StepUpMfaDialog

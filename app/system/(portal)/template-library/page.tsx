@@ -21,6 +21,7 @@ import {
 import { ConfirmModal } from '@/components/shared/confirm-modal';
 import { UnavailableNotice, isUnavailableError } from '@/components/shared/unavailable-notice';
 import { LoadError } from '@/components/shared/load-error';
+import { TemplateThumbnail } from '@/components/landing/template-thumbnail';
 
 const COLLECTIONS = [
   { value: 'all', label: 'All collections' },
@@ -61,6 +62,8 @@ function TemplateCard({
             alt={String(item.name ?? '')}
             className="w-full h-full object-cover"
           />
+        ) : item.content ? (
+          <TemplateThumbnail content={item.content} name={String(item.name ?? '')} audience="platform" className="h-full" />
         ) : (
           <div className="flex flex-col items-center gap-2 text-[#9AA4B2]">
             <BookOpen className="size-10" />
@@ -271,12 +274,12 @@ function PreviewModal({ item, onInstall, onClose }: { item: TemplateLibraryItem;
           </div>
 
           {item.content ? (
-            <div className="mb-5">
-              <p className="mb-2 text-[13px] font-semibold">Template data</p>
-              <pre className="rounded-[8px] bg-[#f6f8fc] p-4 text-[11px] overflow-x-auto whitespace-pre-wrap text-[#333] max-h-[200px]">
-                {JSON.stringify(item.content, null, 2)}
-              </pre>
-            </div>
+            <TemplateThumbnail
+              content={item.content}
+              name={String(item.name ?? '')}
+              audience="platform"
+              className="mb-5 rounded-[10px] border border-[#EDEDED]"
+            />
           ) : (
             <p className="mb-5 text-[13px] text-[#666]">This template has no content to install.</p>
           )}

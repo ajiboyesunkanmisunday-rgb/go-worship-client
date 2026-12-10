@@ -18,6 +18,7 @@ import { useStepUp } from '@/components/ministry/use-step-up';
 import { ConfirmModal } from '@/components/shared/confirm-modal';
 import { LoadError } from '@/components/shared/load-error';
 import { useLoad } from '@/lib/api/use-load';
+import { TemplatePreviewDialog } from '@/components/landing/template-preview-dialog';
 import { toast } from 'sonner';
 import * as Dialog from '@radix-ui/react-dialog';
 
@@ -120,6 +121,9 @@ export default function MinistrySiteTemplatesPage() {
   const templates = useLoad(getTenantSiteTemplates);
   const current = useLoad(getResolvedSiteTemplate);
   const [viewContent, setViewContent] = useState<SiteTemplate | null>(null);
+  const [previewTemplate, setPreviewTemplate] = useState<SiteTemplate | null>(null);
+  const previewId = previewTemplate?.id ?? '';
+  const loadPreview = useCallback(() => getSiteTemplateContent(previewId), [previewId]);
   const [editTemplate, setEditTemplate] = useState<SiteTemplate | null>(null);
   const [pending, setPending] = useState<{ action: 'archive' | 'delete'; id: string } | null>(null);
   const { runWithStepUp, stepUpDialog } = useStepUp();
@@ -258,14 +262,14 @@ export default function MinistrySiteTemplatesPage() {
                         <div className="flex flex-wrap items-center gap-2 text-[12px] font-medium">
                           {!t.system && t.id && (
                             <button type="button" onClick={() => setEditTemplate(t)} className="flex items-center gap-1 text-brand-blue hover:opacity-70">
-                              <Pencil className="size-3" /> Edit visually
+                              <Pencil className="size-3" /> Edit
                             </button>
                           )}
-                          <button type="button" onClick={() => { window.open('/', '_blank'); }} className="text-brand-gray-500 hover:text-brand-blue">
+                          <button type="button" onClick={() => setPreviewTemplate(t)} className="text-brand-gray-500 hover:text-brand-blue">
                             Preview
                           </button>
                           <button type="button" onClick={() => setViewContent(t)} className="text-brand-gray-500 hover:text-brand-blue">
-                            View/edit content
+                            View content
                           </button>
                           {!isPublished && t.id && (
                             <button type="button" onClick={() => void handlePublish(t.id!, t.checksum)} className="flex items-center gap-1 text-[#34a853] hover:opacity-70">
@@ -297,6 +301,14 @@ export default function MinistrySiteTemplatesPage() {
       </div>
 
       {viewContent && <ContentModal template={viewContent} onClose={() => setViewContent(null)} />}
+      {previewTemplate && (
+        <TemplatePreviewDialog
+          name={previewTemplate.name ?? 'Template'}
+          audience="church"
+          load={loadPreview}
+          onClose={() => setPreviewTemplate(null)}
+        />
+      )}
       {editTemplate && <EditModal template={editTemplate} onClose={() => setEditTemplate(null)} onSaved={reload} />}
       <ConfirmModal
         open={pending !== null}

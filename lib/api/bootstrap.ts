@@ -2,6 +2,7 @@ import { headers } from 'next/headers';
 import { unstable_cache } from 'next/cache';
 import { resolveUpstreamFromHeaders, upstreamFetch, UPSTREAM } from './server';
 import { siteLinks } from './site-links';
+import { templateDesign, templateText, type TemplateDesign, type TemplateText } from './template-design';
 
 export type SiteBranding = {
   logoUrl?: string;
@@ -86,6 +87,8 @@ export type SiteContext = {
   platformLanding?: SitePlatformLanding;
   footer?: SiteFooterConfig;
   pages?: SiteTemplatePage[];
+  design?: TemplateDesign;
+  templateText?: TemplateText;
 };
 
 type R = Record<string, unknown>;
@@ -225,6 +228,8 @@ async function _fetchSiteContextRaw(upstreamBase: string): Promise<SiteContext |
       },
       navigation: nav.length ? nav : undefined,
       pages,
+      design: templateDesign(tmpl),
+      templateText: templateText(tmpl, orgName, contextType === 'SYSTEM_OWNER' ? 'platform' : 'church'),
       platformLanding: platFeatures.length
         ? {
             hero: {

@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import * as Dialog from '@radix-ui/react-dialog';
 import Link from 'next/link';
+import { TemplateThumbnail } from '@/components/landing/template-thumbnail';
 
 const COLLECTIONS = [
   { value: 'all', label: 'Collection' },
@@ -134,6 +135,8 @@ function TemplateCard({ tpl, onPreview }: { tpl: SiteTemplate; onPreview: (t: Si
             alt={tpl.name ?? 'Template preview'}
             className="h-full w-full object-cover"
           />
+        ) : tpl.content ? (
+          <TemplateThumbnail content={tpl.content} name={tpl.name ?? id} audience="church" className="h-full" />
         ) : (
           <div className="flex h-full items-center justify-center">
             <Library className="size-10 text-brand-gray-300" />
@@ -276,6 +279,16 @@ function PreviewModal({ tpl, onClose, onInstalled }: { tpl: SiteTemplate; onClos
                   className="block"
                   style={{ width: iframeWidth, height: 440, transform: `scale(${Math.min(860, iframeWidth) / iframeWidth})`, transformOrigin: 'top left' }}
                   sandbox="allow-scripts allow-same-origin"
+                />
+              </div>
+            ) : tpl.content ? (
+              <div className="w-full self-start" style={{ maxWidth: Math.min(iframeWidth, 860) }}>
+                <TemplateThumbnail
+                  content={tpl.content}
+                  name={tpl.name ?? 'Template'}
+                  audience="church"
+                  width={iframeWidth}
+                  className="rounded-[8px] border border-[#ddd]"
                 />
               </div>
             ) : (

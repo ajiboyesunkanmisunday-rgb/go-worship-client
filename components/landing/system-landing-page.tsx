@@ -7,6 +7,7 @@ import { ArrowRight, ChevronDown } from 'lucide-react';
 import type { SiteContext, SiteNavItem } from '@/lib/api/bootstrap';
 import { cn } from '@/lib/utils';
 import { SiteFooter } from './site-footer';
+import { designVars, TemplateFeatures, TemplateHero } from './template-sections';
 
 function routeToHref(route: string): string {
   if (route === '/login') return '/auth/login';
@@ -41,9 +42,13 @@ function NavLinks({ items, scrolled }: { items: SiteNavItem[]; scrolled: boolean
 export function SystemLandingPage({ context }: { context: SiteContext }) {
   const [scrolled, setScrolled] = useState(false);
 
-  const primary = context.branding?.primaryColor ?? '#263C87';
-  const secondary = context.branding?.secondaryColor ?? '#0F172A';
-  const accent = context.branding?.accentColor ?? '#FAA320';
+  // A template with a layout of its own also brings its colours; the others use the brand's.
+  const design = context.design && context.design.layout !== 'classic' ? context.design : undefined;
+  const primary = design?.primary ?? context.branding?.primaryColor ?? '#263C87';
+  const secondary = design?.primary
+    ? `color-mix(in srgb, ${design.primary} 60%, black)`
+    : context.branding?.secondaryColor ?? '#0F172A';
+  const accent = design?.accent ?? context.branding?.accentColor ?? '#FAA320';
   const logoUrl = context.branding?.logoUrl;
   const platformName = context.branding?.organizationName ?? context.displayName ?? 'Go Worship';
   const tagline = context.branding?.tagline;
@@ -67,9 +72,33 @@ export function SystemLandingPage({ context }: { context: SiteContext }) {
   const features = landing?.features ?? [];
   const heroActions = landing?.actions ?? [];
   const nextSteps = landing?.nextSteps;
+  const heroLinks = (
+    <>
+      <Link
+        href="/auth/login"
+        className="flex h-[56px] items-center gap-2 rounded-full bg-white px-8 text-[16px] font-bold transition-opacity hover:opacity-90"
+        style={{ color: primary }}
+      >
+        Sign in to your account
+        <ArrowRight className="size-5" />
+      </Link>
+      {heroActions.filter(a => !a.label.toLowerCase().includes('sign')).map((action) => (
+        <Link
+          key={action.route}
+          href={routeToHref(action.route)}
+          className="flex h-[56px] items-center gap-2 rounded-full border-2 border-white/30 px-8 text-[16px] font-semibold text-white backdrop-blur-sm transition-colors hover:border-white/60 hover:bg-white/10"
+        >
+          {action.label}
+        </Link>
+      ))}
+    </>
+  );
 
   return (
-    <div className="min-h-screen bg-white font-sans antialiased">
+    <div
+      className="min-h-screen bg-white font-sans antialiased"
+      style={design && designVars(design, primary, accent)}
+    >
       {/* Nav */}
       <nav
         className={cn(
@@ -124,86 +153,92 @@ export function SystemLandingPage({ context }: { context: SiteContext }) {
       </nav>
 
       {/* Hero */}
-      <section
-        className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-6 pb-28 pt-32 text-center"
-        style={{ background: heroGradient }}
-      >
-        <div className="pointer-events-none absolute inset-0 overflow-hidden">
-          <div className="absolute -left-40 -top-40 size-[600px] rounded-full bg-white/[0.04]" />
-          <div className="absolute -bottom-60 -right-32 size-[700px] rounded-full bg-white/[0.04]" />
-          <div className="absolute left-1/2 top-1/2 size-[900px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/[0.025]" />
-          <svg className="absolute inset-0 h-full w-full opacity-[0.04]" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-              <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
-                <path d="M 48 0 L 0 0 0 48" fill="none" stroke="white" strokeWidth="1" />
-              </pattern>
-            </defs>
-            <rect width="100%" height="100%" fill="url(#grid)" />
-          </svg>
-        </div>
-
-        {logoUrl && (
-          <div className="relative mb-8">
-            <div className="absolute inset-0 rounded-2xl bg-white/20 blur-xl" />
-            <Image
-              src={logoUrl}
-              alt={platformName}
-              width={80}
-              height={80}
-              className="relative size-20 rounded-2xl object-contain shadow-2xl"
-            />
+      {design && context.templateText?.title ? (
+        <TemplateHero
+          layout={design.layout}
+          text={context.templateText}
+          title={context.templateText.title}
+          tagline={tagline}
+          logo={
+            logoUrl && (
+              <Image
+                src={logoUrl}
+                alt=""
+                width={64}
+                height={64}
+                className="mb-6 inline-block size-16 rounded-2xl object-contain"
+              />
+            )
+          }
+          actions={heroLinks}
+          fullHeight
+        />
+      ) : (
+        <section
+          className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-6 pb-28 pt-32 text-center"
+          style={{ background: heroGradient }}
+        >
+          <div className="pointer-events-none absolute inset-0 overflow-hidden">
+            <div className="absolute -left-40 -top-40 size-[600px] rounded-full bg-white/[0.04]" />
+            <div className="absolute -bottom-60 -right-32 size-[700px] rounded-full bg-white/[0.04]" />
+            <div className="absolute left-1/2 top-1/2 size-[900px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/[0.025]" />
+            <svg className="absolute inset-0 h-full w-full opacity-[0.04]" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
+                  <path d="M 48 0 L 0 0 0 48" fill="none" stroke="white" strokeWidth="1" />
+                </pattern>
+              </defs>
+              <rect width="100%" height="100%" fill="url(#grid)" />
+            </svg>
           </div>
-        )}
 
-        <div className="relative mx-auto max-w-4xl">
-          {heroEyebrow && (
-            <span
-              className="mb-6 inline-block rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-[13px] font-semibold tracking-widest text-white/90 backdrop-blur-sm"
-              style={{ borderColor: `${accent}50`, color: accent }}
-            >
-              {heroEyebrow}
-            </span>
+          {logoUrl && (
+            <div className="relative mb-8">
+              <div className="absolute inset-0 rounded-2xl bg-white/20 blur-xl" />
+              <Image
+                src={logoUrl}
+                alt={platformName}
+                width={80}
+                height={80}
+                className="relative size-20 rounded-2xl object-contain shadow-2xl"
+              />
+            </div>
           )}
 
-          <h1 className="text-[44px] font-extrabold leading-tight tracking-tight text-white lg:text-[68px]">
-            {heroTitle}
-          </h1>
-
-          {tagline && (
-            <p className="mx-auto mt-3 max-w-xl text-[16px] italic text-white/60">
-              {tagline}
-            </p>
-          )}
-
-          <p className="mx-auto mt-6 max-w-2xl text-[18px] leading-relaxed text-white/75 lg:text-[20px]">
-            {heroDescription}
-          </p>
-
-          <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
-            <Link
-              href="/auth/login"
-              className="flex h-[56px] items-center gap-2 rounded-full bg-white px-8 text-[16px] font-bold transition-opacity hover:opacity-90"
-              style={{ color: primary }}
-            >
-              Sign in to your account
-              <ArrowRight className="size-5" />
-            </Link>
-            {heroActions.filter(a => !a.label.toLowerCase().includes('sign')).map((action) => (
-              <Link
-                key={action.route}
-                href={routeToHref(action.route)}
-                className="flex h-[56px] items-center gap-2 rounded-full border-2 border-white/30 px-8 text-[16px] font-semibold text-white backdrop-blur-sm transition-colors hover:border-white/60 hover:bg-white/10"
+          <div className="relative mx-auto max-w-4xl">
+            {heroEyebrow && (
+              <span
+                className="mb-6 inline-block rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-[13px] font-semibold tracking-widest text-white/90 backdrop-blur-sm"
+                style={{ borderColor: `${accent}50`, color: accent }}
               >
-                {action.label}
-              </Link>
-            ))}
-          </div>
-        </div>
+                {heroEyebrow}
+              </span>
+            )}
 
-        <div className="absolute bottom-10 flex flex-col items-center gap-1">
-          <ChevronDown className="size-6 animate-bounce text-white/40" />
-        </div>
-      </section>
+            <h1 className="text-[44px] font-extrabold leading-tight tracking-tight text-white lg:text-[68px]">
+              {heroTitle}
+            </h1>
+
+            {tagline && (
+              <p className="mx-auto mt-3 max-w-xl text-[16px] italic text-white/60">
+                {tagline}
+              </p>
+            )}
+
+            <p className="mx-auto mt-6 max-w-2xl text-[18px] leading-relaxed text-white/75 lg:text-[20px]">
+              {heroDescription}
+            </p>
+
+            <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
+              {heroLinks}
+            </div>
+          </div>
+
+          <div className="absolute bottom-10 flex flex-col items-center gap-1">
+            <ChevronDown className="size-6 animate-bounce text-white/40" />
+          </div>
+        </section>
+      )}
 
       {/* Features */}
       {features.length > 0 && (
@@ -223,21 +258,25 @@ export function SystemLandingPage({ context }: { context: SiteContext }) {
               </div>
             )}
 
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-2">
-              {features.map(({ title, description }) => (
-                <div
-                  key={title}
-                  className="group rounded-2xl border border-[#eee] bg-white p-7 shadow-sm transition-shadow hover:shadow-md"
-                >
+            {design ? (
+              <TemplateFeatures layout={design.layout} features={features} />
+            ) : (
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-2">
+                {features.map(({ title, description }) => (
                   <div
-                    className="mb-4 inline-block size-2 rounded-full"
-                    style={{ background: accent }}
-                  />
-                  <h3 className="text-[17px] font-bold text-[#111]">{title}</h3>
-                  <p className="mt-2 text-[14px] leading-relaxed text-[#666]">{description}</p>
-                </div>
-              ))}
-            </div>
+                    key={title}
+                    className="group rounded-2xl border border-[#eee] bg-white p-7 shadow-sm transition-shadow hover:shadow-md"
+                  >
+                    <div
+                      className="mb-4 inline-block size-2 rounded-full"
+                      style={{ background: accent }}
+                    />
+                    <h3 className="text-[17px] font-bold text-[#111]">{title}</h3>
+                    <p className="mt-2 text-[14px] leading-relaxed text-[#666]">{description}</p>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </section>
       )}
