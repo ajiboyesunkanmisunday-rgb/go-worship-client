@@ -13,6 +13,7 @@ import {
   type InAppCommunication,
 } from '@/lib/api/auth';
 import { ChatMessage } from '@/components/shared/chat-message';
+import { ChatBackButton, showsBothChatPanes } from '@/components/shared/chat-panes';
 import { LoadError } from '@/components/shared/load-error';
 import { markReceivedRead } from '@/lib/api/read-receipts';
 import { useLoad } from '@/lib/api/use-load';
@@ -98,7 +99,7 @@ export default function SystemLiveChatPage() {
         setConversations(chatOnly);
         if (autoSelectId && chatOnly.some((c) => c.id === autoSelectId)) {
           setSelected(autoSelectId);
-        } else if (!selected && chatOnly.length > 0) {
+        } else if (!selected && chatOnly.length > 0 && showsBothChatPanes()) {
           setSelected(chatOnly[0].id);
         }
       })
@@ -112,7 +113,10 @@ export default function SystemLiveChatPage() {
     getInAppConversation(id)
       .then((msgs) => {
         setMessages(msgs);
-        void markReceivedRead(msgs, markInAppReceiptRead);
+        void markReceivedRead(msgs, markInAppReceiptRead).then((marked) => {
+          if (!marked) return;
+          setConversations((list) => list.map((c) => (c.id === id ? { ...c, unreadCount: 0 } : c)));
+        });
       })
       .catch(() => {
         setMessages([]);
@@ -193,6 +197,7 @@ export default function SystemLiveChatPage() {
   };
 
   const selectedConv = conversations.find((c) => c.id === selected);
+  const paneOpen = pickingTenant || !!selected;
   const convName = (c: InAppConversation) => c.subject?.replace(/^Chat with /i, '') || c.id.slice(0, 8);
 
   return (
@@ -210,7 +215,12 @@ export default function SystemLiveChatPage() {
       <div className="flex h-[640px] overflow-hidden rounded-[16px] border border-[#ebebeb] bg-white shadow-sm">
 
         {/* ── Left: conversation list ── */}
-        <aside className="flex w-[300px] shrink-0 flex-col border-r border-[#ebebeb]">
+        <aside
+          className={cn(
+            'flex w-full shrink-0 flex-col md:w-[300px] md:border-r md:border-[#ebebeb]',
+            paneOpen && 'hidden md:flex',
+          )}
+        >
           {/* Header */}
           <div className="flex items-center justify-between px-4 py-3.5 border-b border-[#ebebeb]">
             <span className="text-[16px] font-bold text-[#111]">Messages</span>
@@ -287,7 +297,7 @@ export default function SystemLiveChatPage() {
         </aside>
 
         {/* ── Right: chat pane ── */}
-        <div className="flex flex-1 flex-col min-w-0 bg-[#f7f8fc]">
+        <div className={cn('min-w-0 flex-1 flex-col bg-[#f7f8fc]', paneOpen ? 'flex' : 'hidden md:flex')}>
 
           {/* New chat: tenant picker */}
           {pickingTenant && (
@@ -375,7 +385,8 @@ export default function SystemLiveChatPage() {
           {!pickingTenant && selected && (
             <>
               {/* Chat header */}
-              <div className="flex items-center gap-3 border-b border-[#ebebeb] bg-white px-5 py-3">
+              <div className="flex items-center gap-3 border-b border-[#ebebeb] bg-white px-3 py-3 md:px-5">
+                <ChatBackButton onClick={() => setSelected(undefined)} />
                 <Avatar name={convName(selectedConv ?? { id: selected, subject: '', closed: false, lastMessageAt: '', unreadCount: 0 })} size={38} />
                 <div>
                   <p className="text-[14px] font-semibold text-[#111]">

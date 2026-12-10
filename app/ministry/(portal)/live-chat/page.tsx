@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useState } from 'react';
-import { ArrowLeft, MessageCircle, Send } from 'lucide-react';
+import { MessageCircle, Send } from 'lucide-react';
 import {
   getInAppConversations,
   getInAppConversation,
@@ -12,6 +12,7 @@ import {
 import { markReceivedRead } from '@/lib/api/read-receipts';
 import { useStepUp } from '@/components/ministry/use-step-up';
 import { ChatMessage } from '@/components/shared/chat-message';
+import { ChatBackButton } from '@/components/shared/chat-panes';
 import { useCommunications } from '@/components/shared/communications-provider';
 import { LoadError } from '@/components/shared/load-error';
 import { useLoad } from '@/lib/api/use-load';
@@ -74,14 +75,7 @@ function Thread({
   return (
     <>
       <div className="flex items-center gap-2 border-b border-[#f0f0f0] px-3 py-3 md:px-5">
-        <button
-          type="button"
-          onClick={onBack}
-          aria-label="Back to conversations"
-          className="flex size-9 shrink-0 items-center justify-center rounded-[8px] text-[#555] hover:bg-[#f5f5f5] md:hidden"
-        >
-          <ArrowLeft className="size-4" />
-        </button>
+        <ChatBackButton onClick={onBack} />
         <div className="min-w-0">
           <p className="truncate text-[14px] font-semibold">{conversation.subject || 'Conversation'}</p>
           <p className="text-[12px] text-brand-gray-400">

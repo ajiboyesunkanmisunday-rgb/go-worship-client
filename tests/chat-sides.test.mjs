@@ -24,3 +24,11 @@ test('opening a conversation marks its messages as read', () => {
   });
   assert.deepEqual(unmarked, []);
 });
+
+test('every chat page can go from a conversation back to the list on a phone', () => {
+  const stuck = sources.filter((file) => {
+    const source = readFileSync(file, 'utf8');
+    return file.startsWith('app') && /\bgetInAppConversation\(/.test(source) && !source.includes('<ChatBackButton');
+  });
+  assert.deepEqual(stuck, []);
+});
