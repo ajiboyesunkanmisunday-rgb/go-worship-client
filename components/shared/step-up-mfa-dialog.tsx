@@ -14,6 +14,7 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
+import * as Dialog from '@radix-ui/react-dialog';
 import { toast } from 'sonner';
 import { FormAlert } from '@/components/ui/form-alert';
 import { Button } from '@/components/ui/button';
@@ -131,81 +132,83 @@ export function StepUpMfaDialog({ challenge, onSuccess, onClose, onError }: Prop
     }
   };
 
+  // A Radix dialog, so that it stays clickable when another dialog or drawer is open under it.
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Verify sensitive action"
-      className="fixed inset-0 z-[9998] flex items-center justify-center bg-black/40 backdrop-blur-sm"
-    >
-      <div className="mx-4 flex w-full max-w-[420px] flex-col gap-5 rounded-[20px] bg-white p-8 shadow-xl">
-        <div>
-          <h2 className="text-[20px] font-bold">Verify sensitive action</h2>
-          <p className="mt-1.5 text-[13px] text-[#666]">
-            Verify this action with your enrolled authentication method. Your form stays open.
-          </p>
-        </div>
+    <Dialog.Root open onOpenChange={(next) => { if (!next && !busy) onClose(); }}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-[9998] bg-black/40 backdrop-blur-sm" />
+        <Dialog.Content
+          onInteractOutside={(e) => e.preventDefault()}
+          className="fixed top-1/2 left-1/2 z-[9999] flex max-h-[90dvh] w-[calc(100%-32px)] max-w-[420px] -translate-x-1/2 -translate-y-1/2 flex-col gap-5 overflow-y-auto rounded-[20px] bg-white p-8 shadow-xl"
+        >
+          <div>
+            <Dialog.Title className="text-[20px] font-bold">Verify sensitive action</Dialog.Title>
+            <Dialog.Description className="mt-1.5 text-[13px] text-[#666]">
+              Verify this action with your enrolled authentication method. Your form stays open.
+            </Dialog.Description>
+          </div>
 
-        <div className="flex flex-col gap-3">
-          <div className="flex flex-col gap-1.5">
-            <label className="text-[13px] font-medium text-[#333]">Verification method</label>
-            <select
-              value={method}
-              onChange={(e) => handleMethodChange(e.target.value)}
-              className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-1.5">
+              <label className="text-[13px] font-medium text-[#333]">Verification method</label>
+              <select
+                value={method}
+                onChange={(e) => handleMethodChange(e.target.value)}
+                className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
+              >
+                {methods.map((m) => (
+                  <option key={m} value={m}>{METHOD_LABELS[m] ?? m}</option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label className="text-[13px] font-medium text-[#333]">
+                {method === 'TOTP' ? 'Enter the code from your authenticator.' : 'Enter the code sent to you.'}
+              </label>
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                value={code}
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+                placeholder="Verification code"
+                className="h-[52px] rounded-[8px] border border-[#d0d0d0] px-4 text-[22px] font-bold tracking-[0.3em] text-center outline-none focus:border-brand-blue"
+                autoFocus
+              />
+            </div>
+          </div>
+
+          {error && <FormAlert variant="error">{error}</FormAlert>}
+
+          <div className="flex flex-col gap-2">
+            <Button
+              className="w-full"
+              disabled={busy || sessionSpent || code.length < 6}
+              onClick={handleVerify}
             >
-              {methods.map((m) => (
-                <option key={m} value={m}>{METHOD_LABELS[m] ?? m}</option>
-              ))}
-            </select>
+              {busy ? 'Verifying…' : 'Verify and continue'}
+            </Button>
+            <Button
+              variant="outline"
+              className="w-full"
+              disabled={busy || requesting || sessionSpent}
+              onClick={() => void handleRequestNew()}
+            >
+              {requesting ? 'Requesting…' : 'Request a new code'}
+            </Button>
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={busy}
+              className="mt-1 text-[13px] text-[#888] hover:text-[#333] disabled:opacity-50"
+            >
+              Cancel
+            </button>
           </div>
-
-          <div className="flex flex-col gap-1.5">
-            <label className="text-[13px] font-medium text-[#333]">
-              {method === 'TOTP' ? 'Enter the code from your authenticator.' : 'Enter the code sent to you.'}
-            </label>
-            <input
-              type="text"
-              inputMode="numeric"
-              maxLength={6}
-              value={code}
-              onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
-              placeholder="Verification code"
-              className="h-[52px] rounded-[8px] border border-[#d0d0d0] px-4 text-[22px] font-bold tracking-[0.3em] text-center outline-none focus:border-brand-blue"
-              autoFocus
-            />
-          </div>
-        </div>
-
-        {error && <FormAlert variant="error">{error}</FormAlert>}
-
-        <div className="flex flex-col gap-2">
-          <Button
-            className="w-full"
-            disabled={busy || sessionSpent || code.length < 6}
-            onClick={handleVerify}
-          >
-            {busy ? 'Verifying…' : 'Verify and continue'}
-          </Button>
-          <Button
-            variant="outline"
-            className="w-full"
-            disabled={busy || requesting || sessionSpent}
-            onClick={() => void handleRequestNew()}
-          >
-            {requesting ? 'Requesting…' : 'Request a new code'}
-          </Button>
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={busy}
-            className="mt-1 text-[13px] text-[#888] hover:text-[#333] disabled:opacity-50"
-          >
-            Cancel
-          </button>
-        </div>
-      </div>
-    </div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }
 
