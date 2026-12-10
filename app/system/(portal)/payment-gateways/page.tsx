@@ -40,16 +40,18 @@ export default function SystemPaymentGatewaysPage() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    try {
-      const [list, runtimeState] = await Promise.all([getSystemPaymentGateways(), getSystemPaymentGatewayRuntime()]);
-      setGateways(list);
-      setRuntime(runtimeState);
-      setEnvironment((prev) => prev || runtimeState.environment);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Unable to load payment gateways.');
-    } finally {
-      setLoading(false);
+    // The runtime switch is separate from the catalog: when the API does not
+    // offer it, the catalog still loads and the switch is hidden.
+    const [list, runtimeState] = await Promise.allSettled([getSystemPaymentGateways(), getSystemPaymentGatewayRuntime()]);
+    if (list.status === 'fulfilled') {
+      setGateways(list.value);
+      const current = runtimeState.status === 'fulfilled' ? runtimeState.value.environment : undefined;
+      setEnvironment((prev) => prev || current || list.value.find((g) => g.platformDefault)?.environment || list.value[0]?.environment || '');
+    } else {
+      toast.error(list.reason instanceof Error ? list.reason.message : 'Unable to load payment gateways.');
     }
+    setRuntime(runtimeState.status === 'fulfilled' ? runtimeState.value : null);
+    setLoading(false);
   }, []);
 
   useEffect(() => { void load(); }, [load]);
