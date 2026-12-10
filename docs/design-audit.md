@@ -300,10 +300,9 @@ Board `396:31326`.
 - **Fixed — removed an invented "Generate QR code" toggle.** The design frame
   has exactly two toggles (Activate Group, Show Group Publicly); its own
   metadata names no third. An earlier task-#23 note claimed the Hybrid variant
-  showed a QR toggle — that note was wrong. QR generation genuinely lives in the
-  *group-overview* (view) flow (`components/ministry/group-overview.tsx`, a
-  "Generate QR Code" button), which is untouched. Verified in the browser: the
-  create form now shows only the two design toggles, no QR.
+  showed a QR toggle — that note was wrong. The
+  group screens are currently unavailable because the API has no group
+  endpoints.
 - Event Kind is a plain input in both (its design frame has no caret and no
   adjacent options panel, unlike the real dropdowns) — correct as-is.
 

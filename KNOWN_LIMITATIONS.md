@@ -1,31 +1,54 @@
 # Known Limitations
 
-The following features are not yet available because the corresponding backend endpoints do not exist in the current backend version. Each function throws an `Error` at call time so callers receive a clear message rather than silent failure.
+## Actions the API cannot complete
 
-| Reference | Function | Endpoint | Notes |
-|-----------|----------|----------|-------|
-| — | `updateSystemTenant` (`lib/api/system.ts`) | `PUT /system/tenants/:id` | Tenant editing not supported by backend |
-| — | `createTenantGroup` (`lib/api/tenant.ts`) | `POST /tenant/admin/groups` | Group creation not yet exposed |
-| — | `updateTenantGroup` (`lib/api/tenant.ts`) | `PUT /tenant/admin/groups/:id` | Group editing not yet exposed |
-| TN-006 | `provisionTenantUser` (`lib/api/tenant.ts`) | `POST /tenant/admin/users/provision` | Admin user provisioning pending |
-| — | `createTenantEvent` (`lib/api/tenant.ts`) | `POST /tenant/events` | Backend requires MFA step-up but has no executor registered for `TENANT_EVENT_CREATE` — creation is blocked until backend wires the action executor |
-| — | `upgradeGuestToCustomer` (`lib/api/auth.ts`) | `POST /tenant/admin/users/guests/upgrade-to-customer` | Guest upgrade flow pending |
+These ask for a verification code, but the API has nothing registered to apply the change once the code is accepted. The screens show that nothing was saved.
 
-## UI placeholders pending backend support
+| Who | Actions |
+|-----|---------|
+| Members | Create, pause, resume or cancel a recurring gift; set a default payment method or remove one |
+| Church admins | Create or edit an event, add event dates, record attendance or check a registration in |
+| Church admins | Create or edit a sermon; update a visitor follow-up |
+| Church admins | Activate, suspend, unlock or delete a user; force a password reset; reset a user's MFA; end a user's sessions |
+| Church admins | Activate or archive branding, delete a brand asset, pay a subscription invoice |
+| System admins | Activate or suspend a platform user; delete a tenant |
 
-| Area | Status |
-|------|--------|
-| Sermon audio upload (`components/sermon-admin/sermon-form.tsx`) | Drop zone renders but file is not sent — no audio upload endpoint in current API |
-| Sermon cover image upload (`components/sermon-admin/sermon-form.tsx`) | Drop zone renders but file is not sent — no image upload endpoint in current API |
-| System tenant detail — Members tab (`components/system/tenant-detail.tsx`) | Table renders but no data: backend has no `GET /system/tenants/:id/members` endpoint |
-| System tenant detail — Giving tab (`components/system/tenant-detail.tsx`) | Table renders but no data: backend has no `GET /system/tenants/:id/transactions` endpoint |
-| System tenant detail — Groups tab (`components/system/tenant-detail.tsx`) | Table renders but no data: backend has no `GET /system/tenants/:id/groups` endpoint |
-| System tenant detail — Events tab (`components/system/tenant-detail.tsx`) | Table renders but no data: backend has no `GET /system/tenants/:id/events` endpoint |
-| System tenant detail — Billing tab (`components/system/tenant-detail.tsx`) | Table renders but no data: backend has no `GET /system/tenants/:id/billing/invoices` endpoint |
-| System tenant detail — Media tab (`components/system/tenant-detail.tsx`) | Static empty-state renders; no media API endpoint exists for tenant-scoped media in the current backend |
-| Sermon tag create/edit (`components/sermon-admin/tag-form.tsx`) | Form renders but submit shows error: no tag management endpoint exists in the current backend |
-| System MFA enrollment page | Page not yet created: no backend endpoints for system-level MFA enrollment methods (email, authenticator app, push) exist in current API |
-| System password and risk policy page | Page not yet created: no backend endpoints for platform-level password policy or risk policy management exist in current API |
-| System settlements page (`app/system/(portal)/settlements/page.tsx`) | No settlement management endpoint exists in the current backend API — static empty-state renders |
-| Member roles (`app/ministry/(portal)/members/[id]/edit/page.tsx`) | Roles can be added but not removed: the API has no route that removes a role from a member |
+## Features with no API endpoint
+
+The screens say the feature is not available, or the control is not shown.
+
+| Portal | Feature |
+|--------|---------|
+| Members | Groups |
+| Members | Giving without signing in: a gift needs a fund and a campus, and no public endpoint lists them. Church checkout links (`/c/{token}`) are not routed by this client |
+| Members | Downloading gift receipts, deactivating an account, upgrading a guest account |
+| Members | A stored profile photo shows only when `avatarPath` is a loadable address; no endpoint serves it |
+| Church admin | Groups, password policy, listing uploaded media |
+| Church admin | Creating, editing or deleting roles. Roles can be added to a user but not removed |
+| Church admin | Deleting a notification campaign; listing or removing checkout links |
+| Church admin | Drafts, channel choice and scheduling for messages and announcements (timed sends use notification campaigns) |
+| Church admin | Trend charts on analytics tabs other than finance |
+| Sermon admin | Sermon tags; listing or deleting uploaded files (files are attached to each sermon) |
+| System admin | Editing a tenant; the Members, Giving, Groups, Events, Billing and Media tabs of a tenant |
+| System admin | Choosing a plan while creating a tenant |
+| System admin | A platform transaction list and receipts (only total giving is shown); billing totals on the plans page |
+| System admin | Support tickets, settlements, email and SMS provider settings, system health |
+| System admin | Platform MFA settings and password policy |
+
+## Not offered by this client
+
+| Feature | Notes |
+|---------|-------|
+| Cancelling an event registration | The API supports it; the member screens do not offer it |
+| Event check-in and registration lists in the ministry admin portal | Available under Events in the church admin portal |
+| Mobile apps | None are published |
+
+## Depends on configuration or content
+
+| Area | Notes |
+|------|-------|
 | Online payments | The API deployment has LeadRemit Pay, Stripe and PayPal switched off (`PAYMENT_GATEWAY_*_ENABLED=false`) |
+| Terms and privacy pages | Show the text built into the client until a page is published under Website information in the system portal |
+| Support, documentation and downloads pages | Show only what is published under Website information |
+| Tenant payment keys | If the API asks for verification while staging credentials and does not return a secret reference, the public key is not saved |
+| Invoices, receipts and exports | Open only when the API returns a file address |
