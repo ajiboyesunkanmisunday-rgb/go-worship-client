@@ -482,17 +482,11 @@ export async function uploadSelfAvatar(file: File): Promise<Profile> {
 
 /* -------- Auth token / policy / status -------- */
 
-export type RefreshTokenResponse = {
-  ok: boolean;
-  tokenType?: string;
-  accessToken?: string;
-  refreshToken?: string;
-  serverTime?: string;
-};
-
-/** POST /auth/refresh */
-export const refreshAuthToken = (refreshToken: string) =>
-  api.post<RefreshTokenResponse>('/auth/refresh', { refreshToken });
+/**
+ * Renews the session and tells the API the person is still active. The tokens
+ * stay in httpOnly cookies; the BFF answers this call itself.
+ */
+export const continueSession = () => api.post<{ ok: boolean }>('/auth/refresh', {});
 
 /** GET /auth/password-policy/max-age */
 export const getPasswordPolicyMaxAge = () =>

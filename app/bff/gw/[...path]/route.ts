@@ -211,11 +211,12 @@ async function proxy(req: NextRequest, path: string[]) {
     return dispatch(url, req.method, headers, body);
   };
 
-  const exchange = (refreshToken: string) => {
+  const exchange = (refreshToken: string, stillActive = false) => {
     const headers = new Headers(inbound);
     headers.delete('authorization');
     headers.set('Accept', 'application/json');
     headers.set('Content-Type', 'application/json');
+    if (stillActive) headers.set('X-Continue-Session', 'true');
     return dispatch(
       `${effectiveUpstream}${API_PREFIX}/auth/refresh`,
       'POST',
@@ -227,6 +228,23 @@ async function proxy(req: NextRequest, path: string[]) {
   const refreshTok = jar.get(REFRESH_COOKIE)?.value;
   let renewed: TokenPair | null = null;
   let upstream: Response;
+
+  // The page cannot read the refresh cookie, so renewal is handled here. The API
+  // ends a session at its idle limit unless it is renewed before then with
+  // X-Continue-Session, however busy the person has been.
+  if (pathStr === 'auth/refresh') {
+    const pair = refreshTok
+      ? await renewSession(refreshTok, () => exchange(refreshTok, true))
+      : null;
+    // The cookies are left alone on failure: the API may only be unreachable,
+    // and an ended session is cleared by the next request that gets a 401.
+    if (!pair) {
+      return NextResponse.json({ message: 'The session could not be renewed.' }, { status: 503 });
+    }
+    const res = NextResponse.json({ ok: true });
+    setSessionCookies(res, pair.accessToken, pair.refreshToken);
+    return res;
+  }
 
   try {
     upstream = await send(jar.get(ACCESS_COOKIE)?.value);

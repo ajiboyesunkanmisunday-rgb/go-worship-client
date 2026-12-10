@@ -2,26 +2,20 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { getProfile, logout, refreshAuthToken } from '@/lib/api/auth';
+import { continueSession, getProfile, logout } from '@/lib/api/auth';
 import { Button } from '@/components/ui/button';
 
 /**
  * Idle session guard.
  *
- * Backend enforces idle timeout via JWT lastActivity (401 IDLE_TIMEOUT after
- * inactivity). Frontend shows an animated warning modal before acting, and
- * calls getProfile() to refresh lastActivity on the server when the user
- * chooses "Stay signed in".
+ * Warns, then signs out, after a period without activity. The API has its own
+ * idle limit (10 minutes) that counts from sign-in or the last renewal, so the
+ * session is renewed every HEARTBEAT_MS while the person is active.
  *
- * Defaults match the backend: 5 min idle → timeout; 60 s warning before that.
- * Heartbeat fires every 2 min but only while the user has been recently active,
- * so it keeps the backend alive during active use without preventing natural
- * expiry when the user genuinely walks away.
  * Override via env:
  *   NEXT_PUBLIC_IDLE_TIMEOUT_MS   (default 300 000 ms = 5 min)
  *   NEXT_PUBLIC_IDLE_WARNING_MS   (default  60 000 ms = 60 s)
  *   NEXT_PUBLIC_IDLE_HEARTBEAT_MS (default 120 000 ms = 2 min)
- *
  */
 
 const IDLE_MS =
@@ -41,6 +35,21 @@ const ACTIVITY_EVENTS = [
 ] as const;
 
 const CIRCUMFERENCE = 2 * Math.PI * 50; // r=50 SVG ring
+
+/** Time of the last renewal, shared between tabs and kept across page loads. */
+const RENEWED_AT_KEY = 'gw:session-renewed-at';
+
+async function renewIfDue() {
+  const renewedAt = Number(window.localStorage.getItem(RENEWED_AT_KEY)) || 0;
+  if (Date.now() - renewedAt < HEARTBEAT_MS) return;
+  window.localStorage.setItem(RENEWED_AT_KEY, String(Date.now()));
+  try {
+    await continueSession();
+  } catch {
+    // Try again at the next check. An ended session redirects on the next request.
+    window.localStorage.removeItem(RENEWED_AT_KEY);
+  }
+}
 
 export function IdleTimeout({ loginPath = '/auth/login' }: { loginPath?: string }) {
   const router = useRouter();
@@ -102,8 +111,7 @@ export function IdleTimeout({ loginPath = '/auth/login' }: { loginPath?: string 
         warningActive.current = false;
         setWarning(false);
         if (countdownInterval.current) clearInterval(countdownInterval.current);
-        // Refresh lastActivity on the backend immediately.
-        getProfile().catch(() => {});
+        void renewIfDue();
       }
       clearTimers();
       warnTimer.current = setTimeout(startCountdown, IDLE_MS - WARN_MS);
@@ -115,24 +123,12 @@ export function IdleTimeout({ loginPath = '/auth/login' }: { loginPath?: string 
       window.addEventListener(e, reset, { passive: true })
     );
 
-    // Periodic heartbeat: refresh lastActivity on the server so the backend
-    // session stays alive while the user is actively using the page.
-    // Only fires when the user has been active within the warning threshold —
-    // this keeps the backend alive during active use while still allowing the
-    // backend to expire the session naturally when the user is genuinely idle.
-    heartbeatInterval.current = setInterval(async () => {
-      if (!warningActive.current) {
-        const idleSoFar = Date.now() - lastActivityTime.current;
-        if (idleSoFar < IDLE_MS - WARN_MS) {
-          try {
-            await getProfile();
-          } catch {
-            // If the heartbeat gets a 401 the BFF will have cleared cookies;
-            // the next API call will redirect to login automatically.
-          }
-        }
-      }
-    }, HEARTBEAT_MS);
+    const renewWhileActive = () => {
+      const recentlyActive = Date.now() - lastActivityTime.current < IDLE_MS - WARN_MS;
+      if (!warningActive.current && recentlyActive) void renewIfDue();
+    };
+    renewWhileActive();
+    heartbeatInterval.current = setInterval(renewWhileActive, 15_000);
 
     // When the API client receives a 401 IDLE_TIMEOUT it dispatches this event
     // instead of hard-redirecting, so we can show the countdown first.
@@ -165,9 +161,9 @@ export function IdleTimeout({ loginPath = '/auth/login' }: { loginPath?: string 
       return;
     }
 
-    // Attempt token refresh, then confirm the session is still alive.
+    // Renew, then confirm the session is still alive.
     try {
-      await refreshAuthToken('').catch(() => {});
+      await continueSession().catch(() => {});
       await getProfile();
     } catch {
       // Session expired between the warning and the click — redirect now.
