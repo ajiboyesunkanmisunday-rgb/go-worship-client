@@ -5,6 +5,13 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+/** Returns `path` only when it stays on this site, so a crafted link cannot redirect elsewhere. */
+export function safeNextPath(path: string | null): string | null {
+  if (!path?.startsWith('/')) return null;
+  const base = 'https://same-site.invalid';
+  return new URL(path, base).origin === base ? path : null;
+}
+
 export function formatCurrency(
   amount: number,
   options: Intl.NumberFormatOptions = {

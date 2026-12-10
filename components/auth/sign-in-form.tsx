@@ -1,4 +1,5 @@
 'use client';
+import { safeNextPath } from '@/lib/utils';
 import { z } from 'zod';
 import { AuthLayout } from '@/components/auth/layout';
 import { Button } from '@/components/ui/button';
@@ -117,7 +118,7 @@ function SignInFormInner({
   const tenantId = searchParams.get('tenant');
   const isFirstLogin = searchParams.get('firstLogin') === '1';
   // Set by the route proxy when an unauthenticated user is bounced to login.
-  const nextPath = searchParams.get('next') ?? searchParams.get('from');
+  const nextPath = safeNextPath(searchParams.get('next') ?? searchParams.get('from'));
   // Extract as primitives so effects can use stable string deps instead of the
   // searchParams object reference, which changes on every render in Next.js 16.
   const reason = searchParams.get('reason');

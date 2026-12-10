@@ -1,5 +1,6 @@
 'use client';
 
+import { safeNextPath } from '@/lib/utils';
 import { AuthLayout } from '@/components/auth/layout';
 import { OtpForm } from '@/components/auth/otp-form';
 import { Button } from '@/components/ui/button';
@@ -35,7 +36,7 @@ function MfaEnrollInner({ shellProps }: { shellProps?: ShellProps }) {
   const router = useRouter();
   const params = useSearchParams();
   const rawMethods = params.get('methods') ?? 'OTP_EMAIL,TOTP';
-  const nextPath = params.get('next');
+  const nextPath = safeNextPath(params.get('next'));
 
   const methods = rawMethods
     .split(',')

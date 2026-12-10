@@ -1,5 +1,6 @@
 'use client';
 
+import { safeNextPath } from '@/lib/utils';
 import { AuthLayout } from '@/components/auth/layout';
 import { OtpForm } from '@/components/auth/otp-form';
 import { ResetProgress } from '@/components/auth/reset-progress';
@@ -283,7 +284,7 @@ function VerifyOtpPageInner({ shellProps }: { shellProps?: ShellProps }) {
   const mfaSessionId = params.get('mfa');
   const rawMethods = params.get('methods') ?? '';
   const primaryFactor = params.get('primary') ?? null;
-  const nextPath = params.get('next');
+  const nextPath = safeNextPath(params.get('next'));
   const email = params.get('email');
   const rememberMe = params.get('remember') === '1';
 
