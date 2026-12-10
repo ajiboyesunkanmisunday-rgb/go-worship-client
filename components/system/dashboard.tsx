@@ -7,7 +7,7 @@ import { ArrowUpRight } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Bar, BarChart, Cell, Pie, PieChart, XAxis, YAxis } from 'recharts';
 import { ResponsiveContainer } from 'recharts';
-import { getSystemAuditEventsRecent, getSystemSubscriptions, getSystemTenantCount } from '@/lib/api/system';
+import { getSystemAuditSensitiveActions, getSystemSubscriptions, getSystemTenantCount } from '@/lib/api/system';
 import { getUnifiedDashboard, givingTrend, type DashboardSection } from '@/lib/api/dashboard';
 import { useLoad } from '@/lib/api/use-load';
 import { LoadError } from '@/components/shared/load-error';
@@ -172,7 +172,7 @@ const loadTenantCounts = () =>
 const loadPastDueCount = () => getSystemSubscriptions(0, 1, 'PAST_DUE').then((page) => page.totalElements);
 
 const loadActivity = () =>
-  getSystemAuditEventsRecent().then((events) =>
+  getSystemAuditSensitiveActions().then((events) =>
     events.slice(0, 5).map((e) => {
       const action = e.action ?? 'Event';
       const resource = e.resourceType ?? e.resourceId;

@@ -2,16 +2,14 @@
 
 import { useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { Download, MoreHorizontal, X } from 'lucide-react';
+import { MoreHorizontal, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { SmartTable, type SmartRow } from '@/components/shared/smart-table';
 import {
-  getSystemAuditEventsRecent,
   getSystemAuditSensitiveActions,
   getSystemAuditRolePermissionChanges,
   getSystemAuditPaymentGatewayChanges,
   getSystemAuditEventById,
-  systemAuditExportUrl,
   type SystemAuditEvent,
 } from '@/lib/api/system';
 import { useLoad } from '@/lib/api/use-load';
@@ -36,17 +34,15 @@ type Log = {
   time: string;
 };
 
-type AuditTab = 'All activity' | 'Sensitive actions' | 'Roles & permissions' | 'Payment gateways';
+type AuditTab = 'Sensitive actions' | 'Roles & permissions' | 'Payment gateways';
 
 const AUDIT_TABS: AuditTab[] = [
-  'All activity',
   'Sensitive actions',
   'Roles & permissions',
   'Payment gateways',
 ];
 
 const FETCHERS: Record<AuditTab, () => Promise<SystemAuditEvent[]>> = {
-  'All activity':        getSystemAuditEventsRecent,
   'Sensitive actions':   getSystemAuditSensitiveActions,
   'Roles & permissions': getSystemAuditRolePermissionChanges,
   'Payment gateways':    getSystemAuditPaymentGatewayChanges,
@@ -151,7 +147,7 @@ function AuditTable({ tab, onOpen }: { tab: AuditTab; onOpen: (log: Log) => void
 export default function SystemAuditLogsPage() {
   const [selected, setSelected] = useState<Log | null>(null);
   const [selectedDetail, setSelectedDetail] = useState<Record<string, unknown> | null>(null);
-  const [activeTab, setActiveTab] = useState<AuditTab>('All activity');
+  const [activeTab, setActiveTab] = useState<AuditTab>('Sensitive actions');
 
   const openLog = (log: Log) => {
     setSelected(log);
@@ -169,17 +165,9 @@ export default function SystemAuditLogsPage() {
         <div>
           <h1 className="text-[26px] font-bold lg:text-[32px]">Audit Logs</h1>
           <p className="text-[14px] text-brand-gray-500">
-            Track all platform activities and changes
+            Track changes made across the platform
           </p>
         </div>
-        <a
-          href={systemAuditExportUrl()}
-          download="audit-logs.csv"
-          className="flex h-[40px] items-center gap-2 rounded-[8px] border border-[#ddd] px-4 text-[13px] text-[#333] transition-colors hover:bg-[#f5f5f5] no-underline"
-        >
-          <Download className="size-4" />
-          Export CSV
-        </a>
       </div>
 
       <div className="flex flex-wrap items-center gap-2 text-[13px]">

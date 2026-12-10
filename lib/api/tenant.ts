@@ -1159,11 +1159,11 @@ export type TenantAuditEvent = {
   severity?: string;
 };
 
-/** GET /tenant/audit/events/recent */
-export async function getTenantAuditEventsRecent(): Promise<TenantAuditEvent[]> {
-  const data = await api.get<unknown>('/tenant/audit/events/recent');
-  return Array.isArray(data) ? (data as TenantAuditEvent[]) : findTableRows(data).map((r) => r as TenantAuditEvent);
-}
+/*
+ * The full audit list (/audit/events/recent) and its CSV export are not requested.
+ * The API stores each answer to them as a new audit record, so the records grow
+ * until loading them runs the server out of memory.
+ */
 
 /** GET /tenant/audit/security-events */
 export const getTenantAuditSecurityEvents = () =>
@@ -1174,11 +1174,6 @@ export const getTenantAuditSecurityEvents = () =>
 /** GET /tenant/audit/events/{eventId} */
 export const getTenantAuditEventById = (eventId: string) =>
   api.get<TenantAuditEvent>(`/tenant/audit/events/${encodeURIComponent(eventId)}`);
-
-/** GET /tenant/audit/export/recent.csv */
-export function tenantAuditExportUrl(): string {
-  return '/bff/gw/tenant/audit/export/recent.csv';
-}
 
 /* -------- Tenant Notification Campaigns (/tenant/admin/notifications/campaigns) */
 

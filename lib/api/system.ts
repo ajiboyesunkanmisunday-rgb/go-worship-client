@@ -563,11 +563,11 @@ export type SystemAuditEvent = {
   traceId?: string;
 };
 
-/** GET /system/audit/events/recent */
-export async function getSystemAuditEventsRecent(): Promise<SystemAuditEvent[]> {
-  const data = await api.get<unknown>('/system/audit/events/recent');
-  return Array.isArray(data) ? (data as SystemAuditEvent[]) : [];
-}
+/*
+ * The full audit list (/audit/events/recent) and its CSV export are not requested.
+ * The API stores each answer to them as a new audit record, so the records grow
+ * until loading them runs the server out of memory.
+ */
 
 /* -------- System Billing Plans (/system/billing/plans) ------------------- */
 
@@ -792,11 +792,6 @@ export const archiveSystemSiteTemplate = (templateId: string) =>
 /** GET /system/audit/events/{eventId} */
 export const getSystemAuditEventById = (eventId: string) =>
   api.get<SystemAuditEvent>(`/system/audit/events/${encodeURIComponent(eventId)}`);
-
-/** GET /system/audit/export/recent.csv */
-export function systemAuditExportUrl(): string {
-  return '/bff/gw/system/audit/export/recent.csv';
-}
 
 /** GET /system/audit/payment-gateway-changes/recent */
 export async function getSystemAuditPaymentGatewayChanges(): Promise<SystemAuditEvent[]> {

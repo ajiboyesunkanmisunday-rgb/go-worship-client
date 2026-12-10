@@ -2,15 +2,12 @@
 
 import { useState, useEffect } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { Download, MoreHorizontal, X } from 'lucide-react';
+import { MoreHorizontal, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { SmartTable, type SmartRow } from '@/components/shared/smart-table';
 import { LoadError } from '@/components/shared/load-error';
 import { useLoad } from '@/lib/api/use-load';
-import { getTenantAuditEventsRecent, getTenantAuditSecurityEvents, getTenantAuditEventById, tenantAuditExportUrl } from '@/lib/api/tenant';
-
-type AuditTab = 'All activity' | 'Security events';
-const AUDIT_TABS: AuditTab[] = ['All activity', 'Security events'];
+import { getTenantAuditSecurityEvents, getTenantAuditEventById } from '@/lib/api/tenant';
 
 type LogRow = {
   id: string;
@@ -98,7 +95,6 @@ function mapRow(e: Record<string, unknown>): LogRow {
 
 const toRows = (events: object[]) =>
   events.map((e) => mapRow(e as Record<string, unknown>)).filter((r) => r.action);
-const loadAllActivity = () => getTenantAuditEventsRecent().then(toRows);
 const loadSecurityEvents = () => getTenantAuditSecurityEvents().then(toRows);
 
 function LogField({ label, children }: { label: string; children: React.ReactNode }) {
@@ -111,8 +107,6 @@ function LogField({ label, children }: { label: string; children: React.ReactNod
 }
 
 export default function MinistryAuditLogsPage() {
-  const [activeTab, setActiveTab] = useState<AuditTab>('All activity');
-  const allActivity = useLoad(loadAllActivity);
   const securityEvents = useLoad(loadSecurityEvents);
   const [selected, setSelected] = useState<LogRow | null>(null);
   const [detailExtra, setDetailExtra] = useState<Partial<LogRow>>({});
@@ -131,8 +125,7 @@ export default function MinistryAuditLogsPage() {
     })();
   }, [selected?.id]);
 
-  const current = activeTab === 'All activity' ? allActivity : securityEvents;
-  const logs = current.data ?? [];
+  const logs = securityEvents.data ?? [];
 
   const filterOptions = [...new Set(logs.map((l) => l.action))].filter(Boolean);
 
@@ -160,44 +153,18 @@ export default function MinistryAuditLogsPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+      <div>
         <div>
           <h1 className="text-[26px] font-bold lg:text-[32px]">Audit Logs</h1>
           <p className="text-[14px] text-brand-gray-500">
-            Track all organisation activities and changes
+            Security events in your organisation
           </p>
         </div>
-        <a
-          href={tenantAuditExportUrl()}
-          download="audit-logs.csv"
-          className="flex h-[40px] items-center gap-2 rounded-[8px] border border-[#ddd] px-4 text-[13px] text-[#333] transition-colors hover:bg-[#f5f5f5]"
-        >
-          <Download className="size-4" />
-          Export CSV
-        </a>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 text-[13px]">
-        {AUDIT_TABS.map((t) => (
-          <button
-            key={t}
-            type="button"
-            onClick={() => setActiveTab(t)}
-            className={cn(
-              'rounded-full px-4 py-1.5 transition-colors',
-              t === activeTab
-                ? 'bg-brand-blue text-white'
-                : 'bg-[#f2f2f2] text-brand-gray-500 hover:bg-[#e6e6e6]'
-            )}
-          >
-            {t}
-          </button>
-        ))}
-      </div>
-
-      {current.failed ? (
-        <LoadError message="Audit logs could not be loaded." onRetry={current.reload} />
-      ) : !current.data ? (
+      {securityEvents.failed ? (
+        <LoadError message="Audit logs could not be loaded." onRetry={securityEvents.reload} />
+      ) : !securityEvents.data ? (
         <div role="status" className="rounded-[14px] bg-white p-8 text-center text-[14px] text-brand-gray-400">
           Loading audit logs…
         </div>

@@ -41,6 +41,7 @@ The screens say the feature is not available, or the control is not shown.
 |---------|-------|
 | Cancelling an event registration | The API supports it; the member screens do not offer it |
 | Event check-in and registration lists in the ministry admin portal | Available under Events in the church admin portal |
+| Full audit log and its CSV export | The API stores each answer to these requests as a new audit record, so loading them runs it out of memory. The sensitive-action, role, payment-gateway and security lists are offered instead |
 | Mobile apps | None are published |
 
 ## Depends on configuration or content
