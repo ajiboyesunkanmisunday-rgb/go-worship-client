@@ -18,6 +18,7 @@
 
 import { api } from './client';
 import { joinedPage } from './joined-page';
+import { roleLabel, staffRoleLabel, staffStatusLabel, type StaffStatus } from './staff-labels';
 import type { StepUpMfaChallengeResponse } from './auth';
 
 /* -------- Resilient response helpers -------- */
@@ -179,43 +180,45 @@ export type SystemUser = {
   name: string;
   email: string;
   role: string;
-  status: 'Active' | 'Inactive';
+  roles: string[];
+  status: StaffStatus;
   lastLogin: string;
   createdAt: string;
 };
 
-function mapRole(row: R): string {
-  const codes = row['roleCodes'];
-  const first = Array.isArray(codes) && codes.length ? String(codes[0]) : '';
-  const userType = first || fieldOf(row, ['userType', 'role', 'roleCode']);
-  switch (userType.toUpperCase()) {
-    case 'SUPER_SYSTEM_ADMIN':
-    case 'SUPER_ADMIN':
-    case 'SYSTEM_SUPER_ADMIN': return 'Super Admin';
-    case 'SYSTEM':
-    case 'SYSTEM_ADMIN':       return 'Admin';
-    case 'SYSTEM_SUPPORT':     return 'Support';
-    case 'SYSTEM_AUDITOR':     return 'Auditor';
-    default: return userType || 'Admin';
-  }
+function mapUser(row: R, roleCodes: string[]): SystemUser {
+  return {
+    id: fieldOf(row, ['id', 'userId']),
+    name: fieldOf(row, ['displayName', 'fullName', 'name', 'username']),
+    email: fieldOf(row, ['email', 'emailAddress', 'username']),
+    role: staffRoleLabel(roleCodes, fieldOf(row, ['userType'])),
+    roles: roleCodes.map(roleLabel),
+    status: staffStatusLabel(fieldOf(row, ['status', 'accountStatus', 'userStatus'])),
+    lastLogin: fmtDate(fieldOf(row, ['lastLoginAt', 'lastLogin', 'lastActivity', 'lastSeen'])),
+    createdAt: fmtDate(fieldOf(row, ['createdAt', 'createdDate', 'registeredAt'])),
+  };
 }
 
-function mapUser(row: R): SystemUser {
-  const id = fieldOf(row, ['id', 'userId']);
-  const name = fieldOf(row, ['displayName', 'fullName', 'name', 'username']);
-  const email = fieldOf(row, ['email', 'emailAddress', 'username']);
-  const role = mapRole(row);
-  const rawStatus = fieldOf(row, ['status', 'accountStatus', 'userStatus']);
-  const status = rawStatus.toUpperCase() === 'ACTIVE' ? 'Active' : 'Inactive';
-  const lastLogin = fmtDate(fieldOf(row, ['lastLoginAt', 'lastLogin', 'lastActivity', 'lastSeen']));
-  const createdAt = fmtDate(fieldOf(row, ['createdAt', 'createdDate', 'registeredAt']));
-  return { id, name, email, role, status, lastLogin, createdAt };
+/** User records carry no role, so each user's role ids are read and named. */
+async function withRoles(rows: R[]): Promise<SystemUser[]> {
+  // Someone allowed to see users but not roles still gets the list.
+  const roles = await getSystemRoles().catch(() => []);
+  const codeById = new Map(roles.map((role) => [role.id, role.code]));
+  return Promise.all(
+    rows.map(async (row) => {
+      const id = encodeURIComponent(fieldOf(row, ['id', 'userId']));
+      const roleIds = roles.length
+        ? await api.get<string[]>(`/system/users/${id}/roles`).catch(() => [])
+        : [];
+      return mapUser(row, roleIds.flatMap((roleId) => codeById.get(roleId) ?? []));
+    })
+  );
 }
 
 export async function getSystemUsers(): Promise<SystemUser[]> {
   const data = await api.get<unknown>('/system/users');
-  const rows = findTableRows(data, 'user');
-  return rows.map(mapUser).filter((u) => u.name || u.email);
+  const users = await withRoles(findTableRows(data, 'user'));
+  return users.filter((u) => u.name || u.email);
 }
 
 /* -------- Tenant provisioning -------- */
@@ -270,8 +273,11 @@ export const provisionSystemUser = (payload: ProvisionSystemUserPayload) =>
   api.post<unknown>('/system/users/provision', payload);
 
 /** GET /system/users/{userId} */
-export const getSystemUser = (userId: string) =>
-  api.get<SystemUser>(`/system/users/${encodeURIComponent(userId)}`);
+export async function getSystemUser(userId: string): Promise<SystemUser> {
+  const row = await api.get<R>(`/system/users/${encodeURIComponent(userId)}`);
+  const [user] = await withRoles([row]);
+  return user;
+}
 
 /* -------- System Tenant Lifecycle Actions (/system/tenants/{tenantId}/*) ---- */
 

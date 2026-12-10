@@ -13,11 +13,16 @@ const ROLE_STYLE: Record<string, string> = {
   'Super Admin': 'bg-[#fde8e8] text-[#eb0000]',
   Admin:         'bg-[#fff4e5] text-[#ff8d28]',
   Support:       'bg-[#e9f0ff] text-brand-blue',
+  Auditor:       'bg-[#f2f2f2] text-[#555]',
 };
 
-/* Mock fallback */
+const STATUS_STYLE = {
+  Active:   'bg-[#e7f7ee] text-[#34a853]',
+  Invited:  'bg-[#fff4e5] text-[#9a5200]',
+  Inactive: 'bg-[#fde8e8] text-[#eb0000]',
+};
 
-const TABS = ['Super Admin', 'Admin', 'Support'];
+const TABS = ['Super Admin', 'Admin', 'Support', 'Auditor'];
 
 /** System → Platform Users (board 778:38441). */
 export default function SystemPlatformUsersPage() {
@@ -55,12 +60,7 @@ export default function SystemPlatformUsersPage() {
       </span>,
       <span
         key="s"
-        className={cn(
-          'rounded-full px-2.5 py-1 text-[11px] font-medium',
-          u.status === 'Active'
-            ? 'bg-[#e7f7ee] text-[#34a853]'
-            : 'bg-[#fde8e8] text-[#eb0000]'
-        )}
+        className={cn('rounded-full px-2.5 py-1 text-[11px] font-medium', STATUS_STYLE[u.status])}
       >
         {u.status}
       </span>,
@@ -124,7 +124,7 @@ export default function SystemPlatformUsersPage() {
         <SmartTable
           headers={['Users', 'Role', 'Status', 'Last Login', 'Created', 'Action']}
           rows={rows}
-          filterOptions={['Super Admin', 'Admin', 'Support']}
+          filterOptions={TABS}
           filterAll="Role: All"
         />
       )}

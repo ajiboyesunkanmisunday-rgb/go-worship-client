@@ -9,18 +9,6 @@ import { ArrowLeft, Mail } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 
-function mapRoleCode(code: string): string {
-  switch (code.toUpperCase()) {
-    case 'SUPER_SYSTEM_ADMIN':
-    case 'SUPER_ADMIN':     return 'Super Admin';
-    case 'SYSTEM_ADMIN':
-    case 'SYSTEM':          return 'Admin';
-    case 'SYSTEM_SUPPORT':  return 'Support';
-    case 'SYSTEM_AUDITOR':  return 'Auditor';
-    default:                return code || 'Admin';
-  }
-}
-
 const ROLE_STYLE: Record<string, string> = {
   'Super Admin': 'bg-[#fde8e8] text-[#eb0000]',
   Admin:         'bg-[#fff4e5] text-[#ff8d28]',
@@ -42,30 +30,14 @@ export default function SystemPlatformUserDetailPage() {
   const { id } = useParams<{ id: string }>();
   const back = '/system/platform-users';
   const [user, setUser] = useState<SystemUser | null>(null);
-  const [roleCodes, setRoleCodes] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (!id) return;
-    setLoading(true);
     getSystemUser(id)
-      .catch(() => null)
-      .then((u) => {
-        if (!u) return;
-        const raw = u as SystemUser & { displayName?: string; userType?: string; lastActivityAt?: string; roleCodes?: string[] };
-        const roleCode = Array.isArray(raw.roleCodes) && raw.roleCodes.length ? raw.roleCodes[0] : raw.userType ?? '';
-        setUser({
-          id: raw.id,
-          name: raw.displayName || raw.name || raw.email || '',
-          email: raw.email,
-          role: raw.role || mapRoleCode(roleCode),
-          status: ((raw.status as string) === 'ACTIVE' ? 'Active' : (raw.status as string) === 'INACTIVE' ? 'Inactive' : raw.status) as 'Active' | 'Inactive',
-          lastLogin: raw.lastLogin || raw.lastActivityAt || '',
-          createdAt: raw.createdAt ? new Date(raw.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : '',
-        });
-        if (Array.isArray(raw.roleCodes)) setRoleCodes(raw.roleCodes.map(mapRoleCode));
-      })
+      .then(setUser)
+      .catch(() => setUser(null))
       .finally(() => setLoading(false));
   }, [id]);
 
@@ -131,11 +103,11 @@ export default function SystemPlatformUserDetailPage() {
           <InfoRow label="Email" value={user.email} />
           <InfoRow label="Last Login" value={user.lastLogin || 'Never'} />
           <InfoRow label="Account Created" value={user.createdAt} />
-          {roleCodes.length > 0 && (
+          {user.roles.length > 0 && (
             <div className="flex items-start justify-between gap-4 border-b border-[#f2f2f2] py-3 last:border-0">
               <span className="text-[13px] text-brand-gray-500">Roles</span>
               <div className="flex flex-wrap justify-end gap-1.5">
-                {roleCodes.map((r) => (
+                {user.roles.map((r) => (
                   <span key={r} className="rounded-full bg-[#e9f0ff] px-2 py-0.5 text-[11px] text-brand-blue">{r}</span>
                 ))}
               </div>
