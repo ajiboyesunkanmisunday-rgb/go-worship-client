@@ -396,7 +396,7 @@ export function CreateTenantWizard() {
           </div>
 
           <p className="mt-8 rounded-[14px] bg-[#f7f9fc] px-6 py-4 text-[13px] text-brand-gray-500">
-            Creating the tenant does not assign a subscription plan.
+            The new church starts on the free trial plan.
           </p>
 
           {enrollError && (
@@ -423,7 +423,7 @@ export function CreateTenantWizard() {
         open={result === 'success'}
         onOpenChange={(v) => !v && router.push(back)}
         message="Your tenant was successfully created on the platform."
-        actionLabel="View Details"
+        actionLabel="Back to tenants"
         onAction={() => router.push(back)}
       />
     </div>

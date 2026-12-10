@@ -57,12 +57,12 @@ const TABS = [
 ] as const;
 type Tab = (typeof TABS)[number];
 
-function buildStats(t: SystemTenant) {
+function buildStats(t: SystemTenant, planName?: string) {
   return [
     { label: 'Admin Users', value: t.adminUsers != null ? String(t.adminUsers) : '—', bg: 'bg-[#f6f8fb]' },
     { label: 'Church Members', value: t.members ? String(t.members) : '—', bg: 'bg-[#eafaf0]' },
     { label: 'Total Giving', value: t.totalGiving || '—', bg: 'bg-[#e9f7f5]' },
-    { label: 'Current Plan', value: t.plan || '—', bg: 'bg-[#eef2fb]' },
+    { label: 'Current Plan', value: planName || t.plan || '—', bg: 'bg-[#eef2fb]' },
   ];
 }
 
@@ -82,6 +82,7 @@ export function TenantDetail({ id }: { id: string }) {
   const [tab, setTab] = useState<Tab>('Overview');
   const tenantLoad = useLoad(useCallback(() => getSystemTenant(id), [id]));
   const gateways = useLoad(useCallback(() => getSystemTenantPaymentGateways(id), [id]));
+  const subscription = useLoad(useCallback(() => noneWhenMissing(getSystemTenantSubscription(id)), [id]));
   const tenant = tenantLoad.data;
 
   if (!tenant) {
@@ -104,7 +105,7 @@ export function TenantDetail({ id }: { id: string }) {
     );
   }
 
-  const stats = buildStats(tenant);
+  const stats = buildStats(tenant, subscription.data?.planName);
 
   return (
     <div className="mx-auto w-full max-w-[1200px]">
@@ -443,7 +444,7 @@ function DomainTab({ id }: { id: string }) {
 
   if (loading) return LOADING;
 
-  if (!data || Object.keys(data).length === 0) {
+  if (!data || data.requested === false || Object.keys(data).length === 0) {
     return (
       <div className="mt-6 rounded-[14px] border border-[#eee] p-6">
         <p className="text-[13px] text-brand-gray-400">No domain reactivation request pending.</p>
