@@ -1,6 +1,7 @@
 'use client';
 
 import { cn } from '@/lib/utils';
+import { NoAccessNotice } from '@/components/shared/no-access-notice';
 import {
   ArrowLeftRight,
   Building2,
@@ -298,6 +299,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
         <div className="flex min-w-0 flex-1 flex-col">
           <Topbar onMenuClick={() => setDrawerOpen(true)} />
           <main className="flex-1 rounded-tl-[16px] bg-[#f6f8fc] p-4 lg:p-6">
+            <NoAccessNotice />
             {children}
           </main>
         </div>

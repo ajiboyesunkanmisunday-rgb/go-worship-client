@@ -10,6 +10,7 @@ import { ResponsiveContainer } from 'recharts';
 import { getSystemAuditSensitiveActions, getSystemSubscriptions, getSystemTenantCount } from '@/lib/api/system';
 import { getUnifiedDashboard, givingTrend, type DashboardSection } from '@/lib/api/dashboard';
 import { useLoad } from '@/lib/api/use-load';
+import { getProfile } from '@/lib/api/auth';
 import { LoadError } from '@/components/shared/load-error';
 import { GivingTrendChart } from '@/components/system/giving-trend-chart';
 
@@ -188,12 +189,15 @@ const loadActivity = () =>
 
 export function SystemDashboard() {
   const [rawSections, setRawSections] = useState<DashboardSection[]>([]);
-  const [adminName, setAdminName] = useState('Admin');
+  const [adminName, setAdminName] = useState('');
+  const profile = useLoad(getProfile);
   const [dashFamily, setDashFamily] = useState('PLATFORM');
   const [families, setFamilies] = useState<string[]>(DEFAULT_FAMILIES);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const activity = useLoad(loadActivity);
+  // The dashboard figures are refused to some roles; the greeting should not depend on them.
+  const greetingName = adminName || profile.data?.fullName;
   const tenantCounts = useLoad(loadTenantCounts);
   const pastDue = useLoad(loadPastDueCount);
 
@@ -238,7 +242,7 @@ export function SystemDashboard() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-[26px] font-bold lg:text-[32px]">
-            Hello, {adminName} 👋
+            Hello{greetingName ? `, ${greetingName}` : ''} 👋
           </h1>
           <p className="mt-1 text-[14px] text-brand-gray-500">
             Go Worship

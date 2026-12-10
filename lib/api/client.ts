@@ -66,6 +66,10 @@ export async function apiFetch<T = unknown>(
         ? String((errBody as { message: unknown }).message)
         : null) ?? `Request failed (${res.status})`;
 
+    if (res.status === 403 && typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('gw:forbidden'));
+    }
+
     // Session expired — redirect to login with the appropriate reason flag so
     // the login page can show the right banner.
     // The MFA session and code authenticate /auth/mfa/*; a 401 there is a failed

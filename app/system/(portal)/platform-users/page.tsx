@@ -5,9 +5,10 @@ import { UserRowMenu } from '@/components/system/user-row-menu';
 import { cn } from '@/lib/utils';
 import { Plus } from 'lucide-react';
 import Link from 'next/link';
-import { useState, useEffect } from 'react';
-import { getSystemUsers, type SystemUser } from '@/lib/api/system';
-import { toast } from 'sonner';
+import { useState } from 'react';
+import { getSystemUsers } from '@/lib/api/system';
+import { useLoad } from '@/lib/api/use-load';
+import { LoadError } from '@/components/shared/load-error';
 
 const ROLE_STYLE: Record<string, string> = {
   'Super Admin': 'bg-[#fde8e8] text-[#eb0000]',
@@ -27,17 +28,7 @@ const TABS = ['Super Admin', 'Admin', 'Support', 'Auditor'];
 /** System → Platform Users (board 778:38441). */
 export default function SystemPlatformUsersPage() {
   const [tab, setTab] = useState(-1);
-  const [users, setUsers] = useState<SystemUser[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    getSystemUsers()
-      .then((data) => {
-        setUsers(data);
-      })
-      .catch(() => { toast.error('Could not load platform users.'); })
-      .finally(() => setLoading(false));
-  }, []);
+  const { data: users = [], loading, failed, reload } = useLoad(getSystemUsers);
 
   const filtered = tab === -1 ? users : users.filter((u) => u.role === TABS[tab]);
 
@@ -120,6 +111,8 @@ export default function SystemPlatformUsersPage() {
 
       {loading ? (
         <p className="py-10 text-center text-[14px] text-[#888]">Loading…</p>
+      ) : failed ? (
+        <LoadError message="Platform users could not be loaded." onRetry={reload} />
       ) : (
         <SmartTable
           headers={['Users', 'Role', 'Status', 'Last Login', 'Created', 'Action']}
