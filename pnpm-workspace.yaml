@@ -5,3 +5,8 @@ onlyBuiltDependencies:
 allowBuilds:
   sharp: true
   unrs-resolver: true
+
+overrides:
+  browserslist@<4.28.7: ^4.28.7
+  baseline-browser-mapping@<2.11.0: ^2.11.0
+  "picomatch@>=4.0.0 <4.0.4": ^4.0.4
