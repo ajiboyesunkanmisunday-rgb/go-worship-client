@@ -49,6 +49,7 @@ The HTTPS certificate for `*.go-worship.com` names each church rather than cover
 
 | Feature | Notes |
 |---------|-------|
+| Guest sign-in | The API confirms a guest's email with a code but gives no sign-in, and then refuses that email at member registration. "Continue as guest" on a church's address opens its public pages instead, without asking for an email |
 | Cancelling an event registration | The API supports it; the member screens do not offer it |
 | Registration lists in the ministry admin portal | Available under Events in the church admin portal |
 | Sermons and events for church staff | The API lets only the Tenant Administrator role, or a role holding `PERM_TENANT_SETTINGS_UPDATE`, manage sermons and events. Staff (Tenant Manager, Tenant Support, Tenant Auditor) get messages, notifications and their own account, and Managers and Support also get event sign-ups and visitor follow-ups; the API gives staff no dashboard figures. The ministry admin portal is built for the role code `MINISTRY_ADMIN`, which the API does not provide, and a new role holds no permissions because the API cannot save them |

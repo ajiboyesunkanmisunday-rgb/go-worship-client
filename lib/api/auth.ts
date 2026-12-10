@@ -498,22 +498,6 @@ export const getPasswordPolicyMaxAge = () =>
 export const getAuthStatus = () =>
   api.get<Record<string, unknown>>('/auth/status');
 
-/* -------- Guest user flow (auth-endpoints memory) -------- */
-
-/** POST /bff/auth/guest/otp/start — sends OTP to the email, returns tokenId */
-export const startGuestOtp = (email: string, captchaToken: string) =>
-  authRoute<{ tokenId?: string; sessionId?: string; ok: boolean }>(
-    '/bff/auth/guest/otp/start',
-    { email, captchaToken }
-  );
-
-/** POST /bff/auth/guest/otp/verify — verifies OTP, sets guest session cookie */
-export const verifyGuestOtp = (email: string, tokenId: string, code: string) =>
-  authRoute<{ ok: boolean; userType?: string }>(
-    '/bff/auth/guest/otp/verify',
-    { email, tokenId, code }
-  );
-
 /* -------- In-App Communications (/in-app/communications) --------------- */
 
 export type InAppCommunicationType = 'MESSAGE' | 'NOTIFICATION' | 'CHAT';
