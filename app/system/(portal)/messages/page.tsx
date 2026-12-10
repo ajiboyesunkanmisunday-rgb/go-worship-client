@@ -14,6 +14,7 @@ import {
 } from '@/lib/api/auth';
 import { ChatMessage } from '@/components/shared/chat-message';
 import { LoadError } from '@/components/shared/load-error';
+import { markReceivedRead } from '@/lib/api/read-receipts';
 import { useCommunications } from '@/components/shared/communications-provider';
 import { cn } from '@/lib/utils';
 
@@ -111,9 +112,7 @@ export default function SystemMessagesPage() {
     getInAppConversation(id)
       .then((msgs) => {
         setMessages(msgs);
-        msgs.forEach((m) => {
-          if (!m.read && m.receiptId) markInAppReceiptRead(m.receiptId).catch(() => {});
-        });
+        void markReceivedRead(msgs, markInAppReceiptRead);
       })
       .catch(() => {
         setMessages([]);

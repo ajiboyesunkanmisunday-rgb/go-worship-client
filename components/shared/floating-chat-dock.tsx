@@ -16,6 +16,7 @@ import {
   getSystemCommunicationTargets,
 } from '@/lib/api/system';
 import { useCommunications } from '@/components/shared/communications-provider';
+import { markReceivedRead } from '@/lib/api/read-receipts';
 import { ChatMessage } from '@/components/shared/chat-message';
 import { LoadError } from '@/components/shared/load-error';
 import { usePathname } from 'next/navigation';
@@ -171,15 +172,7 @@ export function FloatingChatDock() {
     }
     if (!mounted.current) return;
     setThread({ conversationId: convId, messages: data });
-    const unread = data.filter((m) => m.receiptId && !m.read);
-    if (!unread.length) return;
-    try {
-      await Promise.all(unread.map((m) => markInAppReceiptRead(m.receiptId!)));
-      await refresh();
-    } catch (error) {
-      // The messages stay unread and are marked again the next time they load.
-      console.error('Could not mark chat messages as read', error);
-    }
+    if (await markReceivedRead(data, markInAppReceiptRead)) await refresh();
   }, [refresh]);
 
   const loadTargets = useCallback(async () => {

@@ -1,15 +1,18 @@
 'use client';
 
 import { useCallback, useState } from 'react';
-import { MessageCircle, Send } from 'lucide-react';
+import { ArrowLeft, MessageCircle, Send } from 'lucide-react';
 import {
   getInAppConversations,
   getInAppConversation,
   sendInAppMessage,
+  markInAppReceiptRead,
   type InAppConversation,
 } from '@/lib/api/auth';
+import { markReceivedRead } from '@/lib/api/read-receipts';
 import { useStepUp } from '@/components/ministry/use-step-up';
 import { ChatMessage } from '@/components/shared/chat-message';
+import { useCommunications } from '@/components/shared/communications-provider';
 import { LoadError } from '@/components/shared/load-error';
 import { useLoad } from '@/lib/api/use-load';
 import { cn } from '@/lib/utils';
@@ -28,8 +31,22 @@ function formatDate(iso: string) {
   }
 }
 
-function Thread({ conversation }: { conversation: InAppConversation }) {
-  const load = useCallback(() => getInAppConversation(conversation.id), [conversation.id]);
+function Thread({
+  conversation,
+  onRead,
+  onBack,
+}: {
+  conversation: InAppConversation;
+  onRead: () => void;
+  onBack: () => void;
+}) {
+  const load = useCallback(async () => {
+    const thread = await getInAppConversation(conversation.id);
+    void markReceivedRead(thread, markInAppReceiptRead).then((marked) => {
+      if (marked) onRead();
+    });
+    return thread;
+  }, [conversation.id, onRead]);
   const messages = useLoad(load);
   const [body, setBody] = useState('');
   const [sending, setSending] = useState(false);
@@ -56,11 +73,21 @@ function Thread({ conversation }: { conversation: InAppConversation }) {
 
   return (
     <>
-      <div className="border-b border-[#f0f0f0] px-5 py-3">
-        <p className="text-[14px] font-semibold">{conversation.subject || 'Conversation'}</p>
-        <p className="text-[12px] text-brand-gray-400">
-          {conversation.type?.replace(/_/g, ' ')}
-        </p>
+      <div className="flex items-center gap-2 border-b border-[#f0f0f0] px-3 py-3 md:px-5">
+        <button
+          type="button"
+          onClick={onBack}
+          aria-label="Back to conversations"
+          className="flex size-9 shrink-0 items-center justify-center rounded-[8px] text-[#555] hover:bg-[#f5f5f5] md:hidden"
+        >
+          <ArrowLeft className="size-4" />
+        </button>
+        <div className="min-w-0">
+          <p className="truncate text-[14px] font-semibold">{conversation.subject || 'Conversation'}</p>
+          <p className="text-[12px] text-brand-gray-400">
+            {conversation.type?.replace(/_/g, ' ')}
+          </p>
+        </div>
       </div>
 
       <div className="flex flex-1 flex-col gap-2 overflow-y-auto bg-[#f7f8fc] p-5">
@@ -86,14 +113,14 @@ function Thread({ conversation }: { conversation: InAppConversation }) {
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void handleSend(); } }}
             placeholder="Type a message…"
             aria-label="Message"
-            className="flex-1 rounded-[8px] border border-[#e5e5e5] px-3 py-2 text-[13px] outline-none focus:border-brand-blue"
+            className="min-w-0 flex-1 rounded-[8px] border border-[#e5e5e5] px-3 py-2 text-[13px] outline-none focus:border-brand-blue"
           />
           <button
             type="button"
             onClick={() => void handleSend()}
             disabled={sending || !body.trim()}
             aria-label="Send message"
-            className="flex size-9 items-center justify-center rounded-[8px] bg-brand-blue text-white transition-opacity disabled:opacity-50"
+            className="flex size-9 shrink-0 items-center justify-center rounded-[8px] bg-brand-blue text-white transition-opacity disabled:opacity-50"
           >
             <Send className="size-4" />
           </button>
@@ -107,6 +134,12 @@ function Thread({ conversation }: { conversation: InAppConversation }) {
 export default function MinistryLiveChatPage() {
   const conversations = useLoad(getInAppConversations);
   const [selected, setSelected] = useState<InAppConversation | null>(null);
+  const { refresh } = useCommunications();
+  const { reload } = conversations;
+  const handleRead = useCallback(() => {
+    reload();
+    void refresh();
+  }, [reload, refresh]);
 
   return (
     <div className="flex flex-col gap-5">
@@ -123,8 +156,13 @@ export default function MinistryLiveChatPage() {
       </div>
 
       <div className="flex h-[600px] overflow-hidden rounded-[14px] bg-white">
-        {/* Conversation list */}
-        <div className="w-[260px] shrink-0 overflow-y-auto border-r border-[#f0f0f0]">
+        {/* On a phone the list and the open conversation take turns. */}
+        <div
+          className={cn(
+            'w-full shrink-0 overflow-y-auto md:w-[260px] md:border-r md:border-[#f0f0f0]',
+            selected && 'hidden md:block',
+          )}
+        >
           {conversations.failed ? (
             <LoadError message="Conversations could not be loaded." onRetry={conversations.reload} />
           ) : !conversations.data ? (
@@ -165,14 +203,18 @@ export default function MinistryLiveChatPage() {
           )}
         </div>
 
-        {/* Message thread */}
-        <div className="flex flex-1 flex-col">
+        <div className={cn('min-w-0 flex-1 flex-col', selected ? 'flex' : 'hidden md:flex')}>
           {!selected ? (
             <div className="flex flex-1 items-center justify-center text-[14px] text-brand-gray-400">
               Select a conversation
             </div>
           ) : (
-            <Thread key={selected.id} conversation={selected} />
+            <Thread
+              key={selected.id}
+              conversation={selected}
+              onRead={handleRead}
+              onBack={() => setSelected(null)}
+            />
           )}
         </div>
       </div>

@@ -16,3 +16,11 @@ test('every conversation separates sent messages from received ones', () => {
   const oneSided = threads.filter((file) => !readFileSync(file, 'utf8').includes('<ChatMessage'));
   assert.deepEqual(oneSided, []);
 });
+
+test('opening a conversation marks its messages as read', () => {
+  const unmarked = sources.filter((file) => {
+    const source = readFileSync(file, 'utf8');
+    return /\bgetInAppConversation\(/.test(source) && !source.includes('markReceivedRead(');
+  });
+  assert.deepEqual(unmarked, []);
+});

@@ -27,6 +27,7 @@ export function ChatMessage({
       )}
       <div
         className={cn(
+          'break-words [overflow-wrap:anywhere]',
           compact
             ? 'max-w-[85%] rounded-[14px] px-3 py-2 text-[12px] leading-snug'
             : 'max-w-[65%] rounded-[18px] px-4 py-2.5 text-[13px] leading-relaxed',
