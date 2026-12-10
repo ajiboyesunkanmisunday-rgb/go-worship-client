@@ -61,6 +61,9 @@ const SO_FRONTEND_HOSTS = (
   .map((h) => h.trim().toLowerCase())
   .filter(Boolean);
 
+export const isSystemOwnerFrontendHost = (host: string) =>
+  SO_FRONTEND_HOSTS.includes(host.split(':')[0].toLowerCase());
+
 export const API_PREFIX = '/api/v1';
 
 export const ACCESS_COOKIE = 'gw_access';

@@ -1,6 +1,6 @@
 import { randomUUID } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
-import { readJson, resolveUpstreamFromHeaders, upstreamFetch } from '@/lib/api/server';
+import { isSystemOwnerFrontendHost, readJson, resolveUpstreamFromHeaders, upstreamFetch } from '@/lib/api/server';
 
 /**
  * Step 1 of the first-login flow.
@@ -60,5 +60,22 @@ export async function POST(req: NextRequest) {
     tenantId: data?.tenantId ?? null,
     nextAction: data?.nextAction ?? null,
     loginUrl: data?.loginUrl ?? null,
+    loginPath: loginPathFor(data?.loginUrl, req.headers.get('x-forwarded-host') ?? req.headers.get('host')),
   });
+}
+
+/**
+ * The API names the sign-in address as `<host>/login`, a path this app does not
+ * serve. System-owner hosts sign in at /system/login, every other host at /auth/login.
+ */
+function loginPathFor(loginUrl: unknown, requestHost: string | null): '/system/login' | '/auth/login' {
+  let host = requestHost ?? '';
+  if (typeof loginUrl === 'string') {
+    try {
+      host = new URL(loginUrl).hostname;
+    } catch {
+      // keep the request host
+    }
+  }
+  return isSystemOwnerFrontendHost(host) ? '/system/login' : '/auth/login';
 }

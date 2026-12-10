@@ -103,6 +103,7 @@ export type ConsumeFirstLoginResponse = {
   tenantId?: string | null;
   nextAction?: string | null;
   loginUrl?: string | null;
+  loginPath: '/system/login' | '/auth/login';
 };
 
 /** POST /bff/auth/first-login/consume — exchanges a single-use provisioning link token. */

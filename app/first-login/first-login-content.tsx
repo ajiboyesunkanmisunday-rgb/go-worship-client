@@ -51,15 +51,7 @@ export function FirstLoginContent() {
       const data = await consumeFirstLoginToken(token!);
       const qs = new URLSearchParams({ firstLogin: '1' });
       if (data.tenantId) qs.set('tenant', data.tenantId);
-      let loginBase: string;
-      if (data.loginUrl) {
-        loginBase = new URL(data.loginUrl, window.location.origin).pathname;
-      } else if (!data.tenantId) {
-        loginBase = '/system/login';
-      } else {
-        loginBase = '/auth/login';
-      }
-      router.replace(`${loginBase}?${qs.toString()}`);
+      router.replace(`${data.loginPath}?${qs.toString()}`);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not reach the server. Please try again.');
       setBusy(false);
