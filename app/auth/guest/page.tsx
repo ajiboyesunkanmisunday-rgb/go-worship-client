@@ -12,7 +12,7 @@ const PLACES = [
   { href: '/sermons', label: 'Sermons', summary: 'Watch or listen to published messages.', icon: CirclePlay },
   { href: '/live', label: 'Live services', summary: 'Join a service or watch a replay.', icon: Radio },
   { href: '/events', label: 'Events', summary: 'See what is coming up.', icon: CalendarDays },
-  { href: '/contact', label: 'Contact us', summary: 'Send the church a message.', icon: Mail },
+  { href: '/contact', label: 'Contact us', summary: 'How to get in touch.', icon: Mail },
 ];
 
 // The API gives guests no sign-in, so a guest visit is the church's public pages.
