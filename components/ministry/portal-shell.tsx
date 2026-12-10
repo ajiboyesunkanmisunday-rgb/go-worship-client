@@ -48,7 +48,7 @@ import { getSessionRoles } from '@/lib/api/auth';
 import { isChurchStaff, isMemberOnly, staffMayOpen, staffPages } from '@/lib/church-access';
 import { UnavailableNotice } from '@/components/shared/unavailable-notice';
 import { STAFF_ITEMS } from '@/components/ministry/staff-nav';
-import { MemberNotice } from '@/components/ministry/member-notice';
+import { WrongAccountNotice } from '@/components/shared/wrong-account-notice';
 
 type NavItem = { href: string; label: string; icon: React.ComponentType<{ className?: string }> };
 type NavGroup = { number: string; label: string; items: NavItem[] };
@@ -328,7 +328,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
   // The menus pick which group starts open when they mount, so they remount once the roles arrive.
   const menuKey = roles ? 'ready' : 'loading';
 
-  if (roles && isMemberOnly(roles)) return <MemberNotice />;
+  if (roles && isMemberOnly(roles)) return <WrongAccountNotice portal="church" roles={roles} />;
 
   return (
     <CommunicationProvider>

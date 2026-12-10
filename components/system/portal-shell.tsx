@@ -41,6 +41,9 @@ import { TopbarSearch } from '@/components/shared/topbar-search';
 import { AdminProfileMenu } from '@/components/shared/admin-profile-menu';
 import { CommunicationProvider } from '@/components/shared/communications-provider';
 import { FloatingChatDock } from '@/components/shared/floating-chat-dock';
+import { WrongAccountNotice } from '@/components/shared/wrong-account-notice';
+import { getSessionRoles } from '@/lib/api/auth';
+import { isChurchOrMemberOnly } from '@/lib/church-access';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, useEffect } from 'react';
@@ -290,6 +293,14 @@ function MobileDrawer({
 
 export function PortalShell({ children }: { children: React.ReactNode }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [roles, setRoles] = useState<string[]>([]);
+
+  useEffect(() => {
+    // Without the roles the portal is shown; the API still decides what each page may load.
+    getSessionRoles().then(setRoles).catch(() => {});
+  }, []);
+
+  if (isChurchOrMemberOnly(roles)) return <WrongAccountNotice portal="platform" roles={roles} />;
 
   return (
     <CommunicationProvider>

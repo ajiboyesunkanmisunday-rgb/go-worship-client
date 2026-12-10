@@ -18,6 +18,12 @@ export function isMemberOnly(roles: string[]): boolean {
   return roles.length > 0 && roles.every((role) => holds([role], MEMBER_ROLES));
 }
 
+/** True when every role is a member's or a church's, none the platform's. */
+export function isChurchOrMemberOnly(roles: string[]): boolean {
+  const notPlatform = [...MEMBER_ROLES, ...ADMIN_ROLES, ...STAFF_ROLES];
+  return roles.length > 0 && roles.every((role) => holds([role], notPlatform));
+}
+
 export function isChurchStaff(roles: string[]): boolean {
   return holds(roles, STAFF_ROLES) && !holds(roles, ADMIN_ROLES);
 }

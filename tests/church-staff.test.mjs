@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
-import { isChurchStaff, isMemberOnly, staffMayOpen, staffPages } from '../lib/church-access.ts';
+import { isChurchOrMemberOnly, isChurchStaff, isMemberOnly, staffMayOpen, staffPages } from '../lib/church-access.ts';
 
 test('invited staff are told apart from church admins and members', () => {
   assert.equal(isChurchStaff(['TENANT_MANAGER']), true);
@@ -52,9 +52,20 @@ test('a member account is turned away from the church portal', () => {
   for (const roles of [['TENANT_ADMIN'], ['TENANT_MANAGER'], ['CUSTOMER', 'TENANT_ADMIN'], []]) {
     assert.equal(isMemberOnly(roles), false);
   }
-  assert.match(read('components/ministry/portal-shell.tsx'), /isMemberOnly\(roles\)\) return <MemberNotice/);
+  assert.match(read('components/ministry/portal-shell.tsx'), /isMemberOnly\(roles\)\) return <WrongAccountNotice portal="church"/);
 });
 
 test('the church dashboard has no chat button of its own that does nothing', () => {
   assert.doesNotMatch(read('components/ministry/dashboard.tsx'), /Chat\s*<\/button>/);
+});
+
+test('members and church accounts are turned away from the platform portal', () => {
+  for (const roles of [['CUSTOMER'], ['TENANT_ADMIN'], ['ROLE_TENANT_MANAGER']]) {
+    assert.equal(isChurchOrMemberOnly(roles), true);
+  }
+  // A platform role the website has not heard of is let in; the API still decides what it may load.
+  for (const roles of [['SUPER_SYSTEM_ADMIN'], ['SYSTEM_SUPPORT'], ['SYSTEM_ADMIN', 'CUSTOMER'], ['CONTENT_EDITOR'], []]) {
+    assert.equal(isChurchOrMemberOnly(roles), false);
+  }
+  assert.match(read('components/system/portal-shell.tsx'), /isChurchOrMemberOnly\(roles\)\) return <WrongAccountNotice/);
 });
