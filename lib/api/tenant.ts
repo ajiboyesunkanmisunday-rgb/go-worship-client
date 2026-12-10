@@ -1628,3 +1628,57 @@ export type CheckoutLink = {
 export const createCheckoutLink = (payload: CheckoutLinkPayload) =>
   api.post<CheckoutLink>('/tenant/checkout-links', payload);
 
+/* -------- Visitor follow-ups (/tenant/visitor-follow-ups) ------------------- */
+
+export type VisitorFollowUpStatus = 'PENDING' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
+export type VisitorContactChannel = 'EMAIL' | 'SMS' | 'BOTH';
+
+export type VisitorFollowUp = {
+  id: string;
+  visitorName: string;
+  visitorEmail?: string;
+  visitorPhone?: string;
+  eventId?: string;
+  eventTitle?: string;
+  status: VisitorFollowUpStatus;
+  preferredChannel?: VisitorContactChannel;
+  followUpDueAt?: string;
+  followUpCompletedAt?: string;
+  assignedToUserId?: string;
+  assignedToName?: string;
+  notes?: string;
+};
+
+export type VisitorFollowUpBody = {
+  visitorName: string;
+  visitorEmail: string | null;
+  visitorPhone: string | null;
+  eventId: string | null;
+  status: VisitorFollowUpStatus;
+  preferredChannel: VisitorContactChannel;
+  followUpDueAt: string | null;
+  assignedToUserId: string | null;
+  notes: string;
+};
+
+export type VisitorFollowUpOptions = {
+  events: { id: string; name: string }[];
+  staff: { id: string; name: string }[];
+};
+
+/** GET /tenant/visitor-follow-ups */
+export const getVisitorFollowUps = (page: number, status: string, dueNow: boolean) =>
+  api.get<PagedResponse<VisitorFollowUp>>(
+    `/tenant/visitor-follow-ups?page=${page}&due=${dueNow}${status ? `&status=${encodeURIComponent(status)}` : ''}`
+  );
+
+/** GET /tenant/visitor-follow-ups/options */
+export const getVisitorFollowUpOptions = () =>
+  api.get<VisitorFollowUpOptions>('/tenant/visitor-follow-ups/options');
+
+/** POST /tenant/visitor-follow-ups, or PUT /tenant/visitor-follow-ups/{id} when updating. A step-up challenge can come back instead of the record. */
+export const saveVisitorFollowUp = (body: VisitorFollowUpBody, id?: string) =>
+  id
+    ? api.put<unknown>(`/tenant/visitor-follow-ups/${encodeURIComponent(id)}`, body)
+    : api.post<unknown>('/tenant/visitor-follow-ups', body);
+
