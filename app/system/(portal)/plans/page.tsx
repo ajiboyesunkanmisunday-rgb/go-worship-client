@@ -1,6 +1,7 @@
 'use client';
 
-import { StatCard } from '@/components/ministry/shared';
+import { UnavailableNotice } from '@/components/shared/unavailable-notice';
+import { LoadError } from '@/components/shared/load-error';
 import { cn } from '@/lib/utils';
 import { Check, Download, Pencil, Plus, X } from 'lucide-react';
 import Link from 'next/link';
@@ -44,11 +45,11 @@ type SubRow = {
 
 const SUB_STATUS_CLS: Record<string, string> = {
   ACTIVE:    'bg-[#eafaf0] text-[#22a45d]',
-  TRIAL:     'bg-[#e9f0ff] text-brand-blue',
+  TRIALING:  'bg-[#e9f0ff] text-brand-blue',
   PAST_DUE:  'bg-[#fff4e5] text-[#ff8d28]',
   SUSPENDED: 'bg-[#fde8e8] text-[#eb0000]',
   EXPIRED:   'bg-[#f2f2f2] text-brand-gray-500',
-  CANCELLED: 'bg-[#f2f2f2] text-brand-gray-500',
+  CANCELED:  'bg-[#f2f2f2] text-brand-gray-500',
 };
 
 function SubStatusBadge({ status }: { status: string }) {
@@ -67,18 +68,23 @@ function fmtDate(iso?: string) {
 }
 
 
+function formatPrice(amount: number | undefined, currency: string | undefined) {
+  if (amount === undefined || amount === null) return '—';
+  if (!currency) return amount.toLocaleString('en-US');
+  return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(amount);
+}
+
 /** System → Plans & Billing (board 778:38441). */
 export default function SystemPlansPage() {
   const [tab, setTab] = useState(0);
-  const [revenue, setRevenue] = useState('$0');
-  const [overdue, setOverdue] = useState('$0');
-  const [pendingPayments, setPendingPayments] = useState('$0');
   const [plans, setPlans] = useState<Plan[]>([]);
   const [loading, setLoading] = useState(true);
+  const [plansFailed, setPlansFailed] = useState(false);
 
   // Subscriptions tab state
   const [subs, setSubs] = useState<SubRow[]>([]);
   const [subsLoading, setSubsLoading] = useState(false);
+  const [subsFailed, setSubsFailed] = useState(false);
   const [subPage, setSubPage] = useState(0);
   const [subTotalPages, setSubTotalPages] = useState(1);
   const [subFilter, setSubFilter] = useState('All');
@@ -88,17 +94,12 @@ export default function SystemPlansPage() {
   const [subDetailLoading, setSubDetailLoading] = useState(false);
 
   useEffect(() => {
-    // /system/billing/stats not in backend API — disabled.
-
     getSystemBillingPlans()
       .then((arr) => {
         const mapped: Plan[] = arr.map((p, i) => {
           const featureRaw = p.features;
           const features: string[] = Array.isArray(featureRaw) ? featureRaw : [];
-          const priceNum = Number(p.price ?? 0);
-          const price = priceNum
-            ? new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(priceNum)
-            : '$0';
+          const price = formatPrice(p.price, p.currency);
           const cycleRaw = String(p.billingCycle ?? 'monthly').toLowerCase();
           const cycle = cycleRaw.startsWith('/') ? cycleRaw : `/${cycleRaw}`;
           return {
@@ -115,7 +116,7 @@ export default function SystemPlansPage() {
         }).filter((p) => p.name);
         setPlans(mapped);
       })
-      .catch(() => { toast.error('Could not load plans.'); })
+      .catch(() => setPlansFailed(true))
       .finally(() => setLoading(false));
   }, []);
 
@@ -144,8 +145,9 @@ export default function SystemPlansPage() {
           currentPeriodEnd: s.currentPeriodEnd,
           nextBillingAt:   s.nextBillingAt,
         })));
+        setSubsFailed(false);
       } catch {
-        toast.error('Could not load subscriptions.');
+        setSubsFailed(true);
       } finally {
         setSubsLoading(false);
       }
@@ -182,23 +184,9 @@ export default function SystemPlansPage() {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <StatCard
-          title="Total Revenue (This Month)"
-          value={revenue}
-          variant="blue"
-        />
-        <StatCard
-          title="Pending Payments"
-          value={pendingPayments}
-          variant="green"
-        />
-        <StatCard
-          title="Overdue Amount"
-          value={overdue}
-          variant="white"
-        />
-      </div>
+      <UnavailableNotice title="Billing totals are not available">
+        Revenue, pending payments and overdue amounts are not reported for the platform.
+      </UnavailableNotice>
 
       <div className="rounded-[14px] bg-white p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
@@ -231,6 +219,8 @@ export default function SystemPlansPage() {
           <div className="mt-6 overflow-x-auto">
             {loading ? (
               <p className="py-8 text-center text-[13px] text-brand-gray-400">Loading plans…</p>
+            ) : plansFailed ? (
+              <LoadError message="Subscription plans could not be loaded. Reload the page to try again." />
             ) : plans.length === 0 ? (
               <p className="py-8 text-center text-[13px] text-brand-gray-400">No subscription plans found.</p>
             ) : (
@@ -325,7 +315,7 @@ export default function SystemPlansPage() {
             {/* Top bar: status filter + CSV download */}
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap gap-2">
-                {['All', 'ACTIVE', 'TRIALING', 'PAST_DUE', 'SUSPENDED', 'EXPIRED', 'CANCELLED'].map((s) => (
+                {['All', 'ACTIVE', 'TRIALING', 'PAST_DUE', 'SUSPENDED', 'EXPIRED', 'CANCELED'].map((s) => (
                   <button
                     key={s}
                     type="button"
@@ -369,6 +359,8 @@ export default function SystemPlansPage() {
 
             {subsLoading ? (
               <p className="py-10 text-center text-[13px] text-brand-gray-400">Loading subscriptions…</p>
+            ) : subsFailed ? (
+              <LoadError message="Subscriptions could not be loaded. Reload the page to try again." />
             ) : subs.length === 0 ? (
               <p className="py-10 text-center text-[13px] text-brand-gray-400">No subscriptions found.</p>
             ) : (

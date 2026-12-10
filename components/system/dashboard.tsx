@@ -5,10 +5,13 @@ import { ChartContainer, type ChartConfig } from '@/components/ui/chart';
 import { cn } from '@/lib/utils';
 import { ArrowUpRight } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
-import { Area, AreaChart, Bar, BarChart, Cell, Pie, PieChart, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, Cell, Pie, PieChart, XAxis, YAxis } from 'recharts';
 import { ResponsiveContainer } from 'recharts';
-import { type SystemStats, getSystemStats, getSystemAuditEventsRecent } from '@/lib/api/system';
-import { getUnifiedDashboard, type DashboardSection } from '@/lib/api/dashboard';
+import { getSystemAuditEventsRecent, getSystemSubscriptions, getSystemTenantCount } from '@/lib/api/system';
+import { getUnifiedDashboard, givingTrend, type DashboardSection } from '@/lib/api/dashboard';
+import { useLoad } from '@/lib/api/use-load';
+import { LoadError } from '@/components/shared/load-error';
+import { GivingTrendChart } from '@/components/system/giving-trend-chart';
 
 /* Family codes from the API map to human-readable tab labels. */
 const FAMILY_LABELS: Record<string, string> = {
@@ -46,10 +49,6 @@ const SECTION_SUBTITLES: Record<string, string> = {
   ENGAGEMENT_OVERVIEW: 'Member engagement summary.',
 };
 
-const areaConfig = {
-  value: { label: 'Trend', color: '#5a4fe0' },
-} satisfies ChartConfig;
-
 const barConfig = {
   value: { label: 'Count', color: '#243f84' },
 } satisfies ChartConfig;
@@ -65,7 +64,6 @@ function fmt(n: number | string): string {
 function SectionBlock({ section }: { section: DashboardSection }) {
   const subtitle = SECTION_SUBTITLES[section.type] ?? '';
   const hasMetrics = section.metrics.length > 0;
-  const hasActions = (section.actions?.length ?? 0) > 0;
   const chartPoints = section.series.flatMap((s) =>
     s.points.map((pt) => {
       const label = pt.timestamp
@@ -80,24 +78,9 @@ function SectionBlock({ section }: { section: DashboardSection }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <p className="text-[16px] font-bold">{section.title}</p>
-          {subtitle && <p className="mt-0.5 text-[13px] text-brand-gray-500">{subtitle}</p>}
-        </div>
-        {hasActions && (
-          <div className="flex shrink-0 flex-wrap gap-2">
-            {section.actions!.map((action) => (
-              <button
-                key={action.code}
-                type="button"
-                className="rounded-full border border-brand-blue/30 px-3 py-1 text-[12px] text-brand-blue transition-colors hover:bg-brand-blue/5"
-              >
-                {action.label}{action.requiresMfa ? ' – MFA' : ''}
-              </button>
-            ))}
-          </div>
-        )}
+      <div>
+        <p className="text-[16px] font-bold">{section.title}</p>
+        {subtitle && <p className="mt-0.5 text-[13px] text-brand-gray-500">{subtitle}</p>}
       </div>
       {hasMetrics && (
         <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
@@ -181,47 +164,51 @@ function TenantStatusPie({ active, trial, total }: { active: number; trial: numb
   );
 }
 
+const loadTenantCounts = () =>
+  Promise.all([getSystemTenantCount(), getSystemTenantCount('ACTIVE'), getSystemTenantCount('TRIAL')]).then(
+    ([total, active, trial]) => ({ total, active, trial })
+  );
+
+const loadPastDueCount = () => getSystemSubscriptions(0, 1, 'PAST_DUE').then((page) => page.totalElements);
+
+const loadActivity = () =>
+  getSystemAuditEventsRecent().then((events) =>
+    events.slice(0, 5).map((e) => {
+      const action = e.action ?? 'Event';
+      const resource = e.resourceType ?? e.resourceId;
+      let meta = e.username ?? e.userId ?? '';
+      const at = e.createdAt ? new Date(e.createdAt).getTime() : NaN;
+      if (!isNaN(at)) {
+        const hours = Math.floor((Date.now() - at) / 3600000);
+        meta += `${meta ? ' · ' : ''}${hours < 24 ? `${hours}h ago` : `${Math.floor(hours / 24)}d ago`}`;
+      }
+      return { title: resource ? `${action}: ${resource}` : action, meta };
+    })
+  );
+
 export function SystemDashboard() {
   const [rawSections, setRawSections] = useState<DashboardSection[]>([]);
-  const [trendData, setTrendData] = useState<{ month: string; value: number }[]>([]);
-  const [activity, setActivity] = useState<{ title: string; meta: string }[]>([]);
   const [adminName, setAdminName] = useState('Admin');
   const [dashFamily, setDashFamily] = useState('PLATFORM');
   const [families, setFamilies] = useState<string[]>(DEFAULT_FAMILIES);
-  const [stats, setStats] = useState<SystemStats>({ totalTenants: 0, activeTenants: 0, totalUsers: 0, givingVolume: '', trialTenants: 0, overduePayments: 0 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const activity = useLoad(loadActivity);
+  const tenantCounts = useLoad(loadTenantCounts);
+  const pastDue = useLoad(loadPastDueCount);
 
   const loadFamily = useCallback(async (family: string) => {
     setLoading(true);
     setError(null);
     try {
       const u = await getUnifiedDashboard('LAST_30_DAYS', 'USD', family.toUpperCase().replace(/ /g, '_'), 'system');
-      if (!u) {
-        setRawSections([]);
-        return;
-      }
 
       if (u.adminDisplayName) setAdminName(u.adminDisplayName);
       if (u.availableFamilies.length > 0) setFamilies(u.availableFamilies);
 
       setRawSections(u.rawSections);
-
-      // Keep stats for bottom panels
-      setStats((prev) => ({
-        ...prev,
-        totalTenants:    u.totalTenants,
-        activeTenants:   u.activeTenants,
-        trialTenants:    u.newTenants ?? prev.trialTenants,
-        totalUsers:      u.totalUsers,
-        givingVolume:    u.totalGiving,
-      }));
-
-      if (u.trend.length > 0) {
-        setTrendData(u.trend.map((p) => ({ month: p.label, value: p.value })));
-      }
     } catch {
-      setError('Dashboard data could not be loaded. Please try again.');
+      setError('Dashboard data could not be loaded.');
       setRawSections([]);
     } finally {
       setLoading(false);
@@ -229,46 +216,7 @@ export function SystemDashboard() {
   }, []);
 
   useEffect(() => {
-
     loadFamily('PLATFORM');
-
-    getSystemStats()
-      .then((s) => {
-        if (!s) return;
-        setStats((prev) => ({
-          ...prev,
-          totalTenants: s.totalTenants ?? prev.totalTenants,
-          activeTenants: s.activeTenants ?? prev.activeTenants,
-          totalUsers: s.totalUsers ?? prev.totalUsers,
-          givingVolume: s.givingVolume ?? prev.givingVolume,
-          trialTenants: s.trialTenants ?? prev.trialTenants,
-          overduePayments: s.overduePayments ?? prev.overduePayments,
-        }));
-      })
-      .catch(() => {});
-
-    getSystemAuditEventsRecent()
-      .then((arr) => {
-        const mapped = arr.slice(0, 5).map((e) => {
-          const action = String(e.action ?? e.eventType ?? 'Event');
-          const resource = String(e.targetType ?? e.targetId ?? '');
-          const actor = String(e.actorEmail ?? e.actorId ?? '');
-          const at = e.createdAt;
-          let meta = actor;
-          if (at) {
-            const dt = new Date(at);
-            if (!isNaN(dt.getTime())) {
-              const diffH = Math.floor((Date.now() - dt.getTime()) / 3600000);
-              meta += diffH < 24 ? ` · ${diffH}h ago` : ` · ${Math.floor(diffH / 24)}d ago`;
-            }
-          }
-          const title = resource ? `${action}: ${resource}` : action;
-          return { title, meta };
-        });
-        setActivity(mapped);
-      })
-      .catch(() => {});
-
   }, [loadFamily]);
 
   const handleTabChange = (familyCode: string) => {
@@ -296,15 +244,7 @@ export function SystemDashboard() {
             Go Worship
           </p>
         </div>
-        <div className="flex items-center gap-3">
-          <span className="text-[13px] text-brand-gray-500">{dateRangeLabel}</span>
-          <button
-            type="button"
-            className="rounded-full border border-[#e5e5e5] px-4 py-1.5 text-[13px] text-brand-gray-500 transition-colors hover:border-brand-blue/40 hover:text-brand-blue"
-          >
-            Restyle charts
-          </button>
-        </div>
+        <span className="text-[13px] text-brand-gray-500">{dateRangeLabel}</span>
       </div>
 
       <div className="flex flex-wrap gap-2 text-[13px]">
@@ -336,9 +276,7 @@ export function SystemDashboard() {
           ))}
         </div>
       ) : error ? (
-        <div className="rounded-[14px] border border-red-100 bg-red-50 px-5 py-4 text-[13px] text-red-600">
-          {error}
-        </div>
+        <LoadError message={error} onRetry={() => void loadFamily(dashFamily)} />
       ) : rawSections.length > 0 ? (
         <div className="flex flex-col gap-6">
           {rawSections.map((section) => (
@@ -354,49 +292,59 @@ export function SystemDashboard() {
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.7fr_1fr]">
         <div className="rounded-[14px] bg-white p-6">
           <h2 className="text-[18px] font-bold">Giving Volume Trend</h2>
-          <ChartContainer config={areaConfig} className="mt-4 h-[260px] w-full">
-            <AreaChart
-              data={trendData}
-              margin={{ top: 10, right: 8, bottom: 4, left: 4 }}
-            >
-              <defs>
-                <linearGradient id="sysFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#5a4fe0" stopOpacity={0.5} />
-                  <stop offset="100%" stopColor="#5a4fe0" stopOpacity={0.02} />
-                </linearGradient>
-              </defs>
-              <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={8} tick={{ fontSize: 11 }} interval={0} />
-              <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 11 }} width={40} />
-              <Area type="monotone" dataKey="value" stroke="#5a4fe0" strokeWidth={2} fill="url(#sysFill)" />
-            </AreaChart>
-          </ChartContainer>
+          {loading ? (
+            <p className="flex h-[260px] items-center justify-center text-[13px] text-brand-gray-500">Loading…</p>
+          ) : error ? (
+            <p className="flex h-[260px] items-center justify-center text-[13px] text-brand-gray-500">
+              The giving trend could not be loaded.
+            </p>
+          ) : (
+            <GivingTrendChart data={givingTrend(rawSections)} />
+          )}
         </div>
 
         <div className="rounded-[14px] bg-white p-6">
           <h2 className="text-[18px] font-bold">Recent Activity</h2>
-          <ul className="mt-4 flex flex-col gap-4">
-            {activity.map((a, i) => (
-              <li key={i} className="flex gap-3">
-                <span className="mt-1 size-2 shrink-0 rounded-full bg-brand-blue" />
-                <div>
-                  <p className="text-[13px] font-medium">{a.title}</p>
-                  <p className="text-[12px] text-brand-gray-500">{a.meta}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
+          {activity.failed ? (
+            <LoadError className="mt-4" message="Recent activity could not be loaded." onRetry={activity.reload} />
+          ) : activity.loading ? (
+            <p className="mt-4 text-[13px] text-brand-gray-500">Loading…</p>
+          ) : !activity.data?.length ? (
+            <p className="mt-4 text-[13px] text-brand-gray-500">No recent activity.</p>
+          ) : (
+            <ul className="mt-4 flex flex-col gap-4">
+              {activity.data.map((a, i) => (
+                <li key={i} className="flex gap-3">
+                  <span className="mt-1 size-2 shrink-0 rounded-full bg-brand-blue" />
+                  <div>
+                    <p className="text-[13px] font-medium">{a.title}</p>
+                    <p className="text-[12px] text-brand-gray-500">{a.meta}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <StatCard title="Trial Tenants"    value={fmt(stats.trialTenants)}    variant="white" />
-        <StatCard title="Overdue Payments" value={fmt(stats.overduePayments)} variant="white" />
-        <TenantStatusPie
-          active={stats.activeTenants}
-          trial={stats.trialTenants}
-          total={stats.totalTenants}
+        <StatCard title="Trial Tenants" value={tenantCounts.data ? fmt(tenantCounts.data.trial) : '—'} variant="white" />
+        <StatCard
+          title="Past-due Subscriptions"
+          value={pastDue.data === undefined ? '—' : fmt(pastDue.data)}
+          variant="white"
         />
+        {tenantCounts.data && <TenantStatusPie {...tenantCounts.data} />}
       </div>
+      {(tenantCounts.failed || pastDue.failed) && (
+        <LoadError
+          message="Tenant and subscription counts could not be loaded."
+          onRetry={() => {
+            tenantCounts.reload();
+            pastDue.reload();
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Plus, X, Globe, Trash2, Eye, Archive, FilePlus, BookOpen } from 'lucide-react';
+import { Plus, X, Globe, Trash2, Eye, Archive, BookOpen } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   getSystemSiteTemplates,
@@ -19,6 +19,8 @@ import * as Dialog from '@radix-ui/react-dialog';
 import Link from 'next/link';
 import { StepUpMfaDialog, isStepUpChallenge } from '@/components/shared/step-up-mfa-dialog';
 import type { StepUpMfaChallengeResponse } from '@/components/shared/step-up-mfa-dialog';
+import { UnavailableNotice, isUnavailableError } from '@/components/shared/unavailable-notice';
+import { LoadError } from '@/components/shared/load-error';
 
 type SiteTemplate = Record<string, unknown> & {
   id?: string;
@@ -31,6 +33,7 @@ type SiteTemplate = Record<string, unknown> & {
   version?: string;
   templateVersion?: string;
   isDefault?: boolean;
+  defaultTemplate?: boolean;
   websiteUse?: string;
   checksum?: string;
 };
@@ -218,14 +221,14 @@ function ContentModal({ template, onClose }: { template: SiteTemplate; onClose: 
 
 function statusLabel(t: SiteTemplate): 'DRAFT' | 'PUBLISHED' | 'ACTIVE' {
   const s = String(t.status ?? '').toUpperCase();
-  if (t.isDefault || t.websiteUse === 'ACTIVE' || s === 'ACTIVE') return 'ACTIVE';
+  if (t.isDefault || t.websiteUse === 'ACTIVE' || s === 'ACTIVE' || (t.defaultTemplate && s === 'PUBLISHED')) return 'ACTIVE';
   if (t.published || s === 'PUBLISHED') return 'PUBLISHED';
   return 'DRAFT';
 }
 
 export default function SystemSiteTemplatesPage() {
   const [templates, setTemplates] = useState<SiteTemplate[]>([]);
-  const [loadError, setLoadError] = useState('');
+  const [listState, setListState] = useState<'loading' | 'ready' | 'unavailable' | 'failed'>('loading');
   const [resolved, setResolved] = useState<ResolvedTemplate | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [editTemplate, setEditTemplate] = useState<SiteTemplate | null>(null);
@@ -237,16 +240,11 @@ export default function SystemSiteTemplatesPage() {
     getSystemSiteTemplates()
       .then((data) => {
         setTemplates(Array.isArray(data) ? (data as SiteTemplate[]) : []);
-        setLoadError('');
+        setListState('ready');
       })
       .catch((err: unknown) => {
-        const status = (err as { status?: number }).status;
-        if (status === 403 || status === 404) {
-          setTemplates([]);
-        } else {
-          const msg = err instanceof Error ? err.message : 'Could not load templates.';
-          setLoadError(msg);
-        }
+        setTemplates([]);
+        setListState(isUnavailableError(err) ? 'unavailable' : 'failed');
       });
   };
 
@@ -279,65 +277,39 @@ export default function SystemSiteTemplatesPage() {
     reload();
   };
 
-  const handleDelete = async (t: SiteTemplate) => {
+  const runAction = async (
+    t: SiteTemplate,
+    action: (id: string) => Promise<unknown>,
+    successMessage: string,
+    failureMessage: string,
+  ) => {
     const id = String(t.id ?? t.templateId ?? '');
     if (!id) return;
     try {
-      await deleteSystemSiteTemplate(id);
-      setTemplates((prev) => prev.filter((x) => (x.id ?? x.templateId) !== (t.id ?? t.templateId)));
-      toast.success('Template deleted.');
+      const data = await action(id);
+      if (isStepUpChallenge(data)) {
+        setPendingSuccessMsg(successMessage);
+        setChallenge(data);
+        return;
+      }
+      toast.success(successMessage);
+      reload();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Delete failed.');
+      toast.error(err instanceof Error ? err.message : failureMessage);
     }
   };
 
-  const handlePublish = async (t: SiteTemplate) => {
-    const id = String(t.id ?? t.templateId ?? '');
-    if (!id) return;
-    try {
-      await publishSystemSiteTemplate(id, t.checksum);
-      setTemplates((prev) =>
-        prev.map((x) =>
-          (x.id ?? x.templateId) === (t.id ?? t.templateId)
-            ? { ...x, published: true, status: 'PUBLISHED' }
-            : x
-        )
-      );
-      toast.success('Template published.');
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Publish failed.');
-    }
-  };
+  const handleDelete = (t: SiteTemplate) =>
+    runAction(t, deleteSystemSiteTemplate, 'Template deleted.', 'Delete failed.');
 
-  const handleArchive = async (t: SiteTemplate) => {
-    const id = String(t.id ?? t.templateId ?? '');
-    if (!id) return;
-    try {
-      await archiveSystemSiteTemplate(id);
-      setTemplates((prev) => prev.filter((x) => (x.id ?? x.templateId) !== (t.id ?? t.templateId)));
-      toast.success('Template archived.');
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Archive failed.');
-    }
-  };
+  const handlePublish = (t: SiteTemplate) =>
+    runAction(t, (id) => publishSystemSiteTemplate(id, t.checksum), 'Template published.', 'Publish failed.');
 
-  const handleUnpublish = async (t: SiteTemplate) => {
-    const id = String(t.id ?? t.templateId ?? '');
-    if (!id) return;
-    try {
-      await unpublishSystemSiteTemplate(id);
-      setTemplates((prev) =>
-        prev.map((x) =>
-          (x.id ?? x.templateId) === (t.id ?? t.templateId)
-            ? { ...x, published: false, status: 'DRAFT' }
-            : x
-        )
-      );
-      toast.success('Template unpublished.');
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Unpublish failed.');
-    }
-  };
+  const handleArchive = (t: SiteTemplate) =>
+    runAction(t, archiveSystemSiteTemplate, 'Template archived.', 'Archive failed.');
+
+  const handleUnpublish = (t: SiteTemplate) =>
+    runAction(t, unpublishSystemSiteTemplate, 'Template unpublished.', 'Unpublish failed.');
 
   const activeTemplate = templates.find((t) => statusLabel(t) === 'ACTIVE');
   const activeVersion = String(
@@ -416,8 +388,14 @@ export default function SystemSiteTemplatesPage() {
       {/* Installed templates table */}
       <div className="rounded-[14px] bg-white p-6">
         <p className="mb-4 text-[13px] font-semibold text-[#333]">Installed templates</p>
-        {loadError ? (
-          <p className="py-8 text-center text-[13px] text-red-500">{loadError}</p>
+        {listState === 'loading' ? (
+          <p className="py-8 text-center text-[13px] text-brand-gray-500">Loading…</p>
+        ) : listState === 'unavailable' ? (
+          <UnavailableNotice title="Site templates are not available">
+            Your account cannot view site templates on this server.
+          </UnavailableNotice>
+        ) : listState === 'failed' ? (
+          <LoadError message="Site templates could not be loaded." onRetry={reload} />
         ) : templates.length === 0 ? (
           <p className="py-8 text-center text-[13px] text-brand-gray-500">No site templates configured.</p>
         ) : (
@@ -495,7 +473,7 @@ export default function SystemSiteTemplatesPage() {
                           </button>
 
                           {/* Status-dependent actions */}
-                          {st === 'DRAFT' && (
+                          {!isActive && (
                             <button
                               type="button"
                               onClick={() => void handlePublish(t)}
@@ -504,41 +482,23 @@ export default function SystemSiteTemplatesPage() {
                               <Globe className="size-3" /> Publish as default
                             </button>
                           )}
-                          {st === 'PUBLISHED' && (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() => void handlePublish(t)}
-                                className="flex items-center gap-1 text-[#34a853] hover:opacity-70"
-                              >
-                                <FilePlus className="size-3" /> Create new version
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => void handleUnpublish(t)}
-                                className="flex items-center gap-1 text-[#ff8d28] hover:opacity-70"
-                              >
-                                <Eye className="size-3" /> Unpublish
-                              </button>
-                            </>
+                          {isPublished && (
+                            <button
+                              type="button"
+                              onClick={() => void handleUnpublish(t)}
+                              className="flex items-center gap-1 text-[#ff8d28] hover:opacity-70"
+                            >
+                              <Eye className="size-3" /> Unpublish
+                            </button>
                           )}
                           {isActive && (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() => void handlePublish(t)}
-                                className="flex items-center gap-1 text-[#34a853] hover:opacity-70"
-                              >
-                                <FilePlus className="size-3" /> Create new version
-                              </button>
-                              <button
-                                type="button"
-                                disabled
-                                className="flex items-center gap-1 text-[#ccc] cursor-not-allowed"
-                              >
-                                <Eye className="size-3" /> Unpublish
-                              </button>
-                            </>
+                            <button
+                              type="button"
+                              disabled
+                              className="flex items-center gap-1 text-[#ccc] cursor-not-allowed"
+                            >
+                              <Eye className="size-3" /> Unpublish
+                            </button>
                           )}
 
                           <button

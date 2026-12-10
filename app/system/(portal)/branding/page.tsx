@@ -11,40 +11,28 @@ import {
   getSystemBrandingAssets,
   uploadSystemBrandingAsset,
   deleteSystemBrandingAsset,
-  getSystemSiteTemplates,
-  publishSystemSiteTemplate,
-  unpublishSystemSiteTemplate,
+  getSystemSitePages,
+  setSystemSitePagePublished,
   BRANDING_TEXT_FIELDS,
+  toBrandingUpdate,
   getAccountPublicProfile,
   updateAccountPublicProfile,
   type AccountPublicProfile,
   type SystemBrandingFull,
   type SystemBrandingAsset,
-  type SystemBrandingUpdatePayload,
+  type SitePageView,
 } from '@/lib/api/system';
 import { toast } from 'sonner';
 import { StepUpMfaDialog, isStepUpChallenge, type StepUpMfaChallengeResponse } from '@/components/shared/step-up-mfa-dialog';
-
-type TemplateRecord = Record<string, unknown> & {
-  id?: string;
-  templateId?: string;
-  templateType?: string;
-  status?: string;
-  published?: boolean;
-};
+import { LoadError } from '@/components/shared/load-error';
 
 const PAGE_DEFS = [
-  { key: 'terms', templateType: 'TERMS', label: 'Terms and Conditions', description: 'Legal terms governing use of the platform.' },
-  { key: 'privacy', templateType: 'PRIVACY', label: 'Privacy Notice', description: 'How personal data is collected and processed.' },
-  { key: 'support', templateType: 'SUPPORT', label: 'Support', description: 'Help resources and support contact information.' },
-  { key: 'documentation', templateType: 'DOCUMENTATION', label: 'Documentation', description: 'Guides and reference documentation for users.' },
-  { key: 'downloads', templateType: 'DOWNLOADS', label: 'Downloads', description: 'Downloadable assets, apps, and materials.' },
+  { slug: 'terms', label: 'Terms and Conditions', description: 'Legal terms governing use of the platform.' },
+  { slug: 'privacy', label: 'Privacy Notice', description: 'How personal data is collected and processed.' },
+  { slug: 'support', label: 'Support', description: 'Help resources and support contact information.' },
+  { slug: 'docs', publicPath: '/documentation', label: 'Documentation', description: 'Guides and reference documentation for users.' },
+  { slug: 'downloads', label: 'Downloads', description: 'Downloadable assets, apps, and materials.' },
 ];
-
-function isPublished(t: TemplateRecord | undefined): boolean {
-  if (!t) return false;
-  return !!(t.published || /published/i.test(String(t.status ?? '')));
-}
 
 const ASSET_SLOTS = [
   { category: 'OG_IMAGE', label: 'Landing page image', hint: 'Used as the Open Graph preview image' },
@@ -422,7 +410,8 @@ function PublicContactDetails({
 export default function SystemBrandingPage() {
   const [branding, setBranding] = useState<SystemBrandingFull>({});
   const [assets, setAssets] = useState<SystemBrandingAsset[]>([]);
-  const [templates, setTemplates] = useState<TemplateRecord[]>([]);
+  const [sitePages, setSitePages] = useState<SitePageView[] | null>(null);
+  const [sitePagesFailed, setSitePagesFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [toggling, setToggling] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -439,39 +428,24 @@ export default function SystemBrandingPage() {
       })
       .catch(() => setLoadFailed(true));
     getSystemBrandingAssets().then(setAssets).catch(() => {});
-    getSystemSiteTemplates()
-      .then((data) => setTemplates(Array.isArray(data) ? (data as TemplateRecord[]) : []))
-      .catch(() => {});
+    getSystemSitePages()
+      .then((rows) => {
+        setSitePages(rows);
+        setSitePagesFailed(false);
+      })
+      .catch(() => setSitePagesFailed(true));
   }, []);
 
   useEffect(() => {
     reload();
   }, [reload]);
 
-  const findTemplate = (key: string, type: string): TemplateRecord | undefined =>
-    templates.find(
-      (t) =>
-        String(t.templateType ?? '').toUpperCase() === type ||
-        String(t.name ?? '').toLowerCase().includes(key)
-    );
-
-  const handleToggle = async (def: (typeof PAGE_DEFS)[number]) => {
-    const tpl = findTemplate(def.key, def.templateType);
-    if (!tpl) {
-      toast.error('Template not found. Create it first via Site Templates.');
-      return;
-    }
-    const tid = String(tpl.id ?? tpl.templateId ?? '');
-    if (!tid) return;
-    setToggling(def.key);
+  const handleToggle = async (page: SitePageView, label: string) => {
+    setToggling(page.slug);
     try {
-      if (isPublished(tpl)) {
-        await unpublishSystemSiteTemplate(tid);
-        toast.success(`${def.label} hidden from public.`);
-      } else {
-        await publishSystemSiteTemplate(tid);
-        toast.success(`${def.label} published.`);
-      }
+      const result = await setSystemSitePagePublished(page, !page.published);
+      if (isStepUpChallenge(result)) { setChallenge(result); return; }
+      toast.success(page.published ? `${label} hidden from public.` : `${label} published.`);
       reload();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Action failed.');
@@ -484,12 +458,7 @@ export default function SystemBrandingPage() {
     e.preventDefault();
     setSaving(true);
     try {
-      const payload = Object.fromEntries(
-        BRANDING_TEXT_FIELDS.map((field) => [field, String(branding[field] ?? '').trim() || null]),
-      ) as SystemBrandingUpdatePayload;
-      payload.status = branding.status ?? 'DRAFT';
-      payload.themeMode = branding.themeMode ?? 'LIGHT';
-      const result = await updateSystemBranding(payload);
+      const result = await updateSystemBranding(toBrandingUpdate(branding));
       if (isStepUpChallenge(result)) { setChallenge(result); return; }
       toast.success('Branding updated.');
     } catch (err) {
@@ -547,15 +516,18 @@ export default function SystemBrandingPage() {
       {/* Policies section */}
       <section className="flex flex-col gap-4">
         <h2 className="text-[18px] font-bold">Policies, support and resources</h2>
+        {sitePagesFailed && (
+          <LoadError message="The publishing status of these pages could not be loaded." onRetry={reload} />
+        )}
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
           {PAGE_DEFS.map((def) => {
-            const tpl = findTemplate(def.key, def.templateType);
-            const pub = isPublished(tpl);
-            const busy = toggling === def.key;
+            const page = sitePages?.find((p) => p.slug === def.slug);
+            const pub = page?.published ?? false;
+            const disabled = !page?.ready || toggling === def.slug;
 
             return (
               <div
-                key={def.key}
+                key={def.slug}
                 className="flex flex-col gap-3 rounded-[12px] border border-[#eee] bg-white p-4"
               >
                 <div className="flex items-start justify-between gap-2">
@@ -564,8 +536,9 @@ export default function SystemBrandingPage() {
                     type="button"
                     role="switch"
                     aria-checked={pub}
-                    disabled={busy}
-                    onClick={() => void handleToggle(def)}
+                    aria-label={`Publish ${def.label}`}
+                    disabled={disabled}
+                    onClick={() => { if (page) void handleToggle(page, def.label); }}
                     className={cn(
                       'relative mt-0.5 h-5 w-9 shrink-0 rounded-full transition-colors focus-visible:outline-none disabled:opacity-50',
                       pub ? 'bg-[#34a853]' : 'bg-[#ddd]'
@@ -584,13 +557,13 @@ export default function SystemBrandingPage() {
 
                 <div className="mt-auto flex items-center gap-4">
                   <Link
-                    href={`/system/site-pages/edit/${def.key}`}
+                    href={`/system/site-pages/edit/${def.slug}`}
                     className="text-[12px] font-medium text-brand-blue hover:opacity-70"
                   >
                     Edit content
                   </Link>
                   <a
-                    href={`/${def.key}`}
+                    href={def.publicPath ?? `/${def.slug}`}
                     target="_blank"
                     rel="noreferrer"
                     className="text-[12px] font-medium text-[#666] hover:text-brand-blue"
@@ -601,8 +574,8 @@ export default function SystemBrandingPage() {
 
                 <button
                   type="button"
-                  disabled={busy}
-                  onClick={() => void handleToggle(def)}
+                  disabled={disabled}
+                  onClick={() => { if (page) void handleToggle(page, def.label); }}
                   className={cn(
                     'flex h-[32px] w-full items-center justify-center rounded-[6px] border text-[11px] font-medium transition-colors disabled:opacity-50',
                     pub
@@ -610,7 +583,11 @@ export default function SystemBrandingPage() {
                       : 'border-[#ddd] bg-[#f9f9f9] text-[#666] hover:bg-[#f0f0f0]'
                   )}
                 >
-                  {pub ? 'Published · switch off' : 'Turn public · switch on'}
+                  {!sitePages
+                    ? 'Status not loaded'
+                    : !page?.ready
+                      ? 'No content yet'
+                      : pub ? 'Published · switch off' : 'Turn public · switch on'}
                 </button>
               </div>
             );

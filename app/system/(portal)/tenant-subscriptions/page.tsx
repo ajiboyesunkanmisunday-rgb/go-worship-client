@@ -8,6 +8,8 @@ import {
   getSystemTenants,
   type SystemSubscription,
 } from '@/lib/api/system';
+import { UnavailableNotice, isUnavailableError } from '@/components/shared/unavailable-notice';
+import { LoadError } from '@/components/shared/load-error';
 
 type SubRow = {
   id: string;
@@ -28,7 +30,7 @@ const STATUS_CLS: Record<string, string> = {
   PAST_DUE:  'bg-[#fff4e5] text-[#ff8d28]',
   SUSPENDED: 'bg-[#fde8e8] text-[#eb0000]',
   EXPIRED:   'bg-[#f2f2f2] text-brand-gray-500',
-  CANCELLED: 'bg-[#f2f2f2] text-brand-gray-500',
+  CANCELED:  'bg-[#f2f2f2] text-brand-gray-500',
 };
 
 function StatusBadge({ status }: { status: string }) {
@@ -52,7 +54,7 @@ function fmtDate(iso?: string) {
 export default function TenantSubscriptionsPage() {
   const [rows, setRows] = useState<SubRow[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
+  const [failure, setFailure] = useState<'unavailable' | 'failed' | null>(null);
   const [filter, setFilter] = useState('All');
   const [page, setPage] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
@@ -82,14 +84,7 @@ export default function TenantSubscriptionsPage() {
           }))
         );
       })
-      .catch((err: unknown) => {
-        const status = (err as { status?: number }).status;
-        if (status === 404) {
-          setRows([]);
-        } else {
-          setError(true);
-        }
-      })
+      .catch((err: unknown) => setFailure(isUnavailableError(err) ? 'unavailable' : 'failed'))
       .finally(() => setLoading(false));
   };
 
@@ -97,7 +92,7 @@ export default function TenantSubscriptionsPage() {
 
   const reload = (p: number, f: string) => {
     setLoading(true);
-    setError(false);
+    setFailure(null);
     load(p, f);
   };
 
@@ -159,10 +154,12 @@ export default function TenantSubscriptionsPage() {
 
         {loading ? (
           <p className="py-10 text-center text-[13px] text-brand-gray-400">Loading…</p>
-        ) : error ? (
-          <p className="py-10 text-center text-[13px] text-brand-gray-400">
-            Could not load subscriptions. Try refreshing.
-          </p>
+        ) : failure === 'unavailable' ? (
+          <UnavailableNotice title="Subscriptions are not available">
+            The platform did not provide the subscription list, so none can be shown here.
+          </UnavailableNotice>
+        ) : failure === 'failed' ? (
+          <LoadError message="Subscriptions could not be loaded." onRetry={() => reload(page, filter)} />
         ) : rows.length === 0 ? (
           <p className="py-10 text-center text-[13px] text-brand-gray-400">No subscriptions found.</p>
         ) : (

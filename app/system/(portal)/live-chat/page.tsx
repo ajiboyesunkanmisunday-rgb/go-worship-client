@@ -12,6 +12,8 @@ import {
   type InAppConversation,
   type InAppCommunication,
 } from '@/lib/api/auth';
+import { LoadError } from '@/components/shared/load-error';
+import { useLoad } from '@/lib/api/use-load';
 import { cn } from '@/lib/utils';
 
 type Target = { id: string; label: string; category?: string; organization?: string };
@@ -60,12 +62,17 @@ function Avatar({ name, size = 40 }: { name: string; size?: number }) {
   );
 }
 
+const loadChatTargets = () =>
+  getInAppConversationTargets('CHAT').then((list) => list.filter((t) => t.id && t.label));
+
 export default function SystemLiveChatPage() {
   const [conversations, setConversations] = useState<InAppConversation[]>([]);
   const [selected, setSelected] = useState<string | undefined>();
   const [messages, setMessages] = useState<InAppCommunication[]>([]);
   const [loading, setLoading] = useState(true);
+  const [listFailed, setListFailed] = useState(false);
   const [messagesLoading, setMessagesLoading] = useState(false);
+  const [messagesFailed, setMessagesFailed] = useState(false);
   const [reply, setReply] = useState('');
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState('');
@@ -73,7 +80,7 @@ export default function SystemLiveChatPage() {
 
   // New chat
   const [pickingTenant, setPickingTenant] = useState(false);
-  const [targets, setTargets] = useState<Target[]>([]);
+  const targetList = useLoad(loadChatTargets);
   const [selectedTarget, setSelectedTarget] = useState<Target | null>(null);
   const [firstMessage, setFirstMessage] = useState('');
   const [composeSending, setComposeSending] = useState(false);
@@ -82,6 +89,7 @@ export default function SystemLiveChatPage() {
 
   const loadConversations = (autoSelectId?: string) => {
     setLoading(true);
+    setListFailed(false);
     getInAppConversations()
       .then((data) => {
         const chatOnly = data.filter((c) => (c.channel ?? 'CHAT') === 'CHAT');
@@ -92,12 +100,13 @@ export default function SystemLiveChatPage() {
           setSelected(chatOnly[0].id);
         }
       })
-      .catch(() => setConversations([]))
+      .catch(() => setListFailed(true))
       .finally(() => setLoading(false));
   };
 
   const loadMessages = (id: string) => {
     setMessagesLoading(true);
+    setMessagesFailed(false);
     getInAppConversation(id)
       .then((msgs) => {
         setMessages(msgs);
@@ -105,15 +114,15 @@ export default function SystemLiveChatPage() {
           if (!m.read && m.receiptId) markInAppReceiptRead(m.receiptId).catch(() => {});
         });
       })
-      .catch(() => setMessages([]))
+      .catch(() => {
+        setMessages([]);
+        setMessagesFailed(true);
+      })
       .finally(() => setMessagesLoading(false));
   };
 
   useEffect(() => {
     loadConversations();
-    getInAppConversationTargets('CHAT')
-      .then((arr) => setTargets(arr.filter((t) => t.id && t.label)))
-      .catch(() => {});
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -128,7 +137,7 @@ export default function SystemLiveChatPage() {
 
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selected || !reply.trim()) return;
+    if (sending || !selected || !reply.trim()) return;
     setSending(true);
     setSendError('');
     try {
@@ -221,6 +230,10 @@ export default function SystemLiveChatPage() {
               <div className="flex flex-1 items-center justify-center">
                 <span className="text-[13px] text-brand-gray-400">Loading…</span>
               </div>
+            ) : listFailed ? (
+              <div className="p-4">
+                <LoadError message="Conversations could not be loaded." onRetry={() => loadConversations()} />
+              </div>
             ) : conversations.length === 0 ? (
               <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
                 <MessageCircle className="size-10 text-brand-gray-300" />
@@ -293,10 +306,16 @@ export default function SystemLiveChatPage() {
                   <p className="px-5 py-3 text-[12px] font-semibold uppercase tracking-wide text-brand-gray-400">
                     Select a tenant
                   </p>
-                  {targets.length === 0 ? (
+                  {targetList.failed ? (
+                    <div className="px-5 py-4">
+                      <LoadError message="Tenants could not be loaded." onRetry={targetList.reload} />
+                    </div>
+                  ) : !targetList.data ? (
+                    <p className="px-5 py-4 text-[13px] text-brand-gray-400">Loading tenants…</p>
+                  ) : targetList.data.length === 0 ? (
                     <p className="px-5 py-4 text-[13px] text-brand-gray-400">No tenants available.</p>
                   ) : (
-                    targets.map((t) => (
+                    targetList.data.map((t) => (
                       <button
                         key={t.id}
                         type="button"
@@ -372,6 +391,8 @@ export default function SystemLiveChatPage() {
               <div className="flex flex-1 flex-col gap-2 overflow-y-auto px-5 py-4">
                 {messagesLoading ? (
                   <p className="text-center text-[13px] text-brand-gray-400">Loading…</p>
+                ) : messagesFailed ? (
+                  <LoadError message="This conversation could not be loaded." onRetry={() => loadMessages(selected)} />
                 ) : messages.length === 0 ? (
                   <p className="text-center text-[13px] text-brand-gray-400">No messages yet.</p>
                 ) : (

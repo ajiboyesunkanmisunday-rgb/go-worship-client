@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { SheetPage } from '@/components/ui/sheet-page';
 import { ResultModal } from '@/components/system/result-modal';
+import { ConfirmModal } from '@/components/shared/confirm-modal';
 import { StepUpMfaDialog, isStepUpChallenge } from '@/components/shared/step-up-mfa-dialog';
 import type { StepUpMfaChallengeResponse } from '@/components/shared/step-up-mfa-dialog';
 import { ArrowLeft } from 'lucide-react';
@@ -35,11 +36,14 @@ export function PlanForm({ mode, id }: { mode: 'create' | 'edit'; id?: string })
   const router = useRouter();
   const isEdit = mode === 'edit';
   const back = '/system/plans';
-  const [result, setResult] = useState<'success' | 'error' | null>(null);
+  const [result, setResult] = useState<'saved' | 'deleted' | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [plan, setPlan] = useState({ name: '', price: '', users: '', campuses: '', code: '', currency: 'USD', billingCycle: 'MONTHLY', description: '', trialPeriodDays: '0', active: true, publicPlan: false });
   const [formKey, setFormKey] = useState(0);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [challenge, setChallenge] = useState<StepUpMfaChallengeResponse | null>(null);
+  const [challenge, setChallenge] =
+    useState<{ response: StepUpMfaChallengeResponse; action: 'saved' | 'deleted' } | null>(null);
   const [loadState, setLoadState] = useState<'loading' | 'ready' | 'failed'>(isEdit ? 'loading' : 'ready');
 
   useEffect(() => {
@@ -97,22 +101,38 @@ export function PlanForm({ mode, id }: { mode: 'create' | 'edit'; id?: string })
       active: fd.has('active'),
       publicPlan: fd.has('publicPlan'),
     };
+    setBusy(true);
     try {
-      let data: unknown;
-      if (isEdit && id) {
-        data = await updateSystemBillingPlan(id, payload);
-      } else {
-        data = await createSystemBillingPlan(payload);
-      }
+      const data = isEdit && id
+        ? await updateSystemBillingPlan(id, payload)
+        : await createSystemBillingPlan(payload);
       if (isStepUpChallenge(data)) {
-        setChallenge(data);
+        setChallenge({ response: data, action: 'saved' });
         return;
       }
+      setResult('saved');
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Failed to save plan. Please try again.');
-      return;
+    } finally {
+      setBusy(false);
     }
-    setResult('success');
+  };
+
+  const deletePlan = async () => {
+    if (!id) return;
+    setBusy(true);
+    try {
+      const outcome = await deleteSystemBillingPlan(id);
+      if (isStepUpChallenge(outcome)) {
+        setChallenge({ response: outcome, action: 'deleted' });
+        return;
+      }
+      setResult('deleted');
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Could not delete plan.');
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -279,27 +299,15 @@ export function PlanForm({ mode, id }: { mode: 'create' | 'edit'; id?: string })
             </p>
           )}
 
-          <Button size="lg" type="submit" className="mt-1 h-[52px] w-full" disabled={loadState !== 'ready'}>
-            {isEdit ? 'Update plan' : 'Create plan'}
+          <Button size="lg" type="submit" className="mt-1 h-[52px] w-full" disabled={loadState !== 'ready' || busy}>
+            {busy ? 'Saving…' : isEdit ? 'Update plan' : 'Create plan'}
           </Button>
 
           {isEdit && (
             <button
               type="button"
-              onClick={async () => {
-                if (!id) return;
-                try {
-                  const outcome = await deleteSystemBillingPlan(id);
-                  if (isStepUpChallenge(outcome)) {
-                    setChallenge(outcome);
-                    return;
-                  }
-                  setResult('success');
-                } catch (e) {
-                  toast.error(e instanceof Error ? e.message : 'Could not delete plan.');
-                }
-              }}
-              disabled={loadState !== 'ready'}
+              onClick={() => setConfirmingDelete(true)}
+              disabled={loadState !== 'ready' || busy}
               className="text-[14px] font-semibold text-[#eb0000] disabled:opacity-50"
             >
               Delete plan
@@ -308,7 +316,7 @@ export function PlanForm({ mode, id }: { mode: 'create' | 'edit'; id?: string })
         </form>
 
         <ResultModal
-          variant={result ?? 'success'}
+          variant="success"
           open={result !== null}
           onOpenChange={(v) => {
             if (!v) {
@@ -317,20 +325,29 @@ export function PlanForm({ mode, id }: { mode: 'create' | 'edit'; id?: string })
             }
           }}
           message={
-            result === 'error'
-              ? 'Failed due to an unexpected error'
+            result === 'deleted'
+              ? 'The subscription plan was removed from the catalog'
               : isEdit
                 ? 'You have successfully updated the subscription plan'
                 : 'You have successfully created a new subscription plan'
           }
         />
 
+        <ConfirmModal
+          open={confirmingDelete}
+          onOpenChange={setConfirmingDelete}
+          onConfirm={() => {
+            setConfirmingDelete(false);
+            void deletePlan();
+          }}
+        />
+
         {challenge && (
           <StepUpMfaDialog
-            challenge={challenge}
+            challenge={challenge.response}
             onSuccess={() => {
+              setResult(challenge.action);
               setChallenge(null);
-              setResult('success');
             }}
             onClose={() => setChallenge(null)}
           />

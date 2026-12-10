@@ -37,6 +37,15 @@ const READINESS_ISSUE: Record<string, string> = {
     'Matching server-side payment and query credentials are not configured for this tenant and environment.',
 };
 
+const CREDENTIALS_SAVED = 'Merchant credentials saved. Review and approve the account to enable giving.';
+
+/** After a step-up, the staging result arrives in the verification response. */
+function stagedReference(outcome: unknown): string {
+  const body = outcome as { privateSecretReference?: unknown; data?: { privateSecretReference?: unknown } } | undefined;
+  const reference = body?.privateSecretReference ?? body?.data?.privateSecretReference;
+  return typeof reference === 'string' ? reference : '';
+}
+
 const inputClass =
   'h-[38px] rounded-[6px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue';
 
@@ -53,6 +62,9 @@ export function TenantMerchantPanel({ tenantId }: { tenantId: string }) {
   const [queryKey, setQueryKey] = useState('');
   const [webhookSecret, setWebhookSecret] = useState('');
   const [publicKey, setPublicKey] = useState('');
+  // Set while staging waits for verification; the public key still has to be saved afterwards.
+  const [keyAwaitingStage, setKeyAwaitingStage] =
+    useState<{ environment: string; publicKey: string; merchantReference: string } | null>(null);
 
   const clearSecrets = () => {
     setPrivateKey('');
@@ -119,22 +131,47 @@ export function TenantMerchantPanel({ tenantId }: { tenantId: string }) {
   const saveCredentials = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!data) return;
+    const key = {
+      environment: data.environment,
+      publicKey: publicKey.trim(),
+      merchantReference: merchantReference.trim(),
+    };
     void run(async () => {
       const staged = await stageSystemTenantMerchantCredentials(tenantId, {
-        environment: data.environment,
-        merchantReference: merchantReference.trim(),
+        environment: key.environment,
+        merchantReference: key.merchantReference,
         privateKey: privateKey.trim(),
         queryKey: queryKey.trim() || undefined,
         webhookSecret: webhookSecret.trim() || undefined,
       });
-      if (isStepUpChallenge(staged)) return staged;
+      if (isStepUpChallenge(staged)) {
+        setKeyAwaitingStage(key);
+        return staged;
+      }
       return saveSystemTenantTokenizationKey(tenantId, {
-        environment: data.environment,
-        publicKey: publicKey.trim(),
-        merchantReference: merchantReference.trim(),
+        ...key,
         privateSecretReference: staged.privateSecretReference,
       });
-    }, 'Merchant credentials saved. Review and approve the account to enable giving.');
+    }, CREDENTIALS_SAVED);
+  };
+
+  const afterVerification = (outcome?: unknown) => {
+    setChallenge(null);
+    if (!keyAwaitingStage) {
+      clearSecrets();
+      reload();
+      return;
+    }
+    setKeyAwaitingStage(null);
+    const privateSecretReference = stagedReference(outcome);
+    if (!privateSecretReference) {
+      setError('Your identity was confirmed, but the public key was not saved, so online giving is not set up yet.');
+      return;
+    }
+    void run(
+      () => saveSystemTenantTokenizationKey(tenantId, { ...keyAwaitingStage, privateSecretReference }),
+      CREDENTIALS_SAVED,
+    );
   };
 
   const review = (event: FormEvent<HTMLFormElement>) => {
@@ -345,12 +382,11 @@ export function TenantMerchantPanel({ tenantId }: { tenantId: string }) {
       {challenge && (
         <StepUpMfaDialog
           challenge={challenge}
-          onSuccess={() => {
+          onSuccess={afterVerification}
+          onClose={() => {
             setChallenge(null);
-            clearSecrets();
-            reload();
+            setKeyAwaitingStage(null);
           }}
-          onClose={() => setChallenge(null)}
         />
       )}
     </div>

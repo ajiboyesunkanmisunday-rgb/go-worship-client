@@ -216,7 +216,7 @@ function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
       </div>
 
       <div className="flex items-center gap-4">
-        <NotificationsBell tone="dark" />
+        <NotificationsBell tone="dark" viewAllHref="/system/notifications" />
         <AdminProfileMenu
           profileHref="/system/settings"
           settingsHref="/system/settings"

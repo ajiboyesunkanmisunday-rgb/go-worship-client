@@ -16,6 +16,7 @@ import {
 import { toast } from 'sonner';
 import * as Dialog from '@radix-ui/react-dialog';
 import { StepUpMfaDialog, isStepUpChallenge, type StepUpMfaChallengeResponse } from '@/components/shared/step-up-mfa-dialog';
+import { LoadError } from '@/components/shared/load-error';
 
 const CATALOG = [
   { type: 'LEADREMIT_PAY', name: 'LeadremitPay' },
@@ -30,6 +31,7 @@ export default function SystemPaymentGatewaysPage() {
   const [runtime, setRuntime] = useState<GatewayRuntimeStatus | null>(null);
   const [environment, setEnvironment] = useState('');
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [setup, setSetup] = useState<(typeof CATALOG)[number] | null>(null);
   const [displayName, setDisplayName] = useState('');
@@ -43,12 +45,11 @@ export default function SystemPaymentGatewaysPage() {
     // The runtime switch is separate from the catalog: when the API does not
     // offer it, the catalog still loads and the switch is hidden.
     const [list, runtimeState] = await Promise.allSettled([getSystemPaymentGateways(), getSystemPaymentGatewayRuntime()]);
+    setLoadFailed(list.status === 'rejected');
     if (list.status === 'fulfilled') {
       setGateways(list.value);
       const current = runtimeState.status === 'fulfilled' ? runtimeState.value.environment : undefined;
       setEnvironment((prev) => prev || current || list.value.find((g) => g.platformDefault)?.environment || list.value[0]?.environment || '');
-    } else {
-      toast.error(list.reason instanceof Error ? list.reason.message : 'Unable to load payment gateways.');
     }
     setRuntime(runtimeState.status === 'fulfilled' ? runtimeState.value : null);
     setLoading(false);
@@ -165,87 +166,95 @@ export default function SystemPaymentGatewaysPage() {
         </div>
       )}
 
-      <div className="flex flex-wrap items-end justify-between gap-4 rounded-[14px] bg-white p-6">
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="gateway-environment" className="text-[13px] font-medium">Environment</label>
-          <select
-            id="gateway-environment"
-            value={environment}
-            disabled={busy}
-            onChange={(e) => setEnvironment(e.target.value)}
-            className="h-[38px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue bg-white"
-          >
-            {!environment && <option value="">Select environment</option>}
-            {ENVIRONMENTS.map((env) => <option key={env} value={env}>{label(env)}</option>)}
-          </select>
-        </div>
-        <div className="text-[13px]">
-          <div className="text-[#666]">Platform default</div>
-          <strong>{defaultProvider?.displayName || 'Unassigned'}</strong>
-        </div>
-      </div>
+      {loadFailed ? (
+        <LoadError message="Payment gateways could not be loaded." onRetry={() => void load()} />
+      ) : loading && gateways.length === 0 ? (
+        <p className="py-10 text-center text-[13px] text-brand-gray-500">Loading…</p>
+      ) : (
+        <>
+          <div className="flex flex-wrap items-end justify-between gap-4 rounded-[14px] bg-white p-6">
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="gateway-environment" className="text-[13px] font-medium">Environment</label>
+              <select
+                id="gateway-environment"
+                value={environment}
+                disabled={busy}
+                onChange={(e) => setEnvironment(e.target.value)}
+                className="h-[38px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue bg-white"
+              >
+                {!environment && <option value="">Select environment</option>}
+                {ENVIRONMENTS.map((env) => <option key={env} value={env}>{label(env)}</option>)}
+              </select>
+            </div>
+            <div className="text-[13px]">
+              <div className="text-[#666]">Platform default</div>
+              <strong>{defaultProvider?.displayName || 'Unassigned'}</strong>
+            </div>
+          </div>
 
-      <div className="grid gap-4 md:grid-cols-3">
-        {CATALOG.map((item) => {
-          const provider = configured.find((g) => g.gatewayType === item.type);
-          const available = item.type === 'LEADREMIT_PAY';
-          return (
-            <article key={item.type} className="flex flex-col gap-4 rounded-[14px] bg-white p-6">
-              <div className="flex items-start justify-between gap-3">
-                <h3 className="text-[16px] font-bold">{provider?.displayName || item.name}</h3>
-                <span
-                  className={cn(
-                    'rounded-full px-2.5 py-1 text-[11px] font-medium',
-                    !provider ? 'bg-[#f2f2f2] text-[#666]' : provider.active ? 'bg-[#e7f7ee] text-[#34a853]' : 'bg-[#fde8e8] text-[#eb0000]',
-                  )}
-                >
-                  {!provider ? 'Not configured' : provider.active ? 'Active' : 'Inactive'}
-                </span>
-              </div>
-              {!available && <p className="text-[12px] text-[#666]">The installed adapter does not process payments.</p>}
-              {provider ? (
-                <>
-                  <div className="flex items-center justify-between text-[13px]">
-                    <span>Accept payments</span>
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={!!provider.active}
-                      aria-label={`Enable ${provider.displayName || item.name} in ${environment}`}
-                      disabled={busy || loading || (!available && !provider.active)}
-                      onClick={() => handleToggleActive(provider)}
-                      className={cn('relative h-6 w-11 rounded-full transition-colors disabled:opacity-50', provider.active ? 'bg-brand-blue' : 'bg-[#ccc]')}
+          <div className="grid gap-4 md:grid-cols-3">
+            {CATALOG.map((item) => {
+              const provider = configured.find((g) => g.gatewayType === item.type);
+              const available = item.type === 'LEADREMIT_PAY';
+              return (
+                <article key={item.type} className="flex flex-col gap-4 rounded-[14px] bg-white p-6">
+                  <div className="flex items-start justify-between gap-3">
+                    <h3 className="text-[16px] font-bold">{provider?.displayName || item.name}</h3>
+                    <span
+                      className={cn(
+                        'rounded-full px-2.5 py-1 text-[11px] font-medium',
+                        !provider ? 'bg-[#f2f2f2] text-[#666]' : provider.active ? 'bg-[#e7f7ee] text-[#34a853]' : 'bg-[#fde8e8] text-[#eb0000]',
+                      )}
                     >
-                      <span className={cn('absolute top-0.5 size-5 rounded-full bg-white transition-all', provider.active ? 'left-[22px]' : 'left-0.5')} />
-                    </button>
+                      {!provider ? 'Not configured' : provider.active ? 'Active' : 'Inactive'}
+                    </span>
                   </div>
-                  {provider.platformDefault ? (
-                    <p className="text-[13px] font-medium text-brand-blue">Platform default</p>
+                  {!available && <p className="text-[12px] text-[#666]">The installed adapter does not process payments.</p>}
+                  {provider ? (
+                    <>
+                      <div className="flex items-center justify-between text-[13px]">
+                        <span>Accept payments</span>
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={!!provider.active}
+                          aria-label={`Enable ${provider.displayName || item.name} in ${environment}`}
+                          disabled={busy || loading || (!available && !provider.active)}
+                          onClick={() => handleToggleActive(provider)}
+                          className={cn('relative h-6 w-11 rounded-full transition-colors disabled:opacity-50', provider.active ? 'bg-brand-blue' : 'bg-[#ccc]')}
+                        >
+                          <span className={cn('absolute top-0.5 size-5 rounded-full bg-white transition-all', provider.active ? 'left-[22px]' : 'left-0.5')} />
+                        </button>
+                      </div>
+                      {provider.platformDefault ? (
+                        <p className="text-[13px] font-medium text-brand-blue">Platform default</p>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={busy || loading || !provider.active || !available}
+                          onClick={() => handleSetDefault(provider)}
+                          className="h-[38px] rounded-[8px] border border-[#ddd] text-[13px] font-medium disabled:opacity-50 hover:opacity-80"
+                        >
+                          Set as default
+                        </button>
+                      )}
+                    </>
                   ) : (
                     <button
                       type="button"
-                      disabled={busy || loading || !provider.active || !available}
-                      onClick={() => handleSetDefault(provider)}
+                      disabled={busy || loading || !environment}
+                      onClick={() => openSetup(item)}
                       className="h-[38px] rounded-[8px] border border-[#ddd] text-[13px] font-medium disabled:opacity-50 hover:opacity-80"
                     >
-                      Set as default
+                      Configure {item.name}
                     </button>
                   )}
-                </>
-              ) : (
-                <button
-                  type="button"
-                  disabled={busy || loading || !environment}
-                  onClick={() => openSetup(item)}
-                  className="h-[38px] rounded-[8px] border border-[#ddd] text-[13px] font-medium disabled:opacity-50 hover:opacity-80"
-                >
-                  Configure {item.name}
-                </button>
-              )}
-            </article>
-          );
-        })}
-      </div>
+                </article>
+              );
+            })}
+          </div>
+        </>
+      )}
 
       <Dialog.Root open={!!setup} onOpenChange={(open) => { if (!open && !busy) setSetup(null); }}>
         <Dialog.Portal>

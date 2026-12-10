@@ -9,11 +9,18 @@ import {
   installSystemTemplateLibraryItem,
   removeSystemTemplateLibraryItem,
   uploadSystemTemplateLibraryItem,
-  getSystemTemplateLibraryPreview,
   type TemplateLibraryItem,
 } from '@/lib/api/system';
 import { toast } from 'sonner';
 import * as Dialog from '@radix-ui/react-dialog';
+import {
+  StepUpMfaDialog,
+  isStepUpChallenge,
+  type StepUpMfaChallengeResponse,
+} from '@/components/shared/step-up-mfa-dialog';
+import { ConfirmModal } from '@/components/shared/confirm-modal';
+import { UnavailableNotice, isUnavailableError } from '@/components/shared/unavailable-notice';
+import { LoadError } from '@/components/shared/load-error';
 
 const COLLECTIONS = [
   { value: 'all', label: 'All collections' },
@@ -34,38 +41,13 @@ const SORT_OPTIONS = [
 
 function TemplateCard({
   item,
-  onInstall,
   onRemove,
   onPreview,
 }: {
   item: TemplateLibraryItem;
-  onInstall: (item: TemplateLibraryItem) => Promise<void>;
-  onRemove: (item: TemplateLibraryItem) => Promise<void>;
+  onRemove: (item: TemplateLibraryItem) => void;
   onPreview: (item: TemplateLibraryItem) => void;
 }) {
-  const [busy, setBusy] = useState(false);
-  const id = String(item.id ?? item.templateId ?? '');
-
-  const handleInstall = async () => {
-    if (!id) return;
-    setBusy(true);
-    try {
-      await onInstall(item);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleRemove = async () => {
-    if (!id) return;
-    setBusy(true);
-    try {
-      await onRemove(item);
-    } finally {
-      setBusy(false);
-    }
-  };
-
   return (
     <div className="flex flex-col rounded-[12px] border border-[#EDEDED] bg-white overflow-hidden">
       <div
@@ -121,17 +103,15 @@ function TemplateCard({
         <div className="flex items-center gap-2 pt-1">
           <button
             type="button"
-            disabled={busy}
-            onClick={() => void handleInstall()}
-            className="flex flex-1 items-center justify-center gap-1.5 h-[34px] rounded-[6px] bg-[#152242] text-[12px] font-medium text-white hover:opacity-90 disabled:opacity-50"
+            onClick={() => onPreview(item)}
+            className="flex flex-1 items-center justify-center gap-1.5 h-[34px] rounded-[6px] bg-[#152242] text-[12px] font-medium text-white hover:opacity-90"
           >
             <Eye className="size-3.5" /> Preview &amp; install
           </button>
           <button
             type="button"
-            disabled={busy}
-            onClick={() => void handleRemove()}
-            className="flex size-[34px] shrink-0 items-center justify-center rounded-[6px] border border-[#EDEDED] text-[#eb0000] hover:bg-[#fff5f5] disabled:opacity-50"
+            onClick={() => onRemove(item)}
+            className="flex size-[34px] shrink-0 items-center justify-center rounded-[6px] border border-[#EDEDED] text-[#eb0000] hover:bg-[#fff5f5]"
             title="Remove from library"
           >
             <Trash2 className="size-3.5" />
@@ -142,7 +122,22 @@ function TemplateCard({
   );
 }
 
-function UploadModal({ onClose, onUploaded }: { onClose: () => void; onUploaded: () => void }) {
+function parseTemplateContent(source: string): Record<string, unknown> {
+  const isObject = (value: unknown): value is Record<string, unknown> =>
+    !!value && typeof value === 'object' && !Array.isArray(value);
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(source);
+  } catch {
+    throw new Error('The template data is not valid JSON.');
+  }
+  if (!isObject(parsed) || !['designTokens', 'applicationShell', 'views'].every((key) => isObject(parsed[key]))) {
+    throw new Error('The template data must include designTokens, applicationShell and views.');
+  }
+  return parsed;
+}
+
+function UploadModal({ onClose, onUploaded }: { onClose: () => void; onUploaded: (response: unknown) => void }) {
   const [form, setForm] = useState({ name: '', description: '', templateJson: '' });
   const [saving, setSaving] = useState(false);
 
@@ -150,18 +145,9 @@ function UploadModal({ onClose, onUploaded }: { onClose: () => void; onUploaded:
     e.preventDefault();
     setSaving(true);
     try {
-      let parsed: Record<string, unknown> = {};
-      if (form.templateJson.trim()) {
-        try {
-          parsed = JSON.parse(form.templateJson) as Record<string, unknown>;
-        } catch {
-          toast.error('Invalid JSON in template data.');
-          return;
-        }
-      }
-      await uploadSystemTemplateLibraryItem({ name: form.name, description: form.description, ...parsed });
-      toast.success('Template uploaded.');
-      onUploaded();
+      const content = parseTemplateContent(form.templateJson);
+      const response = await uploadSystemTemplateLibraryItem({ name: form.name, description: form.description, content });
+      onUploaded(response);
       onClose();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Upload failed.');
@@ -202,20 +188,21 @@ function UploadModal({ onClose, onUploaded }: { onClose: () => void; onUploaded:
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <label className="text-[13px] font-medium">Template JSON (paste or leave blank)</label>
+              <label className="text-[13px] font-medium">Template JSON *</label>
               <textarea
+                required
                 value={form.templateJson}
                 onChange={(e) => setForm((p) => ({ ...p, templateJson: e.target.value }))}
                 rows={6}
                 className="rounded-[8px] border border-[#ddd] px-3 py-2.5 text-[12px] font-mono outline-none focus:border-[#152242] resize-none"
-                placeholder='{"sections": [...]}'
+                placeholder='{"designTokens": {…}, "applicationShell": {…}, "views": {…}}'
               />
             </div>
             <div className="flex items-center gap-3 pt-1">
               <button type="button" onClick={onClose} className="text-[13px] text-[#666] hover:opacity-70">Cancel</button>
               <button
                 type="submit"
-                disabled={saving || !form.name}
+                disabled={saving || !form.name || !form.templateJson.trim()}
                 className="flex h-[42px] items-center gap-2 rounded-[8px] bg-[#152242] px-5 text-[13px] font-medium text-white disabled:opacity-50"
               >
                 {saving ? 'Uploading…' : 'Upload template'}
@@ -229,14 +216,7 @@ function UploadModal({ onClose, onUploaded }: { onClose: () => void; onUploaded:
 }
 
 function PreviewModal({ item, onInstall, onClose }: { item: TemplateLibraryItem; onInstall: (item: TemplateLibraryItem) => Promise<void>; onClose: () => void }) {
-  const [preview, setPreview] = useState<Record<string, unknown> | null>(null);
   const [installing, setInstalling] = useState(false);
-  const id = String(item.id ?? item.templateId ?? '');
-
-  useEffect(() => {
-    if (!id) return;
-    getSystemTemplateLibraryPreview(id).then(setPreview).catch(() => {});
-  }, [id]);
 
   const handleInstall = async () => {
     setInstalling(true);
@@ -290,20 +270,22 @@ function PreviewModal({ item, onInstall, onClose }: { item: TemplateLibraryItem;
             ))}
           </div>
 
-          {preview && (
+          {item.content ? (
             <div className="mb-5">
               <p className="mb-2 text-[13px] font-semibold">Template data</p>
               <pre className="rounded-[8px] bg-[#f6f8fc] p-4 text-[11px] overflow-x-auto whitespace-pre-wrap text-[#333] max-h-[200px]">
-                {JSON.stringify(preview, null, 2)}
+                {JSON.stringify(item.content, null, 2)}
               </pre>
             </div>
+          ) : (
+            <p className="mb-5 text-[13px] text-[#666]">This template has no content to install.</p>
           )}
 
           <div className="flex items-center gap-3">
             <button type="button" onClick={onClose} className="text-[13px] text-[#666] hover:opacity-70">Close</button>
             <button
               type="button"
-              disabled={installing}
+              disabled={installing || !item.content}
               onClick={() => void handleInstall()}
               className="flex h-[42px] items-center gap-2 rounded-[8px] bg-[#152242] px-5 text-[13px] font-medium text-white disabled:opacity-50"
             >
@@ -325,17 +307,17 @@ export default function SystemTemplateLibraryPage() {
   const [uploadOpen, setUploadOpen] = useState(false);
   const [previewItem, setPreviewItem] = useState<TemplateLibraryItem | null>(null);
 
-  const [apiUnavailable, setApiUnavailable] = useState(false);
+  const [loadFailure, setLoadFailure] = useState<'unavailable' | 'failed' | null>(null);
+  const [removing, setRemoving] = useState<TemplateLibraryItem | null>(null);
+  const [pending, setPending] = useState<{ challenge: StepUpMfaChallengeResponse; message: string } | null>(null);
 
   const reload = useCallback(async () => {
     setLoading(true);
-    setApiUnavailable(false);
+    setLoadFailure(null);
     try {
-      const data = await getSystemTemplateLibrary({ search, collection, sort });
-      setItems(Array.isArray(data) ? (data as TemplateLibraryItem[]) : []);
+      setItems(await getSystemTemplateLibrary({ search, collection, sort }));
     } catch (err) {
-      const is404 = err instanceof Error && (err.message.includes('404') || err.message.includes('Not Found'));
-      setApiUnavailable(is404);
+      setLoadFailure(isUnavailableError(err) ? 'unavailable' : 'failed');
       setItems([]);
     } finally {
       setLoading(false);
@@ -346,13 +328,18 @@ export default function SystemTemplateLibraryPage() {
     void reload();
   }, [reload]);
 
+  const finish = (response: unknown, message: string) => {
+    if (isStepUpChallenge(response)) {
+      setPending({ challenge: response, message });
+      return;
+    }
+    toast.success(message);
+    void reload();
+  };
+
   const handleInstall = async (item: TemplateLibraryItem) => {
-    const id = String(item.id ?? item.templateId ?? '');
-    if (!id) return;
     try {
-      await installSystemTemplateLibraryItem(id);
-      toast.success('Template installed.');
-      void reload();
+      finish(await installSystemTemplateLibraryItem(item), 'Template installed.');
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Install failed.');
     }
@@ -362,9 +349,7 @@ export default function SystemTemplateLibraryPage() {
     const id = String(item.id ?? item.templateId ?? '');
     if (!id) return;
     try {
-      await removeSystemTemplateLibraryItem(id);
-      setItems((prev) => prev.filter((x) => (x.id ?? x.templateId) !== (item.id ?? item.templateId)));
-      toast.success('Template removed from library.');
+      finish(await removeSystemTemplateLibraryItem(id), 'Template removed from library.');
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Remove failed.');
     }
@@ -453,20 +438,17 @@ export default function SystemTemplateLibraryPage() {
 
       {loading ? (
         <div className="py-16 text-center text-[13px] text-[#9AA4B2]">Loading template library…</div>
+      ) : loadFailure === 'unavailable' ? (
+        <UnavailableNotice title="Template library is not available">
+          Your account cannot view the template library on this server.
+        </UnavailableNotice>
+      ) : loadFailure === 'failed' ? (
+        <LoadError message="The template library could not be loaded." onRetry={() => void reload()} />
       ) : items.length === 0 ? (
         <div className="rounded-[14px] bg-white border border-[#EDEDED] py-16 text-center">
           <BookOpen className="mx-auto mb-3 size-10 text-[#9AA4B2]" />
-          {apiUnavailable ? (
-            <>
-              <p className="text-[14px] font-medium text-[#333]">Template library not yet available</p>
-              <p className="mt-1 text-[13px] text-[#666]">The backend template library API is not active. Contact the backend team to enable this feature.</p>
-            </>
-          ) : (
-            <>
-              <p className="text-[14px] font-medium text-[#333]">No templates found</p>
-              <p className="mt-1 text-[13px] text-[#666]">Try adjusting your search or filters, or upload a new template.</p>
-            </>
-          )}
+          <p className="text-[14px] font-medium text-[#333]">No templates found</p>
+          <p className="mt-1 text-[13px] text-[#666]">Try adjusting your search or filters, or upload a new template.</p>
         </div>
       ) : (
         <>
@@ -478,8 +460,7 @@ export default function SystemTemplateLibraryPage() {
                   <TemplateCard
                     key={String(item.id ?? item.templateId ?? item.name)}
                     item={item}
-                    onInstall={handleInstall}
-                    onRemove={handleRemove}
+                    onRemove={setRemoving}
                     onPreview={setPreviewItem}
                   />
                 ))}
@@ -495,8 +476,7 @@ export default function SystemTemplateLibraryPage() {
                   <TemplateCard
                     key={String(item.id ?? item.templateId ?? item.name)}
                     item={item}
-                    onInstall={handleInstall}
-                    onRemove={handleRemove}
+                    onRemove={setRemoving}
                     onPreview={setPreviewItem}
                   />
                 ))}
@@ -510,8 +490,7 @@ export default function SystemTemplateLibraryPage() {
                 <TemplateCard
                   key={String(item.id ?? item.templateId ?? item.name)}
                   item={item}
-                  onInstall={handleInstall}
-                  onRemove={handleRemove}
+                  onRemove={setRemoving}
                   onPreview={setPreviewItem}
                 />
               ))}
@@ -521,7 +500,10 @@ export default function SystemTemplateLibraryPage() {
       )}
 
       {uploadOpen && (
-        <UploadModal onClose={() => setUploadOpen(false)} onUploaded={() => void reload()} />
+        <UploadModal
+          onClose={() => setUploadOpen(false)}
+          onUploaded={(response) => finish(response, 'Template uploaded.')}
+        />
       )}
 
       {previewItem && (
@@ -529,6 +511,27 @@ export default function SystemTemplateLibraryPage() {
           item={previewItem}
           onInstall={handleInstall}
           onClose={() => setPreviewItem(null)}
+        />
+      )}
+
+      <ConfirmModal
+        open={!!removing}
+        onOpenChange={(open) => { if (!open) setRemoving(null); }}
+        onConfirm={() => {
+          if (removing) void handleRemove(removing);
+          setRemoving(null);
+        }}
+      />
+
+      {pending && (
+        <StepUpMfaDialog
+          challenge={pending.challenge}
+          onSuccess={() => {
+            toast.success(pending.message);
+            setPending(null);
+            void reload();
+          }}
+          onClose={() => setPending(null)}
         />
       )}
     </div>

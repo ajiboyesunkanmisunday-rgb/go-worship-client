@@ -4,61 +4,26 @@ import { cn } from '@/lib/utils';
 import { Plus, ClipboardList } from 'lucide-react';
 import { SmartTable, type SmartRow } from '@/components/shared/smart-table';
 import Link from 'next/link';
-import { useState, useEffect } from 'react';
-import { getSystemTenants, getSystemTenantManagementPage, type SystemTenant } from '@/lib/api/system';
+import { useState } from 'react';
+import { getSystemTenants } from '@/lib/api/system';
+import { useLoad } from '@/lib/api/use-load';
+import { LoadError } from '@/components/shared/load-error';
 
 const STATUS: Record<string, string> = {
   Active:    'bg-[#e7f7ee] text-[#34a853]',
   Pending:   'bg-[#fff4e5] text-[#ff8d28]',
+  Trial:     'bg-[#e9f0ff] text-brand-blue',
   Suspended: 'bg-[#fde8e8] text-[#eb0000]',
 };
 
-const TABS = ['All Tenants', 'Active', 'Pending', 'Suspended'];
+const TABS = ['All Tenants', 'Active', 'Trial', 'Pending', 'Suspended'];
+
+const loadTenants = () => getSystemTenants(0, 50);
 
 export default function SystemTenantsPage() {
   const [tab, setTab] = useState(0);
-  const [tenants, setTenants] = useState<SystemTenant[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    // Prefer paginated management endpoint (richer data); fall back to basic list.
-    getSystemTenantManagementPage(0, 50)
-      .then((page) => {
-        type R = Record<string, unknown>;
-        const items: R[] = Array.isArray(page) ? (page as R[]) : (Array.isArray((page as R)?.['content']) ? (page as R)['content'] as R[] : []);
-        if (items.length > 0) {
-          const rawStatus = (s: string) => (['Active', 'Suspended', 'Pending'] as const).find((v) => v.toLowerCase() === s.toLowerCase()) ?? 'Active';
-          const mapped: SystemTenant[] = items.map((t) => {
-            // Management response nests tenant data under a `tenant` key
-            const ten = (t['tenant'] as R) ?? t;
-            const sub = String(ten['subDomain'] ?? ten['subdomain'] ?? '');
-            const domain = String(ten['customDomain'] ?? ten['domain'] ?? (sub ? `${sub}.go-worship.com` : ''));
-            return {
-              id: String(ten['id'] ?? t['id'] ?? ''),
-              name: String(ten['name'] ?? ten['legalName'] ?? ten['organizationName'] ?? ''),
-              domain,
-              status: rawStatus(String(ten['status'] ?? t['status'] ?? 'Active')),
-              plan: String(ten['planName'] ?? ten['subscriptionPlan'] ?? ''),
-              members: Number(ten['memberCount'] ?? ten['members'] ?? 0),
-              totalGiving: String(ten['totalGiving'] ?? ''),
-              createdAt: String(ten['createdAt'] ?? ''),
-            };
-          });
-          setTenants(mapped);
-          return;
-        }
-        return getSystemTenants();
-      })
-      .then((data) => {
-        if (data) setTenants(data as SystemTenant[]);
-      })
-      .catch(() => {
-        getSystemTenants()
-          .then((data) => { setTenants(data); })
-          .catch(() => {});
-      })
-      .finally(() => setLoading(false));
-  }, []);
+  const { data, loading, failed, reload } = useLoad(loadTenants);
+  const tenants = data ?? [];
 
   const filtered =
     tab === 0 ? tenants : tenants.filter((t) => t.status === TABS[tab]);
@@ -74,7 +39,7 @@ export default function SystemTenantsPage() {
       </span>,
       <span
         key="s"
-        className={cn('rounded-full px-2.5 py-1 text-[11px] font-medium', STATUS[t.status])}
+        className={cn('rounded-full px-2.5 py-1 text-[11px] font-medium', STATUS[t.status] ?? 'bg-[#f2f2f2] text-brand-gray-500')}
       >
         {t.status}
       </span>,
@@ -133,11 +98,13 @@ export default function SystemTenantsPage() {
 
       {loading ? (
         <p className="py-10 text-center text-[14px] text-[#888]">Loading…</p>
+      ) : failed ? (
+        <LoadError message="Tenants could not be loaded." onRetry={reload} />
       ) : (
         <SmartTable
           headers={['Tenant', 'Status', 'Plan', 'Members', 'Revenue', 'Joined', 'Action']}
           rows={rows}
-          filterOptions={['Active', 'Pending', 'Suspended']}
+          filterOptions={TABS.slice(1)}
           filterAll="Filter"
           headerRowClassName="bg-brand-blue text-white"
           emptyNode={
@@ -146,7 +113,7 @@ export default function SystemTenantsPage() {
                 <ClipboardList className="size-7 text-[#bbb]" />
               </div>
               <p className="max-w-[340px] text-center text-[14px] text-[#888]">
-                No tenants to display yet. The platform tenant directory will appear here once it is available.
+                No tenants to display yet.
               </p>
             </div>
           }

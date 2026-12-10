@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   getSystemTenant,
@@ -12,9 +12,10 @@ import {
   getSystemTenantDomainReactivation,
   approveSystemTenantDomainReactivation,
   type SystemTenant,
-  type TenantPaymentGatewayAssignment,
-  type SystemTenantManagementResponse,
 } from '@/lib/api/system';
+import { ApiError } from '@/lib/api/client';
+import { useLoad } from '@/lib/api/use-load';
+import { LoadError } from '@/components/shared/load-error';
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -65,44 +66,45 @@ function buildStats(t: SystemTenant) {
   ];
 }
 
-type PaymentGateway = TenantPaymentGatewayAssignment & {
-  id: string;
-  gatewayType: string;
-  displayName: string;
-  active: boolean;
-  primaryGateway: boolean;
-  allowCustomerCheckout: boolean;
-  allowSubscriptionBilling: boolean;
-};
+/** For records that may not exist: a 404 means there is none, anything else is a failed load. */
+function noneWhenMissing<T>(request: Promise<T>): Promise<T | null> {
+  return request.catch((e) => {
+    if (e instanceof ApiError && e.status === 404) return null;
+    throw e;
+  });
+}
+
+const LOADING = <div className="mt-6 flex justify-center py-10 text-[13px] text-brand-gray-400">Loading…</div>;
 
 export function TenantDetail({ id }: { id: string }) {
   const router = useRouter();
   const back = '/system/tenants';
   const [tab, setTab] = useState<Tab>('Overview');
-  const [tenant, setTenant] = useState<SystemTenant>(
-    { id: '', name: '', domain: '', status: 'Active', plan: '', members: 0, createdAt: '' }
-  );
-  const [gateways, setGateways] = useState<PaymentGateway[]>([]);
-  const stats = buildStats(tenant);
+  const tenantLoad = useLoad(useCallback(() => getSystemTenant(id), [id]));
+  const gateways = useLoad(useCallback(() => getSystemTenantPaymentGateways(id), [id]));
+  const tenant = tenantLoad.data;
 
-  useEffect(() => {
-    getSystemTenant(id).then((t: SystemTenant | null) => { if (t) setTenant(t); }).catch(() => {});
-    getSystemTenantPaymentGateways(id)
-      .then((data) => {
-        const mapped: PaymentGateway[] = data.map((g) => ({
-          ...g,
-          id:                     String(g.id ?? ''),
-          gatewayType:            String(g.gatewayType ?? ''),
-          displayName:            String(g.displayName ?? g.gatewayType ?? ''),
-          active:                 Boolean(g.active),
-          primaryGateway:         Boolean(g.primaryGateway),
-          allowCustomerCheckout:  Boolean(g.allowCustomerCheckout),
-          allowSubscriptionBilling: Boolean(g.allowSubscriptionBilling),
-        }));
-        setGateways(mapped);
-      })
-      .catch(() => {});
-  }, [id]);
+  if (!tenant) {
+    return (
+      <div className="mx-auto w-full max-w-[1200px]">
+        <button
+          type="button"
+          onClick={() => router.push(back)}
+          aria-label="Go back"
+          className="text-black transition-opacity hover:opacity-70"
+        >
+          <ArrowLeft className="size-6" />
+        </button>
+        {tenantLoad.failed ? (
+          <LoadError className="mt-6" message="This tenant could not be loaded." onRetry={tenantLoad.reload} />
+        ) : (
+          LOADING
+        )}
+      </div>
+    );
+  }
+
+  const stats = buildStats(tenant);
 
   return (
     <div className="mx-auto w-full max-w-[1200px]">
@@ -194,9 +196,15 @@ export function TenantDetail({ id }: { id: string }) {
             </div>
           </div>
 
-          {gateways.length > 0 && (
-            <div className="rounded-[14px] border border-[#eee] p-6 lg:col-span-2">
-              <h2 className="text-[18px] font-bold">Payment Gateways</h2>
+          <div className="rounded-[14px] border border-[#eee] p-6 lg:col-span-2">
+            <h2 className="text-[18px] font-bold">Payment Gateways</h2>
+            {gateways.failed ? (
+              <LoadError className="mt-4" message="Payment gateways could not be loaded." onRetry={gateways.reload} />
+            ) : !gateways.data ? (
+              <p className="mt-4 text-[13px] text-brand-gray-400">Loading…</p>
+            ) : gateways.data.length === 0 ? (
+              <p className="mt-4 text-[13px] text-brand-gray-400">No payment gateways are assigned to this tenant.</p>
+            ) : (
               <div className="mt-4 overflow-x-auto">
                 <table className="w-full min-w-[560px] border-collapse text-[12px]">
                   <thead>
@@ -207,9 +215,9 @@ export function TenantDetail({ id }: { id: string }) {
                     </tr>
                   </thead>
                   <tbody>
-                    {gateways.map((g) => (
-                      <tr key={g.id} className="border-b border-[#f2f2f2]">
-                        <td className="py-3 font-medium">{g.displayName}</td>
+                    {gateways.data.map((g, i) => (
+                      <tr key={g.id ?? i} className="border-b border-[#f2f2f2]">
+                        <td className="py-3 font-medium">{g.displayName ?? g.gatewayType ?? '—'}</td>
                         <td className={cn('py-3 font-medium', g.active ? 'text-[#34a853]' : 'text-brand-gray-400')}>
                           {g.active ? 'Active' : 'Inactive'}
                         </td>
@@ -221,8 +229,8 @@ export function TenantDetail({ id }: { id: string }) {
                   </tbody>
                 </table>
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       ) : tab === 'Management' ? (
         <ManagementTab id={id} />
@@ -270,14 +278,9 @@ function UnavailableTab({ label }: { label: string }) {
 }
 
 function ManagementTab({ id }: { id: string }) {
-  const [data, setData] = useState<SystemTenantManagementResponse | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { data, failed, reload } = useLoad(useCallback(() => getSystemTenantManagement(id), [id]));
   const [reissuing, setReissuing] = useState(false);
   const [challenge, setChallenge] = useState<StepUpMfaChallengeResponse | null>(null);
-
-  useEffect(() => {
-    getSystemTenantManagement(id).then(setData).catch(() => {}).finally(() => setLoading(false));
-  }, [id]);
 
   const handleReissue = async () => {
     setReissuing(true);
@@ -292,12 +295,12 @@ function ManagementTab({ id }: { id: string }) {
     }
   };
 
-  if (loading) {
-    return <div className="mt-6 flex justify-center py-10 text-[13px] text-brand-gray-400">Loading…</div>;
-  }
-
   if (!data) {
-    return <div className="mt-6 rounded-[14px] border border-[#eee] p-6 text-[13px] text-brand-gray-400">No management data available.</div>;
+    return failed ? (
+      <LoadError className="mt-6" message="Management details could not be loaded." onRetry={reload} />
+    ) : (
+      LOADING
+    );
   }
 
   const { tenant: t, administrator: admin } = data;
@@ -363,7 +366,7 @@ function ManagementTab({ id }: { id: string }) {
           challenge={challenge}
           onSuccess={() => {
             setChallenge(null);
-            getSystemTenantManagement(id).then(setData).catch(() => {});
+            reload();
           }}
           onClose={() => setChallenge(null)}
         />
@@ -373,23 +376,8 @@ function ManagementTab({ id }: { id: string }) {
 }
 
 function SystemSubscriptionTab({ id }: { id: string }) {
-  const [sub, setSub] = useState<Record<string, unknown> | null>(null);
-  const [lifecycle, setLifecycle] = useState<Record<string, unknown> | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    Promise.all([
-      getSystemTenantSubscription(id).catch(() => null),
-      getSystemTenantSubscriptionLifecycle(id).catch(() => null),
-    ])
-      .then(([s, lc]) => {
-        if (s) setSub(s as Record<string, unknown>);
-        if (lc) setLifecycle(lc);
-      })
-      .finally(() => setLoading(false));
-  }, [id]);
-
-  if (loading) return <div className="mt-6 flex justify-center py-10 text-[13px] text-brand-gray-400">Loading…</div>;
+  const subscription = useLoad(useCallback(() => noneWhenMissing(getSystemTenantSubscription(id)), [id]));
+  const lifecycle = useLoad(useCallback(() => noneWhenMissing(getSystemTenantSubscriptionLifecycle(id)), [id]));
 
   const renderKV = (data: Record<string, unknown>, title: string) => (
     <div className="rounded-[14px] border border-[#eee] p-6">
@@ -409,22 +397,31 @@ function SystemSubscriptionTab({ id }: { id: string }) {
 
   return (
     <div className="mt-6 flex flex-col gap-5">
-      {sub ? renderKV(sub, 'Subscription') : <p className="text-[13px] text-brand-gray-400">No subscription data.</p>}
-      {lifecycle && renderKV(lifecycle, 'Subscription Lifecycle')}
+      {subscription.failed ? (
+        <LoadError message="The subscription could not be loaded." onRetry={subscription.reload} />
+      ) : subscription.loading ? (
+        <p className="text-[13px] text-brand-gray-400">Loading…</p>
+      ) : subscription.data ? (
+        renderKV(subscription.data, 'Subscription')
+      ) : (
+        <p className="text-[13px] text-brand-gray-400">This tenant has no subscription.</p>
+      )}
+      {lifecycle.failed ? (
+        <LoadError message="The subscription history could not be loaded." onRetry={lifecycle.reload} />
+      ) : (
+        lifecycle.data && renderKV(lifecycle.data, 'Subscription Lifecycle')
+      )}
       <TenantMerchantPanel tenantId={id} />
     </div>
   );
 }
 
 function DomainTab({ id }: { id: string }) {
-  const [data, setData] = useState<Record<string, unknown> | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { data, loading, failed, reload } = useLoad(
+    useCallback(() => noneWhenMissing(getSystemTenantDomainReactivation(id)), [id])
+  );
   const [approving, setApproving] = useState(false);
   const [challenge, setChallenge] = useState<StepUpMfaChallengeResponse | null>(null);
-
-  useEffect(() => {
-    getSystemTenantDomainReactivation(id).then(setData).catch(() => {}).finally(() => setLoading(false));
-  }, [id]);
 
   const handleApprove = async () => {
     setApproving(true);
@@ -432,8 +429,7 @@ function DomainTab({ id }: { id: string }) {
       const result = await approveSystemTenantDomainReactivation(id);
       if (isStepUpChallenge(result)) { setChallenge(result); return; }
       toast.success('Domain reactivation approved.');
-      const updated = await getSystemTenantDomainReactivation(id);
-      setData(updated);
+      reload();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Could not approve reactivation.');
     } finally {
@@ -441,7 +437,11 @@ function DomainTab({ id }: { id: string }) {
     }
   };
 
-  if (loading) return <div className="mt-6 flex justify-center py-10 text-[13px] text-brand-gray-400">Loading…</div>;
+  if (failed) {
+    return <LoadError className="mt-6" message="The domain reactivation request could not be loaded." onRetry={reload} />;
+  }
+
+  if (loading) return LOADING;
 
   if (!data || Object.keys(data).length === 0) {
     return (
@@ -474,7 +474,7 @@ function DomainTab({ id }: { id: string }) {
           challenge={challenge}
           onSuccess={() => {
             setChallenge(null);
-            getSystemTenantDomainReactivation(id).then(setData).catch(() => {});
+            reload();
           }}
           onClose={() => setChallenge(null)}
         />

@@ -10,12 +10,10 @@
  *   POST /system/users/provision    — provision SO platform user
  *   GET  /system/users              — platform user list (confirmed from live DO HAR)
  *   GET  /system/billing/plans      — billing plan list (confirmed from live DO HAR)
- *   GET  /system/dashboard          — aggregate stats
  *
  * Response parsing:
  *   Dashboard endpoints return a wrapper (PageResponse / table format). `fieldOf` +
  *   `findTableRows` extract data resiliently from any nesting or field-name variant.
- *   (Reproduced from the original lost session — go-worship-auth-endpoints.md.)
  */
 
 import { api } from './client';
@@ -60,11 +58,11 @@ function findTableRows(data: unknown, ...hints: string[]): R[] {
   return [];
 }
 
-function normalizeStatus(raw: string): 'Active' | 'Pending' | 'Suspended' {
-  const s = raw.toUpperCase();
-  if (s === 'ACTIVE' || s === 'ENABLED') return 'Active';
-  if (s === 'SUSPENDED' || s === 'DISABLED' || s === 'BANNED') return 'Suspended';
-  return 'Pending';
+/** An API status such as TRIAL or DEACTIVATED, as a label. */
+export function statusLabel(raw: string): string {
+  if (!raw) return 'Unknown';
+  const words = raw.replace(/_/g, ' ').toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 function fmtDate(iso: string): string {
@@ -84,7 +82,7 @@ export type SystemTenant = {
   id: string;
   name: string;
   domain: string;
-  status: 'Active' | 'Pending' | 'Suspended';
+  status: string;
   plan: string;
   members: number;
   createdAt: string;
@@ -103,8 +101,7 @@ function mapTenant(row: R): SystemTenant {
   const subDomain = fieldOf(row, ['subDomain', 'subdomain']);
   const customDomain = fieldOf(row, ['customDomain', 'domain', 'hostname']);
   const domain = customDomain || (subDomain ? `${subDomain}.go-worship.com` : `${slug}.go-worship.com`);
-  const rawStatus = fieldOf(row, ['status', 'tenantStatus', 'accountStatus']);
-  const status = rawStatus ? normalizeStatus(rawStatus) : 'Pending';
+  const status = statusLabel(fieldOf(row, ['status', 'tenantStatus', 'accountStatus']));
   const plan = fieldOf(row, ['planName', 'plan', 'subscriptionPlan', 'subscription', 'tier']);
   const members = Number(fieldOf(row, ['memberCount', 'members', 'totalMembers', 'userCount']) || 0);
   const createdAt = fmtDate(fieldOf(row, ['createdAt', 'registeredAt', 'joinedAt', 'createdDate']));
@@ -123,16 +120,9 @@ export async function getSystemTenants(page = 0, size = 25): Promise<SystemTenan
   return rows.map(mapTenant).filter((t) => t.name);
 }
 
-export async function getSystemTenant(id: string): Promise<SystemTenant | null> {
-  try {
-    const data = await api.get<unknown>(`/system/tenants/${encodeURIComponent(id)}/management`);
-    if (!data || typeof data !== 'object') return null;
-    const mgmt = data as Record<string, unknown>;
-    const tenant = (mgmt['tenant'] ?? mgmt) as R;
-    return mapTenant(tenant);
-  } catch {
-    return null;
-  }
+export async function getSystemTenant(id: string): Promise<SystemTenant> {
+  const data = await api.get<R>(`/system/tenants/${encodeURIComponent(id)}/management`);
+  return mapTenant((data['tenant'] ?? data) as R);
 }
 
 export type SystemTenantManagementResponse = {
@@ -165,11 +155,13 @@ export type SystemTenantManagementResponse = {
   reissueUnavailableReason?: string | null;
 };
 
-/** GET /system/tenants/management (paginated list with administrator info) */
-export const getSystemTenantManagementPage = (page = 0, size = 25) =>
-  api.get<{ content?: SystemTenantManagementResponse[]; totalElements?: number; totalPages?: number }>(
-    `/system/tenants/management?page=${page}&size=${size}&sort=name,asc`
-  );
+/** GET /system/tenants/management — number of tenants, optionally only those with one status. */
+export async function getSystemTenantCount(status?: 'ACTIVE' | 'TRIAL'): Promise<number> {
+  const params = new URLSearchParams({ page: '0', size: '1' });
+  if (status) params.set('status', status);
+  const data = await api.get<{ totalElements: number }>(`/system/tenants/management?${params.toString()}`);
+  return data.totalElements;
+}
 
 /** GET /system/tenants/{tenantId}/management */
 export const getSystemTenantManagement = (tenantId: string) =>
@@ -223,38 +215,6 @@ export async function getSystemUsers(): Promise<SystemUser[]> {
   const data = await api.get<unknown>('/system/users');
   const rows = findTableRows(data, 'user');
   return rows.map(mapUser).filter((u) => u.name || u.email);
-}
-
-/* -------- System dashboard stats -------- */
-
-export type SystemStats = {
-  totalTenants: number;
-  activeTenants: number;
-  totalUsers: number;
-  givingVolume: string;
-  trialTenants: number;
-  overduePayments: number;
-  pendingPayments?: number;
-  newTenants?: number;
-  totalCampuses?: number;
-  activeUsers?: number;
-  newUsers?: number;
-  activeSessions?: number;
-  riskySessions?: number;
-  successfulAuths?: number;
-  failedAuths?: number;
-  lockedAccounts?: number;
-  mfaEnabledUsers?: number;
-  auditFailures?: number;
-  upcomingEvents?: number;
-  attendanceRecords?: number;
-  visitorFollowUps?: number;
-  publishedSermons?: number;
-};
-
-export async function getSystemStats(): Promise<SystemStats | null> {
-  // /system/dashboard not in backend API — only /dashboard (root) exists.
-  return null;
 }
 
 /* -------- Tenant provisioning -------- */
@@ -432,6 +392,14 @@ export type SystemBrandingUpdatePayload = {
   [K in (typeof BRANDING_TEXT_FIELDS)[number]]: string | null;
 } & { status: string; themeMode: string };
 
+/** The PUT replaces the whole record, so the body is built from every field of it. */
+export function toBrandingUpdate(record: SystemBrandingFull): SystemBrandingUpdatePayload {
+  const text = Object.fromEntries(
+    BRANDING_TEXT_FIELDS.map((field) => [field, String(record[field] ?? '').trim() || null]),
+  ) as Omit<SystemBrandingUpdatePayload, 'status' | 'themeMode'>;
+  return { ...text, status: record.status ?? 'DRAFT', themeMode: record.themeMode ?? 'LIGHT' } as SystemBrandingUpdatePayload;
+}
+
 export type AccountPublicProfile = {
   headline: string;
   description: string;
@@ -530,6 +498,9 @@ export async function getSystemTenantPaymentGateways(tenantId: string): Promise<
 export type SystemSubscription = {
   id?: string;
   tenantId?: string;
+  planId?: string;
+  planCode?: string;
+  planName?: string;
   status?: string;
   inTrial?: boolean;
   autoRenewEnabled?: boolean;
@@ -557,11 +528,11 @@ export type SystemSubscriptionsPagedResponse = {
   content?: SystemSubscription[];
 };
 
-/** GET /system/subscriptions/history (paginated) — PDF spec: system subscription list */
+/** GET /system/subscriptions (paginated) */
 export const getSystemSubscriptions = (page = 0, size = 20, status?: string) => {
   const params = new URLSearchParams({ page: String(page), size: String(size) });
   if (status) params.set('status', status);
-  return api.get<SystemSubscriptionsPagedResponse>(`/system/subscriptions/history?${params.toString()}`);
+  return api.get<SystemSubscriptionsPagedResponse>(`/system/subscriptions?${params.toString()}`);
 };
 
 /** GET /system/subscriptions/tenant/{tenantId} */
@@ -576,16 +547,20 @@ export const getSystemTenantSubscriptionLifecycle = (tenantId: string) =>
 
 export type SystemAuditEvent = {
   id?: string;
-  eventType?: string;
-  action?: string;
-  actorId?: string;
-  actorEmail?: string;
-  targetType?: string;
-  targetId?: string;
-  description?: string;
-  ipAddress?: string;
   createdAt?: string;
-  severity?: string;
+  tenantId?: string;
+  actorType?: string;
+  userId?: string;
+  username?: string;
+  roles?: string[];
+  action?: string;
+  resourceType?: string;
+  resourceId?: string;
+  outcome?: string;
+  summary?: string;
+  ipAddress?: string;
+  userAgent?: string;
+  traceId?: string;
 };
 
 /** GET /system/audit/events/recent */
@@ -646,7 +621,7 @@ export const getSystemBillingPlan = (planId: string) =>
 export const updateSystemBillingPlan = (planId: string, payload: Partial<BillingPlanPayload>) =>
   api.put<SystemBillingPlan>(`/system/billing/plans/${encodeURIComponent(planId)}`, payload);
 
-/** DELETE /system/billing/plans/{planId} — not in live OpenAPI spec (GET PUT only); backend will reject. */
+/** DELETE /system/billing/plans/{planId} — retires the plan from the catalog. */
 export const deleteSystemBillingPlan = (planId: string) =>
   api.del<unknown>(`/system/billing/plans/${encodeURIComponent(planId)}`);
 
@@ -657,7 +632,6 @@ export type SystemRole = {
   code?: string;
   name?: string;
   description?: string;
-  type?: string;
   active?: boolean;
   authorityScope?: string;
   authority?: string;
@@ -677,6 +651,12 @@ export type SystemRolePayload = {
   defaultForNewUsers?: boolean;
   active?: boolean;
 };
+
+/** Label for the `active` flag of a role or permission. */
+export function activeLabel(active: boolean | undefined): string {
+  if (active === undefined) return '—';
+  return active ? 'Active' : 'Inactive';
+}
 
 /** GET /system/roles */
 export async function getSystemRoles(): Promise<SystemRole[]> {
@@ -705,8 +685,9 @@ export type SystemPermission = {
   code?: string;
   name?: string;
   description?: string;
-  type?: string;
-  scope?: string;
+  permissionType?: string;
+  authorityScope?: string;
+  active?: boolean;
   authority?: string;
   resource?: string;
   httpMethod?: string;
@@ -797,10 +778,6 @@ export const publishSystemSiteTemplate = (templateId: string, checksum?: string)
     `/system/site-templates/${encodeURIComponent(templateId)}/publish`,
     { expectedChecksum: checksum, makeDefault: true }
   );
-
-/** PUT /system/site-templates/{templateId}/content */
-export const updateSystemSiteTemplateContent = (templateId: string, payload: Record<string, unknown>) =>
-  api.put<Record<string, unknown>>(`/system/site-templates/${encodeURIComponent(templateId)}/content`, payload);
 
 /** POST /system/site-templates/{templateId}/unpublish */
 export const unpublishSystemSiteTemplate = (templateId: string) =>
@@ -943,55 +920,45 @@ export const saveSystemTenantTokenizationKey = (
 export const sendSystemCommunication = (payload: Record<string, unknown>) =>
   api.post<unknown>('/system/communications', payload);
 
+export interface SystemSentBatch {
+  batchId: string;
+  type?: string;
+  subject?: string;
+  totalRecipients?: number;
+  deliveredRecipients?: number;
+  readRecipients?: number;
+  failedRecipients?: number;
+  status?: string;
+  createdAt?: string;
+}
+
+export interface SystemCommunicationRecipient {
+  receiptId?: string;
+  recipientTenantId?: string;
+  recipientUserId?: string;
+  recipientUserType?: string;
+  deliveryStatus?: string;
+  read?: boolean;
+}
+
 /** GET /system/communications/sent */
-export const getSystemCommunicationsSent = (page = 0, size = 20) =>
-  api.get<unknown>(`/system/communications/sent?page=${page}&size=${size}`);
+export async function getSystemCommunicationsSent(): Promise<SystemSentBatch[]> {
+  const data = await api.get<unknown>('/system/communications/sent?page=0&size=50');
+  if (!Array.isArray(data)) throw new Error('Sent broadcasts could not be loaded.');
+  return data as SystemSentBatch[];
+}
 
 /** GET /system/communications/sent/{batchId}/recipients */
-export const getSystemCommunicationRecipients = (batchId: string) =>
-  api.get<unknown[]>(`/system/communications/sent/${encodeURIComponent(batchId)}/recipients`);
+export async function getSystemCommunicationRecipients(batchId: string): Promise<SystemCommunicationRecipient[]> {
+  const data = await api.get<unknown>(`/system/communications/sent/${encodeURIComponent(batchId)}/recipients`);
+  if (!Array.isArray(data)) throw new Error('Recipients could not be loaded.');
+  return data as SystemCommunicationRecipient[];
+}
 
 /** GET /system/communications/targets/tenants */
 export const getSystemCommunicationTargets = () =>
   api.get<unknown[]>('/system/communications/targets/tenants');
 
-
-/* -------- System Support Tickets (/system/support/tickets) ------------- */
-
-export type SupportTicket = {
-  id?: string;
-  ticketNumber?: string;
-  subject?: string;
-  description?: string;
-  status?: string;
-  priority?: string;
-  requesterName?: string;
-  requesterEmail?: string;
-  assignedTo?: string;
-  createdAt?: string;
-  updatedAt?: string;
-  messages?: SupportTicketMessage[];
-  deviceInfo?: Record<string, string>;
-};
-
-export type SupportTicketMessage = {
-  id?: string;
-  sender?: string;
-  content?: string;
-  createdAt?: string;
-};
-
-/** GET /system/support/tickets */
-export const getSystemSupportTickets = (page = 0, size = 20) =>
-  api.get<unknown>(`/system/support/tickets?page=${page}&size=${size}`);
-
-/** GET /system/support/tickets/open */
-export const getSystemSupportTicketsOpen = (page = 0, size = 20) =>
-  api.get<unknown>(`/system/support/tickets/open?page=${page}&size=${size}`);
-
-/** GET /system/support/tickets/{id} */
-export const getSystemSupportTicket = (id: string) =>
-  api.get<SupportTicket>(`/system/support/tickets/${encodeURIComponent(id)}`);
 
 /* -------- System Template Library (/template-library) ------------------- */
 
@@ -1016,6 +983,7 @@ export type TemplateLibraryItem = {
   status?: string;
   installed?: boolean;
   createdAt?: string;
+  content?: Record<string, unknown>;
 };
 
 function normalizeLibraryItem(raw: R, fromUpload = false): TemplateLibraryItem {
@@ -1038,6 +1006,7 @@ function normalizeLibraryItem(raw: R, fromUpload = false): TemplateLibraryItem {
     status: String(raw['status'] ?? ''),
     installed: Boolean(raw['installed']),
     createdAt: String(raw['addedAt'] ?? raw['createdAt'] ?? raw['updatedAt'] ?? ''),
+    content: raw['content'] ? content : undefined,
   };
 }
 
@@ -1047,32 +1016,14 @@ export async function getSystemTemplateLibrary(params?: {
   collection?: string;
   sort?: string;
 }): Promise<TemplateLibraryItem[]> {
-  const [catalog, uploads] = await Promise.allSettled([
+  const [catalog, uploads] = await Promise.all([
     api.get<unknown>('/template-library'),
     api.get<unknown>('/template-library/uploads'),
   ]);
 
-  const catalogRows: R[] =
-    catalog.status === 'fulfilled'
-      ? Array.isArray(catalog.value)
-        ? (catalog.value as R[])
-        : findTableRows(catalog.value)
-      : [];
-  const uploadRows: R[] =
-    uploads.status === 'fulfilled'
-      ? Array.isArray(uploads.value)
-        ? (uploads.value as R[])
-        : findTableRows(uploads.value)
-      : [];
-
-  // If both calls failed, re-throw the catalog error so callers see a 404 / network error.
-  if (catalog.status === 'rejected' && uploads.status === 'rejected') {
-    throw catalog.reason as Error;
-  }
-
   let result = [
-    ...catalogRows.map((r) => normalizeLibraryItem(r, false)),
-    ...uploadRows.map((r) => normalizeLibraryItem(r, true)),
+    ...findTableRows(catalog).map((r) => normalizeLibraryItem(r, false)),
+    ...findTableRows(uploads).map((r) => normalizeLibraryItem(r, true)),
   ];
 
   const q = params?.search?.toLowerCase();
@@ -1096,40 +1047,34 @@ export async function getSystemTemplateLibrary(params?: {
   return result;
 }
 
-/** GET /template-library/{code} */
-export const getSystemTemplateLibraryItem = (code: string) =>
-  api.get<R>(`/template-library/${encodeURIComponent(code)}`);
+/** Template codes are unique, at most 80 characters of A-Z, 0-9 and underscore. */
+function newTemplateCode(base: string, kind: 'INST' | 'LIB'): string {
+  const stem = base.toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^[^A-Z]+/, '').slice(0, 49);
+  return `${stem || 'TEMPLATE'}_${kind}_${Date.now().toString(36).toUpperCase()}`;
+}
 
 /**
- * Install a library template: fetch it, create a unique draft code, then POST
- * to /system/site-templates — the same two-step the reference SPA uses.
+ * Install a library template as a new draft site template. The library has no
+ * endpoint that reads one item, so the content comes from the list response.
  */
-export async function installSystemTemplateLibraryItem(code: string): Promise<Record<string, unknown>> {
-  const raw = await api.get<R>(`/template-library/${encodeURIComponent(code)}`);
-  const content = (raw?.['content'] ?? {}) as R;
-  const installCode = `${code.slice(0, 49)}_INST_${Date.now().toString(36).toUpperCase()}`;
-  const installContent: R = {
-    ...content,
-    templateCode: installCode,
-    metadata: {
-      ...((typeof content['metadata'] === 'object' && content['metadata'] !== null
-        ? content['metadata']
-        : {}) as R),
-      libraryOrigin: code,
-      libraryEntry: false,
-    },
-  };
+export async function installSystemTemplateLibraryItem(item: TemplateLibraryItem) {
+  const { id: code, content } = item;
+  if (!code || !content) throw new Error('This template has no content to install.');
+  const installCode = newTemplateCode(code, 'INST');
   return createSystemSiteTemplate({
-    name: String(raw?.['name'] ?? ''),
+    name: item.name,
     code: installCode,
     templateType: 'WEB',
-    templateVersion: String(raw?.['version'] ?? raw?.['templateVersion'] ?? '1.0.0'),
-    schemaVersion: String(installContent['schemaVersion'] ?? '1.0'),
+    templateVersion: item.version,
+    schemaVersion: String(content['schemaVersion'] ?? '1.0'),
     defaultThemeMode: 'LIGHT',
     source: 'SYSTEM_DEFAULT',
-    description: String(raw?.['description'] ?? ''),
+    description: item.description,
     defaultTemplate: false,
-    content: installContent,
+    content: {
+      ...content,
+      metadata: { ...(content['metadata'] as R | undefined), libraryOrigin: code, libraryEntry: false },
+    },
   });
 }
 
@@ -1137,38 +1082,30 @@ export async function installSystemTemplateLibraryItem(code: string): Promise<Re
 export const removeSystemTemplateLibraryItem = (code: string) =>
   api.del<unknown>(`/template-library/${encodeURIComponent(code)}`);
 
-/**
- * Upload a template to the shared library: POST to /system/site-templates
- * with libraryEntry:true in the content metadata, matching reference SPA behaviour.
- */
-export const uploadSystemTemplateLibraryItem = (payload: Record<string, unknown>) => {
-  const raw = payload.content as R | undefined;
-  const content: R = {
-    ...(typeof raw === 'object' && raw !== null ? raw : {}),
-    metadata: {
-      ...((typeof raw?.['metadata'] === 'object' && raw?.['metadata'] !== null
-        ? raw['metadata']
-        : {}) as R),
-      libraryEntry: true,
-      audience: 'SYSTEM_OWNER',
-    },
-  };
+/** Upload a template to the shared library: a site template whose content is marked `libraryEntry`. */
+export function uploadSystemTemplateLibraryItem({
+  name,
+  description,
+  content,
+}: {
+  name: string;
+  description: string;
+  content: Record<string, unknown>;
+}) {
+  const metadata = content['metadata'] as R | undefined;
   return createSystemSiteTemplate({
-    ...payload,
+    name,
+    description,
+    code: newTemplateCode(String(content['templateCode'] ?? name), 'LIB'),
     templateType: 'WEB',
+    templateVersion: String(metadata?.['templateVersion'] ?? '1.0.0'),
+    schemaVersion: String(content['schemaVersion'] ?? '1.0'),
+    defaultThemeMode: 'LIGHT',
     source: 'SYSTEM_DEFAULT',
     defaultTemplate: false,
-    content,
+    content: { ...content, metadata: { ...metadata, libraryEntry: true, audience: 'SYSTEM_OWNER' } },
   });
-};
-
-/** GET /template-library/{code} — returns the full item including content for preview */
-export const getSystemTemplateLibraryPreview = (code: string) =>
-  api.get<Record<string, unknown>>(`/template-library/${encodeURIComponent(code)}`);
-
-/** POST /system/support/tickets/{id}/reply */
-export const replySystemSupportTicket = (id: string, payload: { content: string }) =>
-  api.post<unknown>(`/system/support/tickets/${encodeURIComponent(id)}/reply`, payload);
+}
 
 /* -------- System Site Pages (/system/site-pages) ----------------------- */
 
@@ -1202,6 +1139,17 @@ export const getSystemSitePages = () =>
 /** PUT /system/site-pages/{slug} */
 export const updateSystemSitePage = (slug: string, payload: SitePageUpdatePayload) =>
   api.put<SitePageView>(`/system/site-pages/${encodeURIComponent(slug)}`, payload);
+
+/** Publish or hide a page, keeping its saved title and content. */
+export const setSystemSitePagePublished = (page: SitePageView, published: boolean) =>
+  updateSystemSitePage(page.slug, {
+    title: page.title,
+    body: page.mode === 'TEXT' ? page.body : '',
+    mode: page.mode,
+    published,
+    uploadId: null,
+    expectedRevision: page.revision,
+  });
 
 /** POST /system/site-pages/{slug}/uploads */
 export const uploadSystemSitePageDocument = (slug: string, file: File) => {

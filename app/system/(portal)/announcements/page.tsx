@@ -1,25 +1,13 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Megaphone, Send, ChevronDown, ChevronUp } from 'lucide-react';
-import {
-  sendSystemCommunication,
-  getSystemCommunicationsSent,
-  getSystemCommunicationRecipients,
-} from '@/lib/api/system';
+import { sendSystemCommunication, getSystemCommunicationsSent } from '@/lib/api/system';
+import { useLoad } from '@/lib/api/use-load';
+import { LoadError } from '@/components/shared/load-error';
+import { RecipientList } from '@/components/system/recipient-list';
 import { toast } from 'sonner';
 import { StepUpMfaDialog, isStepUpChallenge, type StepUpMfaChallengeResponse } from '@/components/shared/step-up-mfa-dialog';
-
-type SentItem = {
-  id: string;
-  subject: string;
-  body?: string;
-  channels: string[];
-  sentAt: string;
-  recipientCount: number;
-};
-
-type Recipient = { name?: string; email?: string };
 
 function formatDate(iso: string) {
   try {
@@ -33,46 +21,13 @@ function formatDate(iso: string) {
   }
 }
 
-function parseSent(data: unknown): SentItem[] {
-  type R = Record<string, unknown>;
-  let arr: R[] = [];
-  if (Array.isArray(data)) arr = data as R[];
-  else if (data && typeof data === 'object') {
-    const d = data as R;
-    for (const k of ['content', 'data', 'items', 'results']) {
-      if (Array.isArray(d[k])) { arr = d[k] as R[]; break; }
-    }
-  }
-  return arr
-    .map((b) => ({
-      id: String(b['id'] ?? b['batchId'] ?? ''),
-      subject: String(b['subject'] ?? b['title'] ?? b['name'] ?? ''),
-      body: b['body'] ? String(b['body']) : undefined,
-      channels: Array.isArray(b['channels']) ? (b['channels'] as string[]) : [],
-      sentAt: String(b['sentAt'] ?? b['createdAt'] ?? ''),
-      recipientCount: Number(b['recipientCount'] ?? b['recipients'] ?? 0),
-    }))
-    .filter((b) => b.id);
-}
-
 export default function SystemAnnouncementsPage() {
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [sent, setSent] = useState<SentItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { data: sent, failed, reload } = useLoad(getSystemCommunicationsSent);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [challenge, setChallenge] = useState<StepUpMfaChallengeResponse | null>(null);
-  const [recipients, setRecipients] = useState<Record<string, Recipient[]>>({});
-
-  const loadSent = () => {
-    getSystemCommunicationsSent(0, 50)
-      .then((data) => setSent(parseSent(data)))
-      .catch(() => setSent([]))
-      .finally(() => setLoading(false));
-  };
-
-  useEffect(() => { loadSent(); }, []);
 
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -93,31 +48,11 @@ export default function SystemAnnouncementsPage() {
       toast.success('Announcement sent to all tenants.');
       setSubject('');
       setBody('');
-      loadSent();
+      reload();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Could not send announcement.');
     } finally {
       setSubmitting(false);
-    }
-  };
-
-  const toggleExpand = (id: string) => {
-    if (expanded === id) { setExpanded(null); return; }
-    setExpanded(id);
-    if (!recipients[id]) {
-      getSystemCommunicationRecipients(id)
-        .then((arr) => {
-          type R = Record<string, unknown>;
-          const list = Array.isArray(arr) ? (arr as R[]) : [];
-          setRecipients((prev) => ({
-            ...prev,
-            [id]: list.map((r) => ({
-              name: String(r['name'] ?? r['orgName'] ?? r['tenantName'] ?? ''),
-              email: String(r['email'] ?? r['adminEmail'] ?? ''),
-            })),
-          }));
-        })
-        .catch(() => setRecipients((prev) => ({ ...prev, [id]: [] })));
     }
   };
 
@@ -182,7 +117,9 @@ export default function SystemAnnouncementsPage() {
         <div className="rounded-[14px] bg-white p-6">
           <p className="text-[16px] font-bold">Sent Announcements</p>
           <div className="mt-4 flex flex-col gap-3">
-            {loading ? (
+            {failed ? (
+              <LoadError message="Sent announcements could not be loaded." onRetry={reload} />
+            ) : !sent ? (
               <p className="py-8 text-center text-[13px] text-brand-gray-500">Loading…</p>
             ) : sent.length === 0 ? (
               <p className="py-8 text-center text-[13px] text-brand-gray-500">
@@ -190,30 +127,23 @@ export default function SystemAnnouncementsPage() {
               </p>
             ) : (
               sent.map((item) => {
-                const isOpen = expanded === item.id;
+                const isOpen = expanded === item.batchId;
                 return (
-                  <div key={item.id} className="rounded-[10px] border border-[#f0f0f0]">
+                  <div key={item.batchId} className="rounded-[10px] border border-[#f0f0f0]">
                     <button
                       type="button"
-                      onClick={() => toggleExpand(item.id)}
+                      aria-expanded={isOpen}
+                      onClick={() => setExpanded(isOpen ? null : item.batchId)}
                       className="flex w-full items-start justify-between gap-2 p-4 text-left"
                     >
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-[13px] font-medium text-[#1a1a1a]">
-                          {item.subject}
+                          {item.subject || '—'}
                         </p>
                         <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px] text-brand-gray-500">
-                          {item.channels.map((ch) => (
-                            <span
-                              key={ch}
-                              className="rounded-full bg-[#f2f2f2] px-2 py-0.5 capitalize"
-                            >
-                              {ch}
-                            </span>
-                          ))}
-                          {item.sentAt && <span>{formatDate(item.sentAt)}</span>}
-                          {item.recipientCount > 0 && (
-                            <span>{item.recipientCount} recipients</span>
+                          {item.createdAt && <span>{formatDate(item.createdAt)}</span>}
+                          {item.totalRecipients !== undefined && (
+                            <span>{item.totalRecipients} recipients</span>
                           )}
                         </div>
                       </div>
@@ -224,30 +154,7 @@ export default function SystemAnnouncementsPage() {
                     </button>
                     {isOpen && (
                       <div className="border-t border-[#f5f5f5] px-4 pb-4 pt-3">
-                        {item.body && (
-                          <p className="mb-3 text-[13px] text-[#555]">{item.body}</p>
-                        )}
-                        {!recipients[item.id] ? (
-                          <p className="text-[12px] text-brand-gray-400">Loading recipients…</p>
-                        ) : recipients[item.id].length === 0 ? (
-                          <p className="text-[12px] text-brand-gray-400">No recipient data.</p>
-                        ) : (
-                          <ul className="flex flex-wrap gap-2">
-                            {recipients[item.id].slice(0, 8).map((r, i) => (
-                              <li
-                                key={i}
-                                className="rounded-[6px] bg-[#eef1ff] px-2 py-0.5 text-[11px] text-brand-blue"
-                              >
-                                {r.name || r.email || `Tenant ${i + 1}`}
-                              </li>
-                            ))}
-                            {recipients[item.id].length > 8 && (
-                              <li className="text-[11px] text-brand-gray-400">
-                                +{recipients[item.id].length - 8} more
-                              </li>
-                            )}
-                          </ul>
-                        )}
+                        <RecipientList batchId={item.batchId} />
                       </div>
                     )}
                   </div>
@@ -260,7 +167,7 @@ export default function SystemAnnouncementsPage() {
       {challenge && (
         <StepUpMfaDialog
           challenge={challenge}
-          onSuccess={() => { setChallenge(null); loadSent(); }}
+          onSuccess={() => { setChallenge(null); reload(); }}
           onClose={() => setChallenge(null)}
         />
       )}

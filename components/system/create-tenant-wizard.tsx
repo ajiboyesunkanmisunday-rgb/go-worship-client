@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, Check } from 'lucide-react';
 import { toast } from 'sonner';
@@ -10,15 +10,17 @@ import { Input } from '@/components/ui/input';
 import { ResultModal } from '@/components/system/result-modal';
 import { StepUpMfaDialog, isStepUpChallenge } from '@/components/shared/step-up-mfa-dialog';
 import type { StepUpMfaChallengeResponse } from '@/components/shared/step-up-mfa-dialog';
-import { provisionTenant, getSystemBillingPlans } from '@/lib/api/system';
+import { provisionTenant } from '@/lib/api/system';
+import { getPublicCountries, getPublicCurrencies } from '@/lib/api/public';
+import { useLoad } from '@/lib/api/use-load';
+import { LoadError } from '@/components/shared/load-error';
 import { ApiError } from '@/lib/api/client';
 
 /**
- * "Create New Tenant" — the 3-step wizard from the System board (778:38441,
- * "Add Tenants" row): Basic Info → Plan → Review & Confirm, then a Successful /
- * Error result modal. Full-page (inside the System portal shell), not a
- * slide-over — this matches the design, which the earlier single-page
- * tenant-form did not.
+ * "Create New Tenant" — the wizard from the System board (778:38441, "Add
+ * Tenants" row): Basic Info → Review & Confirm, then a result modal. Full-page
+ * inside the System portal shell. The design's plan step is left out because
+ * provisioning does not accept a plan.
  *
  * Domain toggle (2026-08-30 fix): the form now has a Hosted subdomain / Custom
  * domain toggle. Subdomain → bare label in `subDomain`, customDomain=null.
@@ -37,25 +39,19 @@ type Basic = {
   phone: string;
   adminName: string;
   adminEmail: string;
+  countryCode: string;
+  currency: string;
 };
-
-type Billing = 'Monthly' | 'Quarterly' | 'Annually';
-
-type Plan = { key: string; tier: string; price: string };
-
-
-const FEATURES = [
-  'Omni-channel inbox (WhatsApp, IG DM, Messenger)',
-  'Mini-store builder',
-  'Auto-payment confirmation',
-  '10 AI-agent conversations / month',
-];
 
 const STEPS = [
   { n: 1, title: 'Basic Info', sub: 'Church details' },
-  { n: 2, title: 'Plan', sub: 'Select a plan' },
-  { n: 3, title: 'Review', sub: 'Confirm details' },
+  { n: 2, title: 'Review', sub: 'Confirm details' },
 ] as const;
+
+const SELECT_CLASS =
+  'h-[48px] rounded-[8px] border border-[#e5e7eb] bg-white px-3 text-[14px] outline-none focus:border-brand-blue';
+
+const loadReference = () => Promise.all([getPublicCountries(), getPublicCurrencies()]);
 
 function Stepper({ step }: { step: number }) {
   return (
@@ -118,7 +114,8 @@ export function CreateTenantWizard() {
   const router = useRouter();
   const back = '/system/tenants';
 
-  const [plans, setPlans] = useState<Plan[]>([]);
+  const reference = useLoad(loadReference);
+  const [countries, currencies] = reference.data ?? [[], []];
   const [step, setStep] = useState(1);
   const [basic, setBasic] = useState<Basic>({
     churchName: '',
@@ -129,26 +126,10 @@ export function CreateTenantWizard() {
     phone: '',
     adminName: '',
     adminEmail: '',
+    countryCode: '',
+    currency: '',
   });
-  const [billing, setBilling] = useState<Billing>('Quarterly');
-  const [plan, setPlan] = useState<string>('professional');
 
-  useEffect(() => {
-    getSystemBillingPlans()
-      .then((arr) => {
-        const mapped: Plan[] = arr.map((p) => {
-          const rawPrice = Number(p.price ?? 0);
-          const price = rawPrice ? `$${rawPrice.toLocaleString()}` : '$0';
-          return {
-            key: String(p.code ?? p.id ?? p.planId ?? ''),
-            tier: String(p.name ?? ''),
-            price,
-          };
-        }).filter((p) => p.key && p.tier);
-        setPlans(mapped);
-      })
-      .catch(() => {});
-  }, []);
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<'success' | null>(null);
   const [challenge, setChallenge] = useState<StepUpMfaChallengeResponse | null>(null);
@@ -157,7 +138,14 @@ export function CreateTenantWizard() {
   const set = (k: keyof Basic) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setBasic((b) => ({ ...b, [k]: e.target.value }));
 
-  const selectedPlan = (plans.find((p) => p.key === plan) ?? plans[0])!;
+  const selectCountry = (countryCode: string) => {
+    const usual = countries.find((c) => c.code === countryCode)?.currencyCode;
+    setBasic((b) => ({
+      ...b,
+      countryCode,
+      currency: currencies.some((c) => c.code === usual) ? usual! : b.currency,
+    }));
+  };
 
   const domainDisplay =
     basic.domainType === 'subdomain'
@@ -178,8 +166,8 @@ export function CreateTenantWizard() {
           billingEmail: basic.churchEmail,
           subDomain: basic.domainType === 'subdomain' ? basic.subdomainLabel || undefined : undefined,
           customDomain: basic.domainType === 'custom' ? basic.customDomain || undefined : undefined,
-          countryCode: 'US',
-          currency: 'USD',
+          countryCode: basic.countryCode,
+          currency: basic.currency,
         },
         adminEmail: basic.adminEmail,
         adminDisplayName: basic.adminName,
@@ -236,26 +224,6 @@ export function CreateTenantWizard() {
             Set up a new church on the platform
           </p>
         </div>
-
-        {step === 2 && (
-          <div className="ml-auto flex rounded-full bg-[#eef1f6] p-1 text-[13px]">
-            {(['Monthly', 'Quarterly', 'Annually'] as Billing[]).map((b) => (
-              <button
-                key={b}
-                type="button"
-                onClick={() => setBilling(b)}
-                className={cn(
-                  'rounded-full px-5 py-2 transition-colors',
-                  billing === b
-                    ? 'bg-white font-medium text-black shadow-sm'
-                    : 'text-brand-gray-500'
-                )}
-              >
-                {b}
-              </button>
-            ))}
-          </div>
-        )}
       </div>
 
       <Stepper step={step} />
@@ -346,6 +314,32 @@ export function CreateTenantWizard() {
                 required
               />
             </Field>
+            <Field label={<>Country<Req /></>}>
+              <select
+                className={SELECT_CLASS}
+                value={basic.countryCode}
+                onChange={(e) => selectCountry(e.target.value)}
+                required
+              >
+                <option value="" disabled>{reference.loading ? 'Loading countries…' : 'Select a country'}</option>
+                {countries.map((c) => (
+                  <option key={c.code} value={c.code}>{c.name}</option>
+                ))}
+              </select>
+            </Field>
+            <Field label={<>Currency<Req /></>}>
+              <select
+                className={SELECT_CLASS}
+                value={basic.currency}
+                onChange={(e) => setBasic((b) => ({ ...b, currency: e.target.value }))}
+                required
+              >
+                <option value="" disabled>{reference.loading ? 'Loading currencies…' : 'Select a currency'}</option>
+                {currencies.map((c) => (
+                  <option key={c.code} value={c.code}>{c.code} — {c.name}</option>
+                ))}
+              </select>
+            </Field>
             <Field label={<>Primary Admin Name<Req /></>}>
               <Input
                 className="h-[48px] bg-white"
@@ -366,6 +360,13 @@ export function CreateTenantWizard() {
               />
             </Field>
           </div>
+          {reference.failed && (
+            <LoadError
+              className="mt-5"
+              message="The list of countries and currencies could not be loaded."
+              onRetry={reference.reload}
+            />
+          )}
           <div className="mt-8 flex justify-center">
             <Button size="lg" type="submit" className="h-[48px] w-[280px]">
               Continue
@@ -374,109 +375,8 @@ export function CreateTenantWizard() {
         </form>
       )}
 
-      {/* ---------------- Step 2: Plan ---------------- */}
+      {/* ---------------- Step 2: Review & Confirm ---------------- */}
       {step === 2 && (
-        <div className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-3">
-          {plans.length === 0 && (
-            <p className="col-span-3 py-6 text-center text-[13px] text-brand-gray-400">
-              Loading subscription plans…
-            </p>
-          )}
-          {plans.map((p) => {
-            const active = p.key === plan;
-            return (
-              <div
-                key={p.key}
-                className={cn(
-                  'flex flex-col gap-5 rounded-[16px] p-6',
-                  active
-                    ? 'bg-brand-blue text-white'
-                    : 'bg-[#f7f9fc] text-black'
-                )}
-              >
-                <div
-                  className={cn(
-                    'rounded-[12px] p-5',
-                    active ? 'bg-white/10' : 'bg-white'
-                  )}
-                >
-                  <span
-                    className={cn(
-                      'inline-block rounded-full border px-3 py-1 text-[12px]',
-                      active
-                        ? 'border-white/40'
-                        : 'border-brand-gray-300 text-brand-gray-600'
-                    )}
-                  >
-                    {p.tier}
-                  </span>
-                  <p className="mt-4 text-[34px] font-bold leading-none">
-                    {p.price}
-                    <span
-                      className={cn(
-                        'ml-1 text-[13px] font-normal',
-                        active ? 'text-white/70' : 'text-brand-gray-500'
-                      )}
-                    >
-                      /{' '}
-                      {billing === 'Annually'
-                        ? 'Year'
-                        : billing === 'Monthly'
-                        ? 'Month'
-                        : 'Quarter'}
-                    </span>
-                  </p>
-                  <p
-                    className={cn(
-                      'mt-2 text-[13px]',
-                      active ? 'text-white/70' : 'text-brand-gray-500'
-                    )}
-                  >
-                    Perfect for getting started.
-                  </p>
-                </div>
-
-                <div>
-                  <p className="text-[14px] font-bold">Features You&apos;ll Love:</p>
-                  <ul className="mt-3 flex flex-col gap-2.5">
-                    {FEATURES.map((f) => (
-                      <li
-                        key={f}
-                        className={cn(
-                          'flex gap-2 text-[12px]',
-                          active ? 'text-white/90' : 'text-[#333]'
-                        )}
-                      >
-                        <span aria-hidden>•</span>
-                        {f}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <Button
-                  size="lg"
-                  variant={active ? 'outline' : 'default'}
-                  className={cn(
-                    'mt-auto h-[48px] w-full',
-                    active &&
-                      'border-white bg-white text-brand-blue hover:bg-white/90'
-                  )}
-                  onClick={() => {
-                    setPlan(p.key);
-                    setStep(3);
-                  }}
-                >
-                  Continue
-                </Button>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {/* ---------------- Step 3: Review & Confirm ---------------- */}
-      {step === 3 && (
         <div className="mt-10">
           <h2 className="text-[18px] font-bold text-brand-blue">
             Review &amp; Confirm
@@ -489,31 +389,15 @@ export function CreateTenantWizard() {
               value={basic.domainType === 'subdomain' ? 'Hosted subdomain' : 'Custom domain'}
             />
             <Review label="Church Email" value={basic.churchEmail || '—'} />
+            <Review label="Country" value={countries.find((c) => c.code === basic.countryCode)?.name ?? basic.countryCode} />
+            <Review label="Currency" value={basic.currency} />
             <Review label="Primary Admin" value={basic.adminName || '—'} />
             <Review label="Primary Admin email" value={basic.adminEmail || '—'} />
           </div>
 
-          <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-[14px] bg-[#f7f9fc] px-6 py-6">
-            <div>
-              <p className="text-[16px] font-bold text-brand-blue">
-                Selected Plan
-              </p>
-              <span className="mt-2 inline-block rounded-full border border-brand-blue/30 px-3 py-1 text-[12px] text-brand-blue">
-                {selectedPlan.tier}
-              </span>
-            </div>
-            <p className="text-[30px] font-bold">
-              {selectedPlan.price}
-              <span className="ml-1 text-[13px] font-normal text-brand-gray-500">
-                /{' '}
-                {billing === 'Annually'
-                  ? 'Year'
-                  : billing === 'Monthly'
-                  ? 'Month'
-                  : 'Quarter'}
-              </span>
-            </p>
-          </div>
+          <p className="mt-8 rounded-[14px] bg-[#f7f9fc] px-6 py-4 text-[13px] text-brand-gray-500">
+            Creating the tenant does not assign a subscription plan.
+          </p>
 
           {enrollError && (
             <div className="mt-6 rounded-[10px] border border-amber-200 bg-amber-50 px-4 py-3 text-[14px] text-amber-700">
@@ -537,7 +421,7 @@ export function CreateTenantWizard() {
       <ResultModal
         variant="success"
         open={result === 'success'}
-        onOpenChange={(v) => !v && setResult(null)}
+        onOpenChange={(v) => !v && router.push(back)}
         message="Your tenant was successfully created on the platform."
         actionLabel="View Details"
         onAction={() => router.push(back)}

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { Download, MoreHorizontal, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -12,8 +12,11 @@ import {
   getSystemAuditPaymentGatewayChanges,
   getSystemAuditEventById,
   systemAuditExportUrl,
+  type SystemAuditEvent,
 } from '@/lib/api/system';
+import { useLoad } from '@/lib/api/use-load';
 import { toast } from 'sonner';
+import { LoadError } from '@/components/shared/load-error';
 
 /**
  * System → Audit Logs (778:38441). Matches the design: heading + "Track all
@@ -31,7 +34,6 @@ type Log = {
   details: string;
   ip: string;
   time: string;
-  category?: string;
 };
 
 type AuditTab = 'All activity' | 'Sensitive actions' | 'Roles & permissions' | 'Payment gateways';
@@ -43,45 +45,12 @@ const AUDIT_TABS: AuditTab[] = [
   'Payment gateways',
 ];
 
-const TAB_CATEGORY: Record<AuditTab, string | null> = {
-  'All activity':        null,
-  'Sensitive actions':   'SENSITIVE',
-  'Roles & permissions': 'ROLES_PERMISSIONS',
-  'Payment gateways':    'PAYMENT_GATEWAY',
+const FETCHERS: Record<AuditTab, () => Promise<SystemAuditEvent[]>> = {
+  'All activity':        getSystemAuditEventsRecent,
+  'Sensitive actions':   getSystemAuditSensitiveActions,
+  'Roles & permissions': getSystemAuditRolePermissionChanges,
+  'Payment gateways':    getSystemAuditPaymentGatewayChanges,
 };
-
-function matchesTab(log: Log, tab: AuditTab): boolean {
-  if (tab === 'All activity') return true;
-  const action   = (log.action ?? '').toUpperCase();
-  const resource = (log.resource ?? '').toUpperCase();
-  const cat      = (log.category ?? '').toUpperCase();
-  if (tab === 'Sensitive actions') {
-    if (cat === 'SENSITIVE') return true;
-    return (
-      action.includes('DELETE') || action.includes('SUSPEND') ||
-      action.includes('DISABLE') || action.includes('REVOKE') ||
-      action.includes('REMOVE') || log.action === 'Deleted' ||
-      log.action === 'Suspended'
-    );
-  }
-  if (tab === 'Roles & permissions') {
-    if (cat === 'ROLES_PERMISSIONS') return true;
-    return (
-      resource.includes('ROLE') || resource.includes('PERMISSION') ||
-      resource.includes('MFA') || resource.includes('POLICY') ||
-      resource.includes('ACCESS')
-    );
-  }
-  if (tab === 'Payment gateways') {
-    if (cat === 'PAYMENT_GATEWAY') return true;
-    return (
-      resource.includes('PAYMENT') || resource.includes('BILLING') ||
-      resource.includes('GATEWAY') || resource.includes('TRANSACTION') ||
-      resource.includes('INVOICE') || resource.includes('SUBSCRIPTION')
-    );
-  }
-  return true;
-}
 
 const ACTION_BADGE: Record<string, string> = {
   Created: 'bg-[#eafaf0] text-[#22a45d]',
@@ -123,64 +92,31 @@ function fmtLogDate(iso?: string): string {
   } catch { return iso; }
 }
 
-function mapLogRow(e: Record<string, unknown>): Log {
+function mapLogRow(e: SystemAuditEvent): Log {
   return {
-    id:       String(e['id'] ?? e['eventId'] ?? e['auditId'] ?? ''),
-    action:   normalizeAction(String(e['action'] ?? e['eventType'] ?? e['type'] ?? '')),
-    resource: String(e['resource'] ?? e['resourceType'] ?? e['entityType'] ?? e['target'] ?? ''),
-    user:     String(e['performedBy'] ?? e['actor'] ?? e['username'] ?? e['user'] ?? e['userId'] ?? 'Administrator'),
-    details:  String(e['description'] ?? e['details'] ?? e['message'] ?? ''),
-    ip:       String(e['ipAddress'] ?? e['ip'] ?? ''),
-    time:     fmtLogDate(String(e['createdAt'] ?? e['timestamp'] ?? e['eventTime'] ?? '')),
-    category: String(e['category'] ?? e['auditCategory'] ?? ''),
+    id:       e.id,
+    action:   normalizeAction(e.action ?? ''),
+    resource: e.resourceType ?? e.resourceId ?? '—',
+    user:     e.username ?? e.userId ?? '—',
+    details:  e.summary ?? '—',
+    ip:       e.ipAddress ?? '—',
+    time:     fmtLogDate(e.createdAt) || '—',
   };
 }
 
-function parseArr(data: unknown): Record<string, unknown>[] {
-  type R = Record<string, unknown>;
-  if (Array.isArray(data)) return data as R[];
-  if (!data || typeof data !== 'object') return [];
-  const d = data as R;
-  for (const k of ['content', 'data', 'items', 'events', 'logs', 'results']) {
-    if (Array.isArray(d[k])) return d[k] as R[];
+/** Mounted once per tab, so one tab's events are never shown under another. */
+function AuditTable({ tab, onOpen }: { tab: AuditTab; onOpen: (log: Log) => void }) {
+  const events = useLoad(FETCHERS[tab]);
+
+  if (events.failed) {
+    return <LoadError message="Audit logs could not be loaded." onRetry={events.reload} />;
   }
-  return [];
-}
+  if (!events.data) {
+    return <p className="py-10 text-center text-[14px] text-brand-gray-500">Loading…</p>;
+  }
 
-export default function SystemAuditLogsPage() {
-  const [selected, setSelected] = useState<Log | null>(null);
-  const [selectedDetail, setSelectedDetail] = useState<Record<string, unknown> | null>(null);
-  const [logs, setLogs] = useState<Log[]>([]);
-  const [activeTab, setActiveTab] = useState<AuditTab>('All activity');
-
-  const loadLogs = (tab: AuditTab) => {
-    const fetchers: Record<AuditTab, () => Promise<unknown[]>> = {
-      'All activity':        () => getSystemAuditEventsRecent(),
-      'Sensitive actions':   () => getSystemAuditSensitiveActions(),
-      'Roles & permissions': () => getSystemAuditRolePermissionChanges(),
-      'Payment gateways':    () => getSystemAuditPaymentGatewayChanges(),
-    };
-    fetchers[tab]()
-      .then((arr) => {
-        const rows = arr.map((e) => mapLogRow(e as Record<string, unknown>)).filter((l) => l.action || l.resource);
-        setLogs(rows);
-      })
-      .catch(() => { toast.error('Could not load audit logs.'); });
-  };
-
-  useEffect(() => {
-    loadLogs('All activity');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const handleTab = (tab: AuditTab) => {
-    setActiveTab(tab);
-    loadLogs(tab);
-  };
-
-  const visibleLogs = logs.filter((l) => matchesTab(l, activeTab));
-
-  const rows: SmartRow[] = visibleLogs.map((l) => ({
+  const logs = events.data.map(mapLogRow);
+  const rows: SmartRow[] = logs.map((l) => ({
     group: l.action,
     text: [l.action, l.resource, l.user, l.details, l.ip, l.time],
     cells: [
@@ -193,15 +129,7 @@ export default function SystemAuditLogsPage() {
       <button
         key="m"
         type="button"
-        onClick={() => {
-          setSelected(l);
-          setSelectedDetail(null);
-          if (l.id) {
-            getSystemAuditEventById(l.id)
-              .then((d) => setSelectedDetail(d as Record<string, unknown>))
-              .catch(() => {});
-          }
-        }}
+        onClick={() => onOpen(l)}
         aria-label="Log details"
         className="flex size-7 items-center justify-center rounded-full hover:bg-[#eef1f6]"
       >
@@ -210,7 +138,30 @@ export default function SystemAuditLogsPage() {
     ],
   }));
 
-  const filterOptions = [...new Set(visibleLogs.map((l) => l.action))].filter(Boolean);
+  return (
+    <SmartTable
+      headers={['Action', 'Resource', 'User', 'Details', 'IP Address', 'Timestamp', '']}
+      rows={rows}
+      filterOptions={[...new Set(logs.map((l) => l.action))].filter(Boolean)}
+      filterAll="All actions"
+    />
+  );
+}
+
+export default function SystemAuditLogsPage() {
+  const [selected, setSelected] = useState<Log | null>(null);
+  const [selectedDetail, setSelectedDetail] = useState<Record<string, unknown> | null>(null);
+  const [activeTab, setActiveTab] = useState<AuditTab>('All activity');
+
+  const openLog = (log: Log) => {
+    setSelected(log);
+    setSelectedDetail(null);
+    if (log.id) {
+      getSystemAuditEventById(log.id)
+        .then((d) => setSelectedDetail(d as Record<string, unknown>))
+        .catch(() => toast.error('The full record could not be loaded.'));
+    }
+  };
 
   return (
     <div className="flex flex-col gap-5">
@@ -236,7 +187,7 @@ export default function SystemAuditLogsPage() {
           <button
             key={t}
             type="button"
-            onClick={() => handleTab(t)}
+            onClick={() => setActiveTab(t)}
             className={cn(
               'rounded-full px-4 py-1.5 transition-colors',
               t === activeTab
@@ -249,20 +200,7 @@ export default function SystemAuditLogsPage() {
         ))}
       </div>
 
-      <SmartTable
-        headers={[
-          'Action',
-          'Resource',
-          'User',
-          'Details',
-          'IP Address',
-          'Timestamp',
-          '',
-        ]}
-        rows={rows}
-        filterOptions={filterOptions.length > 0 ? filterOptions : ['Created', 'Updated', 'Suspended', 'Deleted']}
-        filterAll="All actions"
-      />
+      <AuditTable key={activeTab} tab={activeTab} onOpen={openLog} />
 
       <Dialog.Root
         open={!!selected}

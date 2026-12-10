@@ -1,5 +1,6 @@
 'use client';
 
+import { LoadError } from '@/components/shared/load-error';
 import { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
@@ -12,6 +13,7 @@ import {
 } from '@/lib/api/system';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
+import { StepUpMfaDialog, isStepUpChallenge, type StepUpMfaChallengeResponse } from '@/components/shared/step-up-mfa-dialog';
 
 const PAGE_META: Record<string, string> = {
   terms:     'Terms and conditions',
@@ -32,12 +34,15 @@ export default function SitePageEditPage() {
   const [mode, setMode] = useState<'TEXT' | 'DOCUMENT'>('TEXT');
   const [uploadId, setUploadId] = useState('');
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
+  const [challenge, setChallenge] = useState<StepUpMfaChallengeResponse | null>(null);
 
   const reload = useCallback(async () => {
     setLoading(true);
+    setLoadFailed(false);
     setError('');
     try {
       const rows = await getSystemSitePages();
@@ -54,8 +59,8 @@ export default function SitePageEditPage() {
         setBody('');
         setMode('TEXT');
       }
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to load page.');
+    } catch {
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -101,7 +106,11 @@ export default function SitePageEditPage() {
       if (new TextEncoder().encode(JSON.stringify(payload)).length > 56000) {
         throw new Error('Text is too large. Upload it as a PDF or Word DOCX document instead.');
       }
-      await updateSystemSitePage(slug, payload);
+      const result = await updateSystemSitePage(slug, payload);
+      if (isStepUpChallenge(result)) {
+        setChallenge(result);
+        return;
+      }
       setUploadId('');
       setNotice(published ? 'Page published.' : 'Draft saved. This page is not public.');
       await reload();
@@ -157,6 +166,9 @@ export default function SitePageEditPage() {
 
       {loading ? (
         <div className="rounded-[16px] bg-white p-10 text-center text-[13px] text-[#999]">Loading…</div>
+      ) : loadFailed ? (
+        // Saving a page that did not load would overwrite it with an empty form.
+        <LoadError message="This page could not be loaded." onRetry={() => void reload()} />
       ) : (
         <div className="rounded-[16px] bg-white p-6">
           <div className="mb-4 flex flex-col gap-1.5">
@@ -234,7 +246,7 @@ export default function SitePageEditPage() {
           )}
 
           <p className="mt-4 text-[12px] text-[#999]">
-            Publishing makes the content visible to everyone. Saving as a draft hides the page.
+            Publishing marks the content as public. Saving as a draft marks it as not public.
           </p>
 
           <div className="mt-5 flex flex-wrap items-center gap-3">
@@ -268,6 +280,14 @@ export default function SitePageEditPage() {
             )}
           </div>
         </div>
+      )}
+
+      {challenge && (
+        <StepUpMfaDialog
+          challenge={challenge}
+          onSuccess={() => { setChallenge(null); setUploadId(''); void reload(); }}
+          onClose={() => setChallenge(null)}
+        />
       )}
     </div>
   );

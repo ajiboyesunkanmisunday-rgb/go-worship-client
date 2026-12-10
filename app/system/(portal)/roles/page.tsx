@@ -14,29 +14,20 @@ import {
   getSystemPermissionById,
   getSystemPermissionByCode,
   getSystemPermissionsByType,
+  activeLabel,
   type SystemRole,
   type SystemPermission,
 } from '@/lib/api/system';
+import { useLoad } from '@/lib/api/use-load';
+import { LoadError } from '@/components/shared/load-error';
 import { toast } from 'sonner';
 import { StepUpMfaDialog, isStepUpChallenge, type StepUpMfaChallengeResponse } from '@/components/shared/step-up-mfa-dialog';
 
-type Role = {
-  id: string;
-  name: string;
-  type: string;
-  scope: string;
-  permissionCount: number;
-  status: string;
-};
-
-type Permission = {
-  id: string;
-  name: string;
-  category: string;
-  scope: string;
-  description: string;
-  status: string;
-};
+function statusClass(status: string) {
+  if (status === 'Active') return 'bg-[#e7f7ee] text-[#34a853]';
+  if (status === 'Inactive') return 'bg-[#fde8e8] text-[#eb0000]';
+  return 'bg-[#f2f2f2] text-[#555]';
+}
 
 function EmptyState({ label }: { label: string }) {
   return (
@@ -45,6 +36,25 @@ function EmptyState({ label }: { label: string }) {
         <ClipboardList className="size-7 text-[#bbb]" />
       </div>
       <p className="text-[14px] text-[#888]">No {label} found</p>
+    </div>
+  );
+}
+
+function PermDetail({ permId }: { permId: string }) {
+  const { data: perm, failed, reload } = useLoad(useCallback(() => getSystemPermissionById(permId), [permId]));
+
+  if (failed) {
+    return <LoadError className="mt-5" message="This permission could not be loaded." onRetry={reload} />;
+  }
+  if (!perm) {
+    return <div className="flex justify-center py-8"><Loader2 className="size-6 animate-spin text-brand-blue" /></div>;
+  }
+  return (
+    <div className="mt-5 flex flex-col gap-4">
+      <InfoRow label="Name" value={String(perm.name ?? '')} />
+      <InfoRow label="Code" value={String(perm.code ?? '')} />
+      <InfoRow label="Type" value={String(perm.permissionType ?? '')} />
+      <InfoRow label="Description" value={String(perm.description ?? '')} />
     </div>
   );
 }
@@ -58,12 +68,6 @@ function PermDetailModal({
   open: boolean;
   onClose: () => void;
 }) {
-  const [perm, setPerm] = useState<SystemPermission | null>(null);
-  useEffect(() => {
-    if (!permId || !open) return;
-    getSystemPermissionById(permId).then(setPerm).catch(() => {});
-  }, [permId, open]);
-
   return (
     <Dialog.Root open={open} onOpenChange={(v) => { if (!v) onClose(); }}>
       <Dialog.Portal>
@@ -75,16 +79,7 @@ function PermDetailModal({
               <X className="size-4" />
             </Dialog.Close>
           </div>
-          {perm ? (
-            <div className="mt-5 flex flex-col gap-4">
-              <InfoRow label="Name" value={String(perm.name ?? '')} />
-              <InfoRow label="Code" value={String(perm.code ?? '')} />
-              <InfoRow label="Type / Category" value={String(perm.type ?? '')} />
-              <InfoRow label="Description" value={String(perm.description ?? '')} />
-            </div>
-          ) : (
-            <div className="flex justify-center py-8"><Loader2 className="size-6 animate-spin text-brand-blue" /></div>
-          )}
+          {permId && <PermDetail key={permId} permId={permId} />}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
@@ -185,7 +180,7 @@ function RoleDetailDrawer({
   };
 
   const grouped = allPerms.reduce<Record<string, SystemPermission[]>>((acc, p) => {
-    const cat = String(p.type ?? 'Other');
+    const cat = String(p.resource ?? 'Other');
     (acc[cat] ??= []).push(p);
     return acc;
   }, {});
@@ -235,10 +230,10 @@ function RoleDetailDrawer({
               <div className="flex flex-1 flex-col gap-0 overflow-y-auto px-6 py-5">
                 <div className="mb-4 flex flex-col gap-2">
                   <InfoRow label="Code" value={String(role?.code ?? '')} />
-                  <InfoRow label="Scope" value={String(role?.authorityScope ?? role?.type ?? '')} />
+                  <InfoRow label="Scope" value={String(role?.authorityScope ?? '')} />
                   <InfoRow label="Authority" value={String(role?.authority ?? '')} />
                   <InfoRow label="Role type" value={String(role?.roleType ?? '')} />
-                  <InfoRow label="Status" value={role?.active === false ? 'Inactive' : 'Active'} />
+                  <InfoRow label="Status" value={activeLabel(role?.active)} />
                 </div>
 
                 <p className="mt-4 text-[13px] font-semibold text-[#333]">
@@ -349,10 +344,9 @@ function InfoRow({ label, value }: { label: string; value: string }) {
 
 export default function SystemRolesPage() {
   const [activeTab, setActiveTab] = useState<'Roles' | 'Permissions'>('Roles');
-  const [roles, setRoles] = useState<Role[]>([]);
-  const [rawRoles, setRawRoles] = useState<SystemRole[]>([]);
-  const [permissions, setPermissions] = useState<Permission[]>([]);
-  const [loading, setLoading] = useState(true);
+  const roleList = useLoad(getSystemRoles);
+  const permissionList = useLoad(getSystemPermissions);
+  const [filteredByType, setFilteredByType] = useState<SystemPermission[] | null>(null);
   const [selectedRoleId, setSelectedRoleId] = useState<string | null>(null);
   const [selectedPermId, setSelectedPermId] = useState<string | null>(null);
   const [roleDrawerOpen, setRoleDrawerOpen] = useState(false);
@@ -361,37 +355,26 @@ export default function SystemRolesPage() {
   const [permCodeSearch, setPermCodeSearch] = useState('');
   const [permCodeResult, setPermCodeResult] = useState<SystemPermission | null>(null);
 
-  const loadAll = useCallback(() => {
-    getSystemRoles()
-      .then((arr) => {
-        setRawRoles(arr);
-        setRoles(arr.map((r) => ({
-          id: String(r.id ?? r.code ?? ''),
-          name: String(r.name ?? r.code ?? ''),
-          type: String(r.type ?? 'System'),
-          scope: 'Platform',
-          permissionCount: 0,
-          status: r.active === false ? 'Inactive' : 'Active',
-        })).filter((r) => r.name));
-      })
-      .catch(() => {})
-      .finally(() => setLoading(false));
+  const roles = (roleList.data ?? [])
+    .map((r) => ({
+      id: String(r.id ?? r.code ?? ''),
+      name: String(r.name ?? r.code ?? ''),
+      type: String(r.roleType ?? '—'),
+      scope: String(r.authorityScope ?? '—'),
+      status: activeLabel(r.active),
+    }))
+    .filter((r) => r.name);
 
-    getSystemPermissions()
-      .then((arr) => {
-        setPermissions(arr.map((p) => ({
-          id: String(p.id ?? p.code ?? ''),
-          name: String(p.name ?? p.code ?? ''),
-          category: String(p.type ?? ''),
-          scope: 'System',
-          description: String(p.description ?? ''),
-          status: 'Active',
-        })).filter((p) => p.name));
-      })
-      .catch(() => {});
-  }, []);
-
-  useEffect(() => { loadAll(); }, [loadAll]);
+  const permissions = (filteredByType ?? permissionList.data ?? [])
+    .map((p) => ({
+      id: String(p.id ?? p.code ?? ''),
+      name: String(p.name ?? p.code ?? ''),
+      category: String(p.resource ?? '—'),
+      scope: String(p.authorityScope ?? '—'),
+      description: String(p.description ?? ''),
+      status: activeLabel(p.active),
+    }))
+    .filter((p) => p.name);
 
   const openRoleDrawer = (id: string) => {
     setSelectedRoleId(id);
@@ -404,18 +387,9 @@ export default function SystemRolesPage() {
   };
 
   const handleFilterByType = async (type: string) => {
-    if (!type) { loadAll(); return; }
+    if (!type) { setFilteredByType(null); return; }
     try {
-      const arr = await getSystemPermissionsByType(type);
-      const mapped: Permission[] = (arr as SystemPermission[]).map((p) => ({
-        id: String(p.id ?? p.code ?? ''),
-        name: String(p.name ?? p.code ?? ''),
-        category: String(p.type ?? type),
-        scope: 'System',
-        description: String(p.description ?? ''),
-        status: 'Active',
-      })).filter((p) => p.name);
-      setPermissions(mapped);
+      setFilteredByType(await getSystemPermissionsByType(type));
     } catch { toast.error('Could not filter permissions.'); }
   };
 
@@ -429,7 +403,7 @@ export default function SystemRolesPage() {
 
   const roleRows: SmartRow[] = roles.map((r) => ({
     group: r.status,
-    text: [r.name, r.type, r.scope, String(r.permissionCount), r.status],
+    text: [r.name, r.type, r.scope, r.status],
     cells: [
       <span key="n" className="flex items-center gap-2 font-medium">
         <span className="flex size-7 items-center justify-center rounded-[6px] bg-[#e9f0ff]">
@@ -439,13 +413,9 @@ export default function SystemRolesPage() {
       </span>,
       <span key="t" className="text-brand-gray-500">{r.type}</span>,
       <span key="sc" className="rounded-full bg-[#f2f2f2] px-2 py-0.5 text-[11px] text-[#555]">{r.scope}</span>,
-      <span key="p">{r.permissionCount}</span>,
       <span
         key="s"
-        className={cn(
-          'rounded-full px-2.5 py-1 text-[11px] font-medium',
-          r.status === 'Active' ? 'bg-[#e7f7ee] text-[#34a853]' : 'bg-[#fde8e8] text-[#eb0000]'
-        )}
+        className={cn('rounded-full px-2.5 py-1 text-[11px] font-medium', statusClass(r.status))}
       >
         {r.status}
       </span>,
@@ -469,7 +439,7 @@ export default function SystemRolesPage() {
       <span key="c" className="text-brand-gray-500">{p.category}</span>,
       <span key="sc" className="rounded-full bg-[#f2f2f2] px-2 py-0.5 text-[11px] text-[#555]">{p.scope}</span>,
       <span key="d" className="max-w-[260px] text-brand-gray-500">{p.description}</span>,
-      <span key="s" className="rounded-full bg-[#e7f7ee] px-2.5 py-1 text-[11px] font-medium text-[#34a853]">
+      <span key="s" className={cn('rounded-full px-2.5 py-1 text-[11px] font-medium', statusClass(p.status))}>
         {p.status}
       </span>,
       <span key="a" className="flex items-center gap-3 text-[12px] font-medium">
@@ -512,20 +482,22 @@ export default function SystemRolesPage() {
                   : 'bg-[#f2f2f2] text-brand-gray-500 hover:bg-[#e6e6e6]'
               )}
             >
-              {t} {t === 'Roles' ? roles.length : permissions.length}
+              {t} {t === 'Roles' ? roleList.data && roles.length : permissionList.data && permissions.length}
             </button>
           ))}
         </div>
       </div>
 
       {activeTab === 'Roles' ? (
-        loading ? (
+        roleList.loading ? (
           <div className="rounded-[14px] bg-white p-8 text-center text-[14px] text-brand-gray-400">Loading roles…</div>
+        ) : roleList.failed ? (
+          <LoadError message="Roles could not be loaded." onRetry={roleList.reload} />
         ) : roles.length === 0 ? (
           <div className="rounded-[14px] bg-white p-6"><EmptyState label="roles" /></div>
         ) : (
           <SmartTable
-            headers={['Role', 'Type', 'Scope', 'Permissions', 'Status', 'Action']}
+            headers={['Role', 'Type', 'Scope', 'Status', 'Action']}
             rows={roleRows}
             filterOptions={['Active', 'Inactive']}
             filterAll="All roles"
@@ -557,23 +529,29 @@ export default function SystemRolesPage() {
             <div className="mb-3 rounded-[10px] border border-[#ddd] bg-white p-3 text-[12px] flex items-center justify-between">
               <div>
                 <span className="font-semibold">{permCodeResult.name ?? permCodeResult.code}</span>
-                {permCodeResult.type && <span className="ml-2 text-brand-gray-500">({permCodeResult.type})</span>}
+                {permCodeResult.permissionType && <span className="ml-2 text-brand-gray-500">({permCodeResult.permissionType})</span>}
                 {permCodeResult.description && <p className="text-brand-gray-500 mt-0.5">{permCodeResult.description}</p>}
               </div>
               <button type="button" onClick={() => setPermCodeResult(null)} className="text-brand-gray-400 hover:text-[#333]"><X className="size-4" /></button>
             </div>
           )}
-          <SmartTable
-            headers={['Permission', 'Category', 'Scope', 'Description', 'Status', 'Action']}
-            rows={permRows}
-            filterAll="All categories"
-          />
+          {permissionList.loading ? (
+            <div className="rounded-[14px] bg-white p-8 text-center text-[14px] text-brand-gray-400">Loading permissions…</div>
+          ) : permissionList.failed ? (
+            <LoadError message="Permissions could not be loaded." onRetry={permissionList.reload} />
+          ) : (
+            <SmartTable
+              headers={['Permission', 'Category', 'Scope', 'Description', 'Status', 'Action']}
+              rows={permRows}
+              filterAll="All categories"
+            />
+          )}
         </>
       )}
 
       <RoleDetailDrawer
         roleId={selectedRoleId}
-        preloadedRole={rawRoles.find((r) => String(r.id ?? r.code ?? '') === selectedRoleId) ?? null}
+        preloadedRole={roleList.data?.find((r) => String(r.id ?? r.code ?? '') === selectedRoleId) ?? null}
         open={roleDrawerOpen}
         onClose={() => setRoleDrawerOpen(false)}
       />

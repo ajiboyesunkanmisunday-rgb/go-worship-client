@@ -12,6 +12,7 @@ import {
   type InAppConversation,
   type InAppCommunication,
 } from '@/lib/api/auth';
+import { LoadError } from '@/components/shared/load-error';
 import { useCommunications } from '@/components/shared/communications-provider';
 import { cn } from '@/lib/utils';
 
@@ -67,7 +68,9 @@ export default function SystemMessagesPage() {
   const [selected, setSelected] = useState<string | undefined>();
   const [messages, setMessages] = useState<InAppCommunication[]>([]);
   const [loading, setLoading] = useState(true);
+  const [listFailed, setListFailed] = useState(false);
   const [messagesLoading, setMessagesLoading] = useState(false);
+  const [messagesFailed, setMessagesFailed] = useState(false);
   const [reply, setReply] = useState('');
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState('');
@@ -76,6 +79,7 @@ export default function SystemMessagesPage() {
   const [composing, setComposing] = useState(false);
   const [targets, setTargets] = useState<TargetOption[]>([]);
   const [targetsLoading, setTargetsLoading] = useState(false);
+  const [targetsFailed, setTargetsFailed] = useState(false);
   const [selectedTarget, setSelectedTarget] = useState<TargetOption | null>(null);
   const [firstMessage, setFirstMessage] = useState('');
   const [firstSubject, setFirstSubject] = useState('');
@@ -85,6 +89,7 @@ export default function SystemMessagesPage() {
 
   const loadConversations = (autoSelectId?: string) => {
     setLoading(true);
+    setListFailed(false);
     getInAppConversations()
       .then((data) => {
         const filtered = data.filter((c) => (c.channel ?? 'CHAT') === 'MESSAGE');
@@ -95,12 +100,13 @@ export default function SystemMessagesPage() {
           setSelected(filtered[0].id);
         }
       })
-      .catch(() => setConversations([]))
+      .catch(() => setListFailed(true))
       .finally(() => setLoading(false));
   };
 
   const loadMessages = (id: string) => {
     setMessagesLoading(true);
+    setMessagesFailed(false);
     getInAppConversation(id)
       .then((msgs) => {
         setMessages(msgs);
@@ -108,7 +114,10 @@ export default function SystemMessagesPage() {
           if (!m.read && m.receiptId) markInAppReceiptRead(m.receiptId).catch(() => {});
         });
       })
-      .catch(() => setMessages([]))
+      .catch(() => {
+        setMessages([]);
+        setMessagesFailed(true);
+      })
       .finally(() => setMessagesLoading(false));
   };
 
@@ -128,7 +137,7 @@ export default function SystemMessagesPage() {
 
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selected || !reply.trim()) return;
+    if (sending || !selected || !reply.trim()) return;
     setSending(true);
     setSendError('');
     try {
@@ -155,10 +164,15 @@ export default function SystemMessagesPage() {
     setFirstSubject('');
     setComposeError('');
     setComposing(true);
+    loadTargets();
+  };
+
+  const loadTargets = () => {
     setTargetsLoading(true);
+    setTargetsFailed(false);
     getInAppConversationTargets('MESSAGE')
       .then((data) => setTargets(data))
-      .catch(() => setTargets([]))
+      .catch(() => setTargetsFailed(true))
       .finally(() => setTargetsLoading(false));
   };
 
@@ -218,6 +232,10 @@ export default function SystemMessagesPage() {
             {loading ? (
               <div className="flex flex-1 items-center justify-center">
                 <span className="text-[13px] text-brand-gray-400">Loading…</span>
+              </div>
+            ) : listFailed ? (
+              <div className="p-4">
+                <LoadError message="Messages could not be loaded." onRetry={() => loadConversations()} />
               </div>
             ) : conversations.length === 0 ? (
               <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
@@ -293,6 +311,10 @@ export default function SystemMessagesPage() {
                   </p>
                   {targetsLoading ? (
                     <p className="px-5 py-4 text-[13px] text-brand-gray-400">Loading recipients…</p>
+                  ) : targetsFailed ? (
+                    <div className="px-5 py-4">
+                      <LoadError message="Recipients could not be loaded." onRetry={loadTargets} />
+                    </div>
                   ) : targets.length === 0 ? (
                     <p className="px-5 py-4 text-[13px] text-brand-gray-400">No eligible recipients available.</p>
                   ) : (
@@ -389,6 +411,8 @@ export default function SystemMessagesPage() {
               <div className="flex flex-1 flex-col gap-2 overflow-y-auto px-5 py-4">
                 {messagesLoading ? (
                   <p className="text-center text-[13px] text-brand-gray-400">Loading…</p>
+                ) : messagesFailed ? (
+                  <LoadError message="This conversation could not be loaded." onRetry={() => loadMessages(selected)} />
                 ) : messages.length === 0 ? (
                   <p className="text-center text-[13px] text-brand-gray-400">No messages yet.</p>
                 ) : (

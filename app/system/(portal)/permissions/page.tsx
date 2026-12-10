@@ -1,14 +1,18 @@
 'use client';
 
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { SmartTable, type SmartRow } from '@/components/shared/smart-table';
 import { Info, KeyRound, Loader2, Search, X } from 'lucide-react';
 import * as Dialog from '@radix-ui/react-dialog';
 import {
   getSystemPermissions,
   getSystemPermissionById,
+  activeLabel,
   type SystemPermission,
 } from '@/lib/api/system';
+import { useLoad } from '@/lib/api/use-load';
+import { LoadError } from '@/components/shared/load-error';
+import { cn } from '@/lib/utils';
 
 type PermRow = {
   id: string;
@@ -81,7 +85,7 @@ function PermissionDetailModal({
             <div className="mt-5 flex flex-col gap-0">
               <InfoRow label="Name" value={String(perm.name ?? '')} />
               <InfoRow label="Code" value={String(perm.code ?? '')} />
-              <InfoRow label="Scope" value={String(perm.scope ?? perm.type ?? '')} />
+              <InfoRow label="Scope" value={String(perm.authorityScope ?? '')} />
               <InfoRow label="Authority" value={String(perm.authority ?? perm.code ?? '')} />
               <InfoRow label="Resource" value={String(perm.resource ?? '')} />
               <InfoRow label="HTTP method" value={String(perm.httpMethod ?? '')} />
@@ -96,34 +100,25 @@ function PermissionDetailModal({
 }
 
 export default function SystemPermissionsPage() {
-  const [permissions, setPermissions] = useState<PermRow[]>([]);
-  const [rawPermissions, setRawPermissions] = useState<SystemPermission[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { data, loading, failed, reload } = useLoad(getSystemPermissions);
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
 
-  const load = useCallback(() => {
-    getSystemPermissions()
-      .then((arr) => {
-        setRawPermissions(arr);
-        const rows: PermRow[] = arr
-          .map((p) => ({
-            id: String(p.id ?? p.code ?? ''),
-            name: String(p.name ?? p.code ?? ''),
-            code: String(p.code ?? ''),
-            scope: String(p.scope ?? p.type ?? ''),
-            authority: String(p.authority ?? p.code ?? ''),
-            status: 'Active',
-          }))
-          .filter((p) => p.name);
-        setPermissions(rows);
-      })
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, []);
-
-  useEffect(() => { load(); }, [load]);
+  const permissions: PermRow[] = useMemo(
+    () =>
+      (data ?? [])
+        .map((p) => ({
+          id: String(p.id ?? p.code ?? ''),
+          name: String(p.name ?? p.code ?? ''),
+          code: String(p.code ?? ''),
+          scope: String(p.authorityScope ?? ''),
+          authority: String(p.authority ?? p.code ?? ''),
+          status: activeLabel(p.active),
+        }))
+        .filter((p) => p.name),
+    [data],
+  );
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase().trim();
@@ -150,7 +145,13 @@ export default function SystemPermissionsPage() {
       <span key="c" className="font-mono text-[11px] text-brand-gray-500">{p.code || '—'}</span>,
       <span key="sc" className="rounded-full bg-[#f2f2f2] px-2 py-0.5 text-[11px] text-[#555]">{p.scope || '—'}</span>,
       <span key="a" className="font-mono text-[11px] text-brand-gray-500">{p.authority || '—'}</span>,
-      <span key="s" className="rounded-full bg-[#e7f7ee] px-2.5 py-1 text-[11px] font-medium text-[#34a853]">
+      <span
+        key="s"
+        className={cn(
+          'rounded-full px-2.5 py-1 text-[11px] font-medium',
+          p.status === 'Active' ? 'bg-[#e7f7ee] text-[#34a853]' : 'bg-[#f2f2f2] text-[#555]'
+        )}
+      >
         {p.status}
       </span>,
       <button
@@ -199,6 +200,8 @@ export default function SystemPermissionsPage() {
         <div className="rounded-[14px] bg-white p-10 text-center">
           <Loader2 className="mx-auto size-6 animate-spin text-brand-blue" />
         </div>
+      ) : failed ? (
+        <LoadError message="Permissions could not be loaded." onRetry={reload} />
       ) : (
         <SmartTable
           headers={['NAME', 'CODE', 'SCOPE', 'AUTHORITY', 'STATUS', 'DETAILS']}
@@ -209,7 +212,7 @@ export default function SystemPermissionsPage() {
 
       <PermissionDetailModal
         permId={selectedId}
-        preloadedPerm={rawPermissions.find((p) => String(p.id ?? p.code ?? '') === selectedId) ?? null}
+        preloadedPerm={data?.find((p) => String(p.id ?? p.code ?? '') === selectedId) ?? null}
         open={modalOpen}
         onClose={() => { setModalOpen(false); setSelectedId(null); }}
       />

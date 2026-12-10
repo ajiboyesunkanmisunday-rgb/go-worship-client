@@ -4,9 +4,10 @@ import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { FileText, ExternalLink, Eye, EyeOff } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { getSystemSitePages, updateSystemSitePage, type SitePageView } from '@/lib/api/system';
+import { getSystemSitePages, setSystemSitePagePublished, type SitePageView } from '@/lib/api/system';
 import { toast } from 'sonner';
 import { UnavailableNotice } from '@/components/shared/unavailable-notice';
+import { StepUpMfaDialog, isStepUpChallenge, type StepUpMfaChallengeResponse } from '@/components/shared/step-up-mfa-dialog';
 
 type PageKind = { slug: string; label: string; publicPath?: string };
 
@@ -23,6 +24,7 @@ export default function SystemSitePagesPage() {
   const [toggling, setToggling] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [unavailable, setUnavailable] = useState(false);
+  const [challenge, setChallenge] = useState<StepUpMfaChallengeResponse | null>(null);
 
   const reload = useCallback(async () => {
     try {
@@ -48,14 +50,11 @@ export default function SystemSitePagesPage() {
     }
     setToggling(kind.slug);
     try {
-      await updateSystemSitePage(page.slug, {
-        title: page.title,
-        body: page.mode === 'TEXT' ? page.body : '',
-        mode: page.mode,
-        published: !page.published,
-        uploadId: null,
-        expectedRevision: page.revision,
-      });
+      const result = await setSystemSitePagePublished(page, !page.published);
+      if (isStepUpChallenge(result)) {
+        setChallenge(result);
+        return;
+      }
       toast.success(page.published ? `${kind.label} hidden from public.` : `${kind.label} published.`);
       await reload();
     } catch (err) {
@@ -153,6 +152,14 @@ export default function SystemSitePagesPage() {
           );
         })}
       </div>
+
+      {challenge && (
+        <StepUpMfaDialog
+          challenge={challenge}
+          onSuccess={() => { setChallenge(null); void reload(); }}
+          onClose={() => setChallenge(null)}
+        />
+      )}
     </div>
   );
 }

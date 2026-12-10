@@ -1,40 +1,30 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { Area, AreaChart, XAxis, YAxis } from 'recharts';
+import { useState } from 'react';
+import Link from 'next/link';
 import { cn } from '@/lib/utils';
-import {
-  ChartContainer,
-  type ChartConfig,
-} from '@/components/ui/chart';
 import { SmartTable, type SmartRow } from '@/components/shared/smart-table';
-import { getSystemTenants, getSystemUsers, getSystemSubscriptions, type SystemTenant } from '@/lib/api/system';
-import { getUnifiedDashboard } from '@/lib/api/dashboard';
+import { LoadError } from '@/components/shared/load-error';
+import { UnavailableNotice } from '@/components/shared/unavailable-notice';
+import { GivingTrendChart } from '@/components/system/giving-trend-chart';
+import { getSystemTenants, getSystemUsers, getSystemSubscriptions, statusLabel } from '@/lib/api/system';
+import { getUnifiedDashboard, givingTrend } from '@/lib/api/dashboard';
+import { useLoad, type Load } from '@/lib/api/use-load';
 
 /**
  * System → Analytics (778:38441). Distinct from the Ministry AnalyticsContent
  * the page used to (wrongly) reuse: the System design's tabs are
  * Finances / Tenants / Users / Subscription (Ministry's are Finance / Groups /
- * Events / Media / Members), the subtitle is "Monitor your multi-tenant church
- * platform", and each tab is an "<X> Overview" area chart above a table.
- *
- * Finances (Recent Transactions) and Tenants (Recent Tenants) columns are from
- * the design. Users + Subscription follow the same chart+table pattern.
+ * Events / Media / Members) and the subtitle is "Monitor your multi-tenant church
+ * platform". Only Finances has a series to chart.
  */
 
 const TABS = ['Finances', 'Tenants', 'Users', 'Subscription'] as const;
 type Tab = (typeof TABS)[number];
 
-const chartConfig = {
-  value: { label: 'Value', color: '#5a4fe0' },
-} satisfies ChartConfig;
-
 const STATUS: Record<string, string> = {
-  Success: 'text-[#22a45d]',
-  Successful: 'text-[#22a45d]',
   Active: 'text-[#22a45d]',
   Pending: 'text-[#ff8d28]',
-  Failed: 'text-[#eb0000]',
   Inactive: 'text-[#eb0000]',
   Suspended: 'text-[#ff8d28]',
 };
@@ -43,139 +33,91 @@ function Badge({ value }: { value: string }) {
   return <span className={cn('font-medium', STATUS[value])}>{value}</span>;
 }
 
-const OVERVIEW: Record<Tab, string> = {
-  Finances: 'Financial Overview',
-  Tenants: 'Tenants Overview',
-  Users: 'Users Overview',
-  Subscription: 'Subscription Overview',
-};
+function ViewLink({ href }: { href: string }) {
+  return <Link href={href} className="font-medium text-brand-blue no-underline">View</Link>;
+}
 
-type LiveTxn = { name: string; status: string; amount: string; type: string };
-type LiveUser = { name: string; email: string; role: string; status: string; joined: string };
-type LiveSub = { tenant: string; plan: string; status: string; amount: string; renewal: string };
+const loadDashboard = () => getUnifiedDashboard('LAST_30_DAYS', 'USD', undefined, 'system');
+const loadTenants = () => getSystemTenants();
+const loadSubscriptions = () => getSystemSubscriptions(0, 20);
+
+function LoadedTable({
+  load,
+  title,
+  headers,
+  rows,
+  failure,
+}: {
+  load: Load<unknown>;
+  title: string;
+  headers: string[];
+  rows: SmartRow[];
+  failure: string;
+}) {
+  if (load.loading) return <p className="py-10 text-center text-[14px] text-brand-gray-500">Loading…</p>;
+  if (load.failed) return <LoadError message={failure} onRetry={load.reload} />;
+  return (
+    <SmartTable
+      key={title}
+      title={title}
+      headers={headers}
+      rows={rows}
+      filterOptions={[...new Set(rows.map((r) => r.group).filter(Boolean) as string[])]}
+      filterAll="All"
+    />
+  );
+}
 
 export function SystemAnalyticsContent() {
   const [tab, setTab] = useState<Tab>('Finances');
-  const [liveTenants, setLiveTenants] = useState<SystemTenant[] | null>(null);
-  const [financeTrend, setFinanceTrend] = useState<{ month: string; value: number }[]>([]);
-  const [liveTxns, setLiveTxns] = useState<LiveTxn[] | null>(null);
-  const [liveUsers, setLiveUsers] = useState<LiveUser[] | null>(null);
-  const [liveSubs, setLiveSubs] = useState<LiveSub[] | null>(null);
+  const dashboard = useLoad(loadDashboard);
+  const tenants = useLoad(loadTenants);
+  const users = useLoad(getSystemUsers);
+  const subscriptions = useLoad(loadSubscriptions);
 
-  useEffect(() => {
-    getSystemTenants().then(setLiveTenants).catch(() => {});
-    getUnifiedDashboard('LAST_30_DAYS', 'USD', undefined, 'system')
-      .then((s) => {
-        if (s && s.trend.length > 0) {
-          setFinanceTrend(s.trend.map((p) => ({ month: p.label, value: p.value })));
-        }
-      })
-      .catch(() => {});
+  const tenantNames = new Map(tenants.data?.map((t) => [t.id, t.name]));
 
-    getSystemUsers()
-      .then((users) => {
-        setLiveUsers(users.map((u) => ({
-          name: u.name || u.email || '—',
-          email: u.email || '—',
-          role: u.role || '—',
-          status: u.status || '—',
-          joined: u.createdAt || '—',
-        })));
-      })
-      .catch(() => {});
+  const tenantRows: SmartRow[] = (tenants.data ?? []).map((t) => ({
+    group: t.status,
+    text: [t.name, t.status, t.createdAt],
+    cells: [
+      <span key="t" className="font-medium">{t.name}</span>,
+      <Badge key="s" value={t.status} />,
+      t.createdAt || '—',
+      <ViewLink key="a" href={`/system/tenants/${t.id}`} />,
+    ],
+  }));
 
-    getSystemSubscriptions(0, 20)
-      .then((page) => {
-        type R = Record<string, unknown>;
-        const rows: R[] = Array.isArray((page as R)['content'])
-          ? ((page as R)['content'] as R[])
-          : Array.isArray(page) ? (page as R[]) : [];
-        setLiveSubs(rows.map((s) => ({
-          tenant: String(s['tenantId'] ?? s['tenantName'] ?? s['tenant'] ?? '—'),
-          plan: String(s['planName'] ?? s['plan'] ?? s['planCode'] ?? '—'),
-          status: String(s['status'] ?? '—'),
-          amount: s['amount'] != null ? String(s['amount']) : '—',
-          renewal: s['currentPeriodEnd'] ?? s['nextBillingAt'] ?? s['renewalDate']
-            ? new Date(String(s['currentPeriodEnd'] ?? s['nextBillingAt'] ?? s['renewalDate'])).toLocaleDateString()
-            : '—',
-        })));
-      })
-      .catch(() => {});
-  }, []);
+  const userRows: SmartRow[] = (users.data ?? []).map((u) => ({
+    group: u.status,
+    text: [u.name, u.email, u.role, u.status, u.createdAt],
+    cells: [
+      <span key="n" className="font-medium">{u.name || u.email}</span>,
+      u.email || '—',
+      u.role || '—',
+      <Badge key="s" value={u.status} />,
+      u.createdAt || '—',
+      <ViewLink key="a" href={`/system/platform-users/${u.id}`} />,
+    ],
+  }));
 
-  const chartData = tab === 'Finances' && financeTrend.length > 0
-    ? financeTrend
-    : [];
-
-  const table = (() => {
-    if (tab === 'Tenants' && liveTenants) {
-      return {
-        title: 'Recent Tenants',
-        headers: ['Tenant', 'Status', 'Plan', 'Users', 'Members', 'Giving Volume', 'Created', 'Action'],
-        rows: liveTenants.map((t) => ({
-          group: t.status,
-          text: [t.name, t.status, t.plan, '—', String(t.members), '—', t.createdAt],
-          cells: [
-            <span key="t" className="font-medium">{t.name}</span>,
-            <Badge key="s" value={t.status} />,
-            t.plan, '—', t.members, '—', t.createdAt,
-            <span key="a" className="text-brand-gray-500">•••</span>,
-          ],
-        })),
-      };
-    }
-    if (tab === 'Finances' && liveTxns) {
-      return {
-        title: 'Recent Transactions',
-        headers: ['Name/Email', 'Status', 'Date', 'Amount', 'Method', 'Type', 'Action'],
-        rows: liveTxns.map((t) => ({
-          group: t.status,
-          text: [t.name, t.status, '—', t.amount, '—', t.type],
-          cells: [
-            <span key="n" className="font-medium">{t.name}</span>,
-            <Badge key="s" value={t.status} />, '—', t.amount, '—', t.type,
-            <span key="a" className="text-brand-gray-500">•••</span>,
-          ],
-        })),
-      };
-    }
-    if (tab === 'Users' && liveUsers) {
-      return {
-        title: 'Recent Users',
-        headers: ['Name', 'Email', 'Role', 'Status', 'Joined', 'Action'],
-        rows: liveUsers.map((u) => ({
-          group: u.status,
-          text: [u.name, u.email, u.role, u.status, u.joined],
-          cells: [
-            <span key="n" className="font-medium">{u.name}</span>,
-            u.email, u.role, <Badge key="s" value={u.status} />, u.joined,
-            <span key="a" className="text-brand-gray-500">•••</span>,
-          ],
-        })),
-      };
-    }
-    if (tab === 'Subscription' && liveSubs) {
-      return {
-        title: 'Recent Subscriptions',
-        headers: ['Tenant', 'Plan', 'Status', 'Amount', 'Renewal', 'Action'],
-        rows: liveSubs.map((s) => ({
-          group: s.status,
-          text: [s.tenant, s.plan, s.status, s.amount, s.renewal],
-          cells: [
-            <span key="t" className="font-medium">{s.tenant}</span>,
-            s.plan, <Badge key="s" value={s.status} />, s.amount, s.renewal,
-            <span key="a" className="text-brand-gray-500">•••</span>,
-          ],
-        })),
-      };
-    }
-    const emptyHeaders = tab === 'Tenants' ? ['Tenant', 'Status', 'Plan', 'Users', 'Members', 'Giving Volume', 'Created', 'Action']
-      : tab === 'Users' ? ['Name', 'Email', 'Role', 'Status', 'Joined', 'Action']
-      : tab === 'Subscription' ? ['Tenant', 'Plan', 'Status', 'Amount', 'Renewal', 'Action']
-      : ['Name/Email', 'Status', 'Date', 'Amount', 'Method', 'Type', 'Action'];
-    const emptyTitle = tab === 'Tenants' ? 'Recent Tenants' : tab === 'Users' ? 'Recent Users' : tab === 'Subscription' ? 'Recent Subscriptions' : 'Recent Transactions';
-    return { title: emptyTitle, headers: emptyHeaders, rows: [] };
-  })();
+  const subscriptionRows: SmartRow[] = (subscriptions.data?.content ?? []).map((s) => {
+    const tenant = tenantNames.get(s.tenantId ?? '') ?? s.tenantId ?? '—';
+    const plan = s.planName ?? s.planCode ?? '—';
+    const status = statusLabel(s.status ?? '');
+    const renews = s.currentPeriodEnd ?? s.nextBillingAt;
+    const renewal = renews ? new Date(renews).toLocaleDateString() : '—';
+    return {
+      group: status,
+      text: [tenant, plan, status, renewal],
+      cells: [
+        <span key="t" className="font-medium">{tenant}</span>,
+        plan,
+        <Badge key="s" value={status} />,
+        renewal,
+      ],
+    };
+  });
 
   return (
     <div className="flex flex-col gap-5">
@@ -204,30 +146,53 @@ export function SystemAnalyticsContent() {
         ))}
       </div>
 
-      <div className="rounded-[14px] bg-white p-6">
-        <h2 className="text-[18px] font-bold">{OVERVIEW[tab]}</h2>
-        <ChartContainer config={chartConfig} className="mt-4 h-[260px] w-full">
-          <AreaChart data={chartData} margin={{ top: 10, right: 8, bottom: 4, left: 4 }}>
-            <defs>
-              <linearGradient id="sysAnFill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#5a4fe0" stopOpacity={0.5} />
-                <stop offset="100%" stopColor="#5a4fe0" stopOpacity={0.02} />
-              </linearGradient>
-            </defs>
-            <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={8} tick={{ fontSize: 11 }} interval={0} />
-            <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 11 }} width={40} />
-            <Area type="monotone" dataKey="value" stroke="#5a4fe0" strokeWidth={2} fill="url(#sysAnFill)" />
-          </AreaChart>
-        </ChartContainer>
-      </div>
+      {tab === 'Finances' && (
+        <>
+          <div className="rounded-[14px] bg-white p-6">
+            <h2 className="text-[18px] font-bold">Financial Overview</h2>
+            {dashboard.failed ? (
+              <LoadError className="mt-4" message="The financial overview could not be loaded." onRetry={dashboard.reload} />
+            ) : dashboard.loading ? (
+              <p className="py-10 text-center text-[14px] text-brand-gray-500">Loading…</p>
+            ) : (
+              <GivingTrendChart data={givingTrend(dashboard.data?.rawSections ?? [])} />
+            )}
+          </div>
+          <UnavailableNotice title="Recent transactions are not available">
+            The platform does not provide a list of transactions across churches.
+          </UnavailableNotice>
+        </>
+      )}
 
-      <SmartTable
-        title={table.title}
-        headers={table.headers}
-        rows={table.rows}
-        filterOptions={[...new Set(table.rows.map((r) => r.group).filter(Boolean) as string[])]}
-        filterAll="All"
-      />
+      {tab === 'Tenants' && (
+        <LoadedTable
+          load={tenants}
+          title="Recent Tenants"
+          headers={['Tenant', 'Status', 'Created', 'Action']}
+          rows={tenantRows}
+          failure="Tenants could not be loaded."
+        />
+      )}
+
+      {tab === 'Users' && (
+        <LoadedTable
+          load={users}
+          title="Recent Users"
+          headers={['Name', 'Email', 'Role', 'Status', 'Joined', 'Action']}
+          rows={userRows}
+          failure="Users could not be loaded."
+        />
+      )}
+
+      {tab === 'Subscription' && (
+        <LoadedTable
+          load={subscriptions}
+          title="Recent Subscriptions"
+          headers={['Tenant', 'Plan', 'Status', 'Renewal']}
+          rows={subscriptionRows}
+          failure="Subscriptions could not be loaded."
+        />
+      )}
     </div>
   );
 }
