@@ -53,6 +53,7 @@ export function StepUpMfaDialog({ challenge, onSuccess, onClose, onError }: Prop
   // a rejected code, retrying with the same session only returns 401.
   const [sessionSpent, setSessionSpent] = useState(false);
   const hasBegun = useRef(false);
+  const codeInput = useRef<HTMLInputElement>(null);
 
   const begin = async (selected: string) => {
     setError(null);
@@ -139,6 +140,10 @@ export function StepUpMfaDialog({ challenge, onSuccess, onClose, onError }: Prop
         <Dialog.Overlay className="fixed inset-0 z-[9998] bg-black/40 backdrop-blur-sm" />
         <Dialog.Content
           onInteractOutside={(e) => e.preventDefault()}
+          onOpenAutoFocus={(e) => {
+            e.preventDefault();
+            codeInput.current?.focus();
+          }}
           className="fixed top-1/2 left-1/2 z-[9999] flex max-h-[90dvh] w-[calc(100%-32px)] max-w-[420px] -translate-x-1/2 -translate-y-1/2 flex-col gap-5 overflow-y-auto rounded-[20px] bg-white p-8 shadow-xl"
         >
           <div>
@@ -174,7 +179,7 @@ export function StepUpMfaDialog({ challenge, onSuccess, onClose, onError }: Prop
                 onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
                 placeholder="Verification code"
                 className="h-[52px] rounded-[8px] border border-[#d0d0d0] px-4 text-[22px] font-bold tracking-[0.3em] text-center outline-none focus:border-brand-blue"
-                autoFocus
+                ref={codeInput}
               />
             </div>
           </div>
