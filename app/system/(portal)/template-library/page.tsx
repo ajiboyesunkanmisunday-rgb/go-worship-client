@@ -366,14 +366,14 @@ export default function SystemTemplateLibraryPage() {
     <div className="flex flex-col gap-6">
       {/* Header */}
       <div className="flex flex-col gap-1">
-        <div className="flex items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h1 className="text-[26px] font-bold lg:text-[32px]">Template library</h1>
             <p className="mt-1 text-[14px] text-[#666]">
               Explore reusable designs. Preview first, install a draft, then make it your own.
             </p>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2">
             <Link
               href="/system/site-templates"
               className="flex h-[38px] items-center gap-2 rounded-[8px] border border-[#EDEDED] bg-white px-4 text-[13px] font-medium text-[#333] hover:bg-[#f6f8fc]"
