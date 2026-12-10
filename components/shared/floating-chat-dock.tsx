@@ -16,6 +16,7 @@ import {
   getSystemCommunicationTargets,
 } from '@/lib/api/system';
 import { useCommunications } from '@/components/shared/communications-provider';
+import { ChatMessage } from '@/components/shared/chat-message';
 import { LoadError } from '@/components/shared/load-error';
 import { usePathname } from 'next/navigation';
 import {
@@ -441,23 +442,9 @@ export function FloatingChatDock() {
                             {messages ? 'No messages yet.' : 'Loading…'}
                           </p>
                         ) : null}
-                        {!messagesFailed && messages?.map((msg) => {
-                          const isMe = !msg.receiptId;
-                          return (
-                            <div key={msg.id} className={cn('flex flex-col gap-0.5', isMe ? 'items-end' : 'items-start')}>
-                              {!isMe && <span className="ml-1 text-[10px] text-brand-gray-400">{msg.senderDisplayName}</span>}
-                              <div className={cn(
-                                'max-w-[85%] rounded-[14px] px-3 py-2 text-[12px] leading-snug',
-                                isMe ? 'rounded-br-[3px] bg-brand-blue text-white' : 'rounded-bl-[3px] bg-white text-[#111] shadow-sm',
-                              )}>
-                                {msg.body}
-                              </div>
-                              <span className={cn('text-[10px] text-brand-gray-400', isMe ? 'mr-1' : 'ml-1')}>
-                                {formatTime(msg.createdAt)}
-                              </span>
-                            </div>
-                          );
-                        })}
+                        {!messagesFailed && messages?.map((msg) => (
+                          <ChatMessage key={msg.id} message={msg} time={formatTime(msg.createdAt)} compact />
+                        ))}
                         <div ref={messagesEnd} />
                       </div>
 

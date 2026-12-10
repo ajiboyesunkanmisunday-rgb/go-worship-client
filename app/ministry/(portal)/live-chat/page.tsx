@@ -9,6 +9,7 @@ import {
   type InAppConversation,
 } from '@/lib/api/auth';
 import { useStepUp } from '@/components/ministry/use-step-up';
+import { ChatMessage } from '@/components/shared/chat-message';
 import { LoadError } from '@/components/shared/load-error';
 import { useLoad } from '@/lib/api/use-load';
 import { cn } from '@/lib/utils';
@@ -62,7 +63,7 @@ function Thread({ conversation }: { conversation: InAppConversation }) {
         </p>
       </div>
 
-      <div className="flex flex-1 flex-col gap-3 overflow-y-auto p-5">
+      <div className="flex flex-1 flex-col gap-2 overflow-y-auto bg-[#f7f8fc] p-5">
         {messages.failed ? (
           <LoadError message="Messages could not be loaded." onRetry={messages.reload} />
         ) : !messages.data ? (
@@ -71,14 +72,7 @@ function Thread({ conversation }: { conversation: InAppConversation }) {
           <p className="text-center text-[13px] text-brand-gray-400">No messages yet.</p>
         ) : (
           messages.data.map((msg) => (
-            <div key={msg.id} className="flex flex-col gap-0.5">
-              <p className="text-[11px] text-brand-gray-400">
-                {msg.senderDisplayName} · {formatDate(msg.createdAt)}
-              </p>
-              <div className="max-w-[80%] rounded-[10px] bg-[#f4f4f4] px-4 py-2.5 text-[13px] text-[#333]">
-                {msg.body}
-              </div>
-            </div>
+            <ChatMessage key={msg.id} message={msg} time={formatDate(msg.createdAt)} />
           ))
         )}
       </div>

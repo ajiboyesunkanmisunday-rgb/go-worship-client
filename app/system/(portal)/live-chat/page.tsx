@@ -12,6 +12,7 @@ import {
   type InAppConversation,
   type InAppCommunication,
 } from '@/lib/api/auth';
+import { ChatMessage } from '@/components/shared/chat-message';
 import { LoadError } from '@/components/shared/load-error';
 import { useLoad } from '@/lib/api/use-load';
 import { cn } from '@/lib/utils';
@@ -396,34 +397,9 @@ export default function SystemLiveChatPage() {
                 ) : messages.length === 0 ? (
                   <p className="text-center text-[13px] text-brand-gray-400">No messages yet.</p>
                 ) : (
-                  messages.map((msg) => {
-                    const isMe = !msg.receiptId;
-                    return (
-                      <div
-                        key={msg.id}
-                        className={cn('flex flex-col gap-0.5', isMe ? 'items-end' : 'items-start')}
-                      >
-                        {!isMe && (
-                          <span className="ml-1 text-[11px] font-medium text-brand-gray-400">
-                            {msg.senderDisplayName}
-                          </span>
-                        )}
-                        <div
-                          className={cn(
-                            'max-w-[65%] rounded-[18px] px-4 py-2.5 text-[13px] leading-relaxed',
-                            isMe
-                              ? 'rounded-br-[4px] bg-brand-blue text-white'
-                              : 'rounded-bl-[4px] bg-white text-[#111] shadow-sm',
-                          )}
-                        >
-                          {msg.body}
-                        </div>
-                        <span className={cn('text-[10px] text-brand-gray-400 mt-0.5', isMe ? 'mr-1' : 'ml-1')}>
-                          {formatTime(msg.createdAt)}
-                        </span>
-                      </div>
-                    );
-                  })
+                  messages.map((msg) => (
+                    <ChatMessage key={msg.id} message={msg} time={formatTime(msg.createdAt)} />
+                  ))
                 )}
                 <div ref={messagesEndRef} />
               </div>
