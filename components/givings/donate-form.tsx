@@ -30,6 +30,7 @@ import { Input } from '../ui/input';
 import { NativeSelect, NativeSelectOption } from '../ui/native-select';
 import { Button } from '../ui/button';
 import { getCheckoutConfig, chooseIntegration, startCollectJs, type CheckoutConfig } from '@/lib/api/checkout';
+import { ApiError } from '@/lib/api/client';
 import {
   createCustomerDonation,
   exchangeCustomerCollectJsToken,
@@ -83,7 +84,9 @@ export function DonateForm() {
       })
       .catch((e) => {
         setConfigError(
-          e instanceof Error ? e.message : 'Online giving is not available for this site yet.'
+          e instanceof ApiError && e.status < 500
+            ? 'Online giving is not set up for your church yet. Contact your church to give.'
+            : 'Online giving could not be loaded. Close this window and try again.'
         );
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
