@@ -57,9 +57,7 @@ export default function TenantSubscriptionsPage() {
   const [page, setPage] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
 
-  const load = (p = page, f = filter) => {
-    setLoading(true);
-    setError(false);
+  const load = (p: number, f: string) => {
     const status = f === 'All' ? undefined : f;
     Promise.all([
       getSystemSubscriptions(p, 25, status),
@@ -97,17 +95,23 @@ export default function TenantSubscriptionsPage() {
 
   useEffect(() => { load(0, filter); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const reload = (p: number, f: string) => {
+    setLoading(true);
+    setError(false);
+    load(p, f);
+  };
+
   const changeFilter = (f: string) => {
     setFilter(f);
     setPage(0);
-    load(0, f);
+    reload(0, f);
   };
 
   const changePage = (delta: number) => {
     const next = page + delta;
     if (next < 0 || next >= totalPages) return;
     setPage(next);
-    load(next, filter);
+    reload(next, filter);
   };
 
   return (
@@ -145,7 +149,7 @@ export default function TenantSubscriptionsPage() {
           </div>
           <button
             type="button"
-            onClick={() => load(page, filter)}
+            onClick={() => reload(page, filter)}
             className="flex items-center gap-1.5 rounded-[8px] border border-[#e5e5e5] px-3 py-1.5 text-[13px] text-brand-gray-500 hover:text-black"
           >
             <RefreshCw className="size-3.5" />

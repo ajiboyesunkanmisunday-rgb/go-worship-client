@@ -213,9 +213,11 @@ export default function SystemSiteTemplatesPage() {
   const [pendingSuccessMsg, setPendingSuccessMsg] = useState('');
 
   const reload = () => {
-    setLoadError('');
     getSystemSiteTemplates()
-      .then((data) => setTemplates(Array.isArray(data) ? (data as SiteTemplate[]) : []))
+      .then((data) => {
+        setTemplates(Array.isArray(data) ? (data as SiteTemplate[]) : []);
+        setLoadError('');
+      })
       .catch((err: unknown) => {
         const status = (err as { status?: number }).status;
         if (status === 403 || status === 404) {

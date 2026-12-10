@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Inbox, RefreshCw } from 'lucide-react';
 import {
   getInAppInbox,
@@ -34,10 +34,8 @@ export default function MinistryMessagesPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [tab, setTab] = useState<Tab>('all');
-  const abortRef = useRef<AbortController | null>(null);
 
   const load = (signal?: AbortSignal) => {
-    setLoading(true);
     getInAppInbox('MESSAGE')
       .then((data) => {
         if (signal?.aborted) return;
@@ -56,10 +54,6 @@ export default function MinistryMessagesPage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    abortRef.current = controller;
-    setItems([]);
-    setLoading(true);
-
     load(controller.signal);
 
     const onGwEvent = () => { if (navigator.onLine) load(controller.signal); };
@@ -73,7 +67,7 @@ export default function MinistryMessagesPage() {
       window.removeEventListener('gw:communication', onGwEvent);
       window.removeEventListener('online', onGwEvent);
     };
-  }, [summary.unreadMessages]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [summary.unreadMessages]);
 
   const displayed = tab === 'unread' ? items.filter((i) => !i.read) : items;
 
@@ -136,7 +130,10 @@ export default function MinistryMessagesPage() {
           </div>
           <button
             type="button"
-            onClick={() => load()}
+            onClick={() => {
+              setLoading(true);
+              load();
+            }}
             className="flex items-center gap-1.5 rounded-[8px] border border-[#e5e5e5] px-3 py-1.5 text-[13px] text-brand-gray-500 hover:text-black"
           >
             <RefreshCw className="size-3.5" />

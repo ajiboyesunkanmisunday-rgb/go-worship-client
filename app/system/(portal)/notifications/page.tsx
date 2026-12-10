@@ -2,9 +2,11 @@
 
 import { useEffect, useState } from 'react';
 import { Bell, RefreshCw } from 'lucide-react';
+import { toast } from 'sonner';
 import {
   getInAppInbox,
   markInAppReceiptRead,
+  markInAppReceiptUnread,
   archiveInAppReceipt,
   type InAppCommunication,
 } from '@/lib/api/auth';
@@ -35,28 +37,37 @@ export default function SystemNotificationsPage() {
   const [tab, setTab] = useState<Tab>('all');
 
   const load = () => {
-    setLoading(true);
-    setError(false);
     getInAppInbox('NOTIFICATION')
-      .then((data) => setItems(data))
-      .catch(() => { setItems([]); setError(true); })
+      .then((data) => {
+        setItems(data);
+        setError(false);
+      })
+      .catch(() => {
+        setItems([]);
+        setError(true);
+      })
       .finally(() => setLoading(false));
   };
 
-  useEffect(() => { load(); }, [summary.unreadNotifications]);
+  useEffect(() => {
+    load();
+  }, [summary.unreadNotifications]);
 
   const displayed = tab === 'unread' ? items.filter((i) => !i.read) : items;
 
   const archive = (item: InAppCommunication) => {
     if (!item.receiptId) return;
-    setLoading(true);
-    archiveInAppReceipt(item.receiptId).then(load).catch(() => setLoading(false));
+    archiveInAppReceipt(item.receiptId)
+      .then(load)
+      .catch(() => toast.error('Could not archive the notification.'));
   };
 
   const toggleRead = (item: InAppCommunication) => {
     if (!item.receiptId) return;
-    setLoading(true);
-    markInAppReceiptRead(item.receiptId).then(load).catch(() => setLoading(false));
+    const update = item.read ? markInAppReceiptUnread : markInAppReceiptRead;
+    update(item.receiptId)
+      .then(load)
+      .catch(() => toast.error('Could not update the notification.'));
   };
 
   return (
@@ -94,7 +105,10 @@ export default function SystemNotificationsPage() {
           </div>
           <button
             type="button"
-            onClick={load}
+            onClick={() => {
+              setLoading(true);
+              load();
+            }}
             className="flex items-center gap-1.5 rounded-[8px] border border-[#e5e5e5] px-3 py-1.5 text-[13px] text-brand-gray-500 hover:text-black"
           >
             <RefreshCw className="size-3.5" />

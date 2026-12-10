@@ -39,21 +39,26 @@ function PermissionDetailModal({
   open: boolean;
   onClose: () => void;
 }) {
-  const [perm, setPerm] = useState<SystemPermission | null>(null);
-  const [fetchError, setFetchError] = useState(false);
+  const [fetched, setFetched] = useState<{ id: string; perm: SystemPermission | null } | null>(null);
 
   useEffect(() => {
-    if (!permId || !open) return;
-    setFetchError(false);
-    if (preloadedPerm) {
-      setPerm(preloadedPerm);
-      return;
-    }
-    setPerm(null);
+    if (!permId || !open || preloadedPerm) return;
+    let live = true;
     getSystemPermissionById(permId)
-      .then(setPerm)
-      .catch(() => setFetchError(true));
+      .then((perm) => {
+        if (live) setFetched({ id: permId, perm });
+      })
+      .catch(() => {
+        if (live) setFetched({ id: permId, perm: null });
+      });
+    return () => {
+      live = false;
+    };
   }, [permId, preloadedPerm, open]);
+
+  const result = fetched && fetched.id === permId ? fetched : null;
+  const perm = preloadedPerm ?? result?.perm ?? null;
+  const fetchError = !preloadedPerm && result !== null && result.perm === null;
 
   return (
     <Dialog.Root open={open} onOpenChange={(v) => { if (!v) onClose(); }}>
