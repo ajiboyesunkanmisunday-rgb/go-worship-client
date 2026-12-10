@@ -1,4 +1,3 @@
-import { createHmac, randomBytes } from 'crypto';
 import { NextResponse } from 'next/server';
 
 /** Server-only helpers shared by the BFF route handlers. */
@@ -68,8 +67,6 @@ export const API_PREFIX = '/api/v1';
 
 export const ACCESS_COOKIE = 'gw_access';
 export const REFRESH_COOKIE = 'gw_refresh';
-// Central-auth context reference — sent as X-Central-Auth-Context on system admin paths.
-export const CENTRAL_CTX_COOKIE = 'gw_ctx';
 
 /**
  * Option A (2026-08-27 backend decision): each church uses its own host.
@@ -165,94 +162,4 @@ export function setSessionCookies(
 export function clearSessionCookies(res: NextResponse) {
   res.cookies.set(ACCESS_COOKIE, '', { ...baseCookie, maxAge: 0 });
   res.cookies.set(REFRESH_COOKIE, '', { ...baseCookie, maxAge: 0 });
-  res.cookies.set(CENTRAL_CTX_COOKIE, '', { ...baseCookie, maxAge: 0 });
-}
-
-export function setCentralCtxCookie(res: NextResponse, contextReference: string, rememberMe = false) {
-  res.cookies.set(CENTRAL_CTX_COOKIE, contextReference, {
-    ...baseCookie,
-    maxAge: rememberMe ? 60 * 60 * 24 * 30 : 60 * 30,
-  });
-}
-
-/** HMAC headers that signal SIGNED_SYSTEM_OWNER_OVERRIDE to TenantContextFilter. */
-export function buildSystemOwnerHmacHeaders(
-  method: string,
-  apiPath: string,
-): Record<string, string> {
-  const secret = process.env.LOGIN_HMAC_SECRET;
-  const tenantId = process.env.API_TENANT_ID;
-  if (!secret || !tenantId) return {};
-  const ts = Date.now();
-  const nonce = randomBytes(16).toString('hex');
-  // Same canonical format as the login BFF — tenantId|ts|nonce|METHOD|path
-  const canonical = `${tenantId}|${ts}|${nonce}|${method}|${apiPath}`;
-  const sig = createHmac('sha256', secret).update(canonical, 'utf8').digest('base64');
-  return {
-    'X-Tenant-Id': tenantId,
-    'X-Tenant-Timestamp': String(ts),
-    'X-Tenant-Nonce': nonce,
-    'X-Tenant-Signature': sig,
-  };
-}
-
-// The central auth host used by the reference frontend — workspace-context
-// requires requests to originate from this host.
-const CENTRAL_AUTH_HOST = 'auth.go-worship.com';
-
-/**
- * Obtain a central-auth context reference for the system-owner workspace.
- *
- * The reference SPA calls workspace-context from auth.go-worship.com to
- * api.go-worship.com (via NGINX) before login. The browser sets
- * Origin: auth.go-worship.com automatically; the backend's CORS config
- * allows that origin for api.go-worship.com (central API context). We
- * replicate this exactly: call UPSTREAM (through NGINX) with Origin and
- * workspace=auth.go-worship.com.
- *
- * The backend stores the returned contextReference linked to the
- * system-owner context. Sending X-Central-Auth-Context with this value on
- * subsequent JWT-authenticated calls overrides PRE_BOUND_CONTEXT and lets
- * the backend resolve /system/* endpoints as systemAdmin=true.
- *
- * Returns the contextReference string, or null on failure (non-fatal).
- */
-export async function fetchCentralCtxReference(): Promise<string | null> {
-  // Route through NGINX (UPSTREAM) — UPSTREAM_DIRECT bypasses NGINX and the backend
-  // sees go-worship-api:8585 as actualHost (Node.js ignores the Host header override),
-  // which is not a registered tenant domain and causes rejection.
-  //
-  // workspace=app.go-worship.com is the frontend hostname the reference SPA passes for
-  // the system-admin portal. The backend looks up this domain and returns a contextReference
-  // tied to the system-owner workspace.
-  const paths = [
-    `/public/auth/central/workspace-context?workspace=${encodeURIComponent('app.go-worship.com')}`,
-    `/public/auth/central/workspace-context?workspace=${encodeURIComponent(CENTRAL_AUTH_HOST)}`,
-  ];
-  for (const path of paths) {
-    try {
-      const res = await upstreamFetch(
-        path,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Origin: `https://${CENTRAL_AUTH_HOST}`,
-          },
-        },
-        UPSTREAM
-      );
-      const text = await res.text();
-      // eslint-disable-next-line no-console
-      console.log(`[workspace-context] ${path} → ${res.status} ${text.slice(0, 200)}`);
-      if (!res.ok) continue;
-      const data = JSON.parse(text);
-      const ref = (data?.contextReference as string | null) ?? null;
-      if (ref) return ref;
-    } catch (e) {
-      // eslint-disable-next-line no-console
-      console.log(`[workspace-context] ${path} → error: ${e}`);
-    }
-  }
-  return null;
 }

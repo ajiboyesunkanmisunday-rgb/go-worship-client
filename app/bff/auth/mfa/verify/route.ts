@@ -1,9 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
-  fetchCentralCtxReference,
   readJson,
   resolveUpstreamFromHeaders,
-  setCentralCtxCookie,
   setSessionCookies,
   upstreamFetch,
 } from '@/lib/api/server';
@@ -95,7 +93,5 @@ export async function POST(req: NextRequest) {
     authLevel: data?.authLevel ?? null,
   });
   setSessionCookies(res, accessToken, data?.refreshToken, !!rememberMe);
-  const ctxRef = await fetchCentralCtxReference();
-  if (ctxRef) setCentralCtxCookie(res, ctxRef, !!rememberMe);
   return res;
 }

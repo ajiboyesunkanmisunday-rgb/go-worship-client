@@ -6,12 +6,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import {
   ACCESS_COOKIE,
   API_PREFIX,
-  CENTRAL_CTX_COOKIE,
   REFRESH_COOKIE,
   SYSTEM_API_HOST,
   UPSTREAM,
   UPSTREAM_DIRECT,
-  buildSystemOwnerHmacHeaders,
   clearSessionCookies,
   readJson,
   resolveEffectiveUpstream,
@@ -184,32 +182,10 @@ async function proxy(req: NextRequest, path: string[]) {
     inbound.set('X-Forwarded-Port', '443');
   }
 
-  // System admin paths need a central-auth context so the backend resolves the
-  // request as CENTRAL_API_SYSTEM_OWNER (systemAdmin=true) even after the JWT
-  // filter has set hasTenant=true. The context reference is obtained after login
-  // by calling /public/auth/central/workspace-context and stored in gw_ctx.
-  //
-  // When gw_ctx is unavailable (workspace-context unreachable), fall back to
-  // HMAC signing — if TenantContextFilter checks SIGNED_SYSTEM_OWNER_OVERRIDE
-  // before PRE_BOUND_CONTEXT (JWT), the signature grants systemAdmin=true for
-  // branding and site-templates endpoints that require it.
   const pathStr = path.join('/');
   // A 401 from the step-up MFA endpoints is a failed verification: keep the
   // session cookies and skip the refresh-and-replay.
   const isMfaPath = pathStr.startsWith('auth/mfa/');
-  if (pathStr.startsWith('system/')) {
-    const ctxRef = jar.get(CENTRAL_CTX_COOKIE)?.value;
-    if (ctxRef) {
-      inbound.set('X-Central-Auth-Context', ctxRef);
-    } else {
-      // Fallback: HMAC-sign the upstream path so TenantContextFilter can resolve
-      // SIGNED_SYSTEM_OWNER_OVERRIDE even when no contextReference is available.
-      const apiPath = `${API_PREFIX}/${pathStr}${req.nextUrl.search ?? ''}`.split('?')[0];
-      const hmacHeaders = buildSystemOwnerHmacHeaders(req.method, apiPath);
-      for (const [k, v] of Object.entries(hmacHeaders)) inbound.set(k, v);
-    }
-  }
-
   // /public/* endpoints require an Origin header — the backend's CORS filter
   // rejects requests without one. Setting the upstream's own origin satisfies
   // it as a same-origin request (no CORS risk). (2026-10-06 BFF fix.)
