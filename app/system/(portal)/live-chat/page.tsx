@@ -181,14 +181,14 @@ export default function SystemLiveChatPage() {
     setComposeSending(true);
     setComposeError('');
     try {
-      const conv = await startInAppConversation({
+      const sent = await startInAppConversation({
         type: 'CHAT',
         recipientId: selectedTarget.id,
         body: firstMessage.trim(),
         subject: `Chat with ${selectedTarget.label}`,
       });
       setPickingTenant(false);
-      loadConversations(conv.id);
+      loadConversations(sent.conversationId);
     } catch {
       setComposeError('Could not start conversation. Try again.');
     } finally {

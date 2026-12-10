@@ -608,13 +608,13 @@ export const getInAppConversationTargets = (type: 'CHAT' | 'MESSAGE') =>
     `/in-app/communications/targets?type=${type}`
   );
 
-/** POST /in-app/communications/conversations — start a new conversation */
+/** POST /in-app/communications/conversations — start a new conversation. Replies with what was sent. */
 export const startInAppConversation = (payload: {
   type: 'CHAT' | 'MESSAGE';
   recipientId: string;
   body: string;
   subject?: string;
-}) => api.post<InAppConversation>('/in-app/communications/conversations', payload);
+}) => api.post<{ conversationId?: string }>('/in-app/communications/conversations', payload);
 
 export type EventNotificationPreference = {
   eventNotificationsEnabled?: boolean;

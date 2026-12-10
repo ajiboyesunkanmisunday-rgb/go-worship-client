@@ -202,9 +202,9 @@ export function MessagesScreen({ description }: { description: string }) {
             body: firstMessage.trim(),
             subject: firstSubject.trim() || undefined,
           }),
-        (conversation) => {
+        (sent) => {
           setComposing(false);
-          loadConversations(conversation?.id);
+          loadConversations(sent?.conversationId);
         }
       );
     } catch {
