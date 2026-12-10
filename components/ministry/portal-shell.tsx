@@ -12,6 +12,7 @@ import {
   Inbox,
   LayoutGrid,
   Library,
+  Link2,
   Lock,
   Mail,
   Megaphone,
@@ -69,6 +70,7 @@ const NAV_GROUPS: NavGroup[] = [
     label: 'PAYMENTS & BILLING',
     items: [
       { href: '/ministry/finance', label: 'Finance', icon: DollarSign },
+      { href: '/ministry/checkout-links', label: 'Checkout links', icon: Link2 },
     ],
   },
   {

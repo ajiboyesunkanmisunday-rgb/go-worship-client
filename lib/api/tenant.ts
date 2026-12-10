@@ -1603,3 +1603,28 @@ export const deleteTenantCheckoutLink = (checkoutLinkId: string) =>
 /** GET /tenant/admin/organization/analytics */
 export const getTenantOrganizationAnalytics = () =>
   api.get<Record<string, unknown>>('/tenant/admin/organization/analytics');
+
+/* -------- Tenant Checkout Links (/tenant/checkout-links) -------------------- */
+
+export type CheckoutLinkPayload = {
+  campusId: string;
+  fundId: string;
+  allowedCurrency: string;
+  expiresAt: string;
+};
+
+export type CheckoutLink = {
+  id?: string;
+  status?: string;
+  campusId?: string;
+  fundId?: string;
+  allowedCurrency?: string;
+  expiresAt?: string;
+  checkoutUrl?: string;
+  qrCodeUrl?: string;
+};
+
+/** POST /tenant/checkout-links */
+export const createCheckoutLink = (payload: CheckoutLinkPayload) =>
+  api.post<CheckoutLink>('/tenant/checkout-links', payload);
+
