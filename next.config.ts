@@ -31,6 +31,12 @@ const nextConfig: NextConfig = {
         destination: `/ministry-admin/${path}`,
         permanent: false,
       })),
+      // The link in the API's password reset email.
+      {
+        source: '/reset-password',
+        destination: '/auth/reset-password',
+        permanent: false,
+      },
       // The design's System sidebar has no "Subscriptions" item — plan and
       // subscription management lives under Plans & Billing. The nav entry was
       // removed; this keeps any old /system/subscriptions link working.
