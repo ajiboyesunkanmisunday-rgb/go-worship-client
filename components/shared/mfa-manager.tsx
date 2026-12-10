@@ -298,7 +298,7 @@ export function MfaManager() {
                       className={cn(
                         'flex items-center gap-3 rounded-[12px] border p-4 transition-all',
                         isPreferred
-                          ? 'border-brand-blue/30 bg-[#f0f4ff]'
+                          ? 'border-brand-blue/30 bg-brand-blue/10'
                           : 'border-[#ededed] bg-white'
                       )}
                     >
@@ -412,7 +412,7 @@ export function MfaManager() {
                           isSms
                             ? 'cursor-default border-[#ededed] bg-[#fafafa] opacity-60'
                             : isSelected
-                              ? 'border-brand-blue bg-[#f0f4ff] shadow-sm'
+                              ? 'border-brand-blue bg-brand-blue/10 shadow-sm'
                               : 'border-[#ededed] bg-white hover:border-brand-blue/40 hover:bg-[#f8f9ff]'
                         )}
                       >

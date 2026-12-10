@@ -346,7 +346,7 @@ export function FloatingChatDock() {
                         onClick={() => { setSelected(c.id); setView('list'); }}
                         className={cn(
                           'flex w-full items-center gap-2 border-b border-[#f5f5f5] px-2.5 py-2.5 text-left transition-colors',
-                          selected === c.id && view === 'list' ? 'bg-[#e9f0ff]' : 'hover:bg-[#f8f9fc]',
+                          selected === c.id && view === 'list' ? 'bg-brand-blue/10' : 'hover:bg-[#f8f9fc]',
                         )}
                       >
                         <Avatar name={name} size={32} />

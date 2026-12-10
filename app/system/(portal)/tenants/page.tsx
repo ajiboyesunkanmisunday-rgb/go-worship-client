@@ -12,7 +12,7 @@ import { LoadError } from '@/components/shared/load-error';
 const STATUS: Record<string, string> = {
   Active:    'bg-[#e7f7ee] text-[#34a853]',
   Pending:   'bg-[#fff4e5] text-[#ff8d28]',
-  Trial:     'bg-[#e9f0ff] text-brand-blue',
+  Trial:     'bg-brand-blue/10 text-brand-blue',
   Suspended: 'bg-[#fde8e8] text-[#eb0000]',
 };
 

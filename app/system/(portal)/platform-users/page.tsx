@@ -13,7 +13,7 @@ import { LoadError } from '@/components/shared/load-error';
 const ROLE_STYLE: Record<string, string> = {
   'Super Admin': 'bg-[#fde8e8] text-[#eb0000]',
   Admin:         'bg-[#fff4e5] text-[#ff8d28]',
-  Support:       'bg-[#e9f0ff] text-brand-blue',
+  Support:       'bg-brand-blue/10 text-brand-blue',
   Auditor:       'bg-[#f2f2f2] text-[#555]',
 };
 

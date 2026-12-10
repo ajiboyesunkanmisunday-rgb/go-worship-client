@@ -13,7 +13,7 @@ import { useLoad } from '@/lib/api/use-load';
 
 function SectionBar({ label }: { label: string }) {
   return (
-    <div className="rounded-[6px] bg-[#eef3ff] px-3 py-2 text-[13px] font-semibold text-brand-blue">
+    <div className="rounded-[6px] bg-brand-blue/10 px-3 py-2 text-[13px] font-semibold text-brand-blue">
       {label}
     </div>
   );

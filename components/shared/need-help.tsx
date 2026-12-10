@@ -56,7 +56,7 @@ function HelpDialog({
                 href={c.href}
                 className="flex items-center gap-3 rounded-[10px] border border-[#ededed] p-3 no-underline transition-colors hover:bg-[#f4f7ff]"
               >
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#e9f0ff]">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-blue/10">
                   <c.icon className="size-4 text-brand-blue" />
                 </span>
                 <span className="flex flex-col">

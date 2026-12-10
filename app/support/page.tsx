@@ -69,7 +69,7 @@ function ContactCard({
 }) {
   return (
     <div className="rounded-[16px] border border-[#eee] p-6">
-      <div className="mb-4 flex size-12 items-center justify-center rounded-[12px] bg-[#f0f4ff]">
+      <div className="mb-4 flex size-12 items-center justify-center rounded-[12px] bg-brand-blue/10">
         {icon}
       </div>
       <h3 className="text-[17px] font-bold text-[#111]">{title}</h3>

@@ -26,7 +26,7 @@ const STATUS_TABS = ['All', 'ACTIVE', 'TRIALING', 'PAST_DUE', 'SUSPENDED', 'EXPI
 
 const STATUS_CLS: Record<string, string> = {
   ACTIVE:    'bg-[#eafaf0] text-[#22a45d]',
-  TRIALING:  'bg-[#e9f0ff] text-brand-blue',
+  TRIALING:  'bg-brand-blue/10 text-brand-blue',
   PAST_DUE:  'bg-[#fff4e5] text-[#ff8d28]',
   SUSPENDED: 'bg-[#fde8e8] text-[#eb0000]',
   EXPIRED:   'bg-[#f2f2f2] text-brand-gray-500',
@@ -112,7 +112,7 @@ export default function TenantSubscriptionsPage() {
   return (
     <div className="flex flex-col gap-5">
       <div className="flex items-start gap-4">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-[10px] bg-[#e9f0ff]">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-[10px] bg-brand-blue/10">
           <Layers className="size-5 text-brand-blue" />
         </span>
         <div>

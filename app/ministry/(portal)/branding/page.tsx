@@ -76,7 +76,7 @@ function AssetSlot({
           type="button"
           onClick={() => ref.current?.click()}
           disabled={busy}
-          className="flex h-[100px] flex-col items-center justify-center gap-2 rounded-[8px] border border-dashed border-[#ddd] bg-[#fafafa] transition-colors hover:border-brand-blue hover:bg-[#f0f4ff] disabled:opacity-50"
+          className="flex h-[100px] flex-col items-center justify-center gap-2 rounded-[8px] border border-dashed border-[#ddd] bg-[#fafafa] transition-colors hover:border-brand-blue hover:bg-brand-blue/10 disabled:opacity-50"
         >
           <Upload className="size-5 text-[#999]" />
           <span className="text-[12px] text-[#666]">{busy ? 'Uploading…' : 'Click to upload'}</span>

@@ -82,7 +82,7 @@ function TemplateCard({ tpl, onPreview }: { tpl: TemplateLibraryItem; onPreview:
   return (
     <div className="flex flex-col overflow-hidden rounded-[14px] border border-[#f0f0f0] bg-white">
       <div
-        className="relative h-[150px] cursor-pointer bg-[#f7f8ff]"
+        className="relative h-[150px] cursor-pointer bg-brand-blue/5"
         onClick={() => onPreview(tpl)}
       >
         {tpl.previewImageUrl ? (
@@ -303,11 +303,11 @@ export default function TemplateLibraryPage() {
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-start gap-4">
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-[10px] bg-[#e9f0ff]">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-[10px] bg-brand-blue/10">
             <Library className="size-5 text-brand-blue" />
           </span>
           <div>
-            <span className="inline-block rounded-full bg-[#eef3ff] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-widest text-brand-blue">
+            <span className="inline-block rounded-full bg-brand-blue/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-widest text-brand-blue">
               Design your next chapter
             </span>
             <h1 className="mt-1.5 text-[26px] font-bold lg:text-[32px]">Template library</h1>

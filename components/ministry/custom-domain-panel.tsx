@@ -223,7 +223,7 @@ export function CustomDomainPanel() {
         <ol className="flex flex-col gap-4">
           {STEPS.map(({ label, desc }, i) => (
             <li key={label} className="flex gap-4">
-              <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#e9f0ff] text-[13px] font-bold text-brand-blue">
+              <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-blue/10 text-[13px] font-bold text-brand-blue">
                 {i + 1}
               </div>
               <div>

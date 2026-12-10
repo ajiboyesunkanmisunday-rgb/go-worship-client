@@ -18,7 +18,7 @@ export function FirstLoginContent() {
   if (!token) {
     return (
       <div className="mx-auto w-full max-w-[460px] rounded-[20px] bg-white p-10 shadow-sm">
-        <p className="mb-5 inline-block rounded-full bg-[#e9f0ff] px-3 py-1 text-[11px] font-semibold uppercase tracking-widest text-brand-blue">
+        <p className="mb-5 inline-block rounded-full bg-brand-blue/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-widest text-brand-blue">
           Account activation
         </p>
         <h1 className="text-[28px] font-bold -tracking-[0.03em]">Link no longer valid</h1>
@@ -60,7 +60,7 @@ export function FirstLoginContent() {
 
   return (
     <div className="mx-auto w-full max-w-[460px] rounded-[20px] bg-white p-10 shadow-sm">
-      <p className="mb-5 inline-block rounded-full bg-[#e9f0ff] px-3 py-1 text-[11px] font-semibold uppercase tracking-widest text-brand-blue">
+      <p className="mb-5 inline-block rounded-full bg-brand-blue/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-widest text-brand-blue">
         Account activation
       </p>
 

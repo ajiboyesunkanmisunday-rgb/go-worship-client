@@ -81,7 +81,7 @@ function TemplateCard({
         <div className="flex items-start justify-between gap-2">
           <p className="text-[14px] font-semibold leading-tight">{String(item.name ?? 'Untitled')}</p>
           {item.version && (
-            <span className="shrink-0 rounded-full bg-[#EEF3FF] px-2 py-0.5 text-[10px] font-medium text-[#152242]">
+            <span className="shrink-0 rounded-full bg-brand-blue/10 px-2 py-0.5 text-[10px] font-medium text-[#152242]">
               v{item.version}
             </span>
           )}
@@ -257,7 +257,7 @@ function PreviewModal({ item, onInstall, onClose }: { item: TemplateLibraryItem;
 
           <div className="flex flex-wrap gap-3 mb-5">
             {item.version && (
-              <span className="rounded-full bg-[#EEF3FF] px-2.5 py-1 text-[11px] font-medium text-[#152242]">
+              <span className="rounded-full bg-brand-blue/10 px-2.5 py-1 text-[11px] font-medium text-[#152242]">
                 v{item.version}
               </span>
             )}

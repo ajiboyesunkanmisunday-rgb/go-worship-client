@@ -11,7 +11,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 function statusClass(status: string) {
   if (status === 'DELIVERED') return 'bg-[#e7f7ee] text-[#34a853]';
   if (status === 'FAILED') return 'bg-[#fde8e8] text-[#eb0000]';
-  return 'bg-[#f0f4ff] text-brand-blue';
+  return 'bg-brand-blue/10 text-brand-blue';
 }
 
 export default function SystemCommunicationsSentPage() {
@@ -68,7 +68,7 @@ export default function SystemCommunicationsSentPage() {
                       </button>
                     </td>
                     <td className="py-4 pr-4">
-                      <span className="rounded-full bg-[#e9f0ff] px-2.5 py-0.5 text-[11px] font-medium text-brand-blue">
+                      <span className="rounded-full bg-brand-blue/10 px-2.5 py-0.5 text-[11px] font-medium text-brand-blue">
                         {b.type ? statusLabel(b.type) : '—'}
                       </span>
                     </td>

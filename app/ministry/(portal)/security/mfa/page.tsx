@@ -98,7 +98,7 @@ export default function MfaSecurityPage() {
   return (
     <div className="flex flex-col gap-5">
       <div className="flex items-start gap-4">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-[10px] bg-[#e9f0ff]">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-[10px] bg-brand-blue/10">
           <Lock className="size-5 text-brand-blue" />
         </span>
         <div>

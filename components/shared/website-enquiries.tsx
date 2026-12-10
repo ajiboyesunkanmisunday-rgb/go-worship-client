@@ -64,7 +64,7 @@ export function WebsiteEnquiries() {
   return (
     <div className="flex flex-col gap-5">
       <div className="flex items-start gap-4">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-[10px] bg-[#e9f0ff]">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-[10px] bg-brand-blue/10">
           <Mail className="size-5 text-brand-blue" />
         </span>
         <div>
@@ -91,7 +91,7 @@ export function WebsiteEnquiries() {
                 type="button"
                 aria-pressed={archived === folder}
                 onClick={() => showFolder(folder)}
-                className={cn(BUTTON, archived === folder && 'border-brand-blue bg-[#e9f0ff] text-brand-blue')}
+                className={cn(BUTTON, archived === folder && 'border-brand-blue bg-brand-blue/10 text-brand-blue')}
               >
                 {folder ? 'Archived' : 'Inbox'}
               </button>

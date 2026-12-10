@@ -45,7 +45,7 @@ type SubRow = {
 
 const SUB_STATUS_CLS: Record<string, string> = {
   ACTIVE:    'bg-[#eafaf0] text-[#22a45d]',
-  TRIALING:  'bg-[#e9f0ff] text-brand-blue',
+  TRIALING:  'bg-brand-blue/10 text-brand-blue',
   PAST_DUE:  'bg-[#fff4e5] text-[#ff8d28]',
   SUSPENDED: 'bg-[#fde8e8] text-[#eb0000]',
   EXPIRED:   'bg-[#f2f2f2] text-brand-gray-500',
@@ -257,7 +257,7 @@ export default function SystemPlansPage() {
                         <span className={cn(
                           'rounded-full px-2.5 py-1 text-[11px] font-medium',
                           p.publicPlan
-                            ? 'bg-[#e9f0ff] text-brand-blue'
+                            ? 'bg-brand-blue/10 text-brand-blue'
                             : 'bg-[#f2f2f2] text-brand-gray-500',
                         )}>
                           {p.publicPlan ? 'Public' : 'Private'}

@@ -73,7 +73,7 @@ export default function SystemNotificationsPage() {
   return (
     <div className="flex flex-col gap-5">
       <div className="flex items-start gap-4">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-[10px] bg-[#e9f0ff]">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-[10px] bg-brand-blue/10">
           <Bell className="size-5 text-brand-blue" />
         </span>
         <div>
@@ -152,7 +152,7 @@ export default function SystemNotificationsPage() {
                       'rounded-full px-2 py-0.5 text-[11px] font-medium',
                       item.read
                         ? 'bg-[#f0f0f0] text-brand-gray-500'
-                        : 'bg-[#e9f0ff] text-brand-blue',
+                        : 'bg-brand-blue/10 text-brand-blue',
                     )}
                   >
                     {item.read ? 'Read' : 'Unread'}

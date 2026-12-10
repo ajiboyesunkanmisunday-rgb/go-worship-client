@@ -28,7 +28,7 @@ const STATUS_LABELS: Record<string, string> = {
 
 function statusColor(status?: string) {
   if (status === 'LIVE') return 'bg-[#fde8e8] text-[#e53e3e]';
-  if (status === 'SCHEDULED') return 'bg-[#e9f0ff] text-brand-blue';
+  if (status === 'SCHEDULED') return 'bg-brand-blue/10 text-brand-blue';
   if (status === 'ENDED') return 'bg-[#f0f0f0] text-brand-gray-500';
   return 'bg-[#fff8e6] text-[#e6900a]';
 }
@@ -133,7 +133,7 @@ export default function LiveStreamsPage() {
     <div className="flex flex-col gap-5">
       <div className="flex items-start justify-between gap-4">
         <div className="flex items-center gap-3">
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-[10px] bg-[#e9f0ff]">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-[10px] bg-brand-blue/10">
             <Radio className="size-5 text-brand-blue" />
           </span>
           <div>

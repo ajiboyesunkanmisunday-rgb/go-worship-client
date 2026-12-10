@@ -12,7 +12,7 @@ import { toast } from 'sonner';
 const ROLE_STYLE: Record<string, string> = {
   'Super Admin': 'bg-[#fde8e8] text-[#eb0000]',
   Admin:         'bg-[#fff4e5] text-[#ff8d28]',
-  Support:       'bg-[#e9f0ff] text-brand-blue',
+  Support:       'bg-brand-blue/10 text-brand-blue',
   Auditor:       'bg-[#f2f2f2] text-[#555]',
 };
 
@@ -86,7 +86,7 @@ export default function SystemPlatformUserDetailPage() {
 
       <div className="rounded-[16px] bg-white p-6 shadow-sm">
         <div className="mb-6 flex items-center gap-4">
-          <span className="flex size-14 items-center justify-center rounded-full bg-[#e9f0ff] text-[22px] font-bold text-brand-blue">
+          <span className="flex size-14 items-center justify-center rounded-full bg-brand-blue/10 text-[22px] font-bold text-brand-blue">
             {(user.name || user.email || '?').slice(0, 1).toUpperCase()}
           </span>
           <div>
@@ -108,7 +108,7 @@ export default function SystemPlatformUserDetailPage() {
               <span className="text-[13px] text-brand-gray-500">Roles</span>
               <div className="flex flex-wrap justify-end gap-1.5">
                 {user.roles.map((r) => (
-                  <span key={r} className="rounded-full bg-[#e9f0ff] px-2 py-0.5 text-[11px] text-brand-blue">{r}</span>
+                  <span key={r} className="rounded-full bg-brand-blue/10 px-2 py-0.5 text-[11px] text-brand-blue">{r}</span>
                 ))}
               </div>
             </div>

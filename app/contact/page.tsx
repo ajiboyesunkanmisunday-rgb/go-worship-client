@@ -27,7 +27,7 @@ export default async function ContactPage() {
 
       <main className="mx-auto max-w-6xl px-6 pb-20 pt-32 lg:px-10">
         <div className="mb-8">
-          <p className="inline-block rounded-full bg-[#e9f0ff] px-3 py-1 text-[11px] font-semibold uppercase tracking-widest text-brand-blue">
+          <p className="inline-block rounded-full bg-brand-blue/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-widest text-brand-blue">
             Send a message
           </p>
         </div>
@@ -124,7 +124,7 @@ function ContactCard({
 }) {
   return (
     <div className="rounded-[16px] border border-[#eee] bg-white p-6">
-      <div className="mb-4 flex size-11 items-center justify-center rounded-[12px] bg-[#e9f0ff]">
+      <div className="mb-4 flex size-11 items-center justify-center rounded-[12px] bg-brand-blue/10">
         {icon}
       </div>
       {label && (

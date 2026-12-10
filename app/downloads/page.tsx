@@ -39,7 +39,7 @@ export default function DownloadsPage() {
         />
 
         <div className="mx-auto mt-10 max-w-md rounded-[16px] border border-[#eee] p-8">
-          <div className="mb-5 flex size-14 items-center justify-center rounded-[14px] bg-[#f0f4ff]">
+          <div className="mb-5 flex size-14 items-center justify-center rounded-[14px] bg-brand-blue/10">
             <Monitor className="size-7 text-brand-blue" />
           </div>
           <h2 className="text-[22px] font-bold text-[#111]">Web platform</h2>

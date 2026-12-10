@@ -203,7 +203,7 @@ export default function SystemMessagesPage() {
   return (
     <div className="flex flex-col gap-5">
       <div className="flex items-start gap-4">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-[10px] bg-[#e9f0ff]">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-[10px] bg-brand-blue/10">
           <Inbox className="size-5 text-brand-blue" />
         </span>
         <div>
@@ -222,7 +222,7 @@ export default function SystemMessagesPage() {
               type="button"
               onClick={openCompose}
               title="New message"
-              className="flex size-8 items-center justify-center rounded-full text-brand-gray-400 transition-colors hover:bg-[#f0f4ff] hover:text-brand-blue"
+              className="flex size-8 items-center justify-center rounded-full text-brand-gray-400 transition-colors hover:bg-brand-blue/10 hover:text-brand-blue"
             >
               <Pencil className="size-4" />
             </button>
@@ -261,7 +261,7 @@ export default function SystemMessagesPage() {
                     className={cn(
                       'flex w-full items-center gap-3 border-b border-[#f5f5f5] px-4 py-3 text-left transition-colors',
                       selected === conv.id && !composing
-                        ? 'bg-[#e9f0ff]'
+                        ? 'bg-brand-blue/10'
                         : 'hover:bg-[#f8f9fc]',
                     )}
                   >

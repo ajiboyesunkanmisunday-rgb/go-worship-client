@@ -95,7 +95,7 @@ export function TableCard({
           <button
             type="button"
             onClick={exportCsv}
-            className="h-9 rounded-[6px] border-[0.3px] border-brand-blue bg-[#e9f0ff] px-4 text-[12px] font-medium text-brand-blue transition-colors hover:bg-[#dbe7ff]"
+            className="h-9 rounded-[6px] border-[0.3px] border-brand-blue bg-brand-blue/10 px-4 text-[12px] font-medium text-brand-blue transition-colors hover:bg-[#dbe7ff]"
           >
             Export CSV
           </button>

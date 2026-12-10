@@ -266,7 +266,7 @@ export function TenantDetail({ id }: { id: string }) {
 function UnavailableTab({ label }: { label: string }) {
   return (
     <div className="mt-6 rounded-[14px] border border-[#eee] p-10 text-center">
-      <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-[#f0f4ff]">
+      <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-brand-blue/10">
         <Slash className="size-5 text-brand-blue/50" />
       </div>
       <h2 className="mt-4 text-[15px] font-semibold text-[#1a1a1a]">{label} data not available</h2>

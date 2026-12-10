@@ -98,7 +98,7 @@ export default function SystemSitePagesPage() {
               className="flex flex-col gap-4 rounded-[16px] border border-[#eee] bg-white p-6"
             >
               <div className="flex items-start justify-between gap-3">
-                <div className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-[#f0f4ff]">
+                <div className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-brand-blue/10">
                   <FileText className="size-5 text-brand-blue" />
                 </div>
                 {ready && (

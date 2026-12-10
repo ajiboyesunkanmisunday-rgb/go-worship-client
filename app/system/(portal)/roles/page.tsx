@@ -427,7 +427,7 @@ export default function SystemRolesPage() {
     text: [r.name, r.type, r.scope, r.status],
     cells: [
       <span key="n" className="flex items-center gap-2 font-medium">
-        <span className="flex size-7 items-center justify-center rounded-[6px] bg-[#e9f0ff]">
+        <span className="flex size-7 items-center justify-center rounded-[6px] bg-brand-blue/10">
           <ShieldCheck className="size-3.5 text-brand-blue" />
         </span>
         {r.name}
@@ -478,7 +478,7 @@ export default function SystemRolesPage() {
   return (
     <div className="flex flex-col gap-5">
       <div className="flex items-start gap-4">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-[10px] bg-[#e9f0ff]">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-[10px] bg-brand-blue/10">
           <ShieldCheck className="size-5 text-brand-blue" />
         </span>
         <div>

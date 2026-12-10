@@ -37,7 +37,7 @@ export default function DocumentationPage() {
           centered
         />
 
-        <div className="mt-10 rounded-[16px] bg-[#f0f4ff] p-8 text-center">
+        <div className="mt-10 rounded-[16px] bg-brand-blue/10 p-8 text-center">
           <h2 className="text-[22px] font-bold text-[#111]">Need help?</h2>
           <p className="mt-2 text-[14px] text-[#666]">
             Our support team can answer questions about your account and your church portal.

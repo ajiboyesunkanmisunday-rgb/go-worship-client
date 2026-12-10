@@ -242,7 +242,7 @@ function SecurityTab() {
         <button
           type="button"
           onClick={() => setTwoFactor(true)}
-          className="h-9 rounded-[8px] border-[0.5px] border-brand-blue bg-[#e9f0ff] px-4 text-[12px] font-medium text-brand-blue transition-colors hover:bg-[#dbe7ff]"
+          className="h-9 rounded-[8px] border-[0.5px] border-brand-blue bg-brand-blue/10 px-4 text-[12px] font-medium text-brand-blue transition-colors hover:bg-[#dbe7ff]"
         >
           Set up
         </button>
