@@ -6,13 +6,14 @@ import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { UnavailableNotice, isUnavailableError } from '@/components/shared/unavailable-notice';
 import {
-  getMemberLiveStreams,
-  getMemberSeries,
-  getMemberSermon,
-  getMemberSermons,
+  getLiveStreams,
+  getSermon,
+  getSermonSeries,
+  getSermons,
   safeMediaUrl,
   safePlayerUrl,
   type Broadcast,
+  type ChurchAudience,
   type Page,
   type Sermon,
   type SermonSeries,
@@ -67,7 +68,7 @@ function Heading({ title, description }: { title: string; description: string })
 
 const CARD = 'flex flex-col gap-2 rounded-[14px] bg-white p-5';
 
-export function SermonLibrary() {
+export function SermonLibrary({ audience = 'member' }: { audience?: ChurchAudience }) {
   const [page, setPage] = useState(0);
   const [seriesId, setSeriesId] = useState('');
   const [query, setQuery] = useState('');
@@ -79,15 +80,15 @@ export function SermonLibrary() {
   const [playbackFailed, setPlaybackFailed] = useState(false);
 
   useEffect(() => {
-    getMemberSeries().then(setSeries).catch(() => setSeries([]));
-  }, []);
+    getSermonSeries(audience).then(setSeries).catch(() => setSeries([]));
+  }, [audience]);
 
   const sermonKey = `${page}|${seriesId}|${search}`;
   const sermons = loaded?.key === sermonKey ? loaded.data : null;
 
   useEffect(() => {
     let live = true;
-    getMemberSermons({ page, seriesId, search })
+    getSermons(audience, { page, seriesId, search })
       .then((data) => { if (live) setLoaded({ key: sermonKey, data }); })
       .catch((e: unknown) => {
         if (!live) return;
@@ -96,12 +97,12 @@ export function SermonLibrary() {
         setLoaded({ key: sermonKey, data: { content: [], totalPages: 0 } });
       });
     return () => { live = false; };
-  }, [page, seriesId, search, sermonKey]);
+  }, [audience, page, seriesId, search, sermonKey]);
 
   async function open(sermon: Sermon) {
     try {
       setPlaybackFailed(false);
-      setSelected(await getMemberSermon(sermon.id));
+      setSelected(await getSermon(audience, sermon.id));
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'This message is unavailable.');
     }
@@ -118,7 +119,7 @@ export function SermonLibrary() {
 
       {unavailable && (
         <UnavailableNotice title="Sermons are not available yet">
-          The platform API running on this server does not include the member sermon library.
+          The platform API running on this server does not include the sermon library.
         </UnavailableNotice>
       )}
 
@@ -206,7 +207,7 @@ export function SermonLibrary() {
 
 const STREAM_LABEL: Record<string, string> = { LIVE: 'Live service', ENDED: 'Replay', SCHEDULED: 'Upcoming service' };
 
-export function LiveServices() {
+export function LiveServices({ audience = 'member' }: { audience?: ChurchAudience }) {
   const [page, setPage] = useState(0);
   const [loaded, setLoaded] = useState<{ page: number; data: Page<Broadcast> } | null>(null);
   const [unavailable, setUnavailable] = useState(false);
@@ -216,7 +217,7 @@ export function LiveServices() {
 
   useEffect(() => {
     let live = true;
-    getMemberLiveStreams(page)
+    getLiveStreams(audience, page)
       .then((data) => { if (live) setLoaded({ page, data }); })
       .catch((e: unknown) => {
         if (!live) return;
@@ -225,7 +226,7 @@ export function LiveServices() {
         setLoaded({ page, data: { content: [], totalPages: 0 } });
       });
     return () => { live = false; };
-  }, [page]);
+  }, [audience, page]);
 
   const items = streams?.content ?? [];
   const player = watching ? safePlayerUrl(watching.playerUrl) : undefined;
@@ -236,7 +237,7 @@ export function LiveServices() {
 
       {unavailable && (
         <UnavailableNotice title="Live services are not available yet">
-          The platform API running on this server does not include member live services.
+          The platform API running on this server does not include live services.
         </UnavailableNotice>
       )}
       {!streams && !unavailable && <p role="status" className="text-[13px] text-brand-gray-400">Loading live services…</p>}

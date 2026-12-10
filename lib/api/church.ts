@@ -1,11 +1,13 @@
 /**
- * Member church content — sermons, teaching series and live services.
+ * Church content — sermons, teaching series, live services and public events.
+ * Members read it under /member/church and visitors under /public/pages/church.
  *
  * Backend:
- *   GET /member/church/sermons
- *   GET /member/church/sermons/{id}
- *   GET /member/church/series
- *   GET /member/church/live-streams
+ *   GET /{member/church|public/pages/church}/sermons
+ *   GET /{member/church|public/pages/church}/sermons/{id}
+ *   GET /{member/church|public/pages/church}/series
+ *   GET /{member/church|public/pages/church}/live-streams
+ *   GET /public/pages/events/upcoming
  */
 
 import { api } from './client';
@@ -42,22 +44,45 @@ export type SermonSeries = { id: string; title: string };
 
 export type SermonQuery = { page: number; seriesId: string; search: string };
 
-/** GET /member/church/sermons */
-export const getMemberSermons = ({ page, seriesId, search }: SermonQuery) =>
+export type ChurchAudience = 'member' | 'public';
+
+const BASE: Record<ChurchAudience, string> = {
+  member: '/member/church',
+  public: '/public/pages/church',
+};
+
+export const getSermons = (audience: ChurchAudience, { page, seriesId, search }: SermonQuery) =>
   api.get<Page<Sermon>>(
-    `/member/church/sermons?page=${page}&seriesId=${encodeURIComponent(seriesId)}&search=${encodeURIComponent(search)}`
+    `${BASE[audience]}/sermons?page=${page}&seriesId=${encodeURIComponent(seriesId)}&search=${encodeURIComponent(search)}`
   );
 
-/** GET /member/church/sermons/{id} — the detail response carries a fresh media access link. */
-export const getMemberSermon = (id: string) =>
-  api.get<Sermon>(`/member/church/sermons/${encodeURIComponent(id)}`);
+/** The detail response carries a fresh media access link. */
+export const getSermon = (audience: ChurchAudience, id: string) =>
+  api.get<Sermon>(`${BASE[audience]}/sermons/${encodeURIComponent(id)}`);
 
-/** GET /member/church/series */
-export const getMemberSeries = () => api.get<SermonSeries[]>('/member/church/series');
+export const getSermonSeries = (audience: ChurchAudience) =>
+  api.get<SermonSeries[]>(`${BASE[audience]}/series`);
 
-/** GET /member/church/live-streams */
-export const getMemberLiveStreams = (page: number) =>
-  api.get<Page<Broadcast>>(`/member/church/live-streams?page=${page}`);
+export const getLiveStreams = (audience: ChurchAudience, page: number) =>
+  api.get<Page<Broadcast>>(`${BASE[audience]}/live-streams?page=${page}`);
+
+export type ChurchEvent = {
+  id: string;
+  title: string;
+  description?: string;
+  eventType: string;
+  startAt: string;
+  endAt?: string;
+  location?: string;
+  campusName?: string;
+  registrationRequired: boolean;
+};
+
+export const PUBLIC_EVENTS_PAGE_SIZE = 12;
+
+/** GET /public/pages/events/upcoming */
+export const getPublicChurchEvents = (page: number) =>
+  api.get<ChurchEvent[]>(`/public/pages/events/upcoming?page=${page}&size=${PUBLIC_EVENTS_PAGE_SIZE}`);
 
 /** Accepts only http(s) addresses so a stored link cannot run script when opened. */
 export function safeMediaUrl(value?: string): string | undefined {
