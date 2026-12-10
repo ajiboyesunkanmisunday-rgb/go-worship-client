@@ -3,6 +3,7 @@ import { unstable_cache } from 'next/cache';
 import { resolveUpstreamFromHeaders, upstreamFetch, UPSTREAM } from './server';
 import { siteLinks } from './site-links';
 import { SITE_CONTEXT_TAG } from './site-changed';
+import { siteContextType } from './site-context-type';
 import { templateDesign, templateText, type TemplateDesign, type TemplateText } from './template-design';
 
 export type SiteBranding = {
@@ -181,12 +182,7 @@ async function _fetchSiteContextRaw(upstreamBase: string): Promise<SiteContext |
     const platActions = siteLinks(platLanding.actions, pageSlugs);
     const platNextActions = siteLinks(platNextSteps.actions, pageSlugs);
 
-    const ctxRaw = str(d.contextType ?? d.context);
-    const contextType: SiteContext['contextType'] =
-      ctxRaw === 'SYSTEM_OWNER' || ctxRaw === 'TENANT' ? ctxRaw :
-      (d.systemOwner === true || str(d.domain) === 'system') ? 'SYSTEM_OWNER' :
-      d.tenantId ? 'TENANT' :
-      'UNKNOWN';
+    const contextType = siteContextType(d);
 
     const subAccRaw = str(d.subscriptionAccess ?? d.accessLevel ?? d.access);
     const subscriptionAccess: SubscriptionAccess | undefined =

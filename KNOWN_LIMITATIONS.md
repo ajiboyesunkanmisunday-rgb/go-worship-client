@@ -37,6 +37,10 @@ The screens say the feature is not available, or the control is not shown.
 | System admin | Support tickets, settlements, email and SMS provider settings, system health |
 | System admin | Platform MFA settings and password policy |
 
+## Church web addresses
+
+A church's landing page needs two things from the web server that are not in place for `*.go-worship.com`: the address has to be routed to this app (with `/api/` still going to the API), and the HTTPS certificate has to cover it. Until then a church address shows a certificate warning and then an API "Not Found" reply. Church accounts sign in from the platform address.
+
 ## Not offered by this client
 
 | Feature | Notes |
