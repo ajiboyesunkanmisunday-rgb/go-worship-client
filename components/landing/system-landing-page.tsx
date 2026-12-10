@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { ArrowRight, ChevronDown } from 'lucide-react';
 import type { SiteContext, SiteNavItem } from '@/lib/api/bootstrap';
 import { cn } from '@/lib/utils';
+import { SiteFooter } from './site-footer';
 
 function routeToHref(route: string): string {
   if (route === '/login') return '/auth/login';
@@ -49,7 +50,6 @@ export function SystemLandingPage({ context }: { context: SiteContext }) {
 
   const landing = context.platformLanding;
   const nav = context.navigation ?? [];
-  const footer = context.footer;
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 20);
@@ -294,48 +294,7 @@ export function SystemLandingPage({ context }: { context: SiteContext }) {
         </section>
       )}
 
-      {/* Footer */}
-      <footer className="border-t border-[#f0f0f0] bg-white px-6 py-10">
-        <div className="mx-auto max-w-7xl">
-          {footer?.headline && (
-            <p className="mb-6 max-w-xl text-[15px] font-semibold text-[#111]">
-              {footer.headline}
-            </p>
-          )}
-          <div className="flex flex-col items-start gap-6 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-2">
-              {logoUrl ? (
-                <Image src={logoUrl} alt={platformName} width={24} height={24} className="size-6 rounded-md object-contain" />
-              ) : (
-                <div
-                  className="flex size-6 items-center justify-center rounded-md text-[11px] font-bold text-white"
-                  style={primaryStyle}
-                >
-                  {platformName.charAt(0)}
-                </div>
-              )}
-              <span className="text-[14px] font-bold text-[#111]">{platformName}</span>
-            </div>
-            {footer?.links && footer.links.length > 0 && (
-              <div className="flex flex-wrap gap-4">
-                {footer.links.map((link) => (
-                  <Link
-                    key={link.route}
-                    href={routeToHref(link.route)}
-                    className="text-[13px] text-[#999] hover:text-[#333]"
-                  >
-                    {link.label}
-                  </Link>
-                ))}
-              </div>
-            )}
-          </div>
-          <div className="mt-6 flex flex-col gap-1 text-[12px] text-[#bbb] sm:flex-row sm:items-center sm:justify-between">
-            <p>© {new Date().getFullYear()} {platformName}. All rights reserved.</p>
-            {footer?.poweredByText && <p>{footer.poweredByText}</p>}
-          </div>
-        </div>
-      </footer>
+      <SiteFooter context={context} />
     </div>
   );
 }

@@ -19,6 +19,7 @@ The screens say the feature is not available, or the control is not shown.
 
 | Portal | Feature |
 |--------|---------|
+| Public website | A list of plans: no public endpoint returns them, so template links to `/plans` are not shown |
 | Members | Groups |
 | Members | Giving without signing in: a gift needs a fund and a campus, and no public endpoint lists them. Church checkout links (`/c/{token}`) are not routed by this client |
 | Members | Downloading gift receipts, deactivating an account, upgrading a guest account |

@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { PublishedPage } from '@/components/shared/published-page';
+import { RequestSiteFooter } from '@/components/landing/request-site-footer';
 
 export const metadata = {
   title: 'Documentation — GoWorship',
@@ -50,14 +51,7 @@ export default function DocumentationPage() {
         </div>
       </article>
 
-      <footer className="border-t border-[#eee] py-8 text-center text-[13px] text-[#999]">
-        <p>© {new Date().getFullYear()} GoWorship Ltd. All rights reserved.</p>
-        <div className="mt-2 flex justify-center gap-4">
-          <Link href="/terms" className="hover:text-brand-blue transition-colors">Terms</Link>
-          <Link href="/privacy" className="hover:text-brand-blue transition-colors">Privacy</Link>
-          <Link href="/support" className="hover:text-brand-blue transition-colors">Support</Link>
-        </div>
-      </footer>
+      <RequestSiteFooter />
     </main>
   );
 }

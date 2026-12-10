@@ -7,6 +7,7 @@ import { ArrowRight, Calendar, MapPin, Clock, Users, Heart, ChevronDown } from '
 import type { SiteContext } from '@/lib/api/bootstrap';
 import { getPublicChurchEvents, type ChurchEvent } from '@/lib/api/church';
 import { cn } from '@/lib/utils';
+import { SiteFooter } from './site-footer';
 
 function formatEventDate(startAt: string): string {
   const date = new Date(startAt);
@@ -307,45 +308,7 @@ export function ChurchLandingPage({ context }: { context: SiteContext }) {
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="border-t border-[#f0f0f0] bg-white px-6 py-10">
-        <div className="mx-auto max-w-7xl">
-          <div className="flex flex-col items-center justify-between gap-5 sm:flex-row">
-            <div className="flex items-center gap-2">
-              {logoUrl ? (
-                <Image src={logoUrl} alt={orgName} width={28} height={28} className="size-7 rounded-md object-contain" />
-              ) : (
-                <div
-                  className="flex size-7 items-center justify-center rounded-md text-[12px] font-bold text-white"
-                  style={ctaStyle}
-                >
-                  {orgName.charAt(0)}
-                </div>
-              )}
-              <span className="text-[15px] font-bold text-[#111]">{orgName}</span>
-            </div>
-            {context.footer?.links && context.footer.links.length > 0 && (
-              <nav className="flex flex-wrap items-center gap-x-5 gap-y-2">
-                {context.footer.links.map((link) => (
-                  <Link
-                    key={link.route}
-                    href={link.route.startsWith('/') ? link.route : `/${link.route}`}
-                    className="text-[13px] text-[#999] hover:text-[#555] transition-colors"
-                  >
-                    {link.label}
-                  </Link>
-                ))}
-              </nav>
-            )}
-          </div>
-          <p className="mt-5 text-center text-[12px] text-[#bbb] sm:text-left">
-            Powered by{' '}
-            <a href="https://go-worship.com" target="_blank" rel="noreferrer" className="hover:underline">
-              GoWorship
-            </a>
-          </p>
-        </div>
-      </footer>
+      <SiteFooter context={context} />
     </div>
   );
 }

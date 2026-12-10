@@ -3,6 +3,7 @@ import { MapPin, Phone, Mail, ExternalLink } from 'lucide-react';
 import { fetchSiteContext } from '@/lib/api/bootstrap';
 import { resolveUpstreamFromHeaders } from '@/lib/api/server';
 import { PublicNav } from '@/components/landing/public-nav';
+import { SiteFooter } from '@/components/landing/site-footer';
 import { ContactForm } from './contact-form';
 
 export const metadata = {
@@ -91,6 +92,8 @@ export default async function ContactPage() {
           </div>
         </div>
       </main>
+
+      <SiteFooter context={context} />
     </div>
   );
 }

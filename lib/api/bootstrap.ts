@@ -1,6 +1,7 @@
 import { headers } from 'next/headers';
 import { unstable_cache } from 'next/cache';
 import { resolveUpstreamFromHeaders, upstreamFetch, UPSTREAM } from './server';
+import { siteLinks } from './site-links';
 
 export type SiteBranding = {
   logoUrl?: string;
@@ -47,7 +48,15 @@ export type SiteFooterConfig = {
   headline?: string;
   description?: string;
   links?: SiteNavItem[];
+  social?: SiteNavItem[];
   poweredByText?: string;
+};
+
+export type SiteTemplatePage = {
+  slug: string;
+  title: string;
+  description?: string;
+  paragraphs: string[];
 };
 
 export type SiteAuthentication = {
@@ -76,6 +85,7 @@ export type SiteContext = {
   navigation?: SiteNavItem[];
   platformLanding?: SitePlatformLanding;
   footer?: SiteFooterConfig;
+  pages?: SiteTemplatePage[];
 };
 
 type R = Record<string, unknown>;
@@ -125,19 +135,30 @@ async function _fetchSiteContextRaw(upstreamBase: string): Promise<SiteContext |
     const tmplNav = Array.isArray(appShell.navigation)
       ? (appShell.navigation as Array<R>)
       : [];
+    const pages: SiteTemplatePage[] = Object.entries((tmplViews.pages ?? {}) as Record<string, R>)
+      .map(([slug, page]) => ({
+        slug,
+        title: String(page?.title ?? ''),
+        description: str(page?.description),
+        paragraphs: Array.isArray(page?.paragraphs) ? page.paragraphs.map(String) : [],
+      }))
+      .filter((page) => page.title);
+    const pageSlugs = pages.map((page) => page.slug);
+
     // portalBranding.navigation is a shorter/simpler nav set
     const portalBranding = ((d.portalBranding ?? {}) as R);
-    const portalNav = Array.isArray(portalBranding.navigation)
-      ? (portalBranding.navigation as Array<R>)
-      : [];
-    const nav = (portalNav.length ? portalNav : tmplNav)
-      .map((n) => ({ label: String(n.label ?? ''), route: String(n.route ?? '/') }));
+    const portalNav = Array.isArray(portalBranding.navigation) ? portalBranding.navigation : [];
+    const nav = siteLinks(portalNav.length ? portalNav : tmplNav, pageSlugs);
 
-    function mapRoute(r: string): string {
-      if (r === '/login') return '/auth/login';
-      if (r.startsWith('/register')) return '/auth/signup';
-      return r;
-    }
+    // Public contact details are saved on the main account, whichever template is active.
+    const account = ((portalBranding.account ?? {}) as R);
+    const poweredBy = ((portalBranding.footer ?? {}) as R);
+    const social = Object.entries((account.social ?? {}) as R)
+      .filter(([, url]) => typeof url === 'string' && /^https?:\/\//.test(url))
+      .map(([network, url]) => ({
+        label: network.charAt(0).toUpperCase() + network.slice(1),
+        route: String(url),
+      }));
 
     function interpolate(s: string | undefined, name: string): string | undefined {
       if (!s) return s;
@@ -152,24 +173,8 @@ async function _fetchSiteContextRaw(upstreamBase: string): Promise<SiteContext |
           description: String(f.description ?? ''),
         }))
       : [];
-    const platActions = Array.isArray(platLanding.actions)
-      ? (platLanding.actions as Array<R>).map((a) => ({
-          label: String(a.label ?? ''),
-          route: mapRoute(String(a.route ?? '/')),
-        }))
-      : [];
-    const platNextActions = Array.isArray(platNextSteps.actions)
-      ? (platNextSteps.actions as Array<R>).map((a) => ({
-          label: String(a.label ?? ''),
-          route: mapRoute(String(a.route ?? '/')),
-        }))
-      : [];
-    const footerLinks = Array.isArray(tmplFooter.links)
-      ? (tmplFooter.links as Array<R>).map((l) => ({
-          label: String(l.label ?? ''),
-          route: mapRoute(String(l.route ?? '/')),
-        }))
-      : [];
+    const platActions = siteLinks(platLanding.actions, pageSlugs);
+    const platNextActions = siteLinks(platNextSteps.actions, pageSlugs);
 
     const ctxRaw = str(d.contextType ?? d.context);
     const contextType: SiteContext['contextType'] =
@@ -204,9 +209,9 @@ async function _fetchSiteContextRaw(upstreamBase: string): Promise<SiteContext |
         fontFamily: str(raw.primaryFont ?? raw.fontFamily ?? raw.font),
         organizationName: orgName,
         tagline: str(raw.tagline),
-        publicEmail: str(raw.supportEmail ?? raw.publicEmail ?? raw.email),
-        publicPhone: str(raw.phone ?? raw.publicPhone),
-        publicAddress: str(raw.address ?? raw.publicAddress),
+        publicEmail: str(account.email) ?? str(raw.supportEmail ?? raw.publicEmail ?? raw.email),
+        publicPhone: str(account.phone) ?? str(raw.phone ?? raw.publicPhone),
+        publicAddress: str(account.address) ?? str(raw.address ?? raw.publicAddress),
       },
       authentication: {
         customerPasswordLogin: bool(auth.customerPasswordLogin),
@@ -218,9 +223,8 @@ async function _fetchSiteContextRaw(upstreamBase: string): Promise<SiteContext |
         customerRegistration: bool(reg.customerRegistration),
         tenantRegistration: bool(reg.tenantRegistration),
       },
-      navigation: nav.length
-        ? nav.map((n) => ({ ...n, route: mapRoute(n.route) }))
-        : undefined,
+      navigation: nav.length ? nav : undefined,
+      pages,
       platformLanding: platFeatures.length
         ? {
             hero: {
@@ -240,10 +244,14 @@ async function _fetchSiteContextRaw(upstreamBase: string): Promise<SiteContext |
           }
         : undefined,
       footer: {
-        headline: interpolate(str(tmplFooter.headline), orgName),
-        description: interpolate(str(tmplFooter.description), orgName),
-        links: footerLinks,
-        poweredByText: str(tmplFooter.poweredByText),
+        headline: str(account.headline) ?? interpolate(str(tmplFooter.headline), orgName),
+        description: str(account.description) ?? interpolate(str(tmplFooter.description), orgName),
+        links: siteLinks(tmplFooter.links, pageSlugs),
+        social,
+        poweredByText:
+          poweredBy.showPoweredBy === false
+            ? undefined
+            : str(poweredBy.poweredByText) ?? str(tmplFooter.poweredByText),
       },
     };
   } catch {
