@@ -175,22 +175,13 @@ async function proxy(req: NextRequest, path: string[]) {
   // tenant context regardless of which upstream path is used.
   if (originalHost) inbound.set('X-Forwarded-Host', originalHost);
 
-  // When bypassing NGINX via UPSTREAM_DIRECT the Docker service hostname
-  // (go-worship-api:8585) would be used as Host, which the backend rejects.
-  // Supply an explicit Host that the backend recognises. Use SYSTEM_API_HOST
-  // (api.go-worship.com) for system paths and fallback to originalHost for
-  // tenant paths. The X-Central-Auth-Context header (set below) is the primary
-  // mechanism for granting systemAdmin=true; this Host override ensures the
-  // backend can at least resolve the system tenant.
+  // Calling the API container directly skips nginx, so send what nginx sends for
+  // /api/: the site host plus the forwarded scheme and port. Origin stays
+  // stripped; the API's CORS filter answers 403 to origins it does not list.
   if (effectiveUpstream === UPSTREAM_DIRECT && UPSTREAM_DIRECT !== UPSTREAM) {
     inbound.set('Host', originalHost || SYSTEM_API_HOST);
-    // The backend team's nginx forwards the site host as Host, X-Forwarded-Host and
-    // X-Tenant-Domain, with the browser's same-origin Origin; system-owner
-    // resolution relies on that combination.
-    if (originalHost) {
-      inbound.set('X-Tenant-Domain', originalHost);
-      if (path.join('/').startsWith('system/')) inbound.set('Origin', `https://${originalHost}`);
-    }
+    inbound.set('X-Forwarded-Proto', 'https');
+    inbound.set('X-Forwarded-Port', '443');
   }
 
   // System admin paths need a central-auth context so the backend resolves the
