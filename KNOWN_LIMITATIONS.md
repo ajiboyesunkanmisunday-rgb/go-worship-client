@@ -8,10 +8,14 @@ These ask for a verification code, but the API has nothing registered to apply t
 |-----|---------|
 | Members | Create, pause, resume or cancel a recurring gift; set a default payment method or remove one |
 | Church admins | Create or edit an event, add event dates, record attendance or check a registration in |
-| Church admins | Create or edit a sermon; update a visitor follow-up |
+| Church admins | Update a visitor follow-up |
 | Church admins | Activate, suspend, unlock or delete a user; force a password reset; reset a user's MFA; end a user's sessions |
 | Church admins | Activate or archive branding, delete a brand asset, pay a subscription invoice |
 | System admins | Activate or suspend a platform user; delete a tenant |
+
+## Sermon recordings
+
+The API's file storage refuses every audio and video file, so a sermon cannot be given a recording and therefore cannot be published. Sermon details, series, cover images and PDF notes save.
 
 ## Features with no API endpoint
 
@@ -47,7 +51,7 @@ The HTTPS certificate for `*.go-worship.com` names each church rather than cover
 |---------|-------|
 | Cancelling an event registration | The API supports it; the member screens do not offer it |
 | Registration lists in the ministry admin portal | Available under Events in the church admin portal |
-| A Ministry Admin role | The ministry admin portal is built for the role code `MINISTRY_ADMIN`, which the API does not provide. A role created for it holds no permissions, because the API cannot save them |
+| A staff role between member and church admin for sermons and events | The API lets only the Tenant Administrator role, or a role holding `PERM_TENANT_SETTINGS_UPDATE`, manage sermons and events. Tenant Manager and Tenant Support reach event registrations and visitor follow-ups but not sermons or events. The ministry admin portal is built for the role code `MINISTRY_ADMIN`, which the API does not provide, and a new role holds no permissions because the API cannot save them |
 | Full audit log and its CSV export | The API stores each answer to these requests as a new audit record, so loading them runs it out of memory. The sensitive-action, role, payment-gateway and security lists are offered instead |
 | Mobile apps | None are published |
 

@@ -30,6 +30,7 @@ import {
   type StepUpMfaChallengeResponse,
 } from '@/components/shared/step-up-mfa-dialog';
 import { useLoad } from '@/lib/api/use-load';
+import { uploadFailureMessage, type UploadFailure } from './upload-failure';
 
 function Field({
   label,
@@ -337,7 +338,7 @@ function SermonFields({
       notesObjectKey: payload.notesObjectKey ?? undefined,
       thumbnailObjectKey: payload.thumbnailObjectKey ?? undefined,
     };
-    const failures: string[] = [];
+    const failures: UploadFailure[] = [];
 
     for (const slot of FILE_SLOTS) {
       const file = files[slot.kind];
@@ -355,7 +356,7 @@ function SermonFields({
           return next;
         });
       } catch (err) {
-        failures.push(`${slot.label}: ${err instanceof Error ? err.message : 'upload failed.'}`);
+        failures.push({ label: slot.label, reason: err instanceof Error ? err.message : 'upload failed.' });
       } finally {
         setUploading((prev) => ({ ...prev, [slot.kind]: false }));
       }
@@ -365,9 +366,7 @@ function SermonFields({
     setBusy(false);
 
     if (failures.length > 0) {
-      setSubmitError(
-        `The sermon details are saved, but not every file uploaded. ${failures.join(' ')} Save again to retry.`
-      );
+      setSubmitError(uploadFailureMessage(failures));
       return;
     }
     toast.success(sermon ? 'Sermon updated.' : 'Sermon saved.');
