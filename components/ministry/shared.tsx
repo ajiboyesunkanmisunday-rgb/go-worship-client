@@ -5,6 +5,8 @@ import { SmartTable, type SmartRow } from '@/components/shared/smart-table';
 import { ReceiptButton } from '@/components/ministry/receipt-button';
 import type { BillingPayment } from '@/lib/api/tenant';
 import { Area, AreaChart, ResponsiveContainer } from 'recharts';
+import { MetricChartView } from '@/components/shared/metric-chart';
+import type { MetricChart } from '@/lib/api/metric-chart';
 
 export function StatCard({
   title,
@@ -12,15 +14,17 @@ export function StatCard({
   variant,
   subtitle,
   trend,
+  chart,
 }: {
   title: string;
   value: string;
   variant: 'blue' | 'green' | 'white';
   subtitle?: string;
   trend?: number[];
+  chart?: MetricChart | null;
 }) {
   const blue = variant === 'blue';
-  const sparkData = (trend && trend.length > 1) ? trend.map((v) => ({ v })) : null;
+  const sparkData = (!chart && trend && trend.length > 1) ? trend.map((v) => ({ v })) : null;
   const sparkColor = blue ? 'rgba(255,255,255,0.8)' : '#243f84';
   const sparkFill = blue ? 'rgba(255,255,255,0.15)' : 'rgba(36,63,132,0.1)';
 
@@ -74,11 +78,14 @@ export function StatCard({
         </div>
       )}
       {!sparkData && <span />}
-      <p
-        className={cn('text-[32px] font-bold', blue ? 'text-white' : 'text-black')}
-      >
-        {value}
-      </p>
+      <div className="flex items-center gap-3">
+        <p
+          className={cn('text-[32px] font-bold', blue ? 'text-white' : 'text-black')}
+        >
+          {value}
+        </p>
+        {chart && <MetricChartView chart={chart} onBlue={blue} />}
+      </div>
       {subtitle && (
         <p
           className={cn(

@@ -8,6 +8,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Bar, BarChart, Cell, Pie, PieChart, XAxis, YAxis } from 'recharts';
 import { ResponsiveContainer } from 'recharts';
 import { getSystemAuditSensitiveActions, getSystemSubscriptions, getSystemTenantCount } from '@/lib/api/system';
+import { metricChart } from '@/lib/api/metric-chart';
 import { getUnifiedDashboard, givingTrend, type DashboardSection } from '@/lib/api/dashboard';
 import { useLoad } from '@/lib/api/use-load';
 import { getProfile } from '@/lib/api/auth';
@@ -94,6 +95,7 @@ function SectionBlock({ section }: { section: DashboardSection }) {
                 value={isUnavailable ? 'NOT AVAILABLE' : (m.formattedValue || fmt(m.value))}
                 variant={i === 0 ? 'blue' : 'white'}
                 trend={m.trend}
+                chart={isUnavailable ? null : metricChart(m, section.metrics, chartPoints.map((p) => p.value))}
               />
             );
           })}
@@ -170,7 +172,11 @@ const loadTenantCounts = () =>
     ([total, active, trial]) => ({ total, active, trial })
   );
 
-const loadPastDueCount = () => getSystemSubscriptions(0, 1, 'PAST_DUE').then((page) => page.totalElements);
+const loadSubscriptionCounts = () =>
+  Promise.all([getSystemSubscriptions(0, 1), getSystemSubscriptions(0, 1, 'PAST_DUE')]).then(([all, pastDue]) => ({
+    total: all.totalElements,
+    pastDue: pastDue.totalElements,
+  }));
 
 const loadActivity = () =>
   getSystemAuditSensitiveActions().then((events) =>
@@ -199,7 +205,8 @@ export function SystemDashboard() {
   // The dashboard figures are refused to some roles; the greeting should not depend on them.
   const greetingName = adminName || profile.data?.fullName;
   const tenantCounts = useLoad(loadTenantCounts);
-  const pastDue = useLoad(loadPastDueCount);
+  const subscriptions = useLoad(loadSubscriptionCounts);
+  const { pastDue, total: totalSubscriptions } = subscriptions.data ?? {};
 
   const loadFamily = useCallback(async (family: string) => {
     setLoading(true);
@@ -332,20 +339,37 @@ export function SystemDashboard() {
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <StatCard title="Trial Tenants" value={tenantCounts.data ? fmt(tenantCounts.data.trial) : '—'} variant="white" />
+        <StatCard
+          title="Trial Tenants"
+          value={tenantCounts.data ? fmt(tenantCounts.data.trial) : '—'}
+          variant="white"
+          chart={
+            tenantCounts.data && {
+              kind: 'share',
+              part: tenantCounts.data.trial,
+              whole: tenantCounts.data.total,
+              caption: `of ${fmt(tenantCounts.data.total)} tenants`,
+            }
+          }
+        />
         <StatCard
           title="Past-due Subscriptions"
-          value={pastDue.data === undefined ? '—' : fmt(pastDue.data)}
+          value={pastDue === undefined ? '—' : fmt(pastDue)}
           variant="white"
+          chart={
+            pastDue === undefined || totalSubscriptions === undefined
+              ? null
+              : { kind: 'share', part: pastDue, whole: totalSubscriptions, caption: `of ${fmt(totalSubscriptions)} subscriptions` }
+          }
         />
         {tenantCounts.data && <TenantStatusPie {...tenantCounts.data} />}
       </div>
-      {(tenantCounts.failed || pastDue.failed) && (
+      {(tenantCounts.failed || subscriptions.failed) && (
         <LoadError
           message="Tenant and subscription counts could not be loaded."
           onRetry={() => {
             tenantCounts.reload();
-            pastDue.reload();
+            subscriptions.reload();
           }}
         />
       )}

@@ -5,6 +5,7 @@ import { ChartContainer, type ChartConfig } from '@/components/ui/chart';
 import { useCallback, useEffect, useState } from 'react';
 import { Bar, BarChart, Line, LineChart, XAxis, YAxis } from 'recharts';
 import { RefreshCw, MessageCircle } from 'lucide-react';
+import { metricChart } from '@/lib/api/metric-chart';
 import { getUnifiedDashboard, type DashboardSection } from '@/lib/api/dashboard';
 import { getTenantBranding } from '@/lib/api/tenant';
 import { getProfile } from '@/lib/api/auth';
@@ -96,6 +97,7 @@ function SectionBlock({ section, chartStyle }: { section: DashboardSection; char
               title={m.label}
               value={m.formattedValue || fmt(m.value)}
               variant={i === 0 ? 'blue' : 'white'}
+              chart={metricChart(m, section.metrics, chartPoints.map((p) => p.value))}
             />
           ))}
         </div>
