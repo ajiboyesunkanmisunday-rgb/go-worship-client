@@ -68,7 +68,7 @@ const columns: ColumnDef<GivingRow>[] = [
         )}
         asChild
       >
-        <Link scroll={false} href={`/dashboard/givings/${row.original.id}`}>
+        <Link scroll={false} href={`/dashboard/givings/receipt/${row.original.id}`}>
           View
         </Link>
       </Button>
