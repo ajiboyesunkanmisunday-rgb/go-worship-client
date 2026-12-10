@@ -3,12 +3,14 @@
 import { useState } from 'react';
 import { EventRegistrations } from '@/components/ministry/event-registrations';
 import { LoadError } from '@/components/shared/load-error';
-import { getMemberUpcomingEvents } from '@/lib/api/customer';
+import { getVisitorFollowUpOptions } from '@/lib/api/tenant';
 import { useLoad } from '@/lib/api/use-load';
 
-// Staff cannot load the admin event list, so the events come from the list every signed-in person can read.
+// The API refuses staff both event lists, but names the church's events among the follow-up form's choices.
+const loadEvents = () => getVisitorFollowUpOptions().then((options) => options.events);
+
 export default function EventSignUpsPage() {
-  const events = useLoad(getMemberUpcomingEvents);
+  const events = useLoad(loadEvents);
   const [chosen, setChosen] = useState('');
   const eventId = chosen || events.data?.[0]?.id;
 
@@ -17,7 +19,7 @@ export default function EventSignUpsPage() {
       <div>
         <h1 className="text-[26px] font-bold lg:text-[32px]">Event sign-ups</h1>
         <p className="mt-1 text-[13px] text-brand-gray-500">
-          People who have signed up for your church&apos;s upcoming events.
+          People who have signed up for your church&apos;s events.
         </p>
       </div>
 
@@ -27,7 +29,7 @@ export default function EventSignUpsPage() {
         <p role="status" className="text-[13px] text-brand-gray-500">Loading events…</p>
       ) : events.data.length === 0 ? (
         <p className="rounded-[14px] bg-white px-5 py-8 text-center text-[13px] text-brand-gray-500">
-          There are no upcoming events.
+          There are no events yet.
         </p>
       ) : (
         <>
@@ -40,7 +42,7 @@ export default function EventSignUpsPage() {
             >
               {events.data.map((event) => (
                 <option key={event.id} value={event.id}>
-                  {event.title} · {new Date(event.startAt).toLocaleDateString()}
+                  {event.name}
                 </option>
               ))}
             </select>

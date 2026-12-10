@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
 import { isChurchStaff, staffMayOpen, staffPages } from '../lib/church-access.ts';
 
 test('invited staff are told apart from church admins and members', () => {
@@ -31,4 +32,17 @@ test('staff are not offered pages the API refuses them', () => {
 test('a page under an allowed one is allowed, a page that only starts alike is not', () => {
   assert.equal(staffMayOpen(['TENANT_SUPPORT'], '/ministry/messages/abc'), true);
   assert.equal(staffMayOpen(['TENANT_SUPPORT'], '/ministry/messages-archive'), false);
+});
+
+const read = (path) => readFileSync(path, 'utf8');
+
+test('staff screens ask only for data the API gives staff', () => {
+  assert.match(read('app/ministry/(portal)/dashboard/page.tsx'), /<StaffOverview/);
+  const signUps = read('app/ministry/(portal)/event-sign-ups/page.tsx');
+  assert.match(signUps, /getVisitorFollowUpOptions/);
+  assert.doesNotMatch(signUps, /getMemberUpcomingEvents|getTenantEvents/);
+});
+
+test('the follow-up table keeps its hidden column label inside the scroller', () => {
+  assert.match(read('app/ministry/(portal)/visitor-follow-ups/page.tsx'), /relative overflow-x-auto">\s*<table/);
 });

@@ -47,6 +47,7 @@ import { getTenantBranding } from '@/lib/api/tenant';
 import { getSessionRoles } from '@/lib/api/auth';
 import { isChurchStaff, staffMayOpen, staffPages } from '@/lib/church-access';
 import { UnavailableNotice } from '@/components/shared/unavailable-notice';
+import { STAFF_ITEMS } from '@/components/ministry/staff-nav';
 
 type NavItem = { href: string; label: string; icon: React.ComponentType<{ className?: string }> };
 type NavGroup = { number: string; label: string; items: NavItem[] };
@@ -117,15 +118,6 @@ const NAV_GROUPS: NavGroup[] = [
       { href: '/ministry/settings', label: 'Settings', icon: Settings },
     ],
   },
-];
-
-const STAFF_ITEMS: NavItem[] = [
-  { href: '/ministry/dashboard', label: 'Overview', icon: LayoutGrid },
-  { href: '/ministry/event-sign-ups', label: 'Event sign-ups', icon: CalendarDays },
-  { href: '/ministry/visitor-follow-ups', label: 'Follow-ups', icon: HeartHandshake },
-  { href: '/ministry/messages', label: 'Messages', icon: Inbox },
-  { href: '/ministry/notifications', label: 'Notifications', icon: Bell },
-  { href: '/ministry/my-account', label: 'My account', icon: UserRound },
 ];
 
 /** The menu for these roles; empty until the roles are known. */
