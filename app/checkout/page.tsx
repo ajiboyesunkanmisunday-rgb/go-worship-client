@@ -1,6 +1,7 @@
 'use client';
 
 import { FormAlert } from '@/components/ui/form-alert';
+import { UnavailableNotice } from '@/components/shared/unavailable-notice';
 import { CheckoutShell } from '@/components/checkout/checkout-shell';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -44,6 +45,7 @@ const DEFAULT_PURPOSES = ['Tithe', 'Offering', 'Thanksgiving', 'Others'];
 export default function CheckoutGivingPage() {
   const router = useRouter();
   const [config, setConfig] = useState<CheckoutConfig>({});
+  const [configState, setConfigState] = useState<'loading' | 'ready' | 'unavailable'>('loading');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -55,8 +57,11 @@ export default function CheckoutGivingPage() {
 
   useEffect(() => {
     getCheckoutConfig()
-      .then((c) => setConfig(c))
-      .catch(() => {});
+      .then((c) => {
+        setConfig(c);
+        setConfigState('ready');
+      })
+      .catch(() => setConfigState('unavailable'));
   }, []);
 
   const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
@@ -141,83 +146,89 @@ export default function CheckoutGivingPage() {
           </p>
         </div>
 
-        <form ref={formRef} className="flex w-full flex-col gap-4" onSubmit={onSubmit}>
-          <Field label="Donor Details">
-            <NativeSelect name="donorType" className={INPUT_CLASS} defaultValue="member">
-              <NativeSelectOption value="member">Member</NativeSelectOption>
-              <NativeSelectOption value="guest">Guest</NativeSelectOption>
-            </NativeSelect>
-          </Field>
+        {configState === 'unavailable' ? (
+          <UnavailableNotice title="Online giving is not available here">
+            Open the giving page on your church&apos;s own web address, or contact your church.
+          </UnavailableNotice>
+        ) : (
+          <form ref={formRef} className="flex w-full flex-col gap-4" onSubmit={onSubmit}>
+            <Field label="Donor Details">
+              <NativeSelect name="donorType" className={INPUT_CLASS} defaultValue="member">
+                <NativeSelectOption value="member">Member</NativeSelectOption>
+                <NativeSelectOption value="guest">Guest</NativeSelectOption>
+              </NativeSelect>
+            </Field>
 
-          <Field label="Full Name">
-            <Input name="donorName" className={INPUT_CLASS} placeholder="Enter full name" />
-          </Field>
+            <Field label="Full Name">
+              <Input name="donorName" className={INPUT_CLASS} placeholder="Enter full name" />
+            </Field>
 
-          <Field label={<>Email Address&#42;</>}>
-            <Input
-              name="donorEmail"
-              type="email"
-              required
-              className={INPUT_CLASS}
-              placeholder="Enter email address"
-            />
-          </Field>
+            <Field label={<>Email Address&#42;</>}>
+              <Input
+                name="donorEmail"
+                type="email"
+                required
+                className={INPUT_CLASS}
+                placeholder="Enter email address"
+              />
+            </Field>
 
-          {campuses && (
-            <Field label="Campus">
-              <NativeSelect name="campusId" className={INPUT_CLASS} defaultValue="">
-                <NativeSelectOption value="">Select a campus</NativeSelectOption>
-                {campuses.map((c) => (
-                  <NativeSelectOption key={c.id} value={c.id}>{c.name}</NativeSelectOption>
+            {campuses && (
+              <Field label="Campus">
+                <NativeSelect name="campusId" className={INPUT_CLASS} defaultValue="">
+                  <NativeSelectOption value="">Select a campus</NativeSelectOption>
+                  {campuses.map((c) => (
+                    <NativeSelectOption key={c.id} value={c.id}>{c.name}</NativeSelectOption>
+                  ))}
+                </NativeSelect>
+              </Field>
+            )}
+
+            <Field label="Choose Currency">
+              <NativeSelect name="currency" className={INPUT_CLASS} defaultValue={currencies[0]}>
+                {currencies.map((c) => (
+                  <NativeSelectOption key={c} value={c}>{c}</NativeSelectOption>
                 ))}
               </NativeSelect>
             </Field>
-          )}
 
-          <Field label="Choose Currency">
-            <NativeSelect name="currency" className={INPUT_CLASS} defaultValue={currencies[0]}>
-              {currencies.map((c) => (
-                <NativeSelectOption key={c} value={c}>{c}</NativeSelectOption>
-              ))}
-            </NativeSelect>
-          </Field>
+            <Field label={<>Amount&#42;</>}>
+              <Input
+                name="amount"
+                type="number"
+                required
+                min="1"
+                step="0.01"
+                className={INPUT_CLASS}
+                placeholder="Enter amount"
+              />
+            </Field>
 
-          <Field label={<>Amount&#42;</>}>
-            <Input
-              name="amount"
-              type="number"
-              required
-              min="1"
-              step="0.01"
-              className={INPUT_CLASS}
-              placeholder="Enter amount"
-            />
-          </Field>
+            <Field label={<>Purpose for giving&#42;</>}>
+              {funds ? (
+                <NativeSelect name="fundId" className={INPUT_CLASS} defaultValue="">
+                  <NativeSelectOption value="" disabled>Select a fund</NativeSelectOption>
+                  {funds.map((f) => (
+                    <NativeSelectOption key={f.id} value={f.id}>{f.name}</NativeSelectOption>
+                  ))}
+                </NativeSelect>
+              ) : (
+                <NativeSelect name="fundId" className={INPUT_CLASS} defaultValue="">
+                  <NativeSelectOption value="" disabled>Select a purpose</NativeSelectOption>
+                  {DEFAULT_PURPOSES.map((p) => (
+                    <NativeSelectOption key={p} value={p}>{p}</NativeSelectOption>
+                  ))}
+                </NativeSelect>
+              )}
+            </Field>
 
-          <Field label={<>Purpose for giving&#42;</>}>
-            {funds ? (
-              <NativeSelect name="fundId" className={INPUT_CLASS} defaultValue="">
-                <NativeSelectOption value="" disabled>Select a fund</NativeSelectOption>
-                {funds.map((f) => (
-                  <NativeSelectOption key={f.id} value={f.id}>{f.name}</NativeSelectOption>
-                ))}
-              </NativeSelect>
-            ) : (
-              <NativeSelect name="fundId" className={INPUT_CLASS} defaultValue="">
-                <NativeSelectOption value="" disabled>Select a purpose</NativeSelectOption>
-                {DEFAULT_PURPOSES.map((p) => (
-                  <NativeSelectOption key={p} value={p}>{p}</NativeSelectOption>
-                ))}
-              </NativeSelect>
-            )}
-          </Field>
+            {error && <FormAlert variant="error">{error}</FormAlert>}
 
-          {error && <FormAlert variant="error">{error}</FormAlert>}
-
-          <Button size="lg" type="submit" className="mt-2 h-[52px] w-full" disabled={submitting}>
-            {submitting ? 'Processing…' : 'Give Generously'}
-          </Button>
-        </form>
+            <Button size="lg" type="submit" className="mt-2 h-[52px] w-full" disabled={submitting || configState !== 'ready'}>
+              {submitting ? 'Processing…' : 'Give Generously'}
+            </Button>
+          </form>
+        )}
       </div>
     </CheckoutShell>
   );

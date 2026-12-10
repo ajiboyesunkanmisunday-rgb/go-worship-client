@@ -6,8 +6,6 @@
  *   POST /public/checkout/donations
  *   POST /public/checkout/donations/{paymentReference}/token
  *   GET  /public/checkout/sessions/{checkoutToken}/status
- *   GET  /public/checkout/links/{opaqueToken}
- *   GET  /public/checkout/links/{opaqueToken}/qr
  *
  * Flow: getCheckoutConfig → createDonation (returns CheckoutSessionResponse with redirectUrl)
  *       → window.location.href = session.redirectUrl
@@ -35,9 +33,8 @@ export type CheckoutConfig = {
   currencies?: string[];
 };
 
-/** GET /public/checkout/config */
-export const getCheckoutConfig = () =>
-  api.get<CheckoutConfig>('/public/checkout/config').catch((): CheckoutConfig => ({}));
+/** GET /public/checkout/config. Fails when the host does not belong to a church that accepts gifts. */
+export const getCheckoutConfig = () => api.get<CheckoutConfig>('/public/checkout/config');
 
 /* -------- Guest donation checkout (DonationCheckoutRequest) -------- */
 
@@ -97,19 +94,21 @@ export const exchangeCollectJsToken = (paymentReference: string, paymentToken: s
 
 /* -------- Gateway helpers -------- */
 
+export type PaymentStatusResponse = {
+  paymentReference?: string;
+  status: NonNullable<CheckoutSessionResponse['paymentStatus']>;
+  receiptId?: string;
+  receiptStatus?: 'PENDING' | 'GENERATED' | 'STORED' | 'SENT' | 'FAILED' | 'VOID';
+  failureCode?: string;
+  failureMessage?: string;
+  updatedAt?: string;
+};
+
 /** GET /public/checkout/sessions/{checkoutToken}/status */
 export const getCheckoutSessionStatus = (checkoutToken: string) =>
-  api.get<{ status?: string; paymentReference?: string; [key: string]: unknown }>(
+  api.get<PaymentStatusResponse>(
     `/public/checkout/sessions/${encodeURIComponent(checkoutToken)}/status`
   );
-
-/** GET /public/checkout/links/{opaqueToken} */
-export const getCheckoutLink = (opaqueToken: string) =>
-  api.get<Record<string, unknown>>(`/public/checkout/links/${encodeURIComponent(opaqueToken)}`);
-
-/** GET /public/checkout/links/{opaqueToken}/qr */
-export const getCheckoutLinkQr = (opaqueToken: string) =>
-  api.get<unknown>(`/public/checkout/links/${encodeURIComponent(opaqueToken)}/qr`);
 
 export function chooseIntegration(config: CheckoutConfig): IntegrationType {
   const supported = config.supportedIntegrationTypes ?? [];
