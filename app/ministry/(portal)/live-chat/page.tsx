@@ -1,14 +1,16 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { MessageCircle, Send } from 'lucide-react';
 import {
   getInAppConversations,
   getInAppConversation,
   sendInAppMessage,
   type InAppConversation,
-  type InAppCommunication,
 } from '@/lib/api/auth';
+import { useStepUp } from '@/components/ministry/use-step-up';
+import { LoadError } from '@/components/shared/load-error';
+import { useLoad } from '@/lib/api/use-load';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 
@@ -25,42 +27,92 @@ function formatDate(iso: string) {
   }
 }
 
-export default function MinistryLiveChatPage() {
-  const [conversations, setConversations] = useState<InAppConversation[]>([]);
-  const [selected, setSelected] = useState<InAppConversation | null>(null);
-  const [messages, setMessages] = useState<InAppCommunication[]>([]);
+function Thread({ conversation }: { conversation: InAppConversation }) {
+  const load = useCallback(() => getInAppConversation(conversation.id), [conversation.id]);
+  const messages = useLoad(load);
   const [body, setBody] = useState('');
-  const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
+  const { runWithStepUp, stepUpDialog } = useStepUp();
 
-  const loadConversations = () => {
-    getInAppConversations()
-      .then((data) => setConversations(data))
-      .catch(() => setConversations([]))
-      .finally(() => setLoading(false));
-  };
-
-  useEffect(() => { loadConversations(); }, []);
-
-  const selectConversation = (conv: InAppConversation) => {
-    setSelected(conv);
-    setMessages([]);
-    getInAppConversation(conv.id)
-      .then((msgs) => setMessages(msgs))
-      .catch(() => setMessages([]));
-  };
-
-  const handleSend = () => {
-    if (!selected || !body.trim()) return;
+  const handleSend = async () => {
+    const text = body.trim();
+    if (!text || sending) return;
     setSending(true);
-    sendInAppMessage(selected.id, { body: body.trim() })
-      .then((msg) => {
-        setMessages((prev) => [...prev, msg]);
-        setBody('');
-      })
-      .catch(() => toast.error('Could not send message.'))
-      .finally(() => setSending(false));
+    try {
+      await runWithStepUp(
+        () => sendInAppMessage(conversation.id, { body: text }),
+        () => {
+          setBody('');
+          messages.reload();
+        }
+      );
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not send message.');
+    } finally {
+      setSending(false);
+    }
   };
+
+  return (
+    <>
+      <div className="border-b border-[#f0f0f0] px-5 py-3">
+        <p className="text-[14px] font-semibold">{conversation.subject || 'Conversation'}</p>
+        <p className="text-[12px] text-brand-gray-400">
+          {conversation.type?.replace(/_/g, ' ')}
+        </p>
+      </div>
+
+      <div className="flex flex-1 flex-col gap-3 overflow-y-auto p-5">
+        {messages.failed ? (
+          <LoadError message="Messages could not be loaded." onRetry={messages.reload} />
+        ) : !messages.data ? (
+          <p role="status" className="text-center text-[13px] text-brand-gray-400">Loading…</p>
+        ) : messages.data.length === 0 ? (
+          <p className="text-center text-[13px] text-brand-gray-400">No messages yet.</p>
+        ) : (
+          messages.data.map((msg) => (
+            <div key={msg.id} className="flex flex-col gap-0.5">
+              <p className="text-[11px] text-brand-gray-400">
+                {msg.senderDisplayName} · {formatDate(msg.createdAt)}
+              </p>
+              <div className="max-w-[80%] rounded-[10px] bg-[#f4f4f4] px-4 py-2.5 text-[13px] text-[#333]">
+                {msg.body}
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {!conversation.closed && (
+        <div className="flex items-center gap-2 border-t border-[#f0f0f0] px-4 py-3">
+          <input
+            type="text"
+            value={body}
+            onChange={(e) => setBody(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void handleSend(); } }}
+            placeholder="Type a message…"
+            aria-label="Message"
+            className="flex-1 rounded-[8px] border border-[#e5e5e5] px-3 py-2 text-[13px] outline-none focus:border-brand-blue"
+          />
+          <button
+            type="button"
+            onClick={() => void handleSend()}
+            disabled={sending || !body.trim()}
+            aria-label="Send message"
+            className="flex size-9 items-center justify-center rounded-[8px] bg-brand-blue text-white transition-opacity disabled:opacity-50"
+          >
+            <Send className="size-4" />
+          </button>
+        </div>
+      )}
+      {stepUpDialog}
+    </>
+  );
+}
+
+export default function MinistryLiveChatPage() {
+  const conversations = useLoad(getInAppConversations);
+  const [selected, setSelected] = useState<InAppConversation | null>(null);
 
   return (
     <div className="flex flex-col gap-5">
@@ -79,16 +131,18 @@ export default function MinistryLiveChatPage() {
       <div className="flex h-[600px] overflow-hidden rounded-[14px] bg-white">
         {/* Conversation list */}
         <div className="w-[260px] shrink-0 overflow-y-auto border-r border-[#f0f0f0]">
-          {loading ? (
-            <p className="p-4 text-center text-[13px] text-brand-gray-400">Loading…</p>
-          ) : conversations.length === 0 ? (
+          {conversations.failed ? (
+            <LoadError message="Conversations could not be loaded." onRetry={conversations.reload} />
+          ) : !conversations.data ? (
+            <p role="status" className="p-4 text-center text-[13px] text-brand-gray-400">Loading…</p>
+          ) : conversations.data.length === 0 ? (
             <p className="p-4 text-center text-[13px] text-brand-gray-400">No conversations yet.</p>
           ) : (
-            conversations.map((conv) => (
+            conversations.data.map((conv) => (
               <button
                 key={conv.id}
                 type="button"
-                onClick={() => selectConversation(conv)}
+                onClick={() => setSelected(conv)}
                 className={cn(
                   'flex w-full flex-col gap-0.5 border-b border-[#f5f5f5] px-4 py-3 text-left transition-colors hover:bg-[#f8f9ff]',
                   selected?.id === conv.id && 'bg-[#eef1ff]',
@@ -124,52 +178,7 @@ export default function MinistryLiveChatPage() {
               Select a conversation
             </div>
           ) : (
-            <>
-              <div className="border-b border-[#f0f0f0] px-5 py-3">
-                <p className="text-[14px] font-semibold">{selected.subject || 'Conversation'}</p>
-                <p className="text-[12px] text-brand-gray-400">
-                  {selected.type?.replace(/_/g, ' ')}
-                </p>
-              </div>
-
-              <div className="flex flex-1 flex-col gap-3 overflow-y-auto p-5">
-                {messages.length === 0 ? (
-                  <p className="text-center text-[13px] text-brand-gray-400">No messages yet.</p>
-                ) : (
-                  messages.map((msg) => (
-                    <div key={msg.id} className="flex flex-col gap-0.5">
-                      <p className="text-[11px] text-brand-gray-400">
-                        {msg.senderDisplayName} · {formatDate(msg.createdAt)}
-                      </p>
-                      <div className="max-w-[80%] rounded-[10px] bg-[#f4f4f4] px-4 py-2.5 text-[13px] text-[#333]">
-                        {msg.body}
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
-
-              {!selected.closed && (
-                <div className="flex items-center gap-2 border-t border-[#f0f0f0] px-4 py-3">
-                  <input
-                    type="text"
-                    value={body}
-                    onChange={(e) => setBody(e.target.value)}
-                    onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); } }}
-                    placeholder="Type a message…"
-                    className="flex-1 rounded-[8px] border border-[#e5e5e5] px-3 py-2 text-[13px] outline-none focus:border-brand-blue"
-                  />
-                  <button
-                    type="button"
-                    onClick={handleSend}
-                    disabled={sending || !body.trim()}
-                    className="flex size-9 items-center justify-center rounded-[8px] bg-brand-blue text-white transition-opacity disabled:opacity-50"
-                  >
-                    <Send className="size-4" />
-                  </button>
-                </div>
-              )}
-            </>
+            <Thread key={selected.id} conversation={selected} />
           )}
         </div>
       </div>

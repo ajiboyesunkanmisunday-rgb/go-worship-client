@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
+import { useStepUp } from '@/components/ministry/use-step-up';
 import { UnavailableNotice, isUnavailableError } from '@/components/shared/unavailable-notice';
 import {
   createCheckoutLink,
@@ -52,6 +53,7 @@ export default function CheckoutLinksPage() {
   const [busy, setBusy] = useState(false);
   const [link, setLink] = useState<CheckoutLink | null>(null);
   const [qrBroken, setQrBroken] = useState(false);
+  const { runWithStepUp, stepUpDialog } = useStepUp();
 
   useEffect(() => {
     Promise.all([getTenantCampuses(), getDonationFunds()])
@@ -77,18 +79,22 @@ export default function CheckoutLinksPage() {
     }
     setBusy(true);
     try {
-      const created = await createCheckoutLink({
-        campusId: String(data.get('campusId')),
-        fundId: String(data.get('fundId')),
-        allowedCurrency: String(data.get('currency')).trim().toUpperCase(),
-        expiresAt: expiry.toISOString(),
-      });
-      if (!created?.checkoutUrl) {
-        toast.error('The server did not return a checkout link. Nothing was created.');
-        return;
-      }
-      setQrBroken(false);
-      setLink(created);
+      await runWithStepUp(
+        () => createCheckoutLink({
+          campusId: String(data.get('campusId')),
+          fundId: String(data.get('fundId')),
+          allowedCurrency: String(data.get('currency')).trim().toUpperCase(),
+          expiresAt: expiry.toISOString(),
+        }),
+        (created) => {
+          if (!created?.checkoutUrl) {
+            toast.error('The server did not return the link address. Create the link again.');
+            return;
+          }
+          setQrBroken(false);
+          setLink(created);
+        }
+      );
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Could not create the checkout link.');
     } finally {
@@ -186,6 +192,7 @@ export default function CheckoutLinksPage() {
           </div>
         </section>
       )}
+      {stepUpDialog}
     </div>
   );
 }

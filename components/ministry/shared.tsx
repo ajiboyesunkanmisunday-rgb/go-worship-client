@@ -3,7 +3,7 @@ import { ArrowUpRight } from 'lucide-react';
 import Link from 'next/link';
 import { SmartTable, type SmartRow } from '@/components/shared/smart-table';
 import { ReceiptButton } from '@/components/ministry/receipt-button';
-import { USE_LIVE_API } from '@/lib/api/config';
+import type { BillingPayment } from '@/lib/api/tenant';
 import { Area, AreaChart, ResponsiveContainer } from 'recharts';
 
 export function StatCard({
@@ -138,6 +138,7 @@ const STATUS = {
   Pending: 'bg-[#fff4e5] text-[#ff8d28]',
   Success: 'bg-[#e7f7ee] text-[#34a853]',
   Failed: 'bg-[#fde8e8] text-[#eb0000]',
+  Refunded: 'bg-[#eef1f6] text-brand-gray-600',
 } as const;
 
 export type Transaction = {
@@ -149,6 +150,27 @@ export type Transaction = {
   method?: string;
   paymentId?: string;
 };
+
+export function toTransaction(payment: BillingPayment): Transaction {
+  const status = (payment.status ?? '').toUpperCase();
+  const when = payment.paidAt ?? payment.requestedAt;
+  return {
+    status:
+      status === 'SUCCEEDED' ? 'Success'
+      : status.includes('REFUNDED') ? 'Refunded'
+      : ['FAILED', 'CANCELED', 'EXPIRED'].includes(status) ? 'Failed'
+      : 'Pending',
+    type:
+      payment.purpose === 'DONATION' ? 'Donation'
+      : payment.purpose === 'TENANT_SUBSCRIPTION' ? 'Subscription'
+      : '—',
+    name: payment.payerName || payment.payerEmail || payment.paymentReference,
+    date: when ? new Date(when).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : undefined,
+    amount: payment.amount != null ? `${payment.currency ?? ''} ${payment.amount}`.trim() : undefined,
+    method: payment.paymentMethodId,
+    paymentId: payment.id,
+  };
+}
 
 export function TransactionsTable({
   rows = [],
@@ -212,9 +234,6 @@ export function TransactionsTable({
       title="Transactions"
       headers={['Name', 'Status', 'Date', 'Amount', 'Method', 'Type', 'Action']}
       rows={smartRows}
-      filterOptions={['Last 7 days', '30 days', '1 year']}
-      filterAll="Today"
-      filterByGroup={false}
     />
   );
 }

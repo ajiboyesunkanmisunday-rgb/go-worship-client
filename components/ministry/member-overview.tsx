@@ -6,9 +6,13 @@ import { cn } from '@/lib/utils';
 import { ArrowLeft, ChevronDown } from 'lucide-react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { useState, useEffect, useRef } from 'react';
+import { useCallback, useState, useEffect, useRef } from 'react';
+import { useStepUp } from '@/components/ministry/use-step-up';
+import { ConfirmModal } from '@/components/shared/confirm-modal';
+import { LoadError } from '@/components/shared/load-error';
+import { useLoad } from '@/lib/api/use-load';
 import {
-  getTenantMember,
+  getTenantMembers,
   getTenantRoles,
   getTenantUserRoleIds,
   activateTenantUser,
@@ -85,56 +89,67 @@ function ActionsMenu({ items }: { items: ActionItem[] }) {
   );
 }
 
+type MemberAction = {
+  label: string;
+  change: (userId: string) => Promise<unknown>;
+  done: string;
+  confirm?: boolean;
+  danger?: boolean;
+  leaves?: boolean;
+};
+
+function memberActions(member: TenantMember): MemberAction[] {
+  return [
+    member.status === 'Active'
+      ? { label: 'Suspend member', change: suspendTenantUser, done: 'Member suspended.' }
+      : { label: 'Activate member', change: activateTenantUser, done: 'Member activated.' },
+    ...(member.locked
+      ? [{ label: 'Unlock account', change: unlockTenantUser, done: 'Account unlocked.' }]
+      : []),
+    { label: 'Force password reset', change: forcePasswordResetTenantUser, done: 'The member must set a new password.' },
+    { label: 'Reset MFA', change: resetMfaTenantUser, done: 'MFA reset.', confirm: true },
+    { label: 'Revoke all sessions', change: revokeSessionsTenantUser, done: 'All sessions signed out.', confirm: true },
+    { label: 'Migrate to customer', change: migrateTenantUserToCustomer, done: 'Account moved to customer.', confirm: true },
+    { label: 'Delete member', change: deleteTenantUser, done: 'Member deleted.', confirm: true, danger: true, leaves: true },
+  ];
+}
+
 /** Church Admin "Member Overview" slide-over. */
 export function MemberOverview({ id }: { id?: string }) {
   const router = useRouter();
   const back = '/ministry/members';
-  const [member, setMember] = useState<TenantMember>(
-    { id: '', name: '', email: '', phone: '', status: 'Active', joinedAt: '', groups: [] }
+  const member = useLoad(
+    useCallback(async () => {
+      const found = (await getTenantMembers()).find((m) => m.id === id);
+      if (!found) throw new Error('Member not found');
+      return found;
+    }, [id])
   );
-  const [roles, setRoles] = useState<string[]>([]);
+  const roles = useLoad(
+    useCallback(async () => {
+      const [all, assigned] = await Promise.all([getTenantRoles(), getTenantUserRoleIds(id ?? '')]);
+      return all.filter((r) => assigned.includes(String(r.id))).map((r) => String(r.name ?? r.code));
+    }, [id])
+  );
+  const [confirming, setConfirming] = useState<MemberAction | null>(null);
+  const { runWithStepUp, stepUpDialog } = useStepUp();
 
-  useEffect(() => {
-    if (!id) return;
-    getTenantMember(id).then((m: TenantMember | null) => { if (m) setMember(m); }).catch(() => {});
-    Promise.all([getTenantRoles(), getTenantUserRoleIds(id)])
-      .then(([all, assignedIds]) =>
-        setRoles(all.filter((r) => assignedIds.includes(String(r.id))).map((r) => String(r.name ?? r.code)))
-      )
-      .catch(() => toast.error('Roles could not be loaded.'));
-  }, [id]);
-
-  function withToast(label: string, fn: () => Promise<unknown>, onSuccess?: () => void) {
-    fn()
-      .then(() => {
-        toast.success(`${label} successful.`);
-        onSuccess?.();
-      })
-      .catch((e: unknown) => {
-        toast.error(e instanceof Error ? e.message : `${label} failed.`);
-      });
+  async function run(action: MemberAction, userId: string) {
+    try {
+      await runWithStepUp(
+        () => action.change(userId),
+        () => {
+          toast.success(action.done);
+          if (action.leaves) router.push(back);
+          else member.reload();
+        }
+      );
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : `${action.label} failed.`);
+    }
   }
 
-  const userId = id ?? member.id;
-  const rawStatus = (member as unknown as { status: string }).status;
-  const isActive = rawStatus === 'Active';
-  const isLocked = rawStatus === 'Locked';
-
-  const actions: ActionItem[] = [
-    ...(isActive
-      ? [{ label: 'Suspend member', handler: () => withToast('Suspend', () => suspendTenantUser(userId), () => setMember((m) => ({ ...m, status: 'Inactive' as const }))) }]
-      : [{ label: 'Activate member', handler: () => withToast('Activate', () => activateTenantUser(userId), () => setMember((m) => ({ ...m, status: 'Active' as const }))) }]
-    ),
-    ...(isLocked
-      ? [{ label: 'Unlock account', handler: () => withToast('Unlock', () => unlockTenantUser(userId), () => setMember((m) => ({ ...m, status: 'Active' as const }))) }]
-      : []
-    ),
-    { label: 'Force password reset', handler: () => withToast('Password reset', () => forcePasswordResetTenantUser(userId)) },
-    { label: 'Reset MFA', handler: () => withToast('MFA reset', () => resetMfaTenantUser(userId)) },
-    { label: 'Revoke all sessions', handler: () => withToast('Revoke sessions', () => revokeSessionsTenantUser(userId)) },
-    { label: 'Migrate to customer', handler: () => withToast('Migration', () => migrateTenantUserToCustomer(userId)) },
-    { label: 'Delete member', danger: true, handler: () => withToast('Delete', () => deleteTenantUser(userId), () => router.push(back)) },
-  ];
+  const record = member.data;
 
   return (
     <SheetPage
@@ -157,65 +172,84 @@ export function MemberOverview({ id }: { id?: string }) {
           </h1>
         </div>
 
-        <div className="flex items-center gap-3">
-          <Image
-            src="/auth/infinity-blue.svg"
-            alt="Member"
-            width={44}
-            height={44}
-            className="size-11 rounded-full"
-          />
-          <div>
-            <p className="text-[10px] text-brand-gray-500">Member Name:</p>
-            <p className="text-[20px] font-bold text-brand-blue">
-              {member.name}
-            </p>
-            <p className="flex items-center gap-1.5 text-[12px] text-brand-gray-500">
-              {member.joinedAt ? `Joined ${member.joinedAt}` : ''}
-              <span className="inline-flex items-center gap-1">
-                <span className={cn(
-                  'size-2 rounded-full',
-                  member.status === 'Active' ? 'bg-[#34a853]' : 'bg-[#eb0000]'
-                )} />
-                {member.status}
-              </span>
-            </p>
-          </div>
-        </div>
+        {member.failed ? (
+          <LoadError message="This member could not be loaded." onRetry={member.reload} />
+        ) : !record ? (
+          <p role="status" className="text-[13px] text-brand-gray-500">Loading member…</p>
+        ) : (
+          <>
+            <div className="flex items-center gap-3">
+              <Image
+                src="/auth/infinity-blue.svg"
+                alt=""
+                width={44}
+                height={44}
+                className="size-11 rounded-full"
+              />
+              <div>
+                <p className="text-[10px] text-brand-gray-500">Member Name:</p>
+                <p className="text-[20px] font-bold text-brand-blue">
+                  {record.name}
+                </p>
+                <p className="flex items-center gap-1.5 text-[12px] text-brand-gray-500">
+                  {record.joinedAt ? `Joined ${record.joinedAt}` : ''}
+                  <span className="inline-flex items-center gap-1">
+                    <span className={cn(
+                      'size-2 rounded-full',
+                      record.status === 'Active' ? 'bg-[#34a853]' : 'bg-[#eb0000]'
+                    )} />
+                    {record.status}
+                  </span>
+                </p>
+              </div>
+            </div>
 
-        <div className="flex flex-col gap-5">
-          <h2 className="text-[15px] font-bold">Member Information</h2>
-          <ReadonlyField label="Full Name*" value={member.name} />
-          <ReadonlyField label="Email Address*" value={member.email} />
-          <ReadonlyField label="Phone Number" value={member.phone} />
-          <ReadonlyField label="Status" value={member.status} />
-          <ReadonlyField label="Date Joined" value={member.joinedAt} />
-          <ReadonlyField
-            label="Groups"
-            value={member.groups.length > 0 ? member.groups.join(', ') : 'No groups'}
-          />
-          {roles.length > 0 && (
-            <ReadonlyField label="Roles" value={roles.join(', ')} />
-          )}
-        </div>
+            <div className="flex flex-col gap-5">
+              <h2 className="text-[15px] font-bold">Member Information</h2>
+              <ReadonlyField label="Full Name*" value={record.name} />
+              <ReadonlyField label="Email Address*" value={record.email} />
+              <ReadonlyField label="Phone Number" value={record.phone} />
+              <ReadonlyField label="Status" value={record.locked ? `${record.status} (locked)` : record.status} />
+              <ReadonlyField label="Date Joined" value={record.joinedAt} />
+              {roles.failed ? (
+                <LoadError message="Roles could not be loaded." onRetry={roles.reload} />
+              ) : roles.data && roles.data.length > 0 ? (
+                <ReadonlyField label="Roles" value={roles.data.join(', ')} />
+              ) : null}
+            </div>
+          </>
+        )}
 
         <div className="flex flex-col gap-3">
-          <Button
-            size="lg"
-            className="h-[52px] w-full"
-            onClick={() => router.push(`${back}/${userId}/edit`)}
-          >
-            Edit Member
-          </Button>
-          <Button
-            size="lg"
-            variant="outline"
-            className="h-[52px] w-full"
-            onClick={() => router.push(`${back}/${userId}/contributions`)}
-          >
-            Contributions
-          </Button>
-          <ActionsMenu items={actions} />
+          {record && (
+            <>
+              <Button
+                size="lg"
+                className="h-[52px] w-full"
+                onClick={() => router.push(`${back}/${record.id}/edit`)}
+              >
+                Edit Member
+              </Button>
+              <Button
+                size="lg"
+                variant="outline"
+                className="h-[52px] w-full"
+                onClick={() => router.push(`${back}/${record.id}/contributions`)}
+              >
+                Contributions
+              </Button>
+              <ActionsMenu
+                items={memberActions(record).map((action) => ({
+                  label: action.label,
+                  danger: action.danger,
+                  handler: () => {
+                    if (action.confirm) setConfirming(action);
+                    else void run(action, record.id);
+                  },
+                }))}
+              />
+            </>
+          )}
           <Button asChild size="lg" variant="outline" className="h-[52px] w-full">
             <button type="button" onClick={() => router.push(back)}>
               Close
@@ -223,6 +257,16 @@ export function MemberOverview({ id }: { id?: string }) {
           </Button>
         </div>
       </div>
+      <ConfirmModal
+        open={confirming !== null}
+        onOpenChange={(open) => { if (!open) setConfirming(null); }}
+        onConfirm={() => {
+          const action = confirming;
+          setConfirming(null);
+          if (action && record) void run(action, record.id);
+        }}
+      />
+      {stepUpDialog}
     </SheetPage>
   );
 }

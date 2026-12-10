@@ -1,5 +1,5 @@
-import { AddAccount } from '@/components/ministry/add-account';
+import { redirect } from 'next/navigation';
 
 export default function MinistryAddAccountPage() {
-  return <AddAccount />;
+  redirect('/ministry/users/invite');
 }

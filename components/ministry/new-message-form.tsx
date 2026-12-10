@@ -8,17 +8,18 @@ import {
 } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
 import { SheetPage } from '@/components/ui/sheet-page';
-import { cn } from '@/lib/utils';
-import { ArrowLeft, Bell, Mail, MessageSquare } from 'lucide-react';
+import { LoadError } from '@/components/shared/load-error';
+import { useStepUp } from '@/components/ministry/use-step-up';
+import { ArrowLeft } from 'lucide-react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { FormEvent, useState, useEffect } from 'react';
+import { FormEvent, useState } from 'react';
 import {
-  sendCampaign,
-  createTenantCampaign,
   sendTenantCommunication,
   getTenantCommunicationTargets,
-  type CreateCampaignPayload,
+  type CommunicationPayload,
 } from '@/lib/api/tenant';
+import { useLoad } from '@/lib/api/use-load';
 import { toast } from 'sonner';
 
 function Field({
@@ -39,89 +40,53 @@ function Field({
   );
 }
 
-const CHANNELS = [
-  { key: 'push', label: 'Push notification', icon: Bell },
-  { key: 'email', label: 'Email', icon: Mail },
-  { key: 'sms', label: 'SMS', icon: MessageSquare },
-];
+const GROUPS: Record<string, Pick<CommunicationPayload, 'audienceMode' | 'audienceGroups'>> = {
+  everyone: { audienceMode: 'ALL' },
+  members: { audienceMode: 'GROUP', audienceGroups: ['CUSTOMER'] },
+  guests: { audienceMode: 'GROUP', audienceGroups: ['GUEST'] },
+};
 
 /**
  * Communication → New Message compose slide-over.
  *
  * NOTE: there is no located Figma frame for this compose form. Node 649:38992
- * ("Communication (New message)") is the LIST page — stat cards + a Recent
- * Messages table whose columns are Title / Recipients / Channels / Status /
- * Date / Read Rate. This form's fields are inferred from those columns
- * (Title, Recipients, Channels, Message) plus a schedule option; the design
- * has not been confirmed. Flagged in docs/design-audit.md for the designer.
+ * ("Communication (New message)") is the LIST page; the design of this form has
+ * not been confirmed. Flagged in docs/design-audit.md for the designer.
  */
-type CommunicationTarget = { id?: string; name?: string; type?: string; label?: string };
-
 export function NewMessageForm() {
   const router = useRouter();
   const back = '/ministry/communication';
-  const [channels, setChannels] = useState<string[]>(['push', 'email']);
-  const [schedule, setSchedule] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [targets, setTargets] = useState<CommunicationTarget[]>([]);
+  const targets = useLoad(getTenantCommunicationTargets);
   const [submitting, setSubmitting] = useState(false);
-
-  useEffect(() => {
-    getTenantCommunicationTargets()
-      .then((arr) => {
-        setTargets(arr as CommunicationTarget[]);
-      })
-      .catch(() => {});
-  }, []);
-
-  const toggle = (k: string) =>
-    setChannels((c) => (c.includes(k) ? c.filter((x) => x !== k) : [...c, k]));
+  const { runWithStepUp, stepUpDialog } = useStepUp();
 
   const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
+    const subject = String(fd.get('title') ?? '').trim();
+    const recipient = String(fd.get('recipients') ?? '');
+    const body = String(fd.get('body') ?? '').trim();
     const errors: Record<string, string> = {};
-    if (!fd.get('title')) errors.title = 'Title is required';
-    if (!fd.get('recipients')) errors.recipients = 'Please select recipients';
-    if (!fd.get('body')) errors.body = 'Message is required';
-    if (Object.keys(errors).length > 0) {
-      setFieldErrors(errors);
-      return;
-    }
-    setFieldErrors({});
+    if (!subject) errors.title = 'Title is required';
+    if (!recipient) errors.recipients = 'Please select recipients';
+    if (!body) errors.body = 'Message is required';
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) return;
+
+    const audience: Pick<CommunicationPayload, 'audienceMode' | 'audienceGroups' | 'recipientUserIds'> =
+      GROUPS[recipient] ?? { audienceMode: 'INDIVIDUAL', recipientUserIds: [recipient.replace(/^user:/, '')] };
     setSubmitting(true);
-    const title = String(fd.get('title') ?? '');
-    const body = String(fd.get('body') ?? '');
-    const audienceType = String(fd.get('recipients') ?? '');
-    const scheduledAt = schedule ? String(fd.get('scheduledAt') ?? '') : undefined;
     try {
-      await sendTenantCommunication({
-        subject: title,
-        body,
-        audienceType: audienceType || undefined,
-        channels,
-        scheduledAt: scheduledAt || undefined,
-      });
-      toast.success(schedule ? 'Message scheduled.' : 'Message sent.');
-      router.push(back);
-    } catch {
-      try {
-        const campaignPayload: CreateCampaignPayload = {
-          name: title,
-          body,
-          audienceType: audienceType || undefined,
-          scheduledAt,
-        };
-        const created = await createTenantCampaign(campaignPayload);
-        const campaignId = String(created?.id ?? created?.campaignId ?? '');
-        if (campaignId && !schedule) {
-          await sendCampaign(campaignId);
+      await runWithStepUp(
+        () => sendTenantCommunication({ type: 'MESSAGE', subject, body, ...audience }),
+        () => {
+          toast.success('Message sent.');
+          router.push(back);
         }
-        toast.success(schedule ? 'Campaign scheduled.' : 'Message sent.');
-        router.push(back);
-      } catch (err2) {
-        toast.error(err2 instanceof Error ? err2.message : 'Failed to send message.');
-      }
+      );
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not send the message.');
     } finally {
       setSubmitting(false);
     }
@@ -146,92 +111,57 @@ export function NewMessageForm() {
         <div className="text-center">
           <h1 className="text-[24px] font-bold">New Message</h1>
           <p className="mt-1 text-[13px] text-brand-gray-500">
-            Send an announcement to your church members.
+            The message is delivered inside Go Worship as soon as you send it. To send by email or
+            SMS, or at a later time, use{' '}
+            <Link href="/ministry/notification-campaigns" className="text-brand-blue">
+              notification campaigns
+            </Link>
+            .
           </p>
         </div>
 
         <form className="flex flex-col gap-5" onSubmit={onSubmit}>
           <Field label={<>Title&#42;</>} error={fieldErrors.title}>
-            <Input name="title" className="h-[48px]" placeholder="Enter message title" />
+            <Input name="title" maxLength={200} className="h-[48px]" placeholder="Enter message title" />
           </Field>
 
           <Field label={<>Recipients&#42;</>} error={fieldErrors.recipients}>
             <NativeSelect name="recipients" className="h-[48px]" defaultValue="">
               <NativeSelectOption value="">Select recipients</NativeSelectOption>
-              {targets.length > 0 ? (
-                targets.map((t, i) => (
-                  <NativeSelectOption key={t.id ?? i} value={String(t.id ?? t.type ?? t.name ?? '')}>
-                    {t.label ?? t.name ?? t.type ?? String(t.id ?? '')}
-                  </NativeSelectOption>
-                ))
-              ) : (
-                <>
-                  <NativeSelectOption value="ALL">All Members</NativeSelectOption>
-                  <NativeSelectOption value="LEADERS">Group Leaders</NativeSelectOption>
-                  <NativeSelectOption value="STAFF">Staff / Volunteers</NativeSelectOption>
-                </>
-              )}
+              <NativeSelectOption value="everyone">Everyone</NativeSelectOption>
+              <NativeSelectOption value="members">All members</NativeSelectOption>
+              <NativeSelectOption value="guests">All guests</NativeSelectOption>
+              {targets.data?.map((t) => (
+                <NativeSelectOption key={t.id} value={`user:${t.id}`}>
+                  {t.label}
+                </NativeSelectOption>
+              ))}
             </NativeSelect>
-          </Field>
-
-          <Field label={<>Channels&#42;</>}>
-            <div className="flex flex-wrap gap-3">
-              {CHANNELS.map((c) => {
-                const on = channels.includes(c.key);
-                return (
-                  <button
-                    key={c.key}
-                    type="button"
-                    onClick={() => toggle(c.key)}
-                    className={cn(
-                      'flex items-center gap-2 rounded-[8px] border px-4 py-2.5 text-[13px] transition-colors',
-                      on
-                        ? 'border-brand-blue bg-[#e9f0ff] font-medium text-brand-blue'
-                        : 'border-[#e5e5e5] text-[#333] hover:bg-[#f7f9fc]'
-                    )}
-                  >
-                    <c.icon className="size-4" />
-                    {c.label}
-                  </button>
-                );
-              })}
-            </div>
+            {targets.failed && (
+              <LoadError message="Individual people could not be loaded." onRetry={targets.reload} />
+            )}
           </Field>
 
           <Field label={<>Message&#42;</>} error={fieldErrors.body}>
             <Textarea
               name="body"
+              maxLength={8000}
               className="min-h-[140px]"
               placeholder="Write your message..."
             />
           </Field>
 
-          <label className="flex items-center gap-2 text-[13px]">
-            <input
-              type="checkbox"
-              checked={schedule}
-              onChange={(e) => setSchedule(e.target.checked)}
-              className="size-4 accent-brand-blue"
-            />
-            Schedule for later
-          </label>
-
-          {schedule && (
-            <Field label="Send at">
-              <Input name="scheduledAt" type="datetime-local" className="h-[48px]" />
-            </Field>
-          )}
-
           <Button size="lg" type="submit" className="mt-1 h-[52px] w-full" disabled={submitting}>
-            {submitting ? 'Sending…' : schedule ? 'Schedule Message' : 'Send Message'}
+            {submitting ? 'Sending…' : 'Send Message'}
           </Button>
           <Button asChild size="lg" variant="outline" className="h-[52px] w-full">
             <button type="button" onClick={() => router.push(back)}>
-              Save as Draft
+              Cancel
             </button>
           </Button>
         </form>
       </div>
+      {stepUpDialog}
     </SheetPage>
   );
 }

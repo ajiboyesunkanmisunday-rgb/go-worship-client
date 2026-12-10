@@ -1,22 +1,16 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Search } from 'lucide-react';
-import { getTenantPermissions, type TenantPermission } from '@/lib/api/tenant';
+import { LoadError } from '@/components/shared/load-error';
+import { getTenantPermissions } from '@/lib/api/tenant';
+import { useLoad } from '@/lib/api/use-load';
 
 export default function MinistryPermissionsPage() {
-  const [permissions, setPermissions] = useState<TenantPermission[]>([]);
-  const [loading, setLoading] = useState(true);
+  const permissions = useLoad(getTenantPermissions);
   const [search, setSearch] = useState('');
 
-  useEffect(() => {
-    getTenantPermissions()
-      .then(setPermissions)
-      .catch(() => setPermissions([]))
-      .finally(() => setLoading(false));
-  }, []);
-
-  const filtered = permissions.filter((p) => {
+  const filtered = (permissions.data ?? []).filter((p) => {
     const q = search.toLowerCase();
     return !q
       || (p.name ?? '').toLowerCase().includes(q)
@@ -32,7 +26,7 @@ export default function MinistryPermissionsPage() {
         </p>
         <h1 className="text-[26px] font-bold lg:text-[32px]">Permissions</h1>
         <p className="mt-1 text-[14px] text-brand-gray-500">
-          View and manage permission definitions available within this tenant scope.
+          The permissions that roles in your church can include.
         </p>
       </div>
 
@@ -47,8 +41,10 @@ export default function MinistryPermissionsPage() {
       </div>
 
       <div className="rounded-[14px] bg-white">
-        {loading ? (
-          <p className="py-12 text-center text-[13px] text-brand-gray-400">Loading permissions…</p>
+        {permissions.failed ? (
+          <LoadError message="Permissions could not be loaded." onRetry={permissions.reload} />
+        ) : !permissions.data ? (
+          <p role="status" className="py-12 text-center text-[13px] text-brand-gray-400">Loading permissions…</p>
         ) : filtered.length === 0 ? (
           <p className="py-12 text-center text-[13px] text-brand-gray-400">
             {search ? 'No permissions match your search.' : 'No permissions configured.'}

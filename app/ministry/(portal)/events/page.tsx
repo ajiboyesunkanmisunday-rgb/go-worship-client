@@ -1,6 +1,8 @@
 'use client';
 
-import { CheckInButton } from '@/components/ministry/check-in-button';
+import { useStepUp } from '@/components/ministry/use-step-up';
+import { LoadError } from '@/components/shared/load-error';
+import { ConfirmModal } from '@/components/shared/confirm-modal';
 import { TableCard } from '@/components/shared/table-card';
 import { ActionCard, StatCard } from '@/components/ministry/shared';
 import { cn } from '@/lib/utils';
@@ -19,23 +21,33 @@ import {
   cancelEventRegistration,
   checkInEventRegistration,
   generateEventOccurrences,
+  type EventAttendanceRecord,
   type EventRecurrenceFrequency,
   type TenantEvent,
   type EventRegistration,
   type CreateEventPayload,
 } from '@/lib/api/tenant';
-import { useEffect, useState, useRef } from 'react';
+import { Fragment, useCallback, useEffect, useState, useRef } from 'react';
 import { toast } from 'sonner';
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis } from 'recharts';
 import * as Dialog from '@radix-ui/react-dialog';
 
+const STATUS_LABELS: Record<string, string> = {
+  DRAFT: 'Draft',
+  PUBLISHED: 'Published',
+  IN_PROGRESS: 'In progress',
+  COMPLETED: 'Completed',
+  CANCELED: 'Canceled',
+  ARCHIVED: 'Archived',
+};
+
 const STATUS_COLORS: Record<string, string> = {
-  Upcoming: 'text-brand-blue',
-  Completed: 'text-[#34a853]',
-  Ongoing: 'text-[#ff8d28]',
-  Cancelled: 'text-[#eb0000]',
-  Archived: 'text-brand-gray-400',
-  Published: 'text-[#34a853]',
+  DRAFT: 'text-brand-blue',
+  PUBLISHED: 'text-[#34a853]',
+  IN_PROGRESS: 'text-[#ff8d28]',
+  COMPLETED: 'text-[#34a853]',
+  CANCELED: 'text-[#eb0000]',
+  ARCHIVED: 'text-brand-gray-400',
 };
 
 type EventModal =
@@ -52,6 +64,7 @@ function isUpcoming(event: TenantEvent): boolean {
 function EventActionsMenu({ event, onStatusChange, onEdit, onView, onRepeat }: { event: TenantEvent; onStatusChange: (id: string, status: string) => void; onEdit: (e: TenantEvent) => void; onView: (e: TenantEvent) => void; onRepeat: (e: TenantEvent) => void }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const { runWithStepUp, stepUpDialog } = useStepUp();
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
@@ -62,15 +75,16 @@ function EventActionsMenu({ event, onStatusChange, onEdit, onView, onRepeat }: {
   }, []);
 
   const status = event.status.toUpperCase();
-  const isPublished = status === 'PUBLISHED' || status === 'ACTIVE' || status === 'LIVE';
+  const isPublished = status === 'PUBLISHED';
   const isArchived = status === 'ARCHIVED';
 
   async function run(label: string, fn: () => Promise<unknown>, newStatus: string) {
     setOpen(false);
     try {
-      await fn();
-      toast.success(`${label} successful`);
-      onStatusChange(event.id, newStatus);
+      await runWithStepUp(fn, () => {
+        toast.success(`${label} successful`);
+        onStatusChange(event.id, newStatus);
+      });
     } catch (e) {
       toast.error(e instanceof Error ? e.message : `${label} failed`);
     }
@@ -121,21 +135,141 @@ function EventActionsMenu({ event, onStatusChange, onEdit, onView, onRepeat }: {
           ))}
         </div>
       )}
+      {stepUpDialog}
     </div>
   );
 }
 
+function formatTimestamp(value?: string): string {
+  return value
+    ? new Date(value).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })
+    : '—';
+}
+
+function AttendancePanel({ eventId }: { eventId: string }) {
+  const [data, setData] = useState<{ records: EventAttendanceRecord[]; registrants: EventRegistration[] } | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [selected, setSelected] = useState('');
+  const [saving, setSaving] = useState(false);
+  const { runWithStepUp, stepUpDialog } = useStepUp();
+
+  const load = useCallback(() => {
+    Promise.all([getEventAttendance(eventId), getEventRegistrations(eventId)])
+      .then(([records, registrants]) => {
+        setData({ records, registrants });
+        setFailed(false);
+      })
+      .catch(() => setFailed(true));
+  }, [eventId]);
+
+  useEffect(() => { load(); }, [load]);
+
+  if (failed) return <LoadError message="Attendance could not be loaded." onRetry={load} className="mx-6 mb-6 w-auto" />;
+  if (!data) return <p className="py-8 text-center text-[13px] text-brand-gray-500">Loading…</p>;
+
+  const person = (userProfileId?: string) =>
+    data.registrants.find((r) => r.userProfileId && r.userProfileId === userProfileId);
+  const recorded = new Set(data.records.map((r) => r.userProfileId));
+  const unrecorded = data.registrants.filter(
+    (r) => r.userProfileId && !recorded.has(r.userProfileId) && r.status !== 'CANCELLED'
+  );
+
+  async function record() {
+    if (!selected) return;
+    setSaving(true);
+    try {
+      await runWithStepUp(
+        () => recordEventAttendance({
+          event: { id: eventId },
+          userProfileId: selected,
+          status: 'PRESENT',
+          source: 'ADMIN',
+          checkInAt: new Date().toISOString(),
+        }),
+        () => {
+          toast.success('Attendance recorded.');
+          setSelected('');
+          load();
+        }
+      );
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not record attendance.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <>
+      <div className="flex items-center gap-2 px-6 pb-3">
+        <select
+          value={selected}
+          onChange={(e) => setSelected(e.target.value)}
+          aria-label="Registered person to mark present"
+          disabled={unrecorded.length === 0}
+          className="h-[36px] flex-1 rounded-[8px] border border-[#ddd] bg-white px-3 text-[12px] outline-none focus:border-brand-blue disabled:opacity-50"
+        >
+          <option value="">
+            {unrecorded.length === 0 ? 'No registered people left to mark' : 'Select a registered person'}
+          </option>
+          {unrecorded.map((r) => (
+            <option key={r.userProfileId} value={r.userProfileId}>{r.fullName || r.email}</option>
+          ))}
+        </select>
+        <button
+          type="button"
+          disabled={!selected || saving}
+          onClick={() => void record()}
+          className="h-[36px] rounded-[8px] bg-brand-blue px-3 text-[12px] font-medium text-white hover:opacity-90 disabled:opacity-50"
+        >
+          Mark present
+        </button>
+      </div>
+      <div className="overflow-y-auto px-6 pb-6">
+        {data.records.length === 0 ? (
+          <p className="py-8 text-center text-[13px] text-brand-gray-500">No attendance recorded yet.</p>
+        ) : (
+          <table className="w-full border-collapse text-[12px]">
+            <thead>
+              <tr className="text-left text-[11px] text-brand-gray-500">
+                <th className="pb-2 font-medium">Name</th>
+                <th className="pb-2 font-medium">Email</th>
+                <th className="pb-2 font-medium">Status</th>
+                <th className="pb-2 font-medium">Checked in</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.records.map((r, i) => (
+                <tr key={r.id ?? i} className="border-t border-[#f2f2f2]">
+                  <td className="py-2.5">{person(r.userProfileId)?.fullName || 'Name not available'}</td>
+                  <td className="py-2.5 text-brand-gray-500">{person(r.userProfileId)?.email || '—'}</td>
+                  <td className="py-2.5">{r.status || '—'}</td>
+                  <td className="py-2.5">{formatTimestamp(r.checkInAt)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+      {stepUpDialog}
+    </>
+  );
+}
+
 export default function MinistryEventsPage() {
-  const [events, setEvents] = useState<TenantEvent[]>([]);
+  const [events, setEvents] = useState<TenantEvent[] | null>(null);
+  const [eventsFailed, setEventsFailed] = useState(false);
+  const [modalFailed, setModalFailed] = useState(false);
+  const { runWithStepUp, stepUpDialog } = useStepUp();
   const [modal, setModal] = useState<EventModal | null>(null);
   const [modalData, setModalData] = useState<EventRegistration[]>([]);
+  const [registrationToCancel, setRegistrationToCancel] = useState<{ eventId: string; regId: string } | null>(null);
   const [modalLoading, setModalLoading] = useState(false);
   const [expandedRegId, setExpandedRegId] = useState<string | null>(null);
   const [expandedRegDetail, setExpandedRegDetail] = useState<EventRegistration | null>(null);
   type EditFormState = { name?: string; location?: string; eventDate?: string; eventTime?: string };
   const [editForm, setEditForm] = useState<EditFormState>({});
   const [editSaving, setEditSaving] = useState(false);
-  const [attendeeId, setAttendeeId] = useState('');
   const [detailEventData, setDetailEventData] = useState<TenantEvent | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [repeatEvent, setRepeatEvent] = useState<TenantEvent | null>(null);
@@ -147,34 +281,35 @@ export default function MinistryEventsPage() {
     timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
   });
 
-  useEffect(() => {
+  const loadEvents = useCallback(() => {
     getTenantEvents()
-      .then((data) => setEvents(data))
-      .catch(() => { toast.error('Could not load events.'); });
+      .then((data) => {
+        setEvents(data);
+        setEventsFailed(false);
+      })
+      .catch(() => setEventsFailed(true));
   }, []);
 
+  useEffect(() => { loadEvents(); }, [loadEvents]);
+
   function handleStatusChange(id: string, newStatus: string) {
-    setEvents((prev) => prev.map((e) => e.id === id ? { ...e, status: newStatus } : e));
+    setEvents((prev) => prev?.map((e) => e.id === id ? { ...e, status: newStatus } : e) ?? null);
   }
 
-  function openAttendance(event: TenantEvent) {
-    setModal({ type: 'attendance', event });
+  function loadRegistrations(eventId: string) {
     setModalData([]);
+    setModalFailed(false);
     setModalLoading(true);
-    getEventAttendance(event.id)
-      .then((arr) => setModalData(arr as unknown as EventRegistration[]))
-      .catch(() => toast.error('Could not load attendance.'))
+    getEventRegistrations(eventId)
+      .then((arr) => setModalData(arr))
+      .catch(() => setModalFailed(true))
       .finally(() => setModalLoading(false));
   }
 
   function openRegistrations(event: TenantEvent) {
     setModal({ type: 'registrations', event });
-    setModalData([]);
-    setModalLoading(true);
-    getEventRegistrations(event.id)
-      .then((arr) => setModalData(arr))
-      .catch(() => toast.error('Could not load registrations.'))
-      .finally(() => setModalLoading(false));
+    setExpandedRegId(null);
+    loadRegistrations(event.id);
   }
 
   function openEdit(event: TenantEvent) {
@@ -198,34 +333,22 @@ export default function MinistryEventsPage() {
     try {
       const { eventDate, eventTime, ...rest } = editForm;
       const startAt = eventDate
-        ? new Date(`${eventDate}T${eventTime ?? '00:00'}`).toISOString()
+        ? new Date(`${eventDate}T${eventTime || '00:00'}`).toISOString()
         : undefined;
       const payload: Partial<CreateEventPayload> = { ...rest, ...(startAt ? { startAt } : {}) };
-      await updateTenantEvent(modal.event.id, payload);
-      setEvents((prev) => prev.map((e) => e.id === modal.event.id ? { ...e, ...editForm } : e));
-      toast.success('Event updated.');
-      setModal(null);
+      const eventId = modal.event.id;
+      await runWithStepUp(
+        () => updateTenantEvent(eventId, payload),
+        () => {
+          toast.success('Event updated.');
+          setModal(null);
+          loadEvents();
+        }
+      );
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Could not update event.');
     } finally {
       setEditSaving(false);
-    }
-  }
-
-  async function handleRecordAttendance(eventId: string) {
-    if (!attendeeId.trim()) return;
-    try {
-      await recordEventAttendance({ event: { id: eventId }, userProfileId: attendeeId.trim(), status: 'PRESENT', source: 'MANUAL' });
-      toast.success('Attendance recorded.');
-      setAttendeeId('');
-      // Reload attendance list
-      setModalLoading(true);
-      getEventAttendance(eventId)
-        .then((arr) => setModalData(arr as unknown as EventRegistration[]))
-        .catch(() => {})
-        .finally(() => setModalLoading(false));
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Could not record attendance.');
     }
   }
 
@@ -237,9 +360,10 @@ export default function MinistryEventsPage() {
     }
     setExpandedRegId(regId);
     setExpandedRegDetail(null);
-    getEventRegistration(regId).then((d) => {
-      setExpandedRegDetail(d);
-    }).catch(() => {});
+    getEventRegistration(regId).then(setExpandedRegDetail).catch(() => {
+      setExpandedRegId(null);
+      toast.error('Could not load the registration.');
+    });
   }
 
   function openRepeat(event: TenantEvent) {
@@ -251,10 +375,17 @@ export default function MinistryEventsPage() {
     if (!repeatEvent || repeatSaving) return;
     setRepeatSaving(true);
     try {
-      const created = await generateEventOccurrences(repeatEvent.id, repeatForm);
-      toast.success(`${Array.isArray(created) ? created.length : 0} draft dates are ready for review.`);
-      setRepeatEvent(null);
-      getTenantEvents().then(setEvents).catch(() => toast.error('Could not refresh events.'));
+      const eventId = repeatEvent.id;
+      await runWithStepUp(
+        () => generateEventOccurrences(eventId, repeatForm),
+        (created) => {
+          toast.success(
+            Array.isArray(created) ? `${created.length} draft dates are ready for review.` : 'Draft dates created.'
+          );
+          setRepeatEvent(null);
+          loadEvents();
+        }
+      );
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Could not create the repeating dates.');
     } finally {
@@ -262,33 +393,54 @@ export default function MinistryEventsPage() {
     }
   }
 
-  async function handleCheckIn(regId: string) {
+  async function handleCheckIn(eventId: string, regId: string) {
     try {
-      await checkInEventRegistration(regId);
-      const now = new Date().toISOString();
-      setModalData((prev) => prev.map((r) => r.id === regId ? { ...r, status: 'ATTENDED', checkedInAt: now } : r));
-      toast.success('Checked in.');
+      await runWithStepUp(
+        () => checkInEventRegistration(regId),
+        () => {
+          toast.success('Checked in.');
+          loadRegistrations(eventId);
+        }
+      );
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Could not check in.');
     }
   }
 
-  async function handleCancelRegistration(regId: string) {
+  async function handleCancelRegistration(eventId: string, regId: string) {
     try {
-      await cancelEventRegistration(regId);
-      setModalData((prev) => prev.map((r) => r.id === regId ? { ...r, status: 'CANCELLED' } : r));
-      toast.success('Registration cancelled.');
+      await runWithStepUp(
+        () => cancelEventRegistration(regId),
+        () => {
+          toast.success('Registration cancelled.');
+          loadRegistrations(eventId);
+        }
+      );
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Could not cancel registration.');
     }
   }
 
-  const upcoming = events.filter((e) => /upcoming/i.test(e.status)).length;
-  const totalReg = events.reduce((sum, e) => sum + (Number(e.registrations) || 0), 0);
+  if (eventsFailed || !events) {
+    return (
+      <div className="flex flex-col gap-5">
+        <h1 className="text-[26px] font-bold lg:text-[32px]">Events</h1>
+        {eventsFailed ? (
+          <LoadError message="Events could not be loaded." onRetry={loadEvents} />
+        ) : (
+          <p role="status" className="text-[13px] text-brand-gray-500">Loading events…</p>
+        )}
+      </div>
+    );
+  }
 
-  const statusCounts = ['Upcoming', 'Ongoing', 'Completed', 'Cancelled', 'Published', 'Archived'].map((s) => ({
-    name: s,
-    value: events.filter((e) => e.status.toLowerCase() === s.toLowerCase()).length,
+  const upcoming = events.filter(
+    (e) => isUpcoming(e) && !['COMPLETED', 'CANCELED', 'ARCHIVED'].includes(e.status.toUpperCase())
+  ).length;
+
+  const statusCounts = Object.entries(STATUS_LABELS).map(([status, name]) => ({
+    name,
+    value: events.filter((e) => e.status.toUpperCase() === status).length,
   })).filter((d) => d.value > 0);
   const COLORS = ['#243f84', '#ff8d28', '#22a45d', '#eb0000', '#34a853', '#888'];
 
@@ -296,10 +448,9 @@ export default function MinistryEventsPage() {
     <div className="flex flex-col gap-5">
       <h1 className="text-[26px] font-bold lg:text-[32px]">Events</h1>
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
         <StatCard title="Total Events" value={String(events.length)} variant="blue" />
         <StatCard title="Upcoming Events" value={String(upcoming)} variant="green" />
-        <StatCard title="Total Registrations" value={String(totalReg)} variant="white" />
         <ActionCard
           href="/ministry/events/create"
           title="Create Event"
@@ -331,7 +482,7 @@ export default function MinistryEventsPage() {
 
       <TableCard
         title="All Events"
-        filterOptions={['Upcoming', 'Completed', 'Ongoing', 'Cancelled']}
+        filterOptions={Object.values(STATUS_LABELS)}
         filterAll="All status"
       >
         <table className="w-full min-w-[900px] border-collapse">
@@ -344,9 +495,9 @@ export default function MinistryEventsPage() {
           </thead>
           <tbody>
             {events.map((e) => {
-              const label = e.status.charAt(0).toUpperCase() + e.status.slice(1).toLowerCase();
+              const status = e.status.toUpperCase();
               const dateStr = e.eventDate
-                ? `${new Date(e.eventDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}${e.eventTime ? ` • ${e.eventTime}` : ''}`
+                ? `${new Date(`${e.eventDate}T00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}${e.eventTime ? ` • ${e.eventTime}` : ''}`
                 : '';
               return (
                 <tr key={e.id} className="border-t border-[#f2f2f2] text-[12px]">
@@ -355,12 +506,12 @@ export default function MinistryEventsPage() {
                   <td className="py-4">{e.location}</td>
                   <td className="py-4">
                     <div className="flex items-center gap-2">
-                      <span>{e.registrations}</span>
                       {e.id && (
                         <button
                           type="button"
                           onClick={() => openRegistrations(e)}
                           className="text-brand-blue hover:underline"
+                          aria-label={`View registrations for ${e.name}`}
                           title="View registrations"
                         >
                           <Users className="size-3.5" />
@@ -368,21 +519,20 @@ export default function MinistryEventsPage() {
                       )}
                     </div>
                   </td>
-                  <td className={cn('py-4 font-medium', STATUS_COLORS[label] ?? '')}>{label}</td>
+                  <td className={cn('py-4 font-medium', STATUS_COLORS[status])}>{STATUS_LABELS[status] ?? e.status}</td>
                   <td className="py-4">
                     <div className="flex items-center gap-2">
-                      <CheckInButton eventName={e.name} highlighted={false} />
                       {e.id && (
                         <EventActionsMenu event={e} onStatusChange={handleStatusChange} onEdit={openEdit} onView={openDetail} onRepeat={openRepeat} />
                       )}
                       {e.id && (
                         <button
                           type="button"
-                          onClick={() => openAttendance(e)}
+                          onClick={() => setModal({ type: 'attendance', event: e })}
                           className="text-[11px] text-brand-gray-500 hover:text-brand-blue"
-                          title="View attendance"
+                          title="View and record attendance"
                         >
-                          Attend
+                          Attendance
                         </button>
                       )}
                     </div>
@@ -442,11 +592,10 @@ export default function MinistryEventsPage() {
                 {([
                   ['Name', detailEventData.name],
                   ['Type', detailEventData.type],
-                  ['Status', detailEventData.status],
+                  ['Status', STATUS_LABELS[detailEventData.status.toUpperCase()] ?? detailEventData.status],
                   ['Date', detailEventData.eventDate],
                   ['Time', detailEventData.eventTime],
                   ['Location', detailEventData.location],
-                  ['Registrations', String(detailEventData.registrations ?? '—')],
                   ['Created', detailEventData.createdAt ? new Date(detailEventData.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : undefined],
                 ] as [string, string | undefined][]).filter(([, v]) => v).map(([label, value]) => (
                   <div key={label} className="flex flex-col gap-0.5">
@@ -480,91 +629,79 @@ export default function MinistryEventsPage() {
                 </span>
               </Dialog.Close>
             </div>
-            {modal?.type === 'attendance' && (
-              <div className="flex items-center gap-2 px-6 pb-3">
-                <input
-                  value={attendeeId}
-                  onChange={(e) => setAttendeeId(e.target.value)}
-                  placeholder="User profile ID to record…"
-                  className="h-[36px] flex-1 rounded-[8px] border border-[#ddd] px-3 text-[12px] outline-none focus:border-brand-blue"
-                />
-                <button
-                  type="button"
-                  onClick={() => { if (modal?.event.id) void handleRecordAttendance(modal.event.id); }}
-                  className="h-[36px] rounded-[8px] bg-brand-blue px-3 text-[12px] font-medium text-white hover:opacity-90"
-                >
-                  Record
-                </button>
-              </div>
-            )}
-            <div className="overflow-y-auto px-6 pb-6">
-              {modalLoading ? (
-                <p className="py-8 text-center text-[13px] text-brand-gray-500">Loading…</p>
-              ) : modalData.length === 0 ? (
-                <p className="py-8 text-center text-[13px] text-brand-gray-500">No records found</p>
-              ) : (
-                <table className="w-full border-collapse text-[12px]">
-                  <thead>
-                    <tr className="text-left text-[11px] text-brand-gray-500">
-                      <th className="pb-2 font-medium">Name</th>
-                      <th className="pb-2 font-medium">Email</th>
-                      <th className="pb-2 font-medium">Status</th>
-                      {modal?.type === 'registrations' && <th className="pb-2 font-medium">Action</th>}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {modalData.map((r, i) => (
-                      <>
-                        <tr key={r.id ?? i} className="border-t border-[#f2f2f2]">
-                          <td className="py-2.5">
-                            <button
-                              type="button"
-                              onClick={() => r.id && handleExpandRegistration(r.id)}
-                              className="text-left hover:underline"
-                            >
-                              {r.fullName || '—'}
-                            </button>
-                          </td>
-                          <td className="py-2.5 text-brand-gray-500">{r.email || '—'}</td>
-                          <td className="py-2.5">{r.status || '—'}</td>
-                          {modal?.type === 'registrations' && (
+            {modal?.type === 'attendance' ? (
+              <AttendancePanel eventId={modal.event.id} />
+            ) : modal?.type === 'registrations' && (
+              <div className="overflow-y-auto px-6 pb-6">
+                {modalLoading ? (
+                  <p className="py-8 text-center text-[13px] text-brand-gray-500">Loading…</p>
+                ) : modalFailed ? (
+                  <LoadError message="Registrations could not be loaded." onRetry={() => loadRegistrations(modal.event.id)} />
+                ) : modalData.length === 0 ? (
+                  <p className="py-8 text-center text-[13px] text-brand-gray-500">No registrations yet.</p>
+                ) : (
+                  <table className="w-full border-collapse text-[12px]">
+                    <thead>
+                      <tr className="text-left text-[11px] text-brand-gray-500">
+                        <th className="pb-2 font-medium">Name</th>
+                        <th className="pb-2 font-medium">Email</th>
+                        <th className="pb-2 font-medium">Status</th>
+                        <th className="pb-2 font-medium">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {modalData.map((r, i) => (
+                        <Fragment key={r.id ?? i}>
+                          <tr className="border-t border-[#f2f2f2]">
+                            <td className="py-2.5">
+                              <button
+                                type="button"
+                                onClick={() => r.id && handleExpandRegistration(r.id)}
+                                aria-expanded={expandedRegId === r.id}
+                                className="text-left hover:underline"
+                              >
+                                {r.fullName || '—'}
+                              </button>
+                            </td>
+                            <td className="py-2.5 text-brand-gray-500">{r.email || '—'}</td>
+                            <td className="py-2.5">{r.status || '—'}</td>
                             <td className="py-2.5">
                               {r.id && r.status === 'REGISTERED' && (
                                 <button
                                   type="button"
-                                  onClick={() => void handleCheckIn(r.id!)}
+                                  onClick={() => void handleCheckIn(modal.event.id, r.id!)}
                                   className="mr-3 text-[11px] font-medium text-brand-blue hover:underline"
                                 >
                                   Check in
                                 </button>
                               )}
-                              {r.id && r.status !== 'CANCELLED' && (
+                              {r.id && r.status !== 'CANCELLED' && r.status !== 'CANCELED' && (
                                 <button
                                   type="button"
-                                  onClick={() => void handleCancelRegistration(r.id!)}
+                                  onClick={() => setRegistrationToCancel({ eventId: modal.event.id, regId: r.id! })}
                                   className="text-[11px] font-medium text-[#eb0000] hover:underline"
                                 >
                                   Cancel
                                 </button>
                               )}
                             </td>
-                          )}
-                        </tr>
-                        {expandedRegId === r.id && (
-                          <tr key={`${r.id ?? i}-detail`} className="bg-[#f9fafb]">
-                            <td colSpan={modal?.type === 'registrations' ? 4 : 3} className="px-2 py-2 text-[11px] text-brand-gray-500">
-                              {expandedRegDetail === null
-                                ? 'Loading…'
-                                : `Phone: ${expandedRegDetail.phone || '—'} | Registered: ${expandedRegDetail.registeredAt || '—'} | Checked in: ${expandedRegDetail.checkedInAt || '—'}`}
-                            </td>
                           </tr>
-                        )}
-                      </>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-            </div>
+                          {expandedRegId === r.id && (
+                            <tr className="bg-[#f9fafb]">
+                              <td colSpan={4} className="px-2 py-2 text-[11px] text-brand-gray-500">
+                                {expandedRegDetail === null
+                                  ? 'Loading…'
+                                  : `Phone: ${expandedRegDetail.phone || '—'} | Checked in: ${formatTimestamp(expandedRegDetail.checkedInAt)}`}
+                              </td>
+                            </tr>
+                          )}
+                        </Fragment>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </div>
+            )}
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>
@@ -621,6 +758,17 @@ export default function MinistryEventsPage() {
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>
+
+      <ConfirmModal
+        open={registrationToCancel !== null}
+        onOpenChange={(v) => { if (!v) setRegistrationToCancel(null); }}
+        onConfirm={() => {
+          const target = registrationToCancel;
+          setRegistrationToCancel(null);
+          if (target) void handleCancelRegistration(target.eventId, target.regId);
+        }}
+      />
+      {stepUpDialog}
     </div>
   );
 }

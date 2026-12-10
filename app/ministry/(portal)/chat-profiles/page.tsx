@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
+import { useStepUp } from '@/components/ministry/use-step-up';
 import { UnavailableNotice, isUnavailableError } from '@/components/shared/unavailable-notice';
 import {
   deleteChatProfile,
@@ -24,6 +25,7 @@ export default function ChatProfilesPage() {
   const [profile, setProfile] = useState<ChatProfile | null>(null);
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
+  const { runWithStepUp, stepUpDialog } = useStepUp();
 
   useEffect(() => {
     getChatProfileOptions()
@@ -65,9 +67,13 @@ export default function ChatProfilesPage() {
     if (busy || !profile?.displayName.trim()) return;
     setBusy(true);
     try {
-      await saveChatProfile(userId, profile);
-      setSaved(true);
-      toast.success('Chat profile saved.');
+      await runWithStepUp(
+        () => saveChatProfile(userId, profile),
+        () => {
+          setSaved(true);
+          toast.success('Chat profile saved.');
+        }
+      );
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Could not save the chat profile.');
     } finally {
@@ -79,10 +85,14 @@ export default function ChatProfilesPage() {
     if (busy) return;
     setBusy(true);
     try {
-      await deleteChatProfile(userId);
-      setProfile(EMPTY_PROFILE);
-      setSaved(false);
-      toast.success('Chat profile removed. The account display name is used instead.');
+      await runWithStepUp(
+        () => deleteChatProfile(userId),
+        () => {
+          setProfile(EMPTY_PROFILE);
+          setSaved(false);
+          toast.success('Chat profile removed. The account display name is used instead.');
+        }
+      );
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Could not remove the chat profile.');
     } finally {
@@ -189,6 +199,7 @@ export default function ChatProfilesPage() {
           )}
         </form>
       )}
+      {stepUpDialog}
     </div>
   );
 }

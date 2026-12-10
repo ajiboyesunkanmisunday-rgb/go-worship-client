@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useCallback, useState } from 'react';
 import { Globe, Library, Pencil, RefreshCw, Trash2, X } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
@@ -11,19 +11,20 @@ import {
   publishSiteTemplate,
   updateSiteTemplate,
   deleteSiteTemplate,
+  archiveSiteTemplate,
   type SiteTemplate,
 } from '@/lib/api/tenant';
+import { useStepUp } from '@/components/ministry/use-step-up';
+import { ConfirmModal } from '@/components/shared/confirm-modal';
+import { LoadError } from '@/components/shared/load-error';
+import { useLoad } from '@/lib/api/use-load';
 import { toast } from 'sonner';
 import * as Dialog from '@radix-ui/react-dialog';
 
 function ContentModal({ template, onClose }: { template: SiteTemplate; onClose: () => void }) {
-  const [content, setContent] = useState<Record<string, unknown> | null>(null);
-
-  useEffect(() => {
-    const id = template.id;
-    if (!id) return;
-    getSiteTemplateContent(id).then((c) => setContent(c as Record<string, unknown>)).catch(() => {});
-  }, [template.id]);
+  const content = useLoad(
+    useCallback(() => getSiteTemplateContent(template.id ?? ''), [template.id])
+  );
 
   return (
     <Dialog.Root open onOpenChange={(v) => { if (!v) onClose(); }}>
@@ -35,12 +36,14 @@ function ContentModal({ template, onClose }: { template: SiteTemplate; onClose: 
             <Dialog.Close className="flex size-8 items-center justify-center rounded-full border border-[#ddd]"><X className="size-4" /></Dialog.Close>
           </div>
           <p className="mb-3 text-[13px] text-brand-gray-500">{template.name ?? template.code ?? template.templateType}</p>
-          {content ? (
-            <pre className="rounded-[8px] bg-[#f6f8fc] p-4 text-[11px] overflow-x-auto whitespace-pre-wrap text-[#333]">
-              {JSON.stringify(content, null, 2)}
-            </pre>
+          {content.failed ? (
+            <LoadError message="The template content could not be loaded." onRetry={content.reload} />
+          ) : !content.data ? (
+            <p role="status" className="py-8 text-center text-[13px] text-brand-gray-500">Loading…</p>
           ) : (
-            <p className="py-8 text-center text-[13px] text-brand-gray-500">No content data.</p>
+            <pre className="rounded-[8px] bg-[#f6f8fc] p-4 text-[11px] overflow-x-auto whitespace-pre-wrap text-[#333]">
+              {JSON.stringify(content.data, null, 2)}
+            </pre>
           )}
         </Dialog.Content>
       </Dialog.Portal>
@@ -48,19 +51,24 @@ function ContentModal({ template, onClose }: { template: SiteTemplate; onClose: 
   );
 }
 
-function EditModal({ template, onClose, onSaved }: { template: SiteTemplate; onClose: () => void; onSaved: (updated: SiteTemplate) => void }) {
+function EditModal({ template, onClose, onSaved }: { template: SiteTemplate; onClose: () => void; onSaved: () => void }) {
   const [form, setForm] = useState({ name: template.name ?? '', description: template.description ?? '', defaultThemeMode: template.defaultThemeMode ?? '' });
   const [saving, setSaving] = useState(false);
+  const { runWithStepUp, stepUpDialog } = useStepUp();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!template.id) return;
     setSaving(true);
     try {
-      const updated = await updateSiteTemplate(template.id, form);
-      onSaved({ ...template, ...updated });
-      toast.success('Template updated.');
-      onClose();
+      await runWithStepUp(
+        () => updateSiteTemplate(template, form),
+        () => {
+          toast.success('Template updated.');
+          onSaved();
+          onClose();
+        }
+      );
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Update failed.');
     } finally {
@@ -101,6 +109,7 @@ function EditModal({ template, onClose, onSaved }: { template: SiteTemplate; onC
               </button>
             </div>
           </form>
+          {stepUpDialog}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
@@ -108,44 +117,44 @@ function EditModal({ template, onClose, onSaved }: { template: SiteTemplate; onC
 }
 
 export default function MinistrySiteTemplatesPage() {
-  const [templates, setTemplates] = useState<SiteTemplate[]>([]);
-  const [resolved, setResolved] = useState<SiteTemplate | null>(null);
+  const templates = useLoad(getTenantSiteTemplates);
+  const current = useLoad(getResolvedSiteTemplate);
   const [viewContent, setViewContent] = useState<SiteTemplate | null>(null);
   const [editTemplate, setEditTemplate] = useState<SiteTemplate | null>(null);
+  const [pending, setPending] = useState<{ action: 'archive' | 'delete'; id: string } | null>(null);
+  const { runWithStepUp, stepUpDialog } = useStepUp();
+  const resolved = current.data;
 
-  useEffect(() => {
-    getTenantSiteTemplates()
-      .then((data) => setTemplates(data))
-      .catch(() => {});
-    getResolvedSiteTemplate()
-      .then((data) => setResolved(data))
-      .catch(() => {});
-  }, []);
+  const reload = () => {
+    templates.reload();
+    current.reload();
+  };
 
-  const handlePublish = async (t: SiteTemplate) => {
-    if (!t.id) return;
+  const change = async (action: () => Promise<unknown>, done: string, failure: string) => {
     try {
-      const updated = await publishSiteTemplate(t.id, { makeDefault: true });
-      setTemplates((prev) => prev.map((x) => x.id === t.id ? { ...x, ...updated } : x));
-      toast.success('Template published.');
+      await runWithStepUp(action, () => {
+        toast.success(done);
+        reload();
+      });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Publish failed.');
+      toast.error(err instanceof Error ? err.message : failure);
     }
   };
 
-  const handleDelete = async (t: SiteTemplate) => {
-    if (!t.id) return;
-    try {
-      await deleteSiteTemplate(t.id);
-      setTemplates((prev) => prev.filter((x) => x.id !== t.id));
-      toast.success('Template deleted.');
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Delete failed.');
-    }
-  };
+  const handlePublish = (id: string, checksum?: string) =>
+    change(
+      () => publishSiteTemplate(id, { expectedChecksum: checksum, makeDefault: true }),
+      'Template published.',
+      'Publish failed.'
+    );
 
-  const handleSaved = (updated: SiteTemplate) => {
-    setTemplates((prev) => prev.map((x) => x.id === updated.id ? updated : x));
+  const confirmPending = () => {
+    if (!pending) return;
+    const { action, id } = pending;
+    setPending(null);
+    void (action === 'archive'
+      ? change(() => archiveSiteTemplate(id), 'Template archived.', 'Could not archive the template.')
+      : change(() => deleteSiteTemplate(id), 'Template deleted.', 'Delete failed.'));
   };
 
   return (
@@ -160,6 +169,10 @@ export default function MinistrySiteTemplatesPage() {
           Browse template library
         </Link>
       </div>
+
+      {current.failed && (
+        <LoadError message="The current website template could not be loaded." onRetry={current.reload} />
+      )}
 
       {resolved && (
         <div className="rounded-[14px] bg-white p-5">
@@ -193,16 +206,18 @@ export default function MinistrySiteTemplatesPage() {
           <p className="text-[14px] font-semibold">Installed templates</p>
           <button
             type="button"
-            onClick={() => {
-              getTenantSiteTemplates().then(setTemplates).catch(() => {});
-            }}
+            onClick={reload}
             className="flex items-center gap-1.5 rounded-[6px] border border-[#ddd] px-3 py-1.5 text-[12px] font-medium text-brand-gray-500 hover:bg-[#f5f5f5]"
           >
             <RefreshCw className="size-3.5" />
             Refresh
           </button>
         </div>
-        {templates.length === 0 ? (
+        {templates.failed ? (
+          <LoadError message="Site templates could not be loaded." onRetry={templates.reload} />
+        ) : !templates.data ? (
+          <p role="status" className="py-8 text-center text-[13px] text-brand-gray-500">Loading…</p>
+        ) : templates.data.length === 0 ? (
           <p className="py-8 text-center text-[13px] text-brand-gray-500">No site templates available.</p>
         ) : (
           <div className="overflow-x-auto">
@@ -218,7 +233,7 @@ export default function MinistrySiteTemplatesPage() {
                 </tr>
               </thead>
               <tbody>
-                {templates.map((t) => {
+                {templates.data.map((t) => {
                   const isPublished = /published/i.test(String(t.status ?? '')) || !!t.publishedAt;
                   const isActive = resolved?.id === t.id;
                   return (
@@ -253,17 +268,17 @@ export default function MinistrySiteTemplatesPage() {
                             View/edit content
                           </button>
                           {!isPublished && t.id && (
-                            <button type="button" onClick={() => void handlePublish(t)} className="flex items-center gap-1 text-[#34a853] hover:opacity-70">
+                            <button type="button" onClick={() => void handlePublish(t.id!, t.checksum)} className="flex items-center gap-1 text-[#34a853] hover:opacity-70">
                               <Globe className="size-3" /> Publish as default
                             </button>
                           )}
                           {!t.system && t.id && (
-                            <button type="button" onClick={() => void handleDelete(t)} className="text-[#999] hover:text-[#555]">
+                            <button type="button" onClick={() => setPending({ action: 'archive', id: t.id! })} className="text-[#999] hover:text-[#555]">
                               Archive
                             </button>
                           )}
                           {!t.system && t.id && (
-                            <button type="button" onClick={() => void handleDelete(t)} className="text-[#eb0000] hover:opacity-70">
+                            <button type="button" onClick={() => setPending({ action: 'delete', id: t.id! })} aria-label={`Delete ${t.name ?? 'template'}`} className="text-[#eb0000] hover:opacity-70">
                               <Trash2 className="size-3.5" />
                             </button>
                           )}
@@ -282,7 +297,13 @@ export default function MinistrySiteTemplatesPage() {
       </div>
 
       {viewContent && <ContentModal template={viewContent} onClose={() => setViewContent(null)} />}
-      {editTemplate && <EditModal template={editTemplate} onClose={() => setEditTemplate(null)} onSaved={handleSaved} />}
+      {editTemplate && <EditModal template={editTemplate} onClose={() => setEditTemplate(null)} onSaved={reload} />}
+      <ConfirmModal
+        open={pending !== null}
+        onOpenChange={(open) => { if (!open) setPending(null); }}
+        onConfirm={confirmPending}
+      />
+      {stepUpDialog}
     </div>
   );
 }

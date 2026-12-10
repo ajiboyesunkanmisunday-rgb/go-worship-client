@@ -1,51 +1,96 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   getTenantCampaigns,
   createTenantCampaign,
   sendCampaign,
   cancelCampaign,
-  deleteCampaign,
+  type CreateCampaignPayload,
   type TenantCampaign,
 } from '@/lib/api/tenant';
+import { useStepUp } from '@/components/ministry/use-step-up';
+import { ConfirmModal } from '@/components/shared/confirm-modal';
+import { LoadError } from '@/components/shared/load-error';
+import { useLoad } from '@/lib/api/use-load';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 
+const CHANNELS: { value: CreateCampaignPayload['notificationType']; label: string }[] = [
+  { value: 'CUSTOM_EMAIL', label: 'Email' },
+  { value: 'CUSTOM_SMS', label: 'SMS' },
+  { value: 'IN_APP_COMMUNICATION', label: 'In-app' },
+];
+
+const AUDIENCES: { value: CreateCampaignPayload['audienceType']; label: string }[] = [
+  { value: 'ALL_USERS', label: 'Everyone' },
+  { value: 'CUSTOMERS', label: 'Members' },
+  { value: 'STAFF', label: 'Staff' },
+  { value: 'GUESTS', label: 'Guests' },
+  { value: 'DONORS', label: 'Donors' },
+];
+
+const EMPTY_FORM = {
+  name: '',
+  subject: '',
+  body: '',
+  notificationType: CHANNELS[0].value,
+  audienceType: AUDIENCES[0].value,
+  scheduledAt: '',
+};
+
+const FIELD = 'rounded-[8px] border border-[#ddd] bg-white px-3 text-[13px] outline-none focus:border-brand-blue';
+
+function statusColor(status?: string) {
+  const s = String(status ?? '').toUpperCase();
+  if (s === 'SENT' || s === 'COMPLETED') return 'bg-[#e6f9ee] text-[#22a45d]';
+  if (s === 'CANCELLED' || s === 'CANCELED' || s === 'FAILED') return 'bg-[#fff0ee] text-[#e53e3e]';
+  if (s === 'SCHEDULED') return 'bg-[#e8f0fe] text-[#1a73e8]';
+  return 'bg-[#f5f5f5] text-[#666]';
+}
+
 export default function NotificationCampaignsPage() {
-  const [rows, setRows] = useState<TenantCampaign[]>([]);
-  const [loading, setLoading] = useState(true);
+  const campaigns = useLoad(getTenantCampaigns);
+  const { runWithStepUp, stepUpDialog } = useStepUp();
   const [creating, setCreating] = useState(false);
-  const [form, setForm] = useState({
-    name: '',
-    messageId: '',
-    notificationType: 'EMAIL',
-    scheduledAt: '',
-  });
-
-  const load = () => {
-    getTenantCampaigns()
-      .then(setRows)
-      .catch(() => setRows([]))
-      .finally(() => setLoading(false));
-  };
-
-  useEffect(() => { load(); }, []);
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [pending, setPending] = useState<{ action: 'send' | 'cancel'; id: string } | null>(null);
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.name) { toast.error('Name is required.'); return; }
+    const name = form.name.trim();
+    const body = form.body.trim();
+    const subject = form.subject.trim();
+    if (!name || !body) {
+      toast.error('Enter a campaign name and a message.');
+      return;
+    }
+    if (form.notificationType === 'CUSTOM_EMAIL' && !subject) {
+      toast.error('Enter a subject for the email.');
+      return;
+    }
+    const sendAt = form.scheduledAt ? new Date(form.scheduledAt) : null;
+    if (sendAt && !(sendAt.getTime() > Date.now())) {
+      toast.error('Choose a send time in the future.');
+      return;
+    }
     setCreating(true);
     try {
-      await createTenantCampaign({
-        name: form.name,
-        subject: form.messageId || undefined,
-        notificationType: form.notificationType || undefined,
-        scheduledAt: form.scheduledAt || undefined,
-      });
-      toast.success('Campaign scheduled.');
-      setForm({ name: '', messageId: '', notificationType: 'EMAIL', scheduledAt: '' });
-      load();
+      await runWithStepUp(
+        () => createTenantCampaign({
+          name,
+          body,
+          subject: subject || undefined,
+          notificationType: form.notificationType,
+          audienceType: form.audienceType,
+          scheduledAt: sendAt?.toISOString(),
+        }),
+        () => {
+          toast.success(sendAt ? 'Campaign scheduled.' : 'Campaign saved. Use Send to deliver it.');
+          setForm(EMPTY_FORM);
+          campaigns.reload();
+        }
+      );
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Could not create campaign.');
     } finally {
@@ -55,36 +100,21 @@ export default function NotificationCampaignsPage() {
 
   const getId = (row: TenantCampaign) => row.campaignId ?? row.id ?? '';
 
-  const execute = (row: TenantCampaign) => {
-    const id = getId(row);
-    if (!id) return;
-    sendCampaign(id)
-      .then(() => { toast.success('Campaign sent.'); load(); })
-      .catch((e: unknown) => toast.error(e instanceof Error ? e.message : 'Could not send.'));
-  };
-
-  const cancel = (row: TenantCampaign) => {
-    const id = getId(row);
-    if (!id) return;
-    cancelCampaign(id)
-      .then(() => { toast.success('Campaign cancelled.'); load(); })
-      .catch((e: unknown) => toast.error(e instanceof Error ? e.message : 'Could not cancel.'));
-  };
-
-  const remove = (row: TenantCampaign) => {
-    const id = getId(row);
-    if (!id) return;
-    deleteCampaign(id)
-      .then(() => { toast.success('Campaign deleted.'); load(); })
-      .catch((e: unknown) => toast.error(e instanceof Error ? e.message : 'Could not delete.'));
-  };
-
-  const statusColor = (status?: string) => {
-    const s = String(status ?? '').toUpperCase();
-    if (s === 'SENT' || s === 'COMPLETED') return 'bg-[#e6f9ee] text-[#22a45d]';
-    if (s === 'CANCELLED') return 'bg-[#fff0ee] text-[#e53e3e]';
-    if (s === 'SCHEDULED') return 'bg-[#e8f0fe] text-[#1a73e8]';
-    return 'bg-[#f5f5f5] text-[#666]';
+  const confirmPending = async () => {
+    if (!pending) return;
+    const { action, id } = pending;
+    setPending(null);
+    try {
+      await runWithStepUp(
+        () => (action === 'send' ? sendCampaign(id) : cancelCampaign(id)),
+        () => {
+          toast.success(action === 'send' ? 'Campaign sent.' : 'Campaign cancelled.');
+          campaigns.reload();
+        }
+      );
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : `Could not ${action} the campaign.`);
+    }
   };
 
   return (
@@ -95,69 +125,86 @@ export default function NotificationCampaignsPage() {
         </p>
         <h1 className="text-[26px] font-bold lg:text-[32px]">Notification campaigns</h1>
         <p className="mt-1 text-[14px] text-brand-gray-500">
-          Schedule, execute, monitor, cancel, and remove tenant campaigns.
+          Create, schedule, send and cancel campaigns.
         </p>
       </div>
 
-      {/* New campaign form */}
       <div className="rounded-[14px] bg-white p-6">
-        <form onSubmit={(e) => void handleCreate(e)} className="flex flex-wrap items-end gap-3">
-          <div className="flex flex-col gap-1.5 min-w-[160px] flex-1">
-            <label className="text-[12px] font-medium text-[#333]">Name</label>
+        <form onSubmit={(e) => void handleCreate(e)} className="grid gap-4 md:grid-cols-2">
+          <label className="flex flex-col gap-1.5 text-[12px] font-medium text-[#333]">
+            Name
             <input
               value={form.name}
               onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
               placeholder="Campaign name"
               required
-              className="h-[40px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
+              className={cn(FIELD, 'h-[40px]')}
             />
-          </div>
-          <div className="flex flex-col gap-1.5 min-w-[140px] flex-1">
-            <label className="text-[12px] font-medium text-[#333]">Message ID</label>
+          </label>
+          <label className="flex flex-col gap-1.5 text-[12px] font-medium text-[#333]">
+            Subject
             <input
-              value={form.messageId}
-              onChange={(e) => setForm((p) => ({ ...p, messageId: e.target.value }))}
-              placeholder="Message reference ID"
-              className="h-[40px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
+              value={form.subject}
+              onChange={(e) => setForm((p) => ({ ...p, subject: e.target.value }))}
+              required={form.notificationType === 'CUSTOM_EMAIL'}
+              className={cn(FIELD, 'h-[40px]')}
             />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <label className="text-[12px] font-medium text-[#333]">Channel</label>
+          </label>
+          <label className="flex flex-col gap-1.5 text-[12px] font-medium text-[#333] md:col-span-2">
+            Message
+            <textarea
+              value={form.body}
+              onChange={(e) => setForm((p) => ({ ...p, body: e.target.value }))}
+              required
+              rows={4}
+              className={cn(FIELD, 'py-2.5')}
+            />
+          </label>
+          <label className="flex flex-col gap-1.5 text-[12px] font-medium text-[#333]">
+            Channel
             <select
               value={form.notificationType}
-              onChange={(e) => setForm((p) => ({ ...p, notificationType: e.target.value }))}
-              className="h-[40px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue bg-white"
+              onChange={(e) => setForm((p) => ({ ...p, notificationType: e.target.value as CreateCampaignPayload['notificationType'] }))}
+              className={cn(FIELD, 'h-[40px]')}
             >
-              <option value="EMAIL">EMAIL</option>
-              <option value="SMS">SMS</option>
-              <option value="PUSH">PUSH</option>
-              <option value="IN_APP">IN_APP</option>
+              {CHANNELS.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
             </select>
-          </div>
-          <div className="flex flex-col gap-1.5 min-w-[180px]">
-            <label className="text-[12px] font-medium text-[#333]">Scheduled time</label>
+          </label>
+          <label className="flex flex-col gap-1.5 text-[12px] font-medium text-[#333]">
+            Audience
+            <select
+              value={form.audienceType}
+              onChange={(e) => setForm((p) => ({ ...p, audienceType: e.target.value as CreateCampaignPayload['audienceType'] }))}
+              className={cn(FIELD, 'h-[40px]')}
+            >
+              {AUDIENCES.map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1.5 text-[12px] font-medium text-[#333]">
+            Send at (optional, your local time)
             <input
               type="datetime-local"
               value={form.scheduledAt}
               onChange={(e) => setForm((p) => ({ ...p, scheduledAt: e.target.value }))}
-              className="h-[40px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
+              className={cn(FIELD, 'h-[40px]')}
             />
-          </div>
+          </label>
           <button
             type="submit"
             disabled={creating}
-            className="h-[40px] shrink-0 rounded-[8px] bg-brand-blue px-5 text-[13px] font-medium text-white disabled:opacity-50 hover:opacity-90"
+            className="h-[40px] self-end rounded-[8px] bg-brand-blue px-5 text-[13px] font-medium text-white disabled:opacity-50 hover:opacity-90"
           >
-            {creating ? 'Scheduling…' : 'Schedule campaign'}
+            {creating ? 'Saving…' : form.scheduledAt ? 'Schedule campaign' : 'Save campaign'}
           </button>
         </form>
       </div>
 
-      {/* Campaigns table */}
       <div className="rounded-[14px] bg-white p-6">
-        {loading ? (
-          <p className="py-10 text-center text-[13px] text-brand-gray-400">Loading…</p>
-        ) : rows.length === 0 ? (
+        {campaigns.failed ? (
+          <LoadError message="Campaigns could not be loaded." onRetry={campaigns.reload} />
+        ) : !campaigns.data ? (
+          <p role="status" className="py-10 text-center text-[13px] text-brand-gray-400">Loading…</p>
+        ) : campaigns.data.length === 0 ? (
           <p className="py-10 text-center text-[13px] text-brand-gray-400">No campaigns yet.</p>
         ) : (
           <div className="overflow-x-auto">
@@ -167,25 +214,25 @@ export default function NotificationCampaignsPage() {
                   <th className="pb-3 pr-4">Name</th>
                   <th className="pb-3 pr-4">Channel</th>
                   <th className="pb-3 pr-4">Status</th>
-                  <th className="pb-3 pr-4">Delivery</th>
+                  <th className="pb-3 pr-4">Scheduled for</th>
                   <th className="pb-3">Actions</th>
                 </tr>
               </thead>
               <tbody>
-                {rows.map((row) => {
+                {campaigns.data.map((row) => {
                   const id = getId(row);
-                  const isDraft = !row.status || row.status === 'DRAFT' || row.status === 'PENDING' || row.status === 'SCHEDULED';
+                  const open = ['', 'DRAFT', 'PENDING', 'SCHEDULED'].includes(row.status ?? '');
                   return (
                     <tr key={id} className="border-t border-[#f2f2f2]">
                       <td className="py-3.5 pr-4 font-medium text-[#1a1a1a]">
                         {row.name || id.slice(0, 8)}
                       </td>
                       <td className="py-3.5 pr-4 text-brand-gray-500">
-                        {row.notificationType || '—'}
+                        {CHANNELS.find((c) => c.value === row.notificationType)?.label ?? row.notificationType ?? '—'}
                       </td>
                       <td className="py-3.5 pr-4">
                         <span className={cn('rounded-full px-2.5 py-0.5 text-[11px] font-medium', statusColor(row.status))}>
-                          {row.status || 'Draft'}
+                          {row.status || '—'}
                         </span>
                       </td>
                       <td className="py-3.5 pr-4 text-brand-gray-500 text-[12px]">
@@ -194,35 +241,24 @@ export default function NotificationCampaignsPage() {
                           : '—'}
                       </td>
                       <td className="py-3.5">
-                        <div className="flex items-center gap-3 text-[12px] font-medium">
-                          {isDraft && id && (
+                        {open && id && (
+                          <div className="flex items-center gap-3 text-[12px] font-medium">
                             <button
                               type="button"
-                              onClick={() => execute(row)}
+                              onClick={() => setPending({ action: 'send', id })}
                               className="text-brand-blue hover:opacity-70"
                             >
                               Send
                             </button>
-                          )}
-                          {isDraft && id && (
                             <button
                               type="button"
-                              onClick={() => cancel(row)}
-                              className="text-brand-gray-500 hover:text-[#333]"
+                              onClick={() => setPending({ action: 'cancel', id })}
+                              className="text-[#e53e3e] hover:opacity-70"
                             >
                               Cancel
                             </button>
-                          )}
-                          {id && (
-                            <button
-                              type="button"
-                              onClick={() => remove(row)}
-                              className="text-[#e53e3e] hover:opacity-70"
-                            >
-                              Delete
-                            </button>
-                          )}
-                        </div>
+                          </div>
+                        )}
                       </td>
                     </tr>
                   );
@@ -232,6 +268,13 @@ export default function NotificationCampaignsPage() {
           </div>
         )}
       </div>
+
+      <ConfirmModal
+        open={pending !== null}
+        onOpenChange={(v) => { if (!v) setPending(null); }}
+        onConfirm={() => void confirmPending()}
+      />
+      {stepUpDialog}
     </div>
   );
 }

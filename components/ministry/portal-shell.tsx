@@ -272,7 +272,7 @@ function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
       </div>
 
       <div className="flex items-center gap-5">
-        <NotificationsBell />
+        <NotificationsBell viewAllHref="/ministry/notifications" />
 
         <div className="flex items-center gap-3">
           <Image

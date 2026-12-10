@@ -1,8 +1,15 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ChevronDown, ChevronRight, Eye, Library, Monitor, Smartphone, Tablet, X } from 'lucide-react';
-import { getTenantSiteTemplates, type SiteTemplate } from '@/lib/api/tenant';
+import {
+  getSiteTemplateContent,
+  getTenantSiteTemplates,
+  installSiteTemplate,
+  type SiteTemplate,
+} from '@/lib/api/tenant';
+import { useStepUp } from '@/components/ministry/use-step-up';
+import { LoadError } from '@/components/shared/load-error';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import * as Dialog from '@radix-ui/react-dialog';
@@ -176,7 +183,8 @@ function TemplateCard({ tpl, onPreview }: { tpl: SiteTemplate; onPreview: (t: Si
   );
 }
 
-function PreviewModal({ tpl, onClose }: { tpl: SiteTemplate; onClose: () => void }) {
+function PreviewModal({ tpl, onClose, onInstalled }: { tpl: SiteTemplate; onClose: () => void; onInstalled: () => void }) {
+  const { runWithStepUp, stepUpDialog } = useStepUp();
   const [viewport, setViewport] = useState('desktop');
   const [installing, setInstalling] = useState(false);
   const family = familyLabel(tpl);
@@ -187,12 +195,20 @@ function PreviewModal({ tpl, onClose }: { tpl: SiteTemplate; onClose: () => void
   const iframeWidth = VIEWPORT_WIDTHS[viewport] ?? 1280;
 
   const handleInstall = async () => {
+    if (!tpl.id) return;
     setInstalling(true);
     try {
-      toast.success('A draft has been created from this template.');
-      onClose();
-    } catch {
-      toast.error('Could not install template.');
+      const content = await getSiteTemplateContent(tpl.id);
+      await runWithStepUp(
+        () => installSiteTemplate(tpl, content),
+        () => {
+          toast.success('A draft has been created from this template.');
+          onInstalled();
+          onClose();
+        }
+      );
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not install the template.');
     } finally {
       setInstalling(false);
     }
@@ -283,7 +299,7 @@ function PreviewModal({ tpl, onClose }: { tpl: SiteTemplate; onClose: () => void
               </Dialog.Close>
               <button
                 type="button"
-                disabled={installing}
+                disabled={installing || !tpl.id}
                 onClick={() => void handleInstall()}
                 className="flex h-[38px] items-center gap-2 rounded-[8px] bg-brand-blue px-5 text-[13px] font-semibold text-white hover:opacity-90 disabled:opacity-50"
               >
@@ -293,6 +309,7 @@ function PreviewModal({ tpl, onClose }: { tpl: SiteTemplate; onClose: () => void
           </div>
         </Dialog.Content>
       </Dialog.Portal>
+      {stepUpDialog}
     </Dialog.Root>
   );
 }
@@ -300,17 +317,23 @@ function PreviewModal({ tpl, onClose }: { tpl: SiteTemplate; onClose: () => void
 export default function TemplateLibraryPage() {
   const [templates, setTemplates] = useState<SiteTemplate[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [search, setSearch] = useState('');
   const [collection, setCollection] = useState('all');
   const [sort, setSort] = useState('newest');
   const [previewTpl, setPreviewTpl] = useState<SiteTemplate | null>(null);
 
-  useEffect(() => {
+  const load = useCallback(() => {
     getTenantSiteTemplates()
-      .then((data) => setTemplates(data))
-      .catch(() => { setTemplates([]); toast.error('Could not load templates.'); })
+      .then((data) => {
+        setTemplates(data);
+        setFailed(false);
+      })
+      .catch(() => setFailed(true))
       .finally(() => setLoading(false));
   }, []);
+
+  useEffect(() => { load(); }, [load]);
 
   const filtered = templates.filter((t) => {
     const q = search.toLowerCase();
@@ -396,7 +419,7 @@ export default function TemplateLibraryPage() {
           </select>
           <ChevronDown className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 size-3.5 text-brand-gray-400" />
         </div>
-        {!loading && (
+        {!loading && !failed && (
           <p className="ml-auto text-[13px] text-brand-gray-400">
             {sorted.length} design{sorted.length !== 1 ? 's' : ''} · Church services collection
           </p>
@@ -406,6 +429,8 @@ export default function TemplateLibraryPage() {
       {/* Template grid */}
       {loading ? (
         <p className="py-10 text-center text-[13px] text-brand-gray-400">Loading templates…</p>
+      ) : failed ? (
+        <LoadError message="Templates could not be loaded." onRetry={load} />
       ) : sorted.length === 0 ? (
         <div className="rounded-[14px] bg-white py-16 text-center">
           <Library className="mx-auto mb-3 size-10 text-brand-gray-300" />
@@ -449,7 +474,7 @@ export default function TemplateLibraryPage() {
       )}
 
       {previewTpl && (
-        <PreviewModal tpl={previewTpl} onClose={() => setPreviewTpl(null)} />
+        <PreviewModal tpl={previewTpl} onClose={() => setPreviewTpl(null)} onInstalled={load} />
       )}
     </div>
   );

@@ -5,8 +5,9 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { Download, MoreHorizontal, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { SmartTable, type SmartRow } from '@/components/shared/smart-table';
+import { LoadError } from '@/components/shared/load-error';
+import { useLoad } from '@/lib/api/use-load';
 import { getTenantAuditEventsRecent, getTenantAuditSecurityEvents, getTenantAuditEventById, tenantAuditExportUrl } from '@/lib/api/tenant';
-import { toast } from 'sonner';
 
 type AuditTab = 'All activity' | 'Security events';
 const AUDIT_TABS: AuditTab[] = ['All activity', 'Security events'];
@@ -82,29 +83,23 @@ function fmtDate(iso?: string): string {
   } catch { return iso; }
 }
 
-function parseArr(data: unknown): Record<string, unknown>[] {
-  type R = Record<string, unknown>;
-  if (Array.isArray(data)) return data as R[];
-  if (!data || typeof data !== 'object') return [];
-  const d = data as R;
-  for (const k of ['content', 'data', 'items', 'events', 'logs', 'results']) {
-    if (Array.isArray(d[k])) return d[k] as R[];
-  }
-  return [];
-}
-
 function mapRow(e: Record<string, unknown>): LogRow {
   return {
     id:         String(e['id'] ?? ''),
     action:     normalizeAction(String(e['action'] ?? e['eventType'] ?? '')),
     resource:   String(e['resourceType'] ?? e['resource'] ?? e['entityType'] ?? ''),
     resourceId: String(e['resourceId'] ?? ''),
-    user:       String(e['username'] ?? e['userId'] ?? e['actor'] ?? 'System'),
+    user:       String(e['username'] ?? e['actorEmail'] ?? e['userId'] ?? e['actorId'] ?? 'System'),
     outcome:    normalizeOutcome(String(e['outcome'] ?? '')),
     summary:    String(e['summary'] ?? e['description'] ?? e['message'] ?? ''),
     time:       fmtDate(String(e['createdAt'] ?? e['timestamp'] ?? '')),
   };
 }
+
+const toRows = (events: object[]) =>
+  events.map((e) => mapRow(e as Record<string, unknown>)).filter((r) => r.action);
+const loadAllActivity = () => getTenantAuditEventsRecent().then(toRows);
+const loadSecurityEvents = () => getTenantAuditSecurityEvents().then(toRows);
 
 function LogField({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -117,9 +112,8 @@ function LogField({ label, children }: { label: string; children: React.ReactNod
 
 export default function MinistryAuditLogsPage() {
   const [activeTab, setActiveTab] = useState<AuditTab>('All activity');
-  const [allLogs, setAllLogs] = useState<LogRow[]>([]);
-  const [securityLogs, setSecurityLogs] = useState<LogRow[]>([]);
-  const [loading, setLoading] = useState(true);
+  const allActivity = useLoad(loadAllActivity);
+  const securityEvents = useLoad(loadSecurityEvents);
   const [selected, setSelected] = useState<LogRow | null>(null);
   const [detailExtra, setDetailExtra] = useState<Partial<LogRow>>({});
 
@@ -137,21 +131,8 @@ export default function MinistryAuditLogsPage() {
     })();
   }, [selected?.id]);
 
-  useEffect(() => {
-    getTenantAuditEventsRecent()
-      .then((arr) => {
-        setAllLogs(arr.map((e) => mapRow(e as unknown as Record<string, unknown>)).filter((r) => r.action));
-      })
-      .catch(() => { toast.error('Could not load audit logs.'); })
-      .finally(() => setLoading(false));
-    getTenantAuditSecurityEvents()
-      .then((arr) => {
-        setSecurityLogs(arr.map((e) => mapRow(e as unknown as Record<string, unknown>)).filter((r) => r.action));
-      })
-      .catch(() => {});
-  }, []);
-
-  const logs = activeTab === 'All activity' ? allLogs : securityLogs;
+  const current = activeTab === 'All activity' ? allActivity : securityEvents;
+  const logs = current.data ?? [];
 
   const filterOptions = [...new Set(logs.map((l) => l.action))].filter(Boolean);
 
@@ -186,16 +167,14 @@ export default function MinistryAuditLogsPage() {
             Track all organisation activities and changes
           </p>
         </div>
-        {(
-          <a
-            href={tenantAuditExportUrl()}
-            download="audit-logs.csv"
-            className="flex h-[40px] items-center gap-2 rounded-[8px] border border-[#ddd] px-4 text-[13px] text-[#333] transition-colors hover:bg-[#f5f5f5]"
-          >
-            <Download className="size-4" />
-            Export CSV
-          </a>
-        )}
+        <a
+          href={tenantAuditExportUrl()}
+          download="audit-logs.csv"
+          className="flex h-[40px] items-center gap-2 rounded-[8px] border border-[#ddd] px-4 text-[13px] text-[#333] transition-colors hover:bg-[#f5f5f5]"
+        >
+          <Download className="size-4" />
+          Export CSV
+        </a>
       </div>
 
       <div className="flex flex-wrap items-center gap-2 text-[13px]">
@@ -216,8 +195,10 @@ export default function MinistryAuditLogsPage() {
         ))}
       </div>
 
-      {loading ? (
-        <div className="rounded-[14px] bg-white p-8 text-center text-[14px] text-brand-gray-400">
+      {current.failed ? (
+        <LoadError message="Audit logs could not be loaded." onRetry={current.reload} />
+      ) : !current.data ? (
+        <div role="status" className="rounded-[14px] bg-white p-8 text-center text-[14px] text-brand-gray-400">
           Loading audit logs…
         </div>
       ) : (

@@ -2,10 +2,12 @@
 
 import { cn } from '@/lib/utils';
 import { ChartContainer, type ChartConfig } from '@/components/ui/chart';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Area, AreaChart, XAxis, YAxis } from 'recharts';
-import { TransactionsTable, type Transaction } from './shared';
+import { TransactionsTable, toTransaction } from './shared';
+import { LoadError } from '@/components/shared/load-error';
 import { getUnifiedDashboard } from '@/lib/api/dashboard';
+import { useLoad } from '@/lib/api/use-load';
 import { getTenantOrganizationAnalytics, getTenantBillingPayments } from '@/lib/api/tenant';
 
 /**
@@ -15,66 +17,41 @@ import { getTenantOrganizationAnalytics, getTenantBillingPayments } from '@/lib/
  * same "<Tab> overview" chart + Transactions table pattern.
  */
 const TABS = ['Finance', 'Groups', 'Events', 'Media', 'Members'] as const;
-const AUDIENCE = ['Non Member', 'Member'] as const;
 
 const chartConfig = {
   value: { label: 'Overview', color: '#5a4fe0' },
 } satisfies ChartConfig;
 
+async function loadFinanceSeries() {
+  const stats = await getUnifiedDashboard('LAST_30_DAYS', 'USD', 'FINANCE');
+  if (!stats) throw new Error('Dashboard unavailable');
+  const series = stats.rawSections
+    .flatMap((section) => section.series)
+    .find((s) => s.points.length > 0);
+  return {
+    label: series?.label ?? '',
+    points: (series?.points ?? []).map((point) => {
+      const at = new Date(point.timestamp ?? '');
+      return {
+        date: Number.isNaN(at.getTime())
+          ? (point.label ?? '')
+          : at.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+        value: point.value,
+      };
+    }),
+  };
+}
+
+async function loadTransactions() {
+  const page = await getTenantBillingPayments(0, 50);
+  return (page?.content ?? []).map(toTransaction);
+}
+
 export function AnalyticsContent() {
   const [tab, setTab] = useState<(typeof TABS)[number]>('Finance');
-  const [audience, setAudience] = useState<string | null>(null);
-  const [financeTrend, setFinanceTrend] = useState<{ month: string; value: number }[]>([]);
-  const [tabTrend, setTabTrend] = useState<{ month: string; value: number }[]>([]);
-  const [txns, setTxns] = useState<Transaction[] | undefined>(undefined);
-  const [orgAnalytics, setOrgAnalytics] = useState<Record<string, unknown> | null>(null);
-
-  useEffect(() => {
-    getUnifiedDashboard()
-      .then((s) => {
-        if (s && s.trend.length > 0) {
-          setFinanceTrend(s.trend.map((p) => ({ month: p.label, value: p.value })));
-        }
-      })
-      .catch(() => {});
-
-    getTenantOrganizationAnalytics()
-      .then((data) => { if (data) setOrgAnalytics(data); })
-      .catch(() => {});
-
-    getTenantBillingPayments(0, 50)
-      .then((page) => {
-        type R = Record<string, unknown>;
-        const items = Array.isArray(page) ? (page as R[]) :
-          Array.isArray((page as R)?.['content']) ? ((page as R)['content'] as R[]) : [];
-        const normalizeStatus = (s: string): 'Success' | 'Pending' | 'Failed' => {
-          const u = s.toUpperCase();
-          if (['SUCCESS', 'PAID', 'COMPLETED', 'APPROVED'].some((v) => u.includes(v))) return 'Success';
-          if (['FAILED', 'DECLINED', 'REJECTED', 'CANCELLED'].some((v) => u.includes(v))) return 'Failed';
-          return 'Pending';
-        };
-        const mapped: Transaction[] = items.map((p) => {
-          const payer = (p['payer'] as R) ?? {};
-          return {
-            status: normalizeStatus(String(p['status'] ?? 'PENDING')),
-            type: String(p['type'] ?? 'Payment'),
-            name: String(payer['name'] ?? payer['email'] ?? p['paymentReference'] ?? ''),
-            date: p['createdAt'] ? new Date(String(p['createdAt'])).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : undefined,
-            amount: p['amount'] != null ? `${p['currency'] ?? 'USD'} ${p['amount']}` : undefined,
-            method: String(p['paymentMethodId'] ?? ''),
-          };
-        });
-        setTxns(mapped);
-      })
-      .catch(() => {});
-  }, []);
-
-  // tabTrend remains empty: /tenant/admin/analytics/:slug/trend not in backend API.
-
-  const chartData =
-    tab === 'Finance'
-      ? (financeTrend.length > 0 ? financeTrend : [])
-      : (tabTrend.length > 0 ? tabTrend : []);
+  const finance = useLoad(loadFinanceSeries);
+  const transactions = useLoad(loadTransactions);
+  const organization = useLoad(getTenantOrganizationAnalytics);
 
   return (
     <div className="flex flex-col gap-5">
@@ -87,10 +64,7 @@ export function AnalyticsContent() {
           <button
             key={t}
             type="button"
-            onClick={() => {
-              setTab(t);
-              setAudience(null);
-            }}
+            onClick={() => setTab(t)}
             className={cn(
               'pb-3 text-[14px] transition-colors',
               tab === t
@@ -103,78 +77,76 @@ export function AnalyticsContent() {
         ))}
       </div>
 
-      {tab === 'Finance' && (
-        <div className="flex flex-wrap items-center gap-2">
-          {AUDIENCE.map((a) => {
-            const on = audience === a;
-            return (
-              <button
-                key={a}
-                type="button"
-                onClick={() => setAudience(on ? null : a)}
-                className={cn(
-                  'rounded-full px-4 py-1.5 text-[12px] transition-colors',
-                  on
-                    ? 'bg-[#e7f7ee] font-medium text-[#34a853]'
-                    : 'bg-[#f2f2f2] text-brand-gray-500 hover:bg-[#e6e6e6]'
-                )}
+      <div className="rounded-[14px] bg-white p-6">
+        <h2 className="text-[18px] font-bold">{tab} overview</h2>
+        {tab !== 'Finance' ? (
+          <p className="py-10 text-center text-[13px] text-brand-gray-500">
+            A trend chart for {tab.toLowerCase()} is not available yet.
+          </p>
+        ) : finance.failed ? (
+          <LoadError message="The finance trend could not be loaded." onRetry={finance.reload} className="mt-4" />
+        ) : !finance.data ? (
+          <p role="status" className="py-10 text-center text-[13px] text-brand-gray-500">Loading…</p>
+        ) : finance.data.points.length === 0 ? (
+          <p className="py-10 text-center text-[13px] text-brand-gray-500">
+            There is no finance activity to chart for the last 30 days.
+          </p>
+        ) : (
+          <>
+            <p className="mt-0.5 text-[13px] text-brand-gray-500">{finance.data.label}</p>
+            <ChartContainer config={chartConfig} className="mt-4 h-[280px] w-full">
+              <AreaChart
+                data={finance.data.points}
+                margin={{ top: 10, right: 8, bottom: 4, left: 4 }}
               >
-                {a}
-              </button>
-            );
-          })}
-        </div>
+                <defs>
+                  <linearGradient id="analyticsFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#5a4fe0" stopOpacity={0.5} />
+                    <stop offset="100%" stopColor="#5a4fe0" stopOpacity={0.02} />
+                  </linearGradient>
+                </defs>
+                <XAxis
+                  dataKey="date"
+                  tickLine={false}
+                  axisLine={false}
+                  tickMargin={8}
+                  tick={{ fontSize: 11 }}
+                />
+                <YAxis
+                  tickLine={false}
+                  axisLine={false}
+                  tick={{ fontSize: 11 }}
+                  width={56}
+                  tickFormatter={(v) => Number(v).toLocaleString()}
+                />
+                <Area
+                  type="monotone"
+                  dataKey="value"
+                  stroke="#5a4fe0"
+                  strokeWidth={2}
+                  fill="url(#analyticsFill)"
+                />
+              </AreaChart>
+            </ChartContainer>
+          </>
+        )}
+      </div>
+
+      {transactions.failed ? (
+        <LoadError message="Transactions could not be loaded." onRetry={transactions.reload} />
+      ) : !transactions.data ? (
+        <p role="status" className="text-[13px] text-brand-gray-500">Loading transactions…</p>
+      ) : (
+        <TransactionsTable rows={transactions.data} />
       )}
 
-      {/* The audience-filtered state hides the chart and shows only the table. */}
-      {audience === null && (
-        <div className="rounded-[14px] bg-white p-6">
-          <h2 className="text-[18px] font-bold">{tab} overview</h2>
-          <ChartContainer config={chartConfig} className="mt-4 h-[280px] w-full">
-            <AreaChart
-              data={chartData}
-              margin={{ top: 10, right: 8, bottom: 4, left: 4 }}
-            >
-              <defs>
-                <linearGradient id="analyticsFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#5a4fe0" stopOpacity={0.5} />
-                  <stop offset="100%" stopColor="#5a4fe0" stopOpacity={0.02} />
-                </linearGradient>
-              </defs>
-              <XAxis
-                dataKey="month"
-                tickLine={false}
-                axisLine={false}
-                tickMargin={8}
-                tick={{ fontSize: 11 }}
-                interval={0}
-              />
-              <YAxis
-                tickLine={false}
-                axisLine={false}
-                tick={{ fontSize: 11 }}
-                width={46}
-                tickFormatter={(v) => `$${v}k`}
-              />
-              <Area
-                type="monotone"
-                dataKey="value"
-                stroke="#5a4fe0"
-                strokeWidth={2}
-                fill="url(#analyticsFill)"
-              />
-            </AreaChart>
-          </ChartContainer>
-        </div>
-      )}
-
-      <TransactionsTable rows={txns} />
-
-      {orgAnalytics && Object.keys(orgAnalytics).length > 0 && (
+      {organization.failed ? (
+        <LoadError message="The organisation overview could not be loaded." onRetry={organization.reload} />
+      ) : organization.data && Object.keys(organization.data).length > 0 && (
         <div className="rounded-[14px] bg-white p-6">
           <p className="text-[16px] font-bold mb-4">Organisation Overview</p>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-            {Object.entries(orgAnalytics).map(([key, val]) => {
+            {Object.entries(organization.data).map(([key, val]) => {
               if (val === null || val === undefined || typeof val === 'object') return null;
               const label = key.replace(/([A-Z])/g, ' $1').replace(/^./, (s) => s.toUpperCase());
               return (

@@ -1,7 +1,12 @@
 'use client';
 
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useRef } from 'react';
 import { Upload, Trash2 } from 'lucide-react';
+import { useStepUp } from '@/components/ministry/use-step-up';
+import { ConfirmModal } from '@/components/shared/confirm-modal';
+import { LoadError } from '@/components/shared/load-error';
+import { getAccountPublicProfile, updateAccountPublicProfile, type AccountPublicProfile } from '@/lib/api/system';
+import { useLoad } from '@/lib/api/use-load';
 import {
   getTenantBranding,
   updateTenantBranding,
@@ -32,7 +37,7 @@ function AssetSlot({
   slot: (typeof ASSET_SLOTS)[number];
   asset?: BrandingAsset;
   onUpload: (category: string, file: File) => Promise<void>;
-  onDelete: (assetId: string) => Promise<void>;
+  onDelete: (assetId: string) => void;
 }) {
   const ref = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -49,16 +54,6 @@ function AssetSlot({
     }
   };
 
-  const handleDelete = async () => {
-    if (!asset?.id) return;
-    setBusy(true);
-    try {
-      await onDelete(asset.id);
-    } finally {
-      setBusy(false);
-    }
-  };
-
   return (
     <div className="flex flex-col gap-3 rounded-[12px] border border-[#eee] bg-white p-4">
       {asset?.url ? (
@@ -67,8 +62,9 @@ function AssetSlot({
           <img src={asset.url} alt={slot.label} className="max-h-full max-w-full object-contain" />
           <button
             type="button"
-            onClick={() => void handleDelete()}
+            onClick={() => onDelete(asset.id)}
             disabled={busy}
+            aria-label={`Remove ${slot.label.toLowerCase()}`}
             className="absolute right-2 top-2 flex size-7 items-center justify-center rounded-full bg-white/90 shadow hover:bg-red-50 disabled:opacity-50"
             title="Remove asset"
           >
@@ -95,27 +91,43 @@ function AssetSlot({
   );
 }
 
-export default function MinistryBrandingPage() {
-  const [branding, setBranding] = useState<TenantBrandingFull>({});
-  const [assets, setAssets] = useState<BrandingAsset[]>([]);
+const CONTACT_FIELDS: { field: 'headline' | 'email' | 'phone' | 'address'; label: string; type: string; placeholder: string }[] = [
+  { field: 'headline', label: 'Footer headline', type: 'text', placeholder: 'e.g. Contact Us' },
+  { field: 'email', label: 'Public email', type: 'email', placeholder: 'contact@church.com' },
+  { field: 'phone', label: 'Public phone', type: 'tel', placeholder: '+1 (202) 652-5329' },
+  { field: 'address', label: 'Public address', type: 'text', placeholder: '100 N. Holliday Street, Baltimore, MD 21202' },
+];
+
+/** Contact details live in the account's public profile, which is saved separately from branding. */
+function PublicContactForm() {
+  const profile = useLoad(getAccountPublicProfile);
+  const [edits, setEdits] = useState<Partial<AccountPublicProfile>>({});
   const [saving, setSaving] = useState(false);
+  const { runWithStepUp, stepUpDialog } = useStepUp();
 
-  const reload = useCallback(() => {
-    getTenantBranding().then(setBranding).catch(() => {});
-    getTenantBrandingAssets().then(setAssets).catch(() => {});
-  }, []);
+  if (profile.failed) {
+    return (
+      <LoadError
+        message="Public contact details could not be loaded, so they cannot be changed right now."
+        onRetry={profile.reload}
+      />
+    );
+  }
+  if (!profile.data) return <p role="status" className="text-[13px] text-[#666]">Loading contact details…</p>;
 
-  useEffect(() => {
-    reload();
-  }, [reload]);
+  const form: AccountPublicProfile = { ...profile.data, ...edits };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
     try {
-      const { id: _id, domain: _d, assets: _a, updatedAt: _u, ...payload } = branding;
-      await updateTenantBranding(payload);
-      toast.success('Branding updated.');
+      await runWithStepUp(
+        () => updateAccountPublicProfile(form),
+        () => {
+          toast.success('Contact details updated.');
+          profile.reload();
+        }
+      );
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Save failed.');
     } finally {
@@ -123,37 +135,100 @@ export default function MinistryBrandingPage() {
     }
   };
 
-  const handleUpload = async (category: string, file: File) => {
+  return (
+    <>
+      <form onSubmit={(e) => void handleSave(e)} className="rounded-[16px] border border-[#eee] bg-white p-6">
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+          {CONTACT_FIELDS.map(({ field, label, type, placeholder }) => (
+            <label key={field} className="flex flex-col gap-1.5 text-[13px] font-medium">
+              {label}
+              <input
+                type={type}
+                value={form[field] ?? ''}
+                onChange={(e) => setEdits((p) => ({ ...p, [field]: e.target.value }))}
+                className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] font-normal outline-none focus:border-brand-blue"
+                placeholder={placeholder}
+              />
+            </label>
+          ))}
+        </div>
+        <div className="mt-6">
+          <button
+            type="submit"
+            disabled={saving}
+            className="flex h-[42px] items-center rounded-[8px] bg-brand-blue px-6 text-[13px] font-medium text-white disabled:opacity-50 hover:opacity-90"
+          >
+            {saving ? 'Saving…' : 'Save contact details'}
+          </button>
+        </div>
+      </form>
+      {stepUpDialog}
+    </>
+  );
+}
+
+export default function MinistryBrandingPage() {
+  const loaded = useLoad(getTenantBranding);
+  const assets = useLoad(getTenantBrandingAssets);
+  const [edits, setEdits] = useState<TenantBrandingFull>({});
+  const [saving, setSaving] = useState(false);
+  const [assetToDelete, setAssetToDelete] = useState<string | null>(null);
+  const { runWithStepUp, stepUpDialog } = useStepUp();
+
+  const change = async (action: () => Promise<unknown>, done: string, failure: string, reload: () => void) => {
     try {
-      await uploadBrandingAsset(category, file);
-      toast.success(`${category} uploaded.`);
-      getTenantBrandingAssets().then(setAssets).catch(() => {});
+      await runWithStepUp(action, () => {
+        toast.success(done);
+        reload();
+      });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Upload failed.');
+      toast.error(err instanceof Error ? err.message : failure);
     }
   };
 
-  const handleDeleteAsset = async (assetId: string) => {
-    try {
-      await deleteBrandingAsset(assetId);
-      toast.success('Asset removed.');
-      setAssets((prev) => prev.filter((a) => a.id !== assetId));
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Delete failed.');
-    }
+  const title = (
+    <div>
+      <h1 className="text-[26px] font-bold lg:text-[32px]">Organisation Branding</h1>
+      <p className="mt-1 text-[14px] text-[#666]">
+        Customise the brand identity, colors, and assets shown on your church&apos;s public pages.
+      </p>
+    </div>
+  );
+
+  if (!loaded.data) {
+    return (
+      <div className="flex flex-col gap-8">
+        {title}
+        {loaded.failed ? (
+          <LoadError
+            message="Branding could not be loaded, so it cannot be changed right now."
+            onRetry={loaded.reload}
+          />
+        ) : (
+          <p role="status" className="text-[13px] text-[#666]">Loading branding…</p>
+        )}
+      </div>
+    );
+  }
+
+  const branding: TenantBrandingFull = { ...loaded.data, ...edits };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    await change(() => updateTenantBranding(branding), 'Branding updated.', 'Save failed.', loaded.reload);
+    setSaving(false);
   };
+
+  const handleUpload = (category: string, file: File) =>
+    change(() => uploadBrandingAsset(category, file), 'Image uploaded.', 'Upload failed.', assets.reload);
 
   const set = (field: keyof TenantBrandingFull) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
-    setBranding((p) => ({ ...p, [field]: e.target.value }));
+    setEdits((p) => ({ ...p, [field]: e.target.value }));
 
   return (
     <div className="flex flex-col gap-8">
-      <div>
-        <h1 className="text-[26px] font-bold lg:text-[32px]">Organisation Branding</h1>
-        <p className="mt-1 text-[14px] text-[#666]">
-          Customise the brand identity, colors, and assets shown on your church&apos;s public pages.
-        </p>
-      </div>
+      {title}
 
       {/* Identity & contact form */}
       <section className="flex flex-col gap-4">
@@ -295,22 +370,23 @@ export default function MinistryBrandingPage() {
       {/* Brand assets */}
       <section className="flex flex-col gap-4">
         <h2 className="text-[18px] font-bold">Brand assets</h2>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {ASSET_SLOTS.map((slot) => {
-            const asset = assets.find(
-              (a) => String(a.category ?? '').toUpperCase() === slot.category
-            );
-            return (
+        {assets.failed ? (
+          <LoadError message="Brand assets could not be loaded." onRetry={assets.reload} />
+        ) : !assets.data ? (
+          <p role="status" className="text-[13px] text-[#666]">Loading brand assets…</p>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {ASSET_SLOTS.map((slot) => (
               <AssetSlot
                 key={slot.category}
                 slot={slot}
-                asset={asset}
+                asset={assets.data?.find((a) => String(a.category ?? '').toUpperCase() === slot.category)}
                 onUpload={handleUpload}
-                onDelete={handleDeleteAsset}
+                onDelete={setAssetToDelete}
               />
-            );
-          })}
-        </div>
+            ))}
+          </div>
+        )}
       </section>
 
       {/* Public contact details */}
@@ -319,74 +395,16 @@ export default function MinistryBrandingPage() {
         <p className="text-[13px] text-brand-gray-500">
           These details appear on Contact Us and in the website footer independently of the installed template.
         </p>
-        <form onSubmit={(e) => void handleSave(e)} className="rounded-[16px] border border-[#eee] bg-white p-6">
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-            <div className="flex flex-col gap-1.5">
-              <label className="text-[13px] font-medium">Footer headline</label>
-              <input
-                value={branding.title ?? ''}
-                onChange={set('title')}
-                className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
-                placeholder="e.g. Contact Us"
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <label className="text-[13px] font-medium">Public email</label>
-              <input
-                type="email"
-                value={branding.supportEmail ?? ''}
-                onChange={set('supportEmail')}
-                className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
-                placeholder="contact@church.com"
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <label className="text-[13px] font-medium">Public phone</label>
-              <input
-                value={branding.phone ?? ''}
-                onChange={set('phone')}
-                className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
-                placeholder="+1 (202) 652-5329"
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <label className="text-[13px] font-medium">Public address</label>
-              <input
-                value={branding.address ?? ''}
-                onChange={set('address')}
-                className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
-                placeholder="100 N. Holliday Street, Baltimore, MD 21202"
-              />
-            </div>
-          </div>
-          <div className="mt-6">
-            <button
-              type="submit"
-              disabled={saving}
-              className="flex h-[42px] items-center rounded-[8px] bg-brand-blue px-6 text-[13px] font-medium text-white disabled:opacity-50 hover:opacity-90"
-            >
-              {saving ? 'Saving…' : 'Save contact details'}
-            </button>
-          </div>
-        </form>
+        <PublicContactForm />
       </section>
 
       {/* Published website information */}
       <section className="flex flex-col gap-4">
-        <div className="flex items-center justify-between gap-4">
-          <div>
-            <h2 className="text-[18px] font-bold">Policies, support and resources</h2>
-            <p className="mt-1 text-[13px] text-brand-gray-500">
-              Manage the text and documents behind this portal&apos;s public pages.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => toast.info('Website page management coming soon.')}
-            className="flex h-[36px] shrink-0 items-center rounded-[8px] bg-brand-blue px-4 text-[13px] font-medium text-white hover:opacity-90"
-          >
-            Manage website pages
-          </button>
+        <div>
+          <h2 className="text-[18px] font-bold">Policies, support and resources</h2>
+          <p className="mt-1 text-[13px] text-brand-gray-500">
+            The links behind this portal&apos;s public pages.
+          </p>
         </div>
         <div className="rounded-[16px] border border-[#eee] bg-white divide-y divide-[#f5f5f5]">
           {([
@@ -417,13 +435,6 @@ export default function MinistryBrandingPage() {
                   )}
                 </div>
                 <div className="flex items-center gap-3 text-[13px] font-medium">
-                  <button
-                    type="button"
-                    onClick={() => toast.info('Website page management coming soon.')}
-                    className="text-brand-blue hover:underline"
-                  >
-                    Manage page
-                  </button>
                   {url && (
                     <a href={url} target="_blank" rel="noreferrer" className="text-brand-gray-500 hover:text-brand-blue">
                       View page
@@ -435,6 +446,17 @@ export default function MinistryBrandingPage() {
           })}
         </div>
       </section>
+
+      <ConfirmModal
+        open={assetToDelete !== null}
+        onOpenChange={(open) => { if (!open) setAssetToDelete(null); }}
+        onConfirm={() => {
+          const id = assetToDelete;
+          setAssetToDelete(null);
+          if (id) void change(() => deleteBrandingAsset(id), 'Image removed.', 'Delete failed.', assets.reload);
+        }}
+      />
+      {stepUpDialog}
     </div>
   );
 }

@@ -11,12 +11,11 @@
  *   TN-007  POST /tenant/admin/users/customers         — ADMIN provisions a member (confirmed from OpenAPI spec)
  *   CU-001  POST /public/customers/register            — member SELF-registers (DIRECT; public, no Bearer needed)
  *
- * NOTE: /tenant/admin/users/provision (TN-006 staff/admin provisioning) is absent from
- * the confirmed backend OpenAPI spec — provisionTenantUser() is disabled below.
  * All paths are verified against the live DO OpenAPI spec at /v3/api-docs.
  */
 
 import { api } from './client';
+import type { CheckoutSessionResponse } from './checkout';
 
 /* -------- Resilient response helpers (same pattern as system.ts) -------- */
 
@@ -72,24 +71,35 @@ export type TenantEvent = {
   location: string;
   type: string;
   status: string;
-  registrations: number;
   createdAt: string;
   recurrenceRootId?: string;
   recurrenceRule?: string;
   description?: string;
 };
 
+/** The viewer's local calendar date (YYYY-MM-DD) and time (HH:MM) for an API timestamp. */
+function localDateAndTime(value: string): { date: string; time: string } {
+  const at = new Date(value);
+  if (!value.includes('T') || Number.isNaN(at.getTime())) {
+    return { date: value.split('T')[0], time: '' };
+  }
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return {
+    date: `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`,
+    time: `${pad(at.getHours())}:${pad(at.getMinutes())}`,
+  };
+}
+
 function mapEvent(row: R): TenantEvent {
-  const startAt = fieldOf(row, ['startAt', 'eventDate', 'date', 'startDate', 'startTime']);
+  const start = localDateAndTime(fieldOf(row, ['startAt', 'eventDate', 'date', 'startDate', 'startTime']));
   return {
     id: fieldOf(row, ['id', 'eventId']),
     name: fieldOf(row, ['name', 'title', 'eventName', 'displayName']),
-    eventDate: startAt.split('T')[0] || '',
-    eventTime: startAt.includes('T') ? startAt.split('T')[1]?.substring(0, 5) : '',
+    eventDate: start.date,
+    eventTime: start.time,
     location: fieldOf(row, ['location', 'venue', 'address']),
     type: fieldOf(row, ['eventType', 'type', 'category']),
     status: fieldOf(row, ['status', 'eventStatus']),
-    registrations: Number(fieldOf(row, ['registrationCount', 'registrations', 'attendees', 'totalRegistrations']) || 0),
     createdAt: fmtDate(fieldOf(row, ['createdAt', 'createdDate'])),
     recurrenceRootId: fieldOf(row, ['recurrenceRootId']) || undefined,
     recurrenceRule: fieldOf(row, ['recurrenceRule']) || undefined,
@@ -163,6 +173,7 @@ export type TenantMember = {
   status: 'Active' | 'Inactive';
   joinedAt: string;
   groups: string[];
+  locked?: boolean;
   userType?: string;
   createdBy?: string;
 };
@@ -179,6 +190,7 @@ function mapMember(row: R): TenantMember {
     status: fieldOf(row, ['status', 'accountStatus']).toUpperCase() === 'ACTIVE' ? 'Active' : 'Inactive',
     joinedAt: fmtDate(fieldOf(row, ['createdAt', 'registeredAt', 'joinedAt'])),
     groups: codes,
+    locked: row['accountNonLocked'] === false,
     userType: fieldOf(row, ['userType', 'type', 'accountType']) || undefined,
     createdBy: fieldOf(row, ['createdBy', 'createdByEmail', 'invitedBy']) || undefined,
   };
@@ -216,142 +228,6 @@ export const assignTenantUserRole = (userId: string, roleId: string) =>
 export const migrateTenantUserToCustomer = (userId: string) =>
   api.post<unknown>(`/tenant/admin/users/${encodeURIComponent(userId)}/migrate-to-customer`);
 
-/* -------- Tenant Group -------- */
-
-export type TenantGroup = {
-  id: string;
-  name: string;
-  description: string;
-  memberCount: number;
-  leaderId: string;
-  leaderName: string;
-  status: string;
-  createdAt: string;
-  meetingDays?: string[];
-  meetingTime?: string;
-  meetingFrequency?: string;
-  venueName?: string;
-  onlineMeetingLink?: string;
-};
-
-function mapGroup(row: R): TenantGroup {
-  return {
-    id: fieldOf(row, ['id', 'groupId']),
-    name: fieldOf(row, ['name', 'groupName', 'title']),
-    description: fieldOf(row, ['description', 'about']),
-    memberCount: Number(fieldOf(row, ['memberCount', 'members', 'totalMembers']) || 0),
-    leaderId: fieldOf(row, ['leaderId', 'ownerId']),
-    leaderName: fieldOf(row, ['leaderName', 'leader', 'ownerName']),
-    status: fieldOf(row, ['status', 'groupStatus']),
-    createdAt: fmtDate(fieldOf(row, ['createdAt', 'createdDate'])),
-    meetingDays: Array.isArray(row['meetingDays']) ? (row['meetingDays'] as string[]) : undefined,
-    meetingTime: fieldOf(row, ['meetingTime', 'time']) || undefined,
-    meetingFrequency: fieldOf(row, ['meetingFrequency', 'frequency', 'schedule']) || undefined,
-    venueName: fieldOf(row, ['venueName', 'venue', 'location']) || undefined,
-    onlineMeetingLink: fieldOf(row, ['onlineMeetingLink', 'meetingLink', 'zoomLink', 'onlineLink']) || undefined,
-  };
-}
-
-/** GET /tenant/admin/groups — no groups endpoint exists in the backend API. */
-export async function getTenantGroups(): Promise<TenantGroup[]> {
-  // /tenant/admin/groups not in backend API — return empty
-  return [];
-}
-
-/** GET /tenant/admin/groups/:id — no groups endpoint exists in the backend API. */
-export async function getTenantGroup(_id: string): Promise<TenantGroup | null> {
-  // /tenant/admin/groups not in backend API — return null
-  return null;
-}
-
-export type CreateGroupPayload = {
-  name: string;
-  type?: string;
-  description?: string;
-  leaderId?: string;
-  leaderName?: string;
-  meetingFrequency?: string;
-  meetingDays?: string[];
-  meetingTime?: string;
-  meetingType?: string;
-  venueName?: string;
-  onlineMeetingLink?: string;
-  isActive?: boolean;
-  isPublic?: boolean;
-};
-
-/** POST /tenant/admin/groups — not implemented in backend; listed in KNOWN_LIMITATIONS. */
-export async function createTenantGroup(_payload: CreateGroupPayload): Promise<void> {
-  throw new Error('Group creation is not available — this endpoint does not exist in the current backend version.');
-}
-
-/** PUT /tenant/admin/groups/:id — not implemented in backend; listed in KNOWN_LIMITATIONS. */
-export async function updateTenantGroup(_id: string, _payload: Partial<CreateGroupPayload>): Promise<void> {
-  throw new Error('Group editing is not available — this endpoint does not exist in the current backend version.');
-}
-
-/* -------- Tenant Admin Dashboard Stats -------- */
-
-export type TenantStats = {
-  totalMembers: number;
-  activeMembers: number;
-  totalEvents: number;
-  upcomingEvents: number;
-  totalGroups: number;
-  totalGiving: string;
-  newMembers?: number;
-  recentAttendance?: number;
-  checkInsToday?: number;
-};
-
-export async function getTenantStats(): Promise<TenantStats | null> {
-  try {
-    const data = await api.get<R>('/tenant/admin/organization/analytics');
-    if (!data || typeof data !== 'object') return null;
-    const inner = ((data as R)['data'] ?? data) as R;
-    return {
-      totalMembers:   Number(fieldOf(inner, ['totalMembers', 'memberCount', 'members'])) || 0,
-      activeMembers:  Number(fieldOf(inner, ['activeMembers', 'activeCount'])) || 0,
-      totalEvents:    Number(fieldOf(inner, ['totalEvents', 'eventCount', 'events'])) || 0,
-      upcomingEvents: Number(fieldOf(inner, ['upcomingEvents', 'upcoming'])) || 0,
-      totalGroups:    Number(fieldOf(inner, ['totalGroups', 'groupCount', 'groups'])) || 0,
-      totalGiving:    fieldOf(inner, ['totalGiving', 'givingVolume', 'totalRevenue', 'volume']),
-      newMembers:     Number(fieldOf(inner, ['newMembers', 'newMemberCount', 'membersThisMonth'])) || undefined,
-      recentAttendance: Number(fieldOf(inner, ['recentAttendance', 'attendanceCount', 'lastAttendance'])) || undefined,
-      checkInsToday:  Number(fieldOf(inner, ['checkInsToday', 'todayCheckIns', 'dailyCheckIns', 'checkInCount'])) || undefined,
-    };
-  } catch {
-    return null;
-  }
-}
-
-/* -------- Tenant User Provisioning (confirmed: TN-006) -------- */
-
-export type TenantUserType = 'TENANT' | 'TENANT_ADMIN' | 'TENANT_MANAGER' | 'TENANT_STAFF';
-
-export type ProvisionTenantUserPayload = {
-  email: string;
-  username: string;
-  displayName: string;
-  userType: TenantUserType;
-  roleCodes: string[];
-  sendInviteEmail?: boolean;
-  profile?: {
-    fullName?: string;
-    email?: string;
-    phone?: string;
-    jobTitle?: string;
-    department?: string;
-    preferredLocale?: string;
-    preferredTimezone?: string;
-  };
-};
-
-/** TN-006  POST /tenant/admin/users/provision — not implemented in backend; listed in KNOWN_LIMITATIONS. */
-export const provisionTenantUser = (_payload: ProvisionTenantUserPayload): Promise<unknown> => {
-  throw new Error('Admin user provisioning is not available — this endpoint does not exist in the current backend version.');
-};
-
 /* -------- Member Provisioning (confirmed: TN-007) -------- */
 
 export type ProvisionTenantMemberPayload = {
@@ -373,30 +249,6 @@ export type ProvisionTenantMemberPayload = {
 /** TN-007  POST /tenant/admin/users/customers — ADMIN provisions a member (confirmed path, no /provision suffix) */
 export const provisionTenantMember = (payload: ProvisionTenantMemberPayload) =>
   api.post<unknown>('/tenant/admin/users/customers', payload);
-
-/* -------- Member self-service content -------- */
-
-/** GET /tenant/events — confirmed in spec; used for customer event listings (/self/events is absent). */
-export async function getSelfEvents(): Promise<TenantEvent[]> {
-  return getTenantEvents();
-}
-
-/** GET /tenant/events/:id — confirmed in spec; used for customer single-event view. */
-export async function getSelfEvent(id: string): Promise<TenantEvent | null> {
-  return getTenantEvent(id);
-}
-
-/** GET /self/groups — not in backend API; no groups endpoint exists. */
-export async function getSelfGroups(): Promise<TenantGroup[]> {
-  // /self/groups not in backend API — return empty
-  return [];
-}
-
-/** GET /self/groups/activities — not in backend API; no groups endpoint exists. */
-export async function getSelfGroupActivities(): Promise<import('@/types/groups').GroupActivity[]> {
-  // /self/groups/activities not in backend API — return empty
-  return [];
-}
 
 /* -------- Tenant Branding (GET/PUT/DELETE /tenant/branding + assets) -------- */
 
@@ -435,18 +287,12 @@ export type TenantBrandingFull = {
   privacyUrl?: string;
   docsUrl?: string;
   twitterHandle?: string;
-  phone?: string;
-  address?: string;
-  socialLinks?: string;
-  acceptEnquiries?: boolean;
   /** Alias for `twitterHandle` — kept for backward compatibility. */
   logoUrl?: string;
   faviconUrl?: string;
   assets?: BrandingAsset[];
   updatedAt?: string;
 };
-
-export type TenantBrandingUpdatePayload = Omit<TenantBrandingFull, 'id' | 'domain' | 'assets' | 'updatedAt'>;
 
 export type TenantBranding = TenantBrandingFull;
 
@@ -473,13 +319,21 @@ export async function getTenantBranding(): Promise<TenantBrandingFull> {
 }
 
 /** PUT /tenant/branding */
-export async function updateTenantBranding(payload: TenantBrandingUpdatePayload): Promise<TenantBrandingFull> {
-  return api.put<TenantBrandingFull>('/tenant/branding', payload);
+export async function updateTenantBranding(branding: TenantBrandingFull): Promise<TenantBrandingFull> {
+  const request = { ...branding };
+  // Set by the server, or aliases that getTenantBranding adds for display.
+  delete request.id;
+  delete request.domain;
+  delete request.assets;
+  delete request.updatedAt;
+  delete request.organizationName;
+  delete request.fontFamily;
+  return api.put<TenantBrandingFull>('/tenant/branding', request);
 }
 
 /** DELETE /tenant/branding */
-export async function deleteTenantBranding(): Promise<void> {
-  await api.del('/tenant/branding');
+export async function deleteTenantBranding(): Promise<unknown> {
+  return api.del<unknown>('/tenant/branding');
 }
 
 /** PATCH /tenant/branding/activate */
@@ -510,8 +364,8 @@ export async function uploadBrandingAsset(category: string, file: File): Promise
 }
 
 /** DELETE /tenant/branding/assets/{assetId} */
-export async function deleteBrandingAsset(assetId: string): Promise<void> {
-  await api.del(`/tenant/branding/assets/${encodeURIComponent(assetId)}`);
+export async function deleteBrandingAsset(assetId: string): Promise<unknown> {
+  return api.del<unknown>(`/tenant/branding/assets/${encodeURIComponent(assetId)}`);
 }
 
 /* -------- Tenant User Lifecycle Actions (/tenant/admin/users/lifecycle) ----- */
@@ -587,12 +441,8 @@ export const getDonationFund = (fundId: string) =>
 export const updateDonationFund = (fundId: string, payload: Partial<CreateDonationFundPayload>) =>
   api.put<DonationFund>(`/tenant/donations/funds/${encodeURIComponent(fundId)}`, payload);
 
-/** PATCH /tenant/donations/funds/{fundId}/deactivate */
+/** DELETE /tenant/donations/funds/{fundId}. The API deactivates the fund and keeps its history. */
 export const deactivateDonationFund = (fundId: string) =>
-  api.patch<unknown>(`/tenant/donations/funds/${encodeURIComponent(fundId)}/deactivate`);
-
-/** DELETE /tenant/donations/funds/{fundId} */
-export const deleteDonationFund = (fundId: string) =>
   api.del<unknown>(`/tenant/donations/funds/${encodeURIComponent(fundId)}`);
 
 /* -------- Tenant Events Attendance (/tenant/events/attendance) -------------- */
@@ -860,31 +710,73 @@ export const getSiteTemplateContent = (templateId: string) =>
 export const publishSiteTemplate = (templateId: string, payload: PublishTemplatePayload) =>
   api.post<SiteTemplate>(`/tenant/site-templates/${encodeURIComponent(templateId)}/publish`, payload);
 
-/** PUT /tenant/site-templates/{templateId} */
-export const updateSiteTemplate = (templateId: string, payload: Partial<SiteTemplate>) =>
-  api.put<SiteTemplate>(`/tenant/site-templates/${encodeURIComponent(templateId)}`, payload);
+function siteTemplateForm(metadata: Record<string, unknown>, content: SiteTemplateContent): FormData {
+  const json = (value: unknown) => new Blob([JSON.stringify(value)], { type: 'application/json' });
+  const form = new FormData();
+  form.append('metadata', json(metadata));
+  form.append('content', json(content));
+  return form;
+}
+
+/**
+ * PUT /tenant/site-templates/{templateId} (multipart). The API replaces the whole
+ * template, so the stored content is sent back unchanged.
+ */
+export async function updateSiteTemplate(
+  template: SiteTemplate,
+  edits: Pick<SiteTemplate, 'name' | 'description' | 'defaultThemeMode'>
+): Promise<unknown> {
+  const id = encodeURIComponent(template.id ?? '');
+  const content = await getSiteTemplateContent(template.id ?? '');
+  return api.put<unknown>(`/tenant/site-templates/${id}`, siteTemplateForm({
+    name: edits.name,
+    code: template.code,
+    templateType: template.templateType,
+    templateVersion: template.templateVersion,
+    schemaVersion: template.schemaVersion ?? content.schemaVersion,
+    defaultThemeMode: edits.defaultThemeMode || template.defaultThemeMode || 'LIGHT',
+    source: template.source,
+    description: edits.description,
+    defaultTemplate: template.defaultTemplate ?? false,
+  }, content));
+}
 
 /** DELETE /tenant/site-templates/{templateId} */
 export const deleteSiteTemplate = (templateId: string) =>
   api.del<unknown>(`/tenant/site-templates/${encodeURIComponent(templateId)}`);
 
+/** POST /tenant/site-templates/{templateId}/archive */
+export const archiveSiteTemplate = (templateId: string) =>
+  api.post<unknown>(`/tenant/site-templates/${encodeURIComponent(templateId)}/archive`);
+
+/** POST /tenant/site-templates (multipart). Saves a copy of a template as a new draft. */
+export function installSiteTemplate(source: SiteTemplate, content: SiteTemplateContent): Promise<unknown> {
+  const suffix = crypto.randomUUID().replace(/-/g, '').slice(0, 12).toUpperCase();
+  const code = `${(source.code ?? 'TEMPLATE').slice(0, 49)}_INST_${suffix}`;
+  const schemaVersion = content.schemaVersion ?? source.schemaVersion;
+  const form = siteTemplateForm({
+    name: (source.name ?? code).slice(0, 120),
+    code,
+    templateType: source.templateType,
+    templateVersion: source.templateVersion,
+    schemaVersion,
+    defaultThemeMode: source.defaultThemeMode ?? 'LIGHT',
+    source: 'TENANT_CUSTOMIZED',
+    description: source.description?.slice(0, 500),
+    defaultTemplate: false,
+  }, { ...content, schemaVersion, templateCode: code });
+  return api.post<unknown>('/tenant/site-templates', form);
+}
+
 /* -------- Notification Campaigns (/tenant/admin/notifications/campaigns) ---- */
 
-/** POST /tenant/admin/notifications/campaigns/{campaignId}/execute */
+/** POST /tenant/admin/notifications/campaigns/{campaignId}/send */
 export const sendCampaign = (campaignId: string) =>
-  api.post<unknown>(`/tenant/admin/notifications/campaigns/${encodeURIComponent(campaignId)}/execute`);
+  api.post<unknown>(`/tenant/admin/notifications/campaigns/${encodeURIComponent(campaignId)}/send`);
 
-/** POST /tenant/admin/notifications/campaigns/{campaignId}/cancel */
+/** PATCH /tenant/admin/notifications/campaigns/{campaignId}/cancel */
 export const cancelCampaign = (campaignId: string) =>
-  api.post<unknown>(`/tenant/admin/notifications/campaigns/${encodeURIComponent(campaignId)}/cancel`);
-
-/** PUT /tenant/admin/notifications/campaigns/{campaignId} */
-export const updateTenantCampaign = (campaignId: string, payload: Partial<CreateCampaignPayload>) =>
-  api.put<TenantCampaign>(`/tenant/admin/notifications/campaigns/${encodeURIComponent(campaignId)}`, payload);
-
-/** DELETE /tenant/admin/notifications/campaigns/{campaignId} */
-export const deleteCampaign = (campaignId: string) =>
-  api.del<void>(`/tenant/admin/notifications/campaigns/${encodeURIComponent(campaignId)}`);
+  api.patch<unknown>(`/tenant/admin/notifications/campaigns/${encodeURIComponent(campaignId)}/cancel`);
 
 /* -------- Tenant Billing Subscription Lifecycle + Plans -------------------- */
 
@@ -925,13 +817,6 @@ export async function getTenantSubscriptionPlans(): Promise<SubscriptionPlan[]> 
 
 /* -------- Tenant Billing Payments (/tenant/billing/payments) --------------- */
 
-export type PaymentPayer = {
-  userId?: string;
-  userProfileId?: string;
-  name?: string;
-  email?: string;
-};
-
 export type PaymentBusinessReference = {
   type?: string;
   id?: string;
@@ -946,7 +831,8 @@ export type BillingPayment = {
   status?: string;
   amount?: number;
   currency?: string;
-  payer?: PaymentPayer;
+  payerName?: string;
+  payerEmail?: string;
   businessReference?: PaymentBusinessReference;
   gatewayType?: string;
   gatewayReference?: string;
@@ -1012,24 +898,20 @@ export type TenantInvoice = {
 };
 
 /** GET /tenant/billing/subscription */
-export async function getTenantSubscription(): Promise<TenantSubscription | null> {
-  try {
-    const data = await api.get<R>('/tenant/billing/subscription');
-    const d = ((data as R)?.['data'] ?? data) as R;
-    const plan = (d['plan'] ?? d) as R;
-    return {
-      planName:        fieldOf(d, ['planName', 'name']) || fieldOf(plan, ['name', 'planName']),
-      status:          fieldOf(d, ['status', 'subscriptionStatus']),
-      billingCycle:    fieldOf(d, ['billingCycle', 'cycle']) || fieldOf(plan, ['billingCycle']),
-      nextBillingDate: fmtDate(fieldOf(d, ['nextBillingDate', 'renewalDate', 'nextRenewal'])),
-      amount:          fieldOf(d, ['amount', 'price']) || fieldOf(plan, ['price', 'amount']),
-      currency:        fieldOf(d, ['currency']) || fieldOf(plan, ['currency']),
-      maxUsers:        Number(fieldOf(plan, ['maxUsers'])) || null,
-      maxCampuses:     Number(fieldOf(plan, ['maxCampuses'])) || null,
-    };
-  } catch {
-    return null;
-  }
+export async function getTenantSubscription(): Promise<TenantSubscription> {
+  const data = await api.get<R>('/tenant/billing/subscription');
+  const d = ((data as R)?.['data'] ?? data) as R;
+  const plan = (d['plan'] ?? d) as R;
+  return {
+    planName:        fieldOf(d, ['planName', 'name']) || fieldOf(plan, ['name', 'planName']),
+    status:          fieldOf(d, ['status', 'subscriptionStatus']),
+    billingCycle:    fieldOf(d, ['billingCycle', 'cycle']) || fieldOf(plan, ['billingCycle']),
+    nextBillingDate: fmtDate(fieldOf(d, ['nextBillingAt', 'nextBillingDate', 'currentPeriodEnd'])),
+    amount:          fieldOf(d, ['amount', 'price']) || fieldOf(plan, ['price', 'amount']),
+    currency:        fieldOf(d, ['currency']) || fieldOf(plan, ['currency']),
+    maxUsers:        Number(fieldOf(plan, ['maxUsers'])) || null,
+    maxCampuses:     Number(fieldOf(plan, ['maxCampuses'])) || null,
+  };
 }
 
 /** GET /tenant/billing/invoices */
@@ -1041,7 +923,7 @@ export async function getTenantInvoices(): Promise<TenantInvoice[]> {
     amount:    fieldOf(row, ['amount', 'total', 'totalAmount']),
     currency:  fieldOf(row, ['currency']),
     status:    fieldOf(row, ['status', 'paymentStatus']),
-    createdAt: fmtDate(fieldOf(row, ['createdAt', 'invoiceDate'])),
+    createdAt: fmtDate(fieldOf(row, ['issuedAt', 'createdAt', 'invoiceDate'])),
     paidAt:    fmtDate(fieldOf(row, ['paidAt', 'paymentDate'])),
   }));
 }
@@ -1050,56 +932,92 @@ export async function getTenantInvoices(): Promise<TenantInvoice[]> {
 export const getTenantInvoice = (invoiceId: string) =>
   api.get<TenantInvoice>(`/tenant/billing/invoices/${encodeURIComponent(invoiceId)}`);
 
-/** POST /tenant/billing/invoices/{invoiceId}/checkout */
-export const checkoutTenantInvoice = (invoiceId: string, payload?: Record<string, unknown>) =>
-  api.post<{ checkoutUrl?: string; [key: string]: unknown }>(
-    `/tenant/billing/invoices/${encodeURIComponent(invoiceId)}/checkout`,
-    payload
-  );
+/** POST /tenant/billing/invoices/{invoiceId}/checkout. The caller sends the browser to redirectUrl. */
+export const checkoutTenantInvoice = (invoiceId: string) =>
+  api.post<CheckoutSessionResponse>(`/tenant/billing/invoices/${encodeURIComponent(invoiceId)}/checkout`, {
+    invoiceId,
+    idempotencyKey: crypto.randomUUID(),
+    integrationType: 'COLLECT_CHECKOUT',
+    redirectPreference: 'SUBSCRIPTION_BILLING',
+  });
+
+export type GeneratedDocument = {
+  documentNumber?: string;
+  file?: { url?: string; fileName?: string; contentType?: string };
+};
 
 /** POST /tenant/billing/invoices/{invoiceId}/document */
 export const generateTenantInvoiceDocument = (invoiceId: string) =>
-  api.post<{ documentId?: string; [key: string]: unknown }>(
-    `/tenant/billing/invoices/${encodeURIComponent(invoiceId)}/document`
-  );
+  api.post<GeneratedDocument>(`/tenant/billing/invoices/${encodeURIComponent(invoiceId)}/document`);
 
 /** POST /tenant/billing/payments/{paymentId}/receipt */
 export const getTenantBillingPaymentReceipt = (paymentId: string) =>
-  api.post<{ documentId?: string; downloadUrl?: string; [key: string]: unknown }>(
-    `/tenant/billing/payments/${encodeURIComponent(paymentId)}/receipt`
-  );
+  api.post<GeneratedDocument>(`/tenant/billing/payments/${encodeURIComponent(paymentId)}/receipt`);
 
 /* -------- Tenant Documents (/tenant/documents) ----------------------- */
 
 /** GET /tenant/documents/{documentId} */
 export const getTenantDocument = (documentId: string) =>
-  api.get<Record<string, unknown>>(`/tenant/documents/${encodeURIComponent(documentId)}`);
+  api.get<GeneratedDocument & Record<string, unknown>>(`/tenant/documents/${encodeURIComponent(documentId)}`);
 
-/** GET /tenant/documents/{documentId}/download */
-export const downloadTenantDocument = (documentId: string) =>
-  api.get<unknown>(`/tenant/documents/${encodeURIComponent(documentId)}/download`);
-
-/** GET /tenant/documents/exports/payments */
-export const exportTenantPaymentsDocument = () =>
-  api.get<unknown>('/tenant/documents/exports/payments');
+/** GET /tenant/documents/exports/payments. Returns the CSV text. */
+export const exportTenantPaymentsDocument = (from: Date, to: Date) =>
+  api.get<string | null>(
+    `/tenant/documents/exports/payments?from=${encodeURIComponent(from.toISOString())}&to=${encodeURIComponent(to.toISOString())}&format=CSV`
+  );
 
 /* -------- Tenant Communications (/tenant/communications) ------------- */
 
+export type CommunicationPayload = {
+  type: 'MESSAGE' | 'NOTIFICATION' | 'CHAT';
+  audienceMode: 'INDIVIDUAL' | 'GROUP' | 'ALL';
+  recipientUserIds?: string[];
+  audienceGroups?: ('CUSTOMER' | 'GUEST')[];
+  subject?: string;
+  body: string;
+  announcement?: boolean;
+};
+
+export type SentCommunication = {
+  batchId: string;
+  type?: string;
+  subject?: string;
+  totalRecipients?: number;
+  deliveredRecipients?: number;
+  readRecipients?: number;
+  failedRecipients?: number;
+  status?: string;
+  createdAt?: string;
+};
+
+export type CommunicationTarget = { id: string; label: string; category?: string };
+
+export type CommunicationRecipient = {
+  receiptId?: string;
+  recipientUserId?: string;
+  deliveryStatus?: string;
+  read?: boolean;
+};
+
 /** POST /tenant/communications — send a communication */
-export const sendTenantCommunication = (payload: Record<string, unknown>) =>
+export const sendTenantCommunication = (payload: CommunicationPayload) =>
   api.post<unknown>('/tenant/communications', payload);
 
 /** GET /tenant/communications/sent */
-export const getTenantCommunicationsSent = (page = 0, size = 20) =>
-  api.get<PagedResponse<Record<string, unknown>>>(`/tenant/communications/sent?page=${page}&size=${size}`);
+export async function getTenantCommunicationsSent(): Promise<SentCommunication[]> {
+  const data = await api.get<unknown>('/tenant/communications/sent');
+  return findTableRows(data) as unknown as SentCommunication[];
+}
 
 /** GET /tenant/communications/sent/{batchId}/recipients */
-export const getTenantCommunicationRecipients = (batchId: string) =>
-  api.get<unknown>(`/tenant/communications/sent/${encodeURIComponent(batchId)}/recipients`);
+export async function getTenantCommunicationRecipients(batchId: string): Promise<CommunicationRecipient[]> {
+  const data = await api.get<unknown>(`/tenant/communications/sent/${encodeURIComponent(batchId)}/recipients`);
+  return findTableRows(data) as unknown as CommunicationRecipient[];
+}
 
 /** GET /tenant/communications/targets/users */
 export const getTenantCommunicationTargets = () =>
-  api.get<unknown[]>('/tenant/communications/targets/users');
+  api.get<CommunicationTarget[]>('/tenant/communications/targets/users');
 
 /* -------- Notification settings -------- */
 
@@ -1112,26 +1030,21 @@ export type TenantNotificationSettings = {
   inactiveDaysThreshold: number | null;
 };
 
-export async function getTenantNotificationSettings(): Promise<TenantNotificationSettings | null> {
-  try {
-    const data = await api.get<R>('/tenant/notifications/settings');
-    const d = ((data as R)?.['data'] ?? data) as R;
-    return {
-      subscriptionExpiryRemindersEnabled: Boolean(d['subscriptionExpiryRemindersEnabled']),
-      subscriptionExpiryChannel: fieldOf(d, ['subscriptionExpiryChannel']) || 'EMAIL',
-      inactiveTenantRemindersEnabled: Boolean(d['inactiveTenantRemindersEnabled']),
-      inactiveTenantChannel: fieldOf(d, ['inactiveTenantChannel']) || 'EMAIL',
-      daysBeforeExpiryPrimary: d['daysBeforeExpiryPrimary'] != null ? Number(d['daysBeforeExpiryPrimary']) : null,
-      inactiveDaysThreshold: d['inactiveDaysThreshold'] != null ? Number(d['inactiveDaysThreshold']) : null,
-    };
-  } catch {
-    return null;
-  }
+export async function getTenantNotificationSettings(): Promise<TenantNotificationSettings> {
+  const data = await api.get<R>('/tenant/notifications/settings');
+  const d = ((data as R)?.['data'] ?? data) as R;
+  return {
+    subscriptionExpiryRemindersEnabled: Boolean(d['subscriptionExpiryRemindersEnabled']),
+    subscriptionExpiryChannel: fieldOf(d, ['subscriptionExpiryChannel']) || 'EMAIL',
+    inactiveTenantRemindersEnabled: Boolean(d['inactiveTenantRemindersEnabled']),
+    inactiveTenantChannel: fieldOf(d, ['inactiveTenantChannel']) || 'EMAIL',
+    daysBeforeExpiryPrimary: d['daysBeforeExpiryPrimary'] != null ? Number(d['daysBeforeExpiryPrimary']) : null,
+    inactiveDaysThreshold: d['inactiveDaysThreshold'] != null ? Number(d['inactiveDaysThreshold']) : null,
+  };
 }
 
-export async function updateTenantNotificationSettings(settings: TenantNotificationSettings): Promise<void> {
-  await api.put('/tenant/notifications/settings', settings);
-}
+export const updateTenantNotificationSettings = (settings: TenantNotificationSettings) =>
+  api.put<unknown>('/tenant/notifications/settings', settings);
 
 /* -------- Security settings -------- */
 
@@ -1146,28 +1059,23 @@ export type TenantSecuritySettings = {
   notifyAdminOnHighRiskLogin: boolean;
 };
 
-export async function getTenantSecuritySettings(): Promise<TenantSecuritySettings | null> {
-  try {
-    const data = await api.get<R>('/tenant/admin/security/settings');
-    const d = ((data as R)?.['data'] ?? data) as R;
-    return {
-      mfaRequired:                    Boolean(d['mfaRequired']),
-      captchaEnabled:                 Boolean(d['captchaEnabled']),
-      adaptiveAuthenticationEnabled:  Boolean(d['adaptiveAuthenticationEnabled']),
-      rememberDeviceAllowed:          Boolean(d['rememberDeviceAllowed']),
-      lockAccountOnFailedAttempts:    Boolean(d['lockAccountOnFailedAttempts']),
-      maxFailedLoginAttempts:         d['maxFailedLoginAttempts'] != null ? Number(d['maxFailedLoginAttempts']) : null,
-      sessionTimeoutMinutes:          d['sessionTimeoutMinutes'] != null ? Number(d['sessionTimeoutMinutes']) : null,
-      notifyAdminOnHighRiskLogin:     Boolean(d['notifyAdminOnHighRiskLogin']),
-    };
-  } catch {
-    return null;
-  }
+export async function getTenantSecuritySettings(): Promise<TenantSecuritySettings> {
+  const data = await api.get<R>('/tenant/admin/security/settings');
+  const d = ((data as R)?.['data'] ?? data) as R;
+  return {
+    mfaRequired:                    Boolean(d['mfaRequired']),
+    captchaEnabled:                 Boolean(d['captchaEnabled']),
+    adaptiveAuthenticationEnabled:  Boolean(d['adaptiveAuthenticationEnabled']),
+    rememberDeviceAllowed:          Boolean(d['rememberDeviceAllowed']),
+    lockAccountOnFailedAttempts:    Boolean(d['lockAccountOnFailedAttempts']),
+    maxFailedLoginAttempts:         d['maxFailedLoginAttempts'] != null ? Number(d['maxFailedLoginAttempts']) : null,
+    sessionTimeoutMinutes:          d['sessionTimeoutMinutes'] != null ? Number(d['sessionTimeoutMinutes']) : null,
+    notifyAdminOnHighRiskLogin:     Boolean(d['notifyAdminOnHighRiskLogin']),
+  };
 }
 
-export async function updateTenantSecuritySettings(settings: Partial<TenantSecuritySettings>): Promise<void> {
-  await api.put('/tenant/admin/security/settings', settings);
-}
+export const updateTenantSecuritySettings = (settings: Partial<TenantSecuritySettings>) =>
+  api.put<unknown>('/tenant/admin/security/settings', settings);
 
 /* -------- Tenant Organization (/tenant/admin/organization) --------------- */
 
@@ -1215,8 +1123,10 @@ export type TenantRole = {
   name?: string;
   description?: string;
   type?: string;
+  roleType?: string;
   active?: boolean;
   authorityScope?: string;
+  updatedAt?: string;
 };
 
 /** GET /tenant/admin/roles */
@@ -1232,18 +1142,6 @@ export const getTenantRoleById = (roleId: string) =>
 /** GET /tenant/admin/roles/code/{code} */
 export const getTenantRoleByCode = (code: string) =>
   api.get<TenantRole>(`/tenant/admin/roles/code/${encodeURIComponent(code)}`);
-
-/** POST /tenant/admin/roles */
-export const createTenantRole = (payload: { code?: string; name: string; description?: string; type?: string }) =>
-  api.post<TenantRole>('/tenant/admin/roles', payload);
-
-/** PUT /tenant/admin/roles/{roleId} */
-export const updateTenantRole = (roleId: string, payload: Partial<{ code: string; name: string; description: string; type: string }>) =>
-  api.put<TenantRole>(`/tenant/admin/roles/${encodeURIComponent(roleId)}`, payload);
-
-/** DELETE /tenant/admin/roles/{roleId} */
-export const deleteTenantRole = (roleId: string) =>
-  api.del<void>(`/tenant/admin/roles/${encodeURIComponent(roleId)}`);
 
 /* -------- Tenant Audit (/tenant/audit) ------------------------------------ */
 
@@ -1301,9 +1199,9 @@ export type TenantCampaign = {
 export type CreateCampaignPayload = {
   name: string;
   subject?: string;
-  body?: string;
-  notificationType?: string;
-  audienceType?: string;
+  body: string;
+  notificationType: 'CUSTOM_EMAIL' | 'CUSTOM_SMS' | 'IN_APP_COMMUNICATION';
+  audienceType: 'ALL_USERS' | 'STAFF' | 'CUSTOMERS' | 'GUESTS' | 'DONORS';
   recipientIds?: string[];
   campusId?: string;
   roleCode?: string;
@@ -1334,6 +1232,7 @@ export type TenantSeries = {
   bannerUrl?: string;
   displayOrder?: number;
   status?: string;
+  published?: boolean;
   publishedAt?: string;
   createdAt?: string;
 };
@@ -1510,12 +1409,6 @@ export const updateTenantLiveStream = (id: string, payload: LiveStreamPayload) =
 export const deleteTenantLiveStream = (id: string) =>
   api.del<unknown>(`/tenant/admin/content/live-streams/${encodeURIComponent(id)}`);
 
-/* -------- Tenant Single Donation (/tenant/donations/{donationId}) ----- */
-
-/** GET /tenant/donations/{donationId} */
-export const getTenantDonation = (donationId: string) =>
-  api.get<Record<string, unknown>>(`/tenant/donations/${encodeURIComponent(donationId)}`);
-
 /* -------- Tenant Admin Permissions (/tenant/admin/permissions) -------- */
 
 export type TenantPermission = {
@@ -1545,6 +1438,8 @@ export const getTenantPermissionByCode = (code: string) =>
 export type CustomDomainDnsRecord = { type: string; name: string; value: string };
 
 export type CustomDomainStatusResponse = {
+  success?: boolean;
+  customDomainVerified?: boolean;
   domain?: string;
   claimId?: string;
   status?: string;
@@ -1571,7 +1466,7 @@ export const verifyTenantCustomDomain = (claimId: string) =>
 
 /** POST /tenant/admin/organization/custom-domain/reactivation */
 export const reactivateTenantCustomDomain = () =>
-  api.post<unknown>('/tenant/admin/organization/custom-domain/reactivation');
+  api.post<CustomDomainStatusResponse>('/tenant/admin/organization/custom-domain/reactivation');
 
 /* -------- Tenant Merchant Account (/tenant/payment-gateway/merchant-account) */
 
@@ -1589,39 +1484,14 @@ export const submitTenantMerchantAccount = (payload: Record<string, unknown>) =>
 
 /* -------- Tenant Subscription Checkout (/tenant/billing/subscription/checkout) */
 
-/** POST /tenant/billing/subscription/checkout */
-export const tenantSubscriptionCheckout = (payload: { planId: string; [key: string]: unknown }) =>
-  api.post<{ checkoutUrl?: string; sessionId?: string; [key: string]: unknown }>(
-    '/tenant/billing/subscription/checkout',
-    payload
-  );
-
-/* -------- Tenant Checkout Links (/tenant/checkout-links) -------------- */
-
-export type TenantCheckoutLink = {
-  id?: string;
-  tenantId?: string;
-  opaqueToken?: string;
-  label?: string;
-  fundId?: string;
-  amount?: number;
-  currency?: string;
-  active?: boolean;
-  createdAt?: string;
-};
-
-/** Returns stored checkout links; backend has no list endpoint (POST-only). */
-export async function getTenantCheckoutLinks(): Promise<TenantCheckoutLink[]> {
-  return [];
-}
-
-/** POST /tenant/checkout-links */
-export const createTenantCheckoutLink = (payload: Partial<TenantCheckoutLink>) =>
-  api.post<TenantCheckoutLink>('/tenant/checkout-links', payload);
-
-/** DELETE /tenant/checkout-links/{checkoutLinkId} */
-export const deleteTenantCheckoutLink = (checkoutLinkId: string) =>
-  api.del<unknown>(`/tenant/checkout-links/${encodeURIComponent(checkoutLinkId)}`);
+/** POST /tenant/billing/subscription/checkout. The caller sends the browser to redirectUrl. */
+export const tenantSubscriptionCheckout = (planId: string) =>
+  api.post<CheckoutSessionResponse>('/tenant/billing/subscription/checkout', {
+    planId,
+    idempotencyKey: crypto.randomUUID(),
+    integrationType: 'COLLECT_CHECKOUT',
+    redirectPreference: 'SUBSCRIPTION_BILLING',
+  });
 
 /* -------- Tenant Organization Analytics (/tenant/admin/organization/analytics) */
 

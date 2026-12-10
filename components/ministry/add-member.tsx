@@ -1,18 +1,6 @@
 'use client';
 
 import { FormAlert } from '@/components/ui/form-alert';
-
-/**
- * Ministry → Members → Add member (TN-007).
- *
- * Authorized by go-worship-auth-endpoints.md:
- *   TN-007  POST /api/v1/tenant/admin/users/customers
- *   {email, displayName, sendInviteEmail, profile{fullName,email,phone}}
- *
- * INDIRECT provisioning: the admin creates the account and the backend
- * sends an invite email so the member sets their own password.
- */
-
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -72,7 +60,7 @@ export function AddMember() {
       if (isStepUpChallenge(data)) {
         setChallenge(data);
       } else {
-        toast.success('Member added — invite email sent');
+        toast.success('Member added.');
         router.push(back);
       }
     } catch (err) {
@@ -153,10 +141,6 @@ export function AddMember() {
 
         {enrollError && <FormAlert variant="error">{enrollError}</FormAlert>}
 
-        <p className="text-[12px] text-brand-gray-500">
-          An invite email will be sent to the member so they can set their password and complete their profile.
-        </p>
-
         <div className="flex flex-col gap-3 pt-2">
           <Button size="lg" type="submit" disabled={submitting} className="h-[52px] w-full">
             {submitting ? 'Adding…' : 'Add member'}
@@ -178,7 +162,7 @@ export function AddMember() {
           challenge={challenge}
           onSuccess={() => {
             setChallenge(null);
-            toast.success('Member added — invite email sent');
+            toast.success('Member added.');
             router.push(back);
           }}
           onClose={() => setChallenge(null)}

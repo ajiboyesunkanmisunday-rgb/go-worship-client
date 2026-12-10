@@ -1,10 +1,5 @@
-import { GroupOverview } from '@/components/ministry/group-overview';
+import { redirect } from 'next/navigation';
 
-export default async function MinistryViewGroupPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
-  const { id } = await params;
-  return <GroupOverview id={id} />;
+export default function MinistryViewGroupPage() {
+  redirect('/ministry/groups');
 }

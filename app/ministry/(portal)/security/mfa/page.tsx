@@ -11,6 +11,9 @@ import {
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
+import { useStepUp } from '@/components/ministry/use-step-up';
+import { LoadError } from '@/components/shared/load-error';
+import { useLoad } from '@/lib/api/use-load';
 
 type Posture = Record<string, unknown>;
 
@@ -56,33 +59,35 @@ function ToggleRow({
 }
 
 export default function MfaSecurityPage() {
-  const [settings, setSettings] = useState<TenantSecuritySettings | null>(null);
+  const security = useLoad(getTenantSecuritySettings);
+  const [edits, setEdits] = useState<Partial<TenantSecuritySettings>>({});
   const [posture, setPosture] = useState<Posture | null>(null);
-  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const { runWithStepUp, stepUpDialog } = useStepUp();
+  const settings = security.data ? { ...security.data, ...edits } : null;
 
   useEffect(() => {
-    void (async () => {
-      const [s, p] = await Promise.all([
-        getTenantSecuritySettings().catch(() => null),
-        getTenantSecurityPosture().catch(() => null),
-      ]);
-      setSettings(s);
-      setPosture(p as Posture | null);
-      setLoading(false);
-    })();
+    getTenantSecurityPosture()
+      .then((p) => setPosture(p as Posture | null))
+      .catch(() => {});
   }, []);
 
   const toggle = (key: keyof TenantSecuritySettings, value: boolean) => {
-    setSettings((prev) => prev ? { ...prev, [key]: value } : prev);
+    setEdits((prev) => ({ ...prev, [key]: value }));
   };
 
   const save = async () => {
     if (!settings) return;
     setSaving(true);
     try {
-      await updateTenantSecuritySettings(settings);
-      toast.success('Security settings updated.');
+      await runWithStepUp(
+        () => updateTenantSecuritySettings(settings),
+        () => {
+          toast.success('Security settings updated.');
+          setEdits({});
+          security.reload();
+        }
+      );
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Could not save settings.');
     } finally {
@@ -104,8 +109,8 @@ export default function MfaSecurityPage() {
         </div>
       </div>
 
-      {loading ? (
-        <div className="flex justify-center py-10">
+      {security.loading ? (
+        <div role="status" aria-label="Loading" className="flex justify-center py-10">
           <Loader2 className="size-6 animate-spin text-brand-blue" />
         </div>
       ) : (
@@ -190,9 +195,7 @@ export default function MfaSecurityPage() {
                     max={1440}
                     value={settings.sessionTimeoutMinutes}
                     onChange={(e) =>
-                      setSettings((prev) =>
-                        prev ? { ...prev, sessionTimeoutMinutes: Number(e.target.value) } : prev
-                      )
+                      setEdits((prev) => ({ ...prev, sessionTimeoutMinutes: Number(e.target.value) }))
                     }
                     className="w-20 rounded-[8px] border border-[#e5e5e5] px-3 py-1.5 text-[13px] outline-none focus:border-brand-blue"
                   />
@@ -207,12 +210,11 @@ export default function MfaSecurityPage() {
               </div>
             </div>
           ) : (
-            <div className="rounded-[14px] bg-white py-10 text-center">
-              <p className="text-[14px] text-brand-gray-500">Security settings unavailable.</p>
-            </div>
+            <LoadError message="Security settings could not be loaded." onRetry={security.reload} />
           )}
         </>
       )}
+      {stepUpDialog}
     </div>
   );
 }

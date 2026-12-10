@@ -139,10 +139,7 @@ export function MinistryDashboard() {
     setError(null);
     try {
       const u = await getUnifiedDashboard('LAST_30_DAYS', 'USD', family.toUpperCase().replace(/ /g, '_'));
-      if (!u) {
-        setRawSections([]);
-        return;
-      }
+      if (!u) throw new Error('Dashboard unavailable');
       if (u.adminDisplayName && !userName) setUserName(u.adminDisplayName);
       if (u.availableFamilies.length > 0) setFamilies(u.availableFamilies);
       setRawSections(u.rawSections);
