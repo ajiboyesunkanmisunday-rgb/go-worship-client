@@ -17,6 +17,7 @@
  */
 
 import { api } from './client';
+import { joinedPage } from './joined-page';
 import type { StepUpMfaChallengeResponse } from './auth';
 
 /* -------- Resilient response helpers -------- */
@@ -528,11 +529,27 @@ export type SystemSubscriptionsPagedResponse = {
   content?: SystemSubscription[];
 };
 
-/** GET /system/subscriptions (paginated) */
-export const getSystemSubscriptions = (page = 0, size = 20, status?: string) => {
-  const params = new URLSearchParams({ page: String(page), size: String(size) });
-  if (status) params.set('status', status);
+const SUBSCRIPTION_STATUSES = ['ACTIVE', 'TRIALING', 'PAST_DUE', 'SUSPENDED', 'EXPIRED', 'CANCELED'];
+
+const getSubscriptionsWithStatus = (page: number, size: number, status: string) => {
+  const params = new URLSearchParams({ page: String(page), size: String(size), status });
   return api.get<SystemSubscriptionsPagedResponse>(`/system/subscriptions?${params.toString()}`);
+};
+
+/**
+ * GET /system/subscriptions (paginated). The API returns nothing unless a status
+ * is named, so a call without one asks for each status and joins the answers.
+ */
+export const getSystemSubscriptions = async (
+  page = 0,
+  size = 20,
+  status?: string
+): Promise<SystemSubscriptionsPagedResponse> => {
+  if (status) return getSubscriptionsWithStatus(page, size, status);
+  const lists = await Promise.all(
+    SUBSCRIPTION_STATUSES.map((s) => getSubscriptionsWithStatus(0, (page + 1) * size, s))
+  );
+  return joinedPage(lists, page, size);
 };
 
 /** GET /system/subscriptions/tenant/{tenantId} */
