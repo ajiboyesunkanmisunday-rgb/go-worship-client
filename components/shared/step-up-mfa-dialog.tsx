@@ -46,6 +46,9 @@ export function StepUpMfaDialog({ challenge, onSuccess, onClose, onError }: Prop
   const [requesting, setRequesting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [tokenId, setTokenId] = useState('');
+  // A verification session can be used once; after any server answer other than
+  // a rejected code, retrying with the same session only returns 401.
+  const [sessionSpent, setSessionSpent] = useState(false);
   const hasBegun = useRef(false);
 
   const begin = async (selected: string) => {
@@ -102,15 +105,24 @@ export function StepUpMfaDialog({ challenge, onSuccess, onClose, onError }: Prop
       toast.success('Action confirmed');
       onSuccess();
     } catch (e) {
-      if (e instanceof ApiError && e.status === 409) {
+      if (!(e instanceof ApiError)) {
+        setError(e instanceof Error ? e.message : 'Invalid code');
+      } else if (e.status === 409) {
+        setSessionSpent(true);
         const msg = (e.body as Record<string, string> | null)?.message ?? '';
         if (onError) {
           onError(msg || 'ILLEGAL_STATE');
         } else {
           setError(msg || 'The action could not be completed. Close this dialog and try again.');
         }
+      } else if (e.status === 401) {
+        setSessionSpent(true);
+        setError('This verification has expired or was already used. Close this dialog and start the action again.');
+      } else if (e.status === 400 || e.status >= 500) {
+        setSessionSpent(true);
+        setError('Your code was accepted, but the server could not apply the change. Nothing was saved. Close this dialog and try again later.');
       } else {
-        setError(e instanceof Error ? e.message : 'Invalid code');
+        setError(e.message);
       }
     } finally {
       setBusy(false);
@@ -168,7 +180,7 @@ export function StepUpMfaDialog({ challenge, onSuccess, onClose, onError }: Prop
         <div className="flex flex-col gap-2">
           <Button
             className="w-full"
-            disabled={busy || code.length < 6}
+            disabled={busy || sessionSpent || code.length < 6}
             onClick={handleVerify}
           >
             {busy ? 'Verifying…' : 'Verify and continue'}
@@ -176,7 +188,7 @@ export function StepUpMfaDialog({ challenge, onSuccess, onClose, onError }: Prop
           <Button
             variant="outline"
             className="w-full"
-            disabled={busy || requesting}
+            disabled={busy || requesting || sessionSpent}
             onClick={() => void handleRequestNew()}
           >
             {requesting ? 'Requesting…' : 'Request a new code'}
