@@ -1,5 +1,6 @@
 'use client';
 
+import { UnavailableNotice } from '@/components/shared/unavailable-notice';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
 import { Upload, Trash2 } from 'lucide-react';
@@ -424,20 +425,19 @@ export default function SystemBrandingPage() {
   const [templates, setTemplates] = useState<TemplateRecord[]>([]);
   const [saving, setSaving] = useState(false);
   const [toggling, setToggling] = useState<string | null>(null);
-  const [backendUnavailable, setBackendUnavailable] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [challenge, setChallenge] = useState<StepUpMfaChallengeResponse | null>(null);
   const [profileReload, setProfileReload] = useState(0);
 
   const reload = useCallback(() => {
     getSystemBranding()
-      .then(setBranding)
-      .catch((err) => {
-        const status = (err as { status?: number }).status;
-        const msg = err instanceof Error ? err.message : '';
-        if (status === 403 || (status !== undefined && status >= 500) || msg.includes('403') || msg.toLowerCase().includes('forbidden')) {
-          setBackendUnavailable(true);
-        }
-      });
+      .then((current) => {
+        setBranding(current);
+        setLoaded(true);
+        setLoadFailed(false);
+      })
+      .catch(() => setLoadFailed(true));
     getSystemBrandingAssets().then(setAssets).catch(() => {});
     getSystemSiteTemplates()
       .then((data) => setTemplates(Array.isArray(data) ? (data as TemplateRecord[]) : []))
@@ -538,14 +538,10 @@ export default function SystemBrandingPage() {
         </p>
       </div>
 
-      {backendUnavailable && (
-        <div className="rounded-[12px] border border-[#f5c842]/40 bg-[#fffbeb] px-6 py-4">
-          <p className="text-[14px] font-semibold text-[#92650a]">Branding API unavailable</p>
-          <p className="mt-1 text-[13px] text-[#92650a]">
-            The backend returned an access error for the branding configuration. Changes cannot be
-            saved until this is resolved. The form below shows the current local state only.
-          </p>
-        </div>
+      {loadFailed && (
+        <UnavailableNotice title="Branding could not be loaded">
+          Saving is turned off so the current settings are not overwritten. Reload the page to try again.
+        </UnavailableNotice>
       )}
 
       {/* Policies section */}
@@ -667,7 +663,7 @@ export default function SystemBrandingPage() {
         <div>
           <button
             type="submit"
-            disabled={saving}
+            disabled={saving || !loaded}
             className="flex h-[42px] items-center rounded-[8px] bg-brand-blue px-6 text-[13px] font-medium text-white hover:opacity-90 disabled:opacity-50"
           >
             {saving ? 'Saving…' : 'Save branding'}

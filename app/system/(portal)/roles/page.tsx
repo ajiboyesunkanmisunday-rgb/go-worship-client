@@ -124,7 +124,7 @@ function RoleDetailDrawer({
       .then(([r, perms]) => {
         setRole(r);
         setAllPerms(perms);
-        // Load role-specific permissions separately — if this fails the drawer still works
+        // A failure here must reach the error state: saving an unloaded set would clear the role.
         return getSystemRolePermissions(roleId)
           .then((rp) => {
             const ids = new Set<string>();
@@ -148,8 +148,7 @@ function RoleDetailDrawer({
               }
             }
             setAssigned(ids);
-          })
-          .catch(() => setAssigned(new Set()));
+          });
       })
       .catch(() => { setLoadError(true); })
       .finally(() => setLoading(false));

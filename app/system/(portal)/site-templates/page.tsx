@@ -69,6 +69,18 @@ function TemplateForm({
   });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const templateId = String(initial?.id ?? initial?.templateId ?? '');
+  const [contentState, setContentState] = useState<'loading' | 'ready' | 'failed'>(initial ? 'loading' : 'ready');
+
+  useEffect(() => {
+    if (!templateId) return;
+    getSystemSiteTemplateContent(templateId)
+      .then((content) => {
+        setForm((p) => ({ ...p, content: JSON.stringify(content, null, 2) }));
+        setContentState('ready');
+      })
+      .catch(() => setContentState('failed'));
+  }, [templateId]);
 
   const f = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
     setForm((p) => ({ ...p, [k]: e.target.value }));
@@ -76,6 +88,10 @@ function TemplateForm({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    if (initial && !form.content.trim()) {
+      setError('Content cannot be empty.');
+      return;
+    }
     setSaving(true);
     let content: unknown = undefined;
     if (form.content.trim()) {
@@ -147,13 +163,18 @@ function TemplateForm({
       </div>
       <div className="flex flex-col gap-1.5">
         <label className="text-[13px] font-medium">Content (JSON)</label>
-        <textarea value={form.content} onChange={f('content')} rows={4} className="rounded-[8px] border border-[#ddd] px-3 py-2.5 text-[12px] font-mono outline-none focus:border-brand-blue resize-y" placeholder={CONTENT_PLACEHOLDER} />
+        <textarea value={form.content} onChange={f('content')} rows={4} disabled={contentState !== 'ready'} className="rounded-[8px] border border-[#ddd] px-3 py-2.5 text-[12px] font-mono outline-none focus:border-brand-blue resize-y disabled:opacity-50" placeholder={contentState === 'loading' ? 'Loading content…' : CONTENT_PLACEHOLDER} />
+        {contentState === 'failed' && (
+          <p role="alert" className="text-[12px] text-red-600">
+            The current content could not be loaded, so this template cannot be saved. Close and try again.
+          </p>
+        )}
       </div>
       <div className="flex items-center gap-3 pt-1">
         <button type="button" onClick={onClose} className="text-[13px] text-brand-gray-500 hover:opacity-70">Cancel</button>
         <button
           type="submit"
-          disabled={saving || !form.name || !form.code || !form.templateType}
+          disabled={saving || contentState !== 'ready' || !form.name || !form.code || !form.templateType}
           className="flex h-[42px] items-center gap-2 rounded-[8px] bg-brand-blue px-5 text-[13px] font-medium text-white disabled:opacity-50"
         >
           {saving ? 'Saving…' : initial ? 'Save Changes' : 'Create Template'}

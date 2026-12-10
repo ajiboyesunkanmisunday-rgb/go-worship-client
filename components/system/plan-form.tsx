@@ -40,6 +40,7 @@ export function PlanForm({ mode, id }: { mode: 'create' | 'edit'; id?: string })
   const [formKey, setFormKey] = useState(0);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [challenge, setChallenge] = useState<StepUpMfaChallengeResponse | null>(null);
+  const [loadState, setLoadState] = useState<'loading' | 'ready' | 'failed'>(isEdit ? 'loading' : 'ready');
 
   useEffect(() => {
     if (!isEdit || !id) return;
@@ -59,8 +60,9 @@ export function PlanForm({ mode, id }: { mode: 'create' | 'edit'; id?: string })
           publicPlan: d.publicPlan === true,
         });
         setFormKey((k) => k + 1);
+        setLoadState('ready');
       })
-      .catch(() => {});
+      .catch(() => setLoadState('failed'));
   }, [isEdit, id]);
 
   const toPlanCode = (name: string) =>
@@ -271,7 +273,13 @@ export function PlanForm({ mode, id }: { mode: 'create' | 'edit'; id?: string })
             </label>
           </div>
 
-          <Button size="lg" type="submit" className="mt-1 h-[52px] w-full">
+          {loadState === 'failed' && (
+            <p role="alert" className="text-[13px] text-[#eb0000]">
+              This plan could not be loaded, so it cannot be saved or deleted. Reload the page to try again.
+            </p>
+          )}
+
+          <Button size="lg" type="submit" className="mt-1 h-[52px] w-full" disabled={loadState !== 'ready'}>
             {isEdit ? 'Update plan' : 'Create plan'}
           </Button>
 
@@ -291,7 +299,8 @@ export function PlanForm({ mode, id }: { mode: 'create' | 'edit'; id?: string })
                   toast.error(e instanceof Error ? e.message : 'Could not delete plan.');
                 }
               }}
-              className="text-[14px] font-semibold text-[#eb0000]"
+              disabled={loadState !== 'ready'}
+              className="text-[14px] font-semibold text-[#eb0000] disabled:opacity-50"
             >
               Delete plan
             </button>
