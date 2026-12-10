@@ -1,5 +1,6 @@
+import { headers } from 'next/headers';
 import { unstable_cache } from 'next/cache';
-import { upstreamFetch, UPSTREAM } from './server';
+import { resolveUpstreamFromHeaders, upstreamFetch, UPSTREAM } from './server';
 
 export type SiteBranding = {
   logoUrl?: string;
@@ -255,3 +256,10 @@ export const fetchSiteContext = unstable_cache(
   ['go-worship-site-context'],
   { revalidate: 60 }
 );
+
+/** Public branding (logo, name, contact details) of the church serving the current request host. */
+export async function fetchRequestBranding(): Promise<SiteBranding | undefined> {
+  const context = await fetchSiteContext(resolveUpstreamFromHeaders(await headers()));
+  return context?.branding;
+}
+

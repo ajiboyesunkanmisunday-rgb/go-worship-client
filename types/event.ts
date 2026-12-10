@@ -9,4 +9,5 @@ export type Event = {
   createdAt: string;
   registered: boolean;
   eventImg: string;
+  description?: string;
 };

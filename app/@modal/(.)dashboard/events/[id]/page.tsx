@@ -1,4 +1,5 @@
 import { EventDetail } from '@/components/events/event-detail';
+import { fetchRequestBranding } from '@/lib/api/bootstrap';
 import { Suspense } from 'react';
 
 type Props = {
@@ -7,10 +8,11 @@ type Props = {
 
 export default async function EventDetailsPageIntercept({ params }: Props) {
   const { id } = await params;
+  const branding = await fetchRequestBranding();
 
   return (
     <Suspense fallback={null}>
-      <EventDetail isIntercepted id={id} />
+      <EventDetail isIntercepted id={id} branding={branding} />
     </Suspense>
   );
 }

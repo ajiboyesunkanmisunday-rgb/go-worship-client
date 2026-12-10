@@ -1,4 +1,5 @@
 import { GivingsDetail } from '@/components/givings/givings-detail';
+import { fetchRequestBranding } from '@/lib/api/bootstrap';
 import { Suspense } from 'react';
 
 type Props = {
@@ -7,10 +8,11 @@ type Props = {
 
 export default async function GivingsDetailPage({ params }: Props) {
   const { id } = await params;
+  const branding = await fetchRequestBranding();
 
   return (
     <Suspense fallback={null}>
-      <GivingsDetail id={id} />
+      <GivingsDetail id={id} branding={branding} />
     </Suspense>
   );
 }

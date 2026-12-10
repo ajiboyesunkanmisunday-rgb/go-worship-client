@@ -76,6 +76,7 @@ export type TenantEvent = {
   createdAt: string;
   recurrenceRootId?: string;
   recurrenceRule?: string;
+  description?: string;
 };
 
 function mapEvent(row: R): TenantEvent {
@@ -92,6 +93,7 @@ function mapEvent(row: R): TenantEvent {
     createdAt: fmtDate(fieldOf(row, ['createdAt', 'createdDate'])),
     recurrenceRootId: fieldOf(row, ['recurrenceRootId']) || undefined,
     recurrenceRule: fieldOf(row, ['recurrenceRule']) || undefined,
+    description: fieldOf(row, ['description']) || undefined,
   };
 }
 

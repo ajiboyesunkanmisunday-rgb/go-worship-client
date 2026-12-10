@@ -2,37 +2,42 @@
 
 import { useMemo, useState, useEffect } from 'react';
 import { SheetPage } from '../ui/sheet-page';
-import Image from 'next/image';
+import { ChurchLetterhead } from '@/components/shared/church-letterhead';
+import type { SiteBranding } from '@/lib/api/bootstrap';
 import { cn, formatCurrency } from '@/lib/utils';
 import { Button } from '../ui/button';
 import { getCustomerPaymentById, receiptUrl, customerDocumentDownloadUrl, type PaymentStatusResponse } from '@/lib/api/customer';
-import { getTenantBranding } from '@/lib/api/tenant';
 
 type Props = {
   isIntercepted?: boolean;
   id: string;
+  branding?: SiteBranding;
 };
 
-export function GivingsDetail({ isIntercepted = false, id }: Props) {
+type LoadState = 'loading' | 'ready' | 'failed';
+
+export function GivingsDetail({ isIntercepted = false, id, branding }: Props) {
   const returnUrl = useMemo(
     () => (isIntercepted ? undefined : '/dashboard/givings'),
     [isIntercepted]
   );
   const [payment, setPayment] = useState<PaymentStatusResponse | null>(null);
-  const [orgName, setOrgName] = useState('');
-  const [orgLocation, setOrgLocation] = useState('');
-  const [orgPhone, setOrgPhone] = useState('');
-  const [orgEmail, setOrgEmail] = useState('');
-  const [orgWeb, setOrgWeb] = useState('');
+  const [loadState, setLoadState] = useState<LoadState>('loading');
 
   useEffect(() => {
-    getTenantBranding().then((b) => {
-      if (b.organizationName) setOrgName(b.organizationName);
-    }).catch(() => {});
-  }, []);
-
-  useEffect(() => {
-    getCustomerPaymentById(id).then(setPayment).catch(() => {});
+    let live = true;
+    getCustomerPaymentById(id)
+      .then((value) => {
+        if (!live) return;
+        setPayment(value);
+        setLoadState('ready');
+      })
+      .catch(() => {
+        if (live) setLoadState('failed');
+      });
+    return () => {
+      live = false;
+    };
   }, [id]);
 
   const amount = payment?.amount ?? 0;
@@ -64,40 +69,19 @@ export function GivingsDetail({ isIntercepted = false, id }: Props) {
             'px-6 pt-[50px] md:pt-[80px] md:px-[60px] pb-6'
           )}
         >
-          <Image
-            src="/Layer_1.svg"
-            alt="Church Logo"
-            width={174}
-            height={30.72}
-            className="shrink-0 aspect-174/30.72 w-[146px] md:w-[174px]"
-          />
+          <ChurchLetterhead branding={branding} showContact />
 
-          <div className="w-full flex flex-col justify-start items-start gap-0 leading-[143%] tracking-[0%]">
-            <span className="font-bold">{orgName}</span>
-            <span>{orgLocation}</span>
-            <a
-              href={`tel:${orgPhone}`}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {orgPhone}
-            </a>
-            <a
-              href={`mailto:${orgEmail}`}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {orgEmail}
-            </a>
-            <a
-              href={`https://${orgWeb}`}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {orgWeb}
-            </a>
-          </div>
+          {loadState === 'loading' && (
+            <p role="status" className="py-10 text-brand-gray-500">Loading your receipt…</p>
+          )}
+          {loadState === 'failed' && (
+            <p role="alert" className="py-10 text-center text-[#e53e3e]">
+              This receipt could not be loaded. Close it and open it again from your giving history.
+            </p>
+          )}
 
+          {loadState === 'ready' && (
+          <>
           <div className="w-full flex flex-col justify-start items-end">
             <span className="text-[#243F84] font-bold md:text-[18px]">
               Donor Information
@@ -201,6 +185,9 @@ export function GivingsDetail({ isIntercepted = false, id }: Props) {
               </Button>
             )}
           </div>
+
+          </>
+          )}
 
           <p className="w-full max-w-[339px] text-[14px] text-center font-light leading-[100%] tracking-[0%]">
             Thank you for your generous giving. Your support helps us continue
