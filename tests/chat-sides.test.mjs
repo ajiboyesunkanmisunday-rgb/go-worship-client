@@ -28,7 +28,15 @@ test('opening a conversation marks its messages as read', () => {
 test('every chat page can go from a conversation back to the list on a phone', () => {
   const stuck = sources.filter((file) => {
     const source = readFileSync(file, 'utf8');
-    return file.startsWith('app') && /\bgetInAppConversation\(/.test(source) && !source.includes('<ChatBackButton');
+    // The floating chat window has its own way back.
+    if (file.endsWith('floating-chat-dock.tsx')) return false;
+    return /\bgetInAppConversation\(/.test(source) && !source.includes('<ChatBackButton');
   });
   assert.deepEqual(stuck, []);
+});
+
+test('every portal shows message conversations on its Messages page', () => {
+  const pages = ['app/system/(portal)/messages', 'app/ministry/(portal)/messages', 'app/dashboard/messages'];
+  const without = pages.filter((dir) => !readFileSync(join(dir, 'page.tsx'), 'utf8').includes('<MessagesScreen'));
+  assert.deepEqual(without, []);
 });
