@@ -15,10 +15,11 @@ export type HistoryScope = 'system' | 'tenant' | 'customer';
 type ExportFormat = 'csv' | 'pdf';
 type TenantFocus = { id: string; name: string };
 
-const PATHS: Record<HistoryScope, string> = {
-  system: '/system/subscriptions/history',
-  tenant: '/tenant/billing/subscription/history',
-  customer: '/customer/payments/contributions',
+/** Member accounts use the first address; guest sign-ins are refused there and use the second. */
+const PATHS: Record<HistoryScope, string[]> = {
+  system: ['/system/subscriptions/history'],
+  tenant: ['/tenant/billing/subscription/history'],
+  customer: ['/customer/payments/contributions', '/guest/contributions'],
 };
 
 const POSITIVE_STATUS = ['ACTIVE', 'PAID', 'RECEIVED'];
@@ -47,12 +48,13 @@ export function FinancialHistory({ scope }: { scope: HistoryScope }) {
   const [exportError, setExportError] = useState('');
   const [exporting, setExporting] = useState<ExportFormat | null>(null);
   const [reload, setReload] = useState(0);
+  const [candidateIndex, setCandidateIndex] = useState(0);
 
   const catalog = scope === 'system' && !tenant;
   const path =
     scope === 'system' && tenant
       ? `/system/subscriptions/tenant/${encodeURIComponent(tenant.id)}/history`
-      : PATHS[scope];
+      : PATHS[scope][candidateIndex];
   const title = catalog
     ? 'Tenant subscriptions'
     : scope === 'customer'
@@ -82,11 +84,15 @@ export function FinancialHistory({ scope }: { scope: HistoryScope }) {
       })
       .catch((e: unknown) => {
         if (controller.signal.aborted) return;
+        if (isUnavailableError(e) && candidateIndex + 1 < PATHS[scope].length) {
+          setCandidateIndex(candidateIndex + 1);
+          return;
+        }
         if (isUnavailableError(e)) setUnavailable(true);
         else setError(e instanceof Error ? e.message : 'Could not load the history.');
       });
     return () => controller.abort();
-  }, [path, page, pageSize]);
+  }, [path, page, pageSize, candidateIndex, scope]);
 
   useEffect(() => load(), [load, reload]);
 

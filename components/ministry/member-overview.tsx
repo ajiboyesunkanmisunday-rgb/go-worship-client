@@ -207,6 +207,14 @@ export function MemberOverview({ id }: { id?: string }) {
           >
             Edit Member
           </Button>
+          <Button
+            size="lg"
+            variant="outline"
+            className="h-[52px] w-full"
+            onClick={() => router.push(`${back}/${userId}/contributions`)}
+          >
+            Contributions
+          </Button>
           <ActionsMenu items={actions} />
           <Button asChild size="lg" variant="outline" className="h-[52px] w-full">
             <button type="button" onClick={() => router.push(back)}>

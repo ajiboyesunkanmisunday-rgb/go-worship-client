@@ -25,6 +25,12 @@ export default function GivingsPage() {
 
         <div className="flex flex-wrap gap-2">
           <Link
+            href="/dashboard/givings/contributions"
+            className="flex h-9 items-center rounded-full border border-brand-blue px-5 text-[13px] font-medium text-brand-blue no-underline hover:bg-[#f4f7ff]"
+          >
+            Contribution details
+          </Link>
+          <Link
             href="/dashboard/givings/history"
             className="flex h-9 items-center rounded-full border border-brand-blue px-5 text-[13px] font-medium text-brand-blue no-underline hover:bg-[#f4f7ff]"
           >
