@@ -11,12 +11,11 @@ import {
   UPSTREAM,
   UPSTREAM_DIRECT,
   clearSessionCookies,
-  readJson,
   resolveEffectiveUpstream,
   resolveUpstreamFromHeaders,
   setSessionCookies,
-  upstreamFetch,
 } from '@/lib/api/server';
+import { renewSession, type TokenPair } from '@/lib/api/session-renewal';
 
 /**
  * BFF proxy to the Go-Worship backend.
@@ -118,28 +117,6 @@ function directHttpFetch(
   });
 }
 
-/** Trades the refresh cookie for a new token pair. Returns null on failure. */
-async function refresh(refreshToken: string, upstreamBase: string) {
-  try {
-    const res = await upstreamFetch(
-      '/auth/refresh',
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ refreshToken }),
-      },
-      upstreamBase
-    );
-    if (!res.ok) return null;
-    const data = await readJson(res);
-    const accessToken = data?.accessToken ?? data?.token;
-    if (!accessToken) return null;
-    return { accessToken, refreshToken: data?.refreshToken ?? refreshToken };
-  } catch {
-    return null;
-  }
-}
-
 async function proxy(req: NextRequest, path: string[]) {
   const jar = await cookies();
   const search = req.nextUrl.search ?? '';
@@ -207,39 +184,55 @@ async function proxy(req: NextRequest, path: string[]) {
       : await req.text()
     : undefined;
 
-  const send = (token?: string): Promise<Response> => {
+  const bypassesNginx = effectiveUpstream === UPSTREAM_DIRECT && UPSTREAM_DIRECT !== UPSTREAM;
+
+  // Node's fetch() replaces the Host header, and the API answers
+  // TENANT_DOMAIN_NOT_FOUND to its container name, so direct calls use http.request().
+  const dispatch = (
+    target: string,
+    method: string,
+    headers: Headers,
+    payload: string | ArrayBuffer | undefined,
+  ): Promise<Response> =>
+    bypassesNginx
+      ? directHttpFetch(target, method, headers, payload)
+      : fetch(target, {
+          method,
+          headers,
+          body: payload || undefined,
+          redirect: 'manual',
+          cache: 'no-store',
+          signal: AbortSignal.timeout(29000),
+        });
+
+  const send = (token?: string) => {
     const headers = new Headers(inbound);
     if (token) headers.set('Authorization', `Bearer ${token}`);
+    return dispatch(url, req.method, headers, body);
+  };
 
-    // UPSTREAM_DIRECT bypasses NGINX by calling the Docker-network address
-    // (http://go-worship-api:8585) directly. Node.js global fetch() treats Host
-    // as a forbidden header and ignores our explicit Host: api.go-worship.com,
-    // sending go-worship-api:8585 instead — an unregistered hostname that makes
-    // the backend return TENANT_DOMAIN_NOT_FOUND. http.request() does not apply
-    // the forbidden-header restriction, so the Host we set above reaches the server.
-    if (effectiveUpstream === UPSTREAM_DIRECT && UPSTREAM_DIRECT !== UPSTREAM) {
-      return directHttpFetch(url, req.method, headers, body);
-    }
-
-    return fetch(url, {
-      method: req.method,
+  const exchange = (refreshToken: string) => {
+    const headers = new Headers(inbound);
+    headers.delete('authorization');
+    headers.set('Accept', 'application/json');
+    headers.set('Content-Type', 'application/json');
+    return dispatch(
+      `${effectiveUpstream}${API_PREFIX}/auth/refresh`,
+      'POST',
       headers,
-      body: body || undefined,
-      redirect: 'manual',
-      cache: 'no-store',
-      signal: AbortSignal.timeout(29000),
-    });
+      JSON.stringify({ refreshToken }),
+    );
   };
 
   const refreshTok = jar.get(REFRESH_COOKIE)?.value;
-  let renewed: { accessToken: string; refreshToken: string } | null = null;
+  let renewed: TokenPair | null = null;
   let upstream: Response;
 
   try {
     upstream = await send(jar.get(ACCESS_COOKIE)?.value);
 
     if (upstream.status === 401 && refreshTok && !isMfaPath) {
-      renewed = await refresh(refreshTok, effectiveUpstream);
+      renewed = await renewSession(refreshTok, () => exchange(refreshTok));
       if (renewed) upstream = await send(renewed.accessToken);
     }
   } catch (err) {

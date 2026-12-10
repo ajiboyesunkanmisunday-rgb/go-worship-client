@@ -4,14 +4,16 @@ import { NextRequest, NextResponse } from 'next/server';
  * Route-protection middleware.
  *
  * Rules:
- *  1. Protected portal routes → redirect to their login page when the session
- *     cookie is absent.
+ *  1. Protected portal routes → redirect to their login page when both session
+ *     cookies are absent. The access cookie lapses first, and the page's first
+ *     API call renews it from the refresh cookie.
  *  2. Login / auth pages → redirect to the appropriate dashboard when the user
  *     already has a valid session cookie (avoids double login).
  *  3. BFF routes (/bff/*) and public assets pass through unconditionally.
  */
 
 const ACCESS_COOKIE = 'gw_access';
+const REFRESH_COOKIE = 'gw_refresh';
 
 /** Each portal: { prefix, login, home } */
 const PORTALS = [
@@ -91,7 +93,7 @@ export default function proxy(req: NextRequest) {
   }
 
   // ── Unauthenticated user hitting a protected portal route ─────────────────
-  if (!hasSession) {
+  if (!hasSession && !req.cookies.get(REFRESH_COOKIE)?.value) {
     const portal = PORTALS.find(
       (p) => pathname === p.prefix ||
              pathname.startsWith(p.prefix + '/') &&

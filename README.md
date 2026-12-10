@@ -15,6 +15,7 @@ Next.js 16 App Router front end for the Go Worship platform. Runs as a BFF-proxi
 cp .env.example .env.local   # fill in API_TENANT_ID and LOGIN_HMAC_SECRET
 pnpm install
 pnpm dev                     # http://localhost:3000
+pnpm test                    # unit tests (Node 22.18 or later)
 ```
 
 Type-check and lint:
