@@ -691,6 +691,12 @@ export async function getSystemRoles(): Promise<SystemRole[]> {
 export const getSystemRole = (id: string) =>
   api.get<SystemRole>(`/system/roles/${encodeURIComponent(id)}`);
 
+/** PUT /system/roles/{id}. The API replaces every field, so send the unchanged ones too. */
+export const updateSystemRole = (
+  id: string,
+  payload: Pick<SystemRole, 'name' | 'description' | 'priority' | 'defaultForNewUsers' | 'active'>
+) => api.put<SystemRole>(`/system/roles/${encodeURIComponent(id)}`, payload);
+
 /** GET /system/roles/{id}/permissions */
 export const getSystemRolePermissions = (id: string) =>
   api.get<{ permissionIds?: string[]; permissions?: SystemPermission[]; [key: string]: unknown }>(

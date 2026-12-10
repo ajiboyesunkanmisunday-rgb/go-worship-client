@@ -3,13 +3,14 @@
 import { useState, useEffect, useCallback } from 'react';
 import { SmartTable, type SmartRow } from '@/components/shared/smart-table';
 import { cn } from '@/lib/utils';
-import { Check, ChevronRight, ClipboardList, Loader2, ShieldCheck, X } from 'lucide-react';
+import { ChevronRight, ClipboardList, Loader2, ShieldCheck, X } from 'lucide-react';
 import * as Dialog from '@radix-ui/react-dialog';
 import {
   getSystemRoles,
   getSystemPermissions,
   getSystemRole,
   getSystemRolePermissions,
+  updateSystemRole,
   updateSystemRolePermissions,
   getSystemPermissionById,
   getSystemPermissionByCode,
@@ -19,6 +20,7 @@ import {
   type SystemPermission,
 } from '@/lib/api/system';
 import { useLoad } from '@/lib/api/use-load';
+import { assignablePermissions } from '@/lib/api/role-permissions';
 import { LoadError } from '@/components/shared/load-error';
 import { toast } from 'sonner';
 import { StepUpMfaDialog, isStepUpChallenge, type StepUpMfaChallengeResponse } from '@/components/shared/step-up-mfa-dialog';
@@ -91,16 +93,20 @@ function RoleDetailDrawer({
   preloadedRole,
   open,
   onClose,
+  onSaved,
 }: {
   roleId: string | null;
   preloadedRole?: SystemRole | null;
   open: boolean;
   onClose: () => void;
+  onSaved: () => void;
 }) {
   const [role, setRole] = useState<SystemRole | null>(null);
   const [allPerms, setAllPerms] = useState<SystemPermission[]>([]);
   const [assigned, setAssigned] = useState<Set<string>>(new Set());
+  const [saved, setSaved] = useState<Set<string>>(new Set());
   const [editing, setEditing] = useState(false);
+  const [details, setDetails] = useState<{ name: string; description: string } | null>(null);
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState(false);
@@ -143,6 +149,7 @@ function RoleDetailDrawer({
               }
             }
             setAssigned(ids);
+            setSaved(ids);
           });
       })
       .catch(() => { setLoadError(true); })
@@ -151,7 +158,7 @@ function RoleDetailDrawer({
 
   useEffect(() => {
     if (open) load();
-    else { setRole(null); setEditing(false); setAssigned(new Set()); setLoadError(false); }
+    else { setRole(null); setEditing(false); setDetails(null); setAssigned(new Set()); setLoadError(false); }
   }, [open, load]);
 
   const togglePerm = (permId: string) => {
@@ -163,15 +170,24 @@ function RoleDetailDrawer({
     });
   };
 
-  const handleSave = async () => {
-    if (!roleId) return;
+  const assignable = assignablePermissions(allPerms, role?.authorityScope);
+  // Removing a permission from this role could leave nobody able to restore it.
+  const locked = role?.code === 'SUPER_SYSTEM_ADMIN';
+
+  const finishSave = () => {
+    setEditing(false);
+    setDetails(null);
+    onSaved();
+    load();
+  };
+
+  const save = async (request: () => Promise<unknown>, successMessage: string) => {
     setSaving(true);
     try {
-      const result = await updateSystemRolePermissions(roleId, { permissionIds: [...assigned] });
+      const result = await request();
       if (isStepUpChallenge(result)) { setChallenge(result); return; }
-      toast.success('Role permissions updated.');
-      setEditing(false);
-      load();
+      toast.success(successMessage);
+      finishSave();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Save failed.');
     } finally {
@@ -179,7 +195,34 @@ function RoleDetailDrawer({
     }
   };
 
-  const grouped = allPerms.reduce<Record<string, SystemPermission[]>>((acc, p) => {
+  const savePermissions = () => {
+    if (!roleId) return;
+    const permissionIds = assignable.map((p) => String(p.id)).filter((id) => assigned.has(id));
+    void save(() => updateSystemRolePermissions(roleId, { permissionIds }), 'Role permissions updated.');
+  };
+
+  const saveDetails = () => {
+    if (!roleId || !role || !details) return;
+    void save(
+      () =>
+        updateSystemRole(roleId, {
+          name: details.name.trim(),
+          description: details.description.trim(),
+          priority: role.priority,
+          defaultForNewUsers: role.defaultForNewUsers,
+          active: role.active,
+        }),
+      'Role details updated.'
+    );
+  };
+
+  const cancelEditing = () => {
+    setAssigned(saved);
+    setEditing(false);
+    setDetails(null);
+  };
+
+  const grouped = assignable.reduce<Record<string, SystemPermission[]>>((acc, p) => {
     const cat = String(p.resource ?? 'Other');
     (acc[cat] ??= []).push(p);
     return acc;
@@ -228,18 +271,48 @@ function RoleDetailDrawer({
               </div>
             ) : (
               <div className="flex flex-1 flex-col gap-0 overflow-y-auto px-6 py-5">
-                <div className="mb-4 flex flex-col gap-2">
-                  <InfoRow label="Code" value={String(role?.code ?? '')} />
-                  <InfoRow label="Scope" value={String(role?.authorityScope ?? '')} />
-                  <InfoRow label="Authority" value={String(role?.authority ?? '')} />
-                  <InfoRow label="Role type" value={String(role?.roleType ?? '')} />
-                  <InfoRow label="Status" value={activeLabel(role?.active)} />
-                </div>
+                {details ? (
+                  <div className="mb-4 flex flex-col gap-3">
+                    <label className="flex flex-col gap-1.5 text-[13px] font-medium text-[#333]">
+                      Name
+                      <input
+                        value={details.name}
+                        maxLength={150}
+                        onChange={(e) => setDetails({ ...details, name: e.target.value })}
+                        className="h-[40px] rounded-[8px] border border-[#ddd] px-3 font-normal outline-none focus:border-brand-blue"
+                      />
+                    </label>
+                    <label className="flex flex-col gap-1.5 text-[13px] font-medium text-[#333]">
+                      Description
+                      <textarea
+                        value={details.description}
+                        maxLength={500}
+                        rows={3}
+                        onChange={(e) => setDetails({ ...details, description: e.target.value })}
+                        className="rounded-[8px] border border-[#ddd] px-3 py-2 font-normal outline-none focus:border-brand-blue"
+                      />
+                    </label>
+                  </div>
+                ) : (
+                  <div className="mb-4 flex flex-col gap-2">
+                    <InfoRow label="Code" value={String(role?.code ?? '')} />
+                    <InfoRow label="Scope" value={String(role?.authorityScope ?? '')} />
+                    <InfoRow label="Authority" value={String(role?.authority ?? '')} />
+                    <InfoRow label="Role type" value={String(role?.roleType ?? '')} />
+                    <InfoRow label="Status" value={activeLabel(role?.active)} />
+                  </div>
+                )}
 
                 <p className="mt-4 text-[13px] font-semibold text-[#333]">
                   Permissions
                   {editing && <span className="ml-2 text-[11px] font-normal text-brand-gray-500">(check to assign)</span>}
                 </p>
+                {locked && (
+                  <p className="mt-1 text-[12px] text-brand-gray-500">
+                    These permissions are locked so that you cannot lose access to the platform.
+                    Choose another role to change what it can do.
+                  </p>
+                )}
 
                 {Object.entries(grouped).map(([cat, perms]) => (
                   <div key={cat} className="mt-3">
@@ -254,22 +327,17 @@ function RoleDetailDrawer({
                           <label
                             key={pid}
                             className={cn(
-                              'flex cursor-pointer items-start gap-3 rounded-[8px] px-3 py-2.5 transition-colors',
-                              editing ? 'hover:bg-[#f4f7ff]' : 'cursor-default',
-                              checked && !editing ? 'bg-[#f4f7ff]' : ''
+                              'flex items-start gap-3 rounded-[8px] px-3 py-2.5 transition-colors',
+                              editing ? 'cursor-pointer hover:bg-[#f4f7ff]' : checked && 'bg-[#f4f7ff]'
                             )}
                           >
-                            <span
-                              className={cn(
-                                'mt-0.5 flex size-4 shrink-0 items-center justify-center rounded border',
-                                checked
-                                  ? 'border-brand-blue bg-brand-blue'
-                                  : 'border-[#ccc] bg-white'
-                              )}
-                              onClick={() => editing && togglePerm(pid)}
-                            >
-                              {checked && <Check className="size-2.5 text-white" />}
-                            </span>
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              disabled={!editing}
+                              onChange={() => togglePerm(pid)}
+                              className="mt-0.5 size-4 shrink-0 accent-brand-blue"
+                            />
                             <span className="flex flex-col">
                               <span className="text-[13px] font-medium text-[#333]">{p.name ?? p.code}</span>
                               {p.description && (
@@ -285,39 +353,49 @@ function RoleDetailDrawer({
               </div>
             )}
 
-            <div className="flex items-center justify-between border-t border-[#eee] px-6 py-4">
-              {editing ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => setEditing(false)}
-                    className="text-[13px] text-brand-gray-500 hover:opacity-70"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    disabled={saving}
-                    onClick={() => void handleSave()}
-                    className="flex h-[38px] items-center gap-2 rounded-[8px] bg-brand-blue px-5 text-[13px] font-medium text-white disabled:opacity-50"
-                  >
-                    {saving && <Loader2 className="size-4 animate-spin" />}
-                    {saving ? 'Saving…' : 'Save permission assignments'}
-                  </button>
-                </>
-              ) : (
-                <>
-                  <span />
-                  <button
-                    type="button"
-                    onClick={() => setEditing(true)}
-                    className="flex h-[38px] items-center gap-2 rounded-[8px] bg-brand-blue px-5 text-[13px] font-medium text-white"
-                  >
-                    Edit permissions <ChevronRight className="size-4" />
-                  </button>
-                </>
-              )}
-            </div>
+            {!loading && !loadError && (
+              <div className="flex items-center justify-between gap-3 border-t border-[#eee] px-6 py-4">
+                {editing || details ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={cancelEditing}
+                      className="text-[13px] text-brand-gray-500 hover:opacity-70"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      disabled={saving || (details !== null && !details.name.trim())}
+                      onClick={details ? saveDetails : savePermissions}
+                      className="flex h-[38px] items-center gap-2 rounded-[8px] bg-brand-blue px-5 text-[13px] font-medium text-white disabled:opacity-50"
+                    >
+                      {saving && <Loader2 className="size-4 animate-spin" />}
+                      {saving ? 'Saving…' : details ? 'Save details' : 'Save permission assignments'}
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setDetails({ name: role?.name ?? '', description: role?.description ?? '' })}
+                      className="h-[38px] rounded-[8px] border border-[#ddd] px-4 text-[13px] font-medium text-[#333] hover:bg-[#f5f5f5]"
+                    >
+                      Edit name and description
+                    </button>
+                    {!locked && (
+                      <button
+                        type="button"
+                        onClick={() => setEditing(true)}
+                        className="flex h-[38px] items-center gap-2 rounded-[8px] bg-brand-blue px-5 text-[13px] font-medium text-white"
+                      >
+                        Edit permissions <ChevronRight className="size-4" />
+                      </button>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>
@@ -325,7 +403,7 @@ function RoleDetailDrawer({
       {challenge && (
         <StepUpMfaDialog
           challenge={challenge}
-          onSuccess={() => { setChallenge(null); setEditing(false); load(); }}
+          onSuccess={() => { setChallenge(null); finishSave(); }}
           onClose={() => setChallenge(null)}
         />
       )}
@@ -554,6 +632,7 @@ export default function SystemRolesPage() {
         preloadedRole={roleList.data?.find((r) => String(r.id ?? r.code ?? '') === selectedRoleId) ?? null}
         open={roleDrawerOpen}
         onClose={() => setRoleDrawerOpen(false)}
+        onSaved={roleList.reload}
       />
 
       <PermDetailModal
