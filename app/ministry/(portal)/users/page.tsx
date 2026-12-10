@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Search, UserPlus } from 'lucide-react';
 import { getTenantMembers, type TenantMember } from '@/lib/api/tenant';
@@ -50,12 +51,12 @@ export default function MinistryUsersPage() {
             className="h-[40px] w-full rounded-[8px] border border-[#EDEDED] bg-white pl-9 pr-3 text-[13px] outline-none focus:border-brand-blue"
           />
         </div>
-        <button
-          type="button"
-          className="flex h-[40px] items-center gap-2 rounded-[8px] bg-brand-blue px-4 text-[13px] font-medium text-white hover:opacity-90"
+        <Link
+          href="/ministry/users/invite"
+          className="flex h-[40px] items-center gap-2 rounded-[8px] bg-brand-blue px-4 text-[13px] font-medium text-white no-underline hover:opacity-90"
         >
           <UserPlus className="size-4" /> Invite user
-        </button>
+        </Link>
       </div>
 
       <div className="rounded-[14px] bg-white">

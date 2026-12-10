@@ -1213,6 +1213,8 @@ export type TenantRole = {
   name?: string;
   description?: string;
   type?: string;
+  active?: boolean;
+  authorityScope?: string;
 };
 
 /** GET /tenant/admin/roles */
@@ -1702,4 +1704,18 @@ export const saveVisitorFollowUp = (body: VisitorFollowUpBody, id?: string) =>
   id
     ? api.put<unknown>(`/tenant/visitor-follow-ups/${encodeURIComponent(id)}`, body)
     : api.post<unknown>('/tenant/visitor-follow-ups', body);
+
+/* -------- Staff invitations (/tenant/admin/users/staff) --------------------- */
+
+export type StaffInvitePayload = {
+  email: string;
+  username: string;
+  displayName: string;
+  phone: string;
+  roleCode: string;
+};
+
+/** POST /tenant/admin/users/staff. A step-up challenge can come back instead of the result. */
+export const inviteTenantStaff = (payload: StaffInvitePayload) =>
+  api.post<unknown>('/tenant/admin/users/staff', payload);
 
