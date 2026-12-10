@@ -6,6 +6,7 @@ import { FileText, ExternalLink, Eye, EyeOff } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { getSystemSitePages, updateSystemSitePage, type SitePageView } from '@/lib/api/system';
 import { toast } from 'sonner';
+import { UnavailableNotice } from '@/components/shared/unavailable-notice';
 
 type PageKind = { slug: string; label: string };
 
@@ -80,12 +81,9 @@ export default function SystemSitePagesPage() {
       )}
 
       {unavailable && (
-        <div className="rounded-[12px] border border-[#f5c842]/40 bg-[#fffbeb] px-6 py-4">
-          <p className="text-[14px] font-semibold text-[#92650a]">Website information is not available yet</p>
-          <p className="mt-1 text-[13px] text-[#92650a]">
-            The platform API running on this server does not include site pages, so they cannot be viewed or edited here.
-          </p>
-        </div>
+        <UnavailableNotice title="Website information is not available yet">
+          The platform API running on this server does not include site pages, so they cannot be viewed or edited here.
+        </UnavailableNotice>
       )}
 
       <div className={cn('grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3', unavailable && 'hidden')}>

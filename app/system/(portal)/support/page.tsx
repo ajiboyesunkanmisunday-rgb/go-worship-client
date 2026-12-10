@@ -24,6 +24,7 @@ import {
   type SupportTicket,
 } from '@/lib/api/system';
 import { toast } from 'sonner';
+import { UnavailableNotice } from '@/components/shared/unavailable-notice';
 
 /**
  * System → Support Management (778:38441). A 3-column support desk:
@@ -152,12 +153,9 @@ export default function SystemSupportPage() {
       <h1 className="text-[26px] font-bold lg:text-[32px]">Support Management</h1>
 
       {ticketsUnavailable && (
-        <div className="rounded-[12px] border border-[#f5c842]/40 bg-[#fffbeb] px-6 py-4">
-          <p className="text-[14px] font-semibold text-[#92650a]">Support tickets not yet available</p>
-          <p className="mt-1 text-[13px] text-[#92650a]">
-            The backend support tickets API has not been enabled. Contact the backend team to activate this feature.
-          </p>
-        </div>
+        <UnavailableNotice title="Support tickets not yet available">
+          The platform API running on this server does not include support tickets, so they cannot be viewed here.
+        </UnavailableNotice>
       )}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[300px_1fr_300px]">

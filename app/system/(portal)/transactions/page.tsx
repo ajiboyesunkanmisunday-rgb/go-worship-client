@@ -8,6 +8,7 @@ import Link from 'next/link';
 import { useState, useEffect } from 'react';
 import { getUnifiedDashboard } from '@/lib/api/dashboard';
 import { getSystemSubscriptions, type SystemSubscription } from '@/lib/api/system';
+import { UnavailableNotice } from '@/components/shared/unavailable-notice';
 
 const STATUS: Record<string, string> = {
   Success: 'bg-[#e7f7ee] text-[#34a853]',
@@ -128,12 +129,9 @@ export default function SystemTransactionsPage() {
       </div>
 
       {subscriptionsFailed && (
-        <div className="rounded-[12px] border border-[#f5c842]/40 bg-[#fffbeb] px-6 py-4">
-          <p className="text-[14px] font-semibold text-[#92650a]">Transaction history is not available yet</p>
-          <p className="mt-1 text-[13px] text-[#92650a]">
-            The platform API running on this server does not include the transaction list, so the figures below are not shown.
-          </p>
-        </div>
+        <UnavailableNotice title="Transaction history is not available yet">
+          The platform API running on this server does not include the transaction list, so the figures below are not shown.
+        </UnavailableNotice>
       )}
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
