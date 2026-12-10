@@ -15,11 +15,12 @@ import { toast } from 'sonner';
 
 const ASSET_SLOTS = [
   { category: 'OG_IMAGE', label: 'Landing page image', hint: 'Open Graph preview image' },
+  { category: 'LOGIN_BACKGROUND', label: 'Sign-in background', hint: 'Background image shown on the sign-in screen' },
   { category: 'LOGO', label: 'Primary logo', hint: 'Main brand logo on light backgrounds' },
-  { category: 'PRIMARY_LOGO', label: 'Logo on dark backgrounds', hint: 'Inverted or light logo variant' },
-  { category: 'HEADER_LOGO', label: 'Header logo', hint: 'Shown in the top navigation bar' },
+  { category: 'LOGO_DARK', label: 'Logo on dark backgrounds', hint: 'Inverted or light logo variant' },
+  { category: 'LOGO_MARK', label: 'Logo mark', hint: 'Compact mark or symbol version of the logo' },
   { category: 'FAVICON', label: 'Browser favicon', hint: 'Small icon shown in browser tabs' },
-  { category: 'ICON', label: 'App icon', hint: 'Apple touch icon and home screen icon' },
+  { category: 'APPLE_TOUCH_ICON', label: 'Apple touch icon', hint: 'Home screen icon for iOS and Android devices' },
 ];
 
 function AssetSlot({
