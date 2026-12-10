@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { readJson, resolveUpstreamFromHeaders, upstreamFetch } from '@/lib/api/server';
-import { churchSignInHeaders, readChurchSignIn } from '@/lib/api/church-sign-in';
+import { readSignInChurch } from '@/lib/api/church-sign-in';
 
 /**
  * Login-MFA: arm a challenge for the given factor.
@@ -31,6 +31,7 @@ export async function POST(req: NextRequest) {
   }
 
   const upstreamBase = resolveUpstreamFromHeaders(req.headers);
+  const church = readSignInChurch(req);
   let upstream: Response;
   try {
     upstream = await upstreamFetch(
@@ -40,7 +41,7 @@ export async function POST(req: NextRequest) {
         headers: {
           'Content-Type': 'application/json',
           Accept: 'application/json',
-          ...churchSignInHeaders(readChurchSignIn(req)),
+          ...(church ? { 'X-Tenant-Id': church } : {}),
         },
         body: JSON.stringify({ mfaSessionId, method }),
       },
