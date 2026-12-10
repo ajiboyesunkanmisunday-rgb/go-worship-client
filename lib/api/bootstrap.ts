@@ -89,6 +89,7 @@ export type SiteContext = {
   pages?: SiteTemplatePage[];
   design?: TemplateDesign;
   templateText?: TemplateText;
+  enquiriesEnabled?: boolean;
 };
 
 type R = Record<string, unknown>;
@@ -228,6 +229,7 @@ async function _fetchSiteContextRaw(upstreamBase: string): Promise<SiteContext |
       },
       navigation: nav.length ? nav : undefined,
       pages,
+      enquiriesEnabled: account.enquiriesEnabled !== false,
       design: templateDesign(tmpl),
       templateText: templateText(tmpl, orgName, contextType === 'SYSTEM_OWNER' ? 'platform' : 'church'),
       platformLanding: platFeatures.length

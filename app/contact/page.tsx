@@ -88,7 +88,18 @@ export default async function ContactPage() {
           )}
 
           <div className="rounded-[20px] bg-white p-8 shadow-sm">
-            <ContactForm />
+            {context?.enquiriesEnabled === false ? (
+              <>
+                <h2 className="text-[28px] font-bold -tracking-[0.02em] text-[#111]">
+                  Online messages are switched off
+                </h2>
+                <p className="mt-2 text-[14px] leading-relaxed text-brand-gray-500">
+                  {hasContactDetails ? 'Please use the contact details on this page.' : 'Please check back later.'}
+                </p>
+              </>
+            ) : (
+              <ContactForm />
+            )}
           </div>
         </div>
       </main>
