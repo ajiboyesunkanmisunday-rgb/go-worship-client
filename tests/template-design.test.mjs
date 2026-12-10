@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { templateDesign, templateText } from '../lib/api/template-design.ts';
+import { templateDesign, templateText, themeColours } from '../lib/api/template-design.ts';
 
 test('reads the layout, colours, font and corners of a design', () => {
   const design = templateDesign({
@@ -59,4 +59,16 @@ test('takes the wording written for whoever owns the site', () => {
 
   assert.equal(templateText(content, 'x', 'platform').title, 'For platforms');
   assert.equal(templateText(content, 'x', 'church').title, 'For churches');
+});
+
+test('uses the colours of a designed template and the brand colours otherwise', () => {
+  const brand = { primaryColor: '#111111', accentColor: '#222222' };
+  const designed = { layout: 'studio', primary: '#162c4d', accent: '#d9ac64' };
+
+  assert.deepEqual(themeColours(designed, brand), { primary: '#162c4d', accent: '#d9ac64' });
+  assert.deepEqual(themeColours({ ...designed, layout: 'classic' }, brand), {
+    primary: '#111111',
+    accent: '#222222',
+  });
+  assert.deepEqual(themeColours(undefined, undefined), { primary: '#263C87', accent: '#FAA320' });
 });

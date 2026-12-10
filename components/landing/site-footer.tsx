@@ -1,8 +1,10 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import type { SiteContext } from '@/lib/api/bootstrap';
+import { ArrowRight, Mail, MapPin, Phone } from 'lucide-react';
+import type { SiteContext, SiteNavItem } from '@/lib/api/bootstrap';
+import { themeColours } from '@/lib/api/template-design';
 
-const LEGAL_LINKS = [
+const HELP_LINKS = [
   { label: 'Support', route: '/support' },
   { label: 'Terms', route: '/terms' },
   { label: 'Privacy', route: '/privacy' },
@@ -13,88 +15,172 @@ const DEFAULT_LINKS = [
   { label: 'Documentation', route: '/documentation' },
 ];
 
+const accentIcon = 'mt-0.5 size-4 shrink-0 text-[var(--footer-accent)]';
+
+function LinkColumn({ title, links }: { title: string; links: SiteNavItem[] }) {
+  return (
+    <nav aria-label={title}>
+      <h2 className="text-[12px] font-bold uppercase tracking-[0.18em] text-[var(--footer-accent)]">{title}</h2>
+      <ul className="mt-5 flex flex-col gap-3">
+        {links.map((link) => (
+          <li key={link.route}>
+            <Link
+              href={link.route}
+              className="group inline-flex items-center gap-1.5 text-[14px] text-white/75 transition-colors hover:text-white"
+            >
+              {link.label}
+              <ArrowRight
+                aria-hidden="true"
+                className="size-3.5 -translate-x-1 opacity-0 transition-all group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100"
+              />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
 /**
  * The footer under every public page. The active template and the public contact
- * details fill it in; the name and legal links are there whichever template is used.
+ * details fill it in, and it takes the site's colours, so it is there whichever
+ * template or theme is in use.
  */
 export function SiteFooter({ context }: { context: SiteContext | null }) {
   const branding = context?.branding;
   const footer = context?.footer;
+  const { primary, accent } = themeColours(context?.design, branding);
   const name = branding?.organizationName ?? context?.displayName ?? 'Go Worship';
+  const headline = footer?.headline ?? `Stay connected with ${name}.`;
   const about = footer?.description ?? branding?.tagline;
   const links = (footer?.links?.length ? footer.links : DEFAULT_LINKS).filter(
-    (link) => !LEGAL_LINKS.some((legal) => legal.route === link.route)
+    (link) => !HELP_LINKS.some((help) => help.route === link.route)
   );
   const { publicEmail: email, publicPhone: phone, publicAddress: address } = branding ?? {};
   const social = footer?.social ?? [];
 
   return (
-    <footer className="border-t border-[#ececf2] bg-white px-6 py-12 text-left">
-      <div className="mx-auto max-w-7xl">
-        {footer?.headline && (
-          <p className="mb-8 max-w-xl text-[18px] font-bold text-[#111]">{footer.headline}</p>
-        )}
+    <footer
+      className="relative overflow-hidden text-left text-white"
+      style={
+        {
+          '--footer-accent': `color-mix(in srgb, ${accent} 60%, white)`,
+          background: `linear-gradient(160deg, color-mix(in srgb, ${primary} 48%, black) 0%, color-mix(in srgb, ${primary} 24%, black) 100%)`,
+        } as React.CSSProperties
+      }
+    >
+      <div
+        aria-hidden="true"
+        className="absolute inset-x-0 top-0 h-1"
+        style={{ background: `linear-gradient(90deg, transparent, ${accent}, transparent)` }}
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-32 -top-48 size-[520px] rounded-full opacity-20 blur-3xl"
+        style={{ background: accent }}
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-56 -left-40 size-[520px] rounded-full opacity-30 blur-3xl"
+        style={{ background: primary }}
+      />
 
-        <div className="grid gap-10 sm:grid-cols-[2fr_1fr_1fr]">
+      <div className="relative mx-auto max-w-7xl px-6 pb-8 pt-16 lg:px-10">
+        <div className="flex flex-col gap-8 rounded-3xl border border-white/10 bg-white/[0.06] p-8 backdrop-blur-sm md:flex-row md:items-center md:justify-between md:p-10">
+          <p className="max-w-2xl text-[24px] font-bold leading-snug md:text-[30px]">{headline}</p>
+          <div className="flex shrink-0 flex-wrap gap-3">
+            <Link
+              href="/contact"
+              className="flex h-12 items-center gap-2 rounded-full bg-white px-6 text-[14px] font-bold text-[#111] transition-transform hover:-translate-y-0.5"
+            >
+              Contact us
+              <ArrowRight aria-hidden="true" className="size-4" />
+            </Link>
+            <Link
+              href="/auth/login"
+              className="flex h-12 items-center rounded-full border border-white/30 px-6 text-[14px] font-semibold transition-colors hover:bg-white/10"
+            >
+              Sign in
+            </Link>
+          </div>
+        </div>
+
+        <div className="grid gap-12 py-14 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1.4fr]">
           <div>
-            <div className="flex items-center gap-2">
-              {branding?.logoUrl && (
-                <Image src={branding.logoUrl} alt="" width={28} height={28} className="size-7 rounded-md object-contain" />
+            <div className="flex items-center gap-3">
+              {branding?.logoUrl ? (
+                <Image
+                  src={branding.logoUrl}
+                  alt=""
+                  width={44}
+                  height={44}
+                  className="size-11 rounded-xl bg-white object-contain p-1"
+                />
+              ) : (
+                <span
+                  aria-hidden="true"
+                  className="flex size-11 items-center justify-center rounded-xl bg-white text-[18px] font-extrabold text-[#111]"
+                >
+                  {name.charAt(0)}
+                </span>
               )}
-              <span className="text-[15px] font-bold text-[#111]">{name}</span>
+              <span className="text-[18px] font-bold">{name}</span>
             </div>
-            {about && <p className="mt-3 max-w-sm text-[13px] leading-relaxed text-[#555]">{about}</p>}
+            {about && <p className="mt-5 max-w-sm text-[14px] leading-relaxed text-white/70">{about}</p>}
+            {social.length > 0 && (
+              <ul className="mt-6 flex flex-wrap gap-2">
+                {social.map((link) => (
+                  <li key={link.route}>
+                    <a
+                      href={link.route}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-block rounded-full border border-white/20 px-4 py-1.5 text-[12px] font-medium text-white/80 transition-colors hover:border-white/60 hover:text-white"
+                    >
+                      {link.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
 
-          <nav aria-label="Footer">
-            <h2 className="text-[13px] font-semibold text-[#111]">Explore</h2>
-            <ul className="mt-3 flex flex-col gap-2">
-              {links.map((link) => (
-                <li key={link.route}>
-                  <Link href={link.route} className="text-[13px] text-[#555] hover:text-[#111]">
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
+          <LinkColumn title="Explore" links={links} />
+          <LinkColumn title="Help" links={HELP_LINKS} />
 
-          {(email || phone || address || social.length > 0) && (
+          {(email || phone || address) && (
             <div>
-              <h2 className="text-[13px] font-semibold text-[#111]">Contact us</h2>
-              <address className="mt-3 flex flex-col gap-2 text-[13px] not-italic text-[#555]">
+              <h2 className="text-[12px] font-bold uppercase tracking-[0.18em] text-[var(--footer-accent)]">
+                Get in touch
+              </h2>
+              <address className="mt-5 flex flex-col gap-4 text-[14px] not-italic text-white/75">
                 {email && (
-                  <a href={`mailto:${email}`} className="break-all hover:text-[#111]">
-                    {email}
+                  <a href={`mailto:${email}`} className="flex gap-3 hover:text-white">
+                    <Mail aria-hidden="true" className={accentIcon} />
+                    <span className="break-all">{email}</span>
                   </a>
                 )}
                 {phone && (
-                  <a href={`tel:${phone.replace(/[^+\d]/g, '')}`} className="hover:text-[#111]">
+                  <a href={`tel:${phone.replace(/[^+\d]/g, '')}`} className="flex gap-3 hover:text-white">
+                    <Phone aria-hidden="true" className={accentIcon} />
                     {phone}
                   </a>
                 )}
-                {address && <span className="whitespace-pre-line">{address}</span>}
-                {social.map((link) => (
-                  <a key={link.route} href={link.route} target="_blank" rel="noreferrer" className="hover:text-[#111]">
-                    {link.label}
-                  </a>
-                ))}
+                {address && (
+                  <span className="flex gap-3">
+                    <MapPin aria-hidden="true" className={accentIcon} />
+                    <span className="whitespace-pre-line">{address}</span>
+                  </span>
+                )}
               </address>
             </div>
           )}
         </div>
 
-        <div className="mt-10 flex flex-col gap-3 border-t border-[#f2f2f6] pt-6 text-[12px] text-[#666] sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-2 border-t border-white/10 pt-6 text-[12px] text-white/60 sm:flex-row sm:items-center sm:justify-between">
           <p>
             © {new Date().getFullYear()} {name}. All rights reserved.
           </p>
-          <div className="flex flex-wrap gap-4">
-            {LEGAL_LINKS.map((link) => (
-              <Link key={link.route} href={link.route} className="hover:text-[#111]">
-                {link.label}
-              </Link>
-            ))}
-          </div>
           {footer?.poweredByText && <p>{footer.poweredByText}</p>}
         </div>
       </div>

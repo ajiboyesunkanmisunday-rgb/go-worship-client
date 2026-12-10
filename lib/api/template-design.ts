@@ -47,6 +47,21 @@ export function templateDesign(content: unknown): TemplateDesign {
   };
 }
 
+/**
+ * The colours public pages use. A template with a layout of its own also brings
+ * its colours; the others use the brand's.
+ */
+export function themeColours(
+  design: TemplateDesign | undefined,
+  brand: { primaryColor?: string; accentColor?: string } | undefined
+): { primary: string; accent: string } {
+  const own = design && design.layout !== 'classic' ? design : undefined;
+  return {
+    primary: own?.primary ?? brand?.primaryColor ?? '#263C87',
+    accent: own?.accent ?? brand?.accentColor ?? '#FAA320',
+  };
+}
+
 /** Whose home page the template is drawn for; library designs word the two differently. */
 export type TemplateAudience = 'platform' | 'church';
 
