@@ -1,9 +1,8 @@
 'use client';
 
 import { UnavailableNotice } from '@/components/shared/unavailable-notice';
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
-import { Upload, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { COLOUR_GROUPS, OTHER_COLOURS } from '@/lib/api/template-design';
 import {
@@ -21,6 +20,8 @@ import { toast } from 'sonner';
 import { StepUpMfaDialog, isStepUpChallenge, type StepUpMfaChallengeResponse } from '@/components/shared/step-up-mfa-dialog';
 import { LoadError } from '@/components/shared/load-error';
 import { PublicContactForm } from '@/components/shared/public-contact-form';
+import { BrandImageSlot } from '@/components/shared/brand-image-slot';
+import { TextField } from '@/components/shared/text-field';
 
 const PAGE_DEFS = [
   { slug: 'terms', label: 'Terms and Conditions', description: 'Legal terms governing use of the platform.' },
@@ -39,105 +40,6 @@ const ASSET_SLOTS = [
   { category: 'FAVICON', label: 'Browser favicon', hint: 'Small icon shown in browser tabs (.ico, .png)' },
   { category: 'APPLE_TOUCH_ICON', label: 'Apple touch icon (PNG)', hint: 'Home screen icon for iOS and Android devices' },
 ];
-
-const VECTOR_OR_RASTER = ['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml'];
-const PHOTO_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
-
-const ASSET_RULES: Record<string, { types: string[]; maxBytes: number }> = {
-  LOGO: { types: VECTOR_OR_RASTER, maxBytes: 5 * 1024 * 1024 },
-  LOGO_DARK: { types: VECTOR_OR_RASTER, maxBytes: 5 * 1024 * 1024 },
-  LOGO_MARK: { types: VECTOR_OR_RASTER, maxBytes: 5 * 1024 * 1024 },
-  FAVICON: { types: ['image/png', 'image/x-icon', 'image/vnd.microsoft.icon', 'image/svg+xml'], maxBytes: 1024 * 1024 },
-  APPLE_TOUCH_ICON: { types: ['image/png'], maxBytes: 1024 * 1024 },
-  OG_IMAGE: { types: PHOTO_TYPES, maxBytes: 10 * 1024 * 1024 },
-  LOGIN_BACKGROUND: { types: PHOTO_TYPES, maxBytes: 10 * 1024 * 1024 },
-};
-
-function assetProblem(category: string, file: File): string | null {
-  const rule = ASSET_RULES[category];
-  if (!rule) return 'This image location is not supported.';
-  if (!file.size || file.size > rule.maxBytes || !rule.types.includes(file.type)) {
-    const label = ASSET_SLOTS.find((slot) => slot.category === category)?.label ?? category;
-    return `Choose a supported image for ${label}. Maximum size: ${rule.maxBytes / (1024 * 1024)} MB.`;
-  }
-  return null;
-}
-
-function AssetSlot({
-  slot,
-  asset,
-  onUpload,
-  onDelete,
-}: {
-  slot: (typeof ASSET_SLOTS)[number];
-  asset?: SystemBrandingAsset;
-  onUpload: (category: string, file: File) => Promise<void>;
-  onDelete: (assetId: string) => Promise<void>;
-}) {
-  const ref = useRef<HTMLInputElement>(null);
-  const [busy, setBusy] = useState(false);
-
-  const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setBusy(true);
-    try {
-      await onUpload(slot.category, file);
-    } finally {
-      setBusy(false);
-      if (ref.current) ref.current.value = '';
-    }
-  };
-
-  const handleDelete = async () => {
-    if (!asset?.id) return;
-    setBusy(true);
-    try {
-      await onDelete(asset.id);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <div className="flex flex-col gap-3 rounded-[12px] border border-[#eee] bg-white p-4">
-      {asset?.url ? (
-        <div className="relative flex h-[100px] items-center justify-center overflow-hidden rounded-[8px] bg-[#f6f8fc]">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={asset.url}
-            alt={slot.label}
-            className="max-h-full max-w-full object-contain"
-          />
-          <button
-            type="button"
-            onClick={() => void handleDelete()}
-            disabled={busy}
-            className="absolute right-2 top-2 flex size-7 items-center justify-center rounded-full bg-white/90 shadow hover:bg-red-50 disabled:opacity-50"
-            title="Remove asset"
-          >
-            <Trash2 className="size-3.5 text-[#eb0000]" />
-          </button>
-        </div>
-      ) : (
-        <button
-          type="button"
-          onClick={() => ref.current?.click()}
-          disabled={busy}
-          className="flex h-[100px] flex-col items-center justify-center gap-2 rounded-[8px] border border-dashed border-[#ddd] bg-[#fafafa] transition-colors hover:border-brand-blue hover:bg-brand-blue/10 disabled:opacity-50"
-        >
-          <Upload className="size-5 text-[#999]" />
-          <span className="text-[12px] text-[#666]">{busy ? 'Uploading…' : 'Click to upload'}</span>
-        </button>
-      )}
-      <input ref={ref} type="file" accept={ASSET_RULES[slot.category]?.types.join(',')} className="hidden" onChange={(e) => void handleFile(e)} />
-      <div>
-        <p className="text-[13px] font-medium text-[#111]">{slot.label}</p>
-        <p className="text-[11px] text-[#999]">{slot.hint}</p>
-      </div>
-    </div>
-  );
-}
 
 const BRANDING_STATUSES = ['ACTIVE', 'DRAFT', 'INACTIVE', 'ARCHIVED'];
 const BRANDING_THEMES = ['LIGHT', 'DARK', 'SYSTEM', 'CUSTOM'];
@@ -174,27 +76,6 @@ function BrandingSection({
         {children}
       </div>
     </section>
-  );
-}
-
-function TextField({
-  label,
-  value,
-  onChange,
-  type = 'text',
-  placeholder,
-}: {
-  label: string;
-  value: string | undefined;
-  onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
-  type?: string;
-  placeholder?: string;
-}) {
-  return (
-    <label className="flex flex-col gap-1.5 text-[13px] font-medium">
-      {label}
-      <input type={type} value={value ?? ''} onChange={onChange} placeholder={placeholder} className={INPUT_CLASS} />
-    </label>
   );
 }
 
@@ -324,11 +205,6 @@ export default function SystemBrandingPage() {
   };
 
   const handleUpload = async (category: string, file: File) => {
-    const problem = assetProblem(category, file);
-    if (problem) {
-      toast.error(problem);
-      return;
-    }
     try {
       const result = await uploadSystemBrandingAsset(category, file);
       if (isStepUpChallenge(result)) { setChallenge(result); return; }
@@ -528,7 +404,7 @@ export default function SystemBrandingPage() {
               (a) => String(a.category ?? '').toUpperCase() === slot.category
             );
             return (
-              <AssetSlot
+              <BrandImageSlot
                 key={slot.category}
                 slot={slot}
                 asset={asset}

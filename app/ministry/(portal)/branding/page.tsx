@@ -1,9 +1,9 @@
 'use client';
 
-import { useState, useRef } from 'react';
-import { Upload, Trash2 } from 'lucide-react';
+import { useState } from 'react';
 import { useStepUp } from '@/components/ministry/use-step-up';
-import { ConfirmModal } from '@/components/shared/confirm-modal';
+import { BrandImageSlot } from '@/components/shared/brand-image-slot';
+import { TextField } from '@/components/shared/text-field';
 import { LoadError } from '@/components/shared/load-error';
 import { PublicContactForm } from '@/components/shared/public-contact-form';
 import { COLOUR_GROUPS, OTHER_COLOURS } from '@/lib/api/template-design';
@@ -15,7 +15,6 @@ import {
   uploadBrandingAsset,
   deleteBrandingAsset,
   type TenantBrandingFull,
-  type BrandingAsset,
 } from '@/lib/api/tenant';
 import { toast } from 'sonner';
 
@@ -29,75 +28,11 @@ const ASSET_SLOTS = [
   { category: 'APPLE_TOUCH_ICON', label: 'Apple touch icon', hint: 'Home screen icon for iOS and Android devices' },
 ];
 
-function AssetSlot({
-  slot,
-  asset,
-  onUpload,
-  onDelete,
-}: {
-  slot: (typeof ASSET_SLOTS)[number];
-  asset?: BrandingAsset;
-  onUpload: (category: string, file: File) => Promise<void>;
-  onDelete: (assetId: string) => void;
-}) {
-  const ref = useRef<HTMLInputElement>(null);
-  const [busy, setBusy] = useState(false);
-
-  const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setBusy(true);
-    try {
-      await onUpload(slot.category, file);
-    } finally {
-      setBusy(false);
-      if (ref.current) ref.current.value = '';
-    }
-  };
-
-  return (
-    <div className="flex flex-col gap-3 rounded-[12px] border border-[#eee] bg-white p-4">
-      {asset?.url ? (
-        <div className="relative flex h-[100px] items-center justify-center overflow-hidden rounded-[8px] bg-[#f6f8fc]">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={asset.url} alt={slot.label} className="max-h-full max-w-full object-contain" />
-          <button
-            type="button"
-            onClick={() => onDelete(asset.id)}
-            disabled={busy}
-            aria-label={`Remove ${slot.label.toLowerCase()}`}
-            className="absolute right-2 top-2 flex size-7 items-center justify-center rounded-full bg-white/90 shadow hover:bg-red-50 disabled:opacity-50"
-            title="Remove asset"
-          >
-            <Trash2 className="size-3.5 text-[#eb0000]" />
-          </button>
-        </div>
-      ) : (
-        <button
-          type="button"
-          onClick={() => ref.current?.click()}
-          disabled={busy}
-          className="flex h-[100px] flex-col items-center justify-center gap-2 rounded-[8px] border border-dashed border-[#ddd] bg-[#fafafa] transition-colors hover:border-brand-blue hover:bg-brand-blue/10 disabled:opacity-50"
-        >
-          <Upload className="size-5 text-[#999]" />
-          <span className="text-[12px] text-[#666]">{busy ? 'Uploading…' : 'Click to upload'}</span>
-        </button>
-      )}
-      <input ref={ref} type="file" accept="image/*" className="hidden" onChange={(e) => void handleFile(e)} />
-      <div>
-        <p className="text-[13px] font-medium text-[#111]">{slot.label}</p>
-        <p className="text-[11px] text-[#999]">{slot.hint}</p>
-      </div>
-    </div>
-  );
-}
-
 export default function MinistryBrandingPage() {
   const loaded = useLoad(getTenantBranding);
   const assets = useLoad(getTenantBrandingAssets);
   const [edits, setEdits] = useState<TenantBrandingFull>({});
   const [saving, setSaving] = useState(false);
-  const [assetToDelete, setAssetToDelete] = useState<string | null>(null);
   const { runWithStepUp, stepUpDialog } = useStepUp();
 
   const change = async (action: () => Promise<unknown>, done: string, failure: string, reload: () => void) => {
@@ -148,7 +83,8 @@ export default function MinistryBrandingPage() {
   const handleUpload = (category: string, file: File) =>
     change(() => uploadBrandingAsset(category, file), 'Image uploaded.', 'Upload failed.', assets.reload);
 
-  const set = (field: keyof TenantBrandingFull) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+  const set = (field: keyof TenantBrandingFull) =>
+    (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
     setEdits((p) => ({ ...p, [field]: e.target.value }));
 
   return (
@@ -227,6 +163,28 @@ export default function MinistryBrandingPage() {
                 placeholder="https://church.com/support"
               />
             </div>
+            <TextField label="Title" maxLength={255} value={branding.title} onChange={set('title')} />
+            <TextField label="Browser tab title" maxLength={255} value={branding.windowTitle} onChange={set('windowTitle')} />
+            <label className="flex flex-col gap-1.5 text-[13px] font-medium">
+              Theme
+              <select
+                value={branding.themeMode ?? ''}
+                onChange={set('themeMode')}
+                className="h-[42px] rounded-[8px] border border-[#ddd] bg-white px-3 text-[13px] font-normal"
+              >
+                <option value="" disabled>Not set</option>
+                <option value="LIGHT">Light</option>
+                <option value="DARK">Dark</option>
+                <option value="SYSTEM">Match the device</option>
+                <option value="CUSTOM">Custom</option>
+              </select>
+            </label>
+            <TextField label="Social handle" maxLength={255} placeholder="@yourchurch" value={branding.twitterHandle} onChange={set('twitterHandle')} />
+            <TextField label="Primary font" maxLength={128} placeholder="e.g. Inter, Arial, sans-serif" value={branding.primaryFont} onChange={set('primaryFont')} />
+            <TextField label="Secondary font" maxLength={128} placeholder="e.g. Georgia, serif" value={branding.secondaryFont} onChange={set('secondaryFont')} />
+            <TextField label="Terms URL" type="url" maxLength={512} value={branding.termsUrl} onChange={set('termsUrl')} />
+            <TextField label="Privacy URL" type="url" maxLength={512} value={branding.privacyUrl} onChange={set('privacyUrl')} />
+            <TextField label="Documentation URL" type="url" maxLength={512} value={branding.docsUrl} onChange={set('docsUrl')} />
           </div>
           <div className="mt-6 flex items-center gap-3">
             <button
@@ -296,12 +254,12 @@ export default function MinistryBrandingPage() {
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {ASSET_SLOTS.map((slot) => (
-              <AssetSlot
+              <BrandImageSlot
                 key={slot.category}
                 slot={slot}
                 asset={assets.data?.find((a) => String(a.category ?? '').toUpperCase() === slot.category)}
                 onUpload={handleUpload}
-                onDelete={setAssetToDelete}
+                onDelete={(id) => change(() => deleteBrandingAsset(id), 'Image removed.', 'Delete failed.', assets.reload)}
               />
             ))}
           </div>
@@ -366,15 +324,6 @@ export default function MinistryBrandingPage() {
         </div>
       </section>
 
-      <ConfirmModal
-        open={assetToDelete !== null}
-        onOpenChange={(open) => { if (!open) setAssetToDelete(null); }}
-        onConfirm={() => {
-          const id = assetToDelete;
-          setAssetToDelete(null);
-          if (id) void change(() => deleteBrandingAsset(id), 'Image removed.', 'Delete failed.', assets.reload);
-        }}
-      />
       {stepUpDialog}
     </div>
   );
