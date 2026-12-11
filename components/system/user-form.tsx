@@ -3,10 +3,6 @@
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import {
-  NativeSelect,
-  NativeSelectOption,
-} from '@/components/ui/native-select';
 import { SheetPage } from '@/components/ui/sheet-page';
 import { ResultModal } from '@/components/system/result-modal';
 import { StepUpMfaDialog, isStepUpChallenge } from '@/components/shared/step-up-mfa-dialog';
@@ -20,8 +16,8 @@ import { ApiError } from '@/lib/api/client';
 // The backend accepts userType "SYSTEM" or "SYSTEM_ADMIN"; administrator roles map to SYSTEM_ADMIN.
 const ADMIN_ROLE_CODES = ['SYSTEM_ADMIN', 'SUPER_SYSTEM_ADMIN'];
 
-function userTypeFor(roleCode: string): SystemUserType {
-  return ADMIN_ROLE_CODES.includes(roleCode) ? 'SYSTEM_ADMIN' : 'SYSTEM';
+function userTypeFor(roleCodes: string[]): SystemUserType {
+  return roleCodes.some((code) => ADMIN_ROLE_CODES.includes(code)) ? 'SYSTEM_ADMIN' : 'SYSTEM';
 }
 
 function Field({
@@ -47,7 +43,8 @@ export function UserForm() {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [roles, setRoles] = useState<SystemRole[]>([]);
-  const [roleCode, setRoleCode] = useState('');
+  const [roleCodes, setRoleCodes] = useState<string[]>([]);
+  const [username, setUsername] = useState('');
 
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<string | null>(null);
@@ -66,14 +63,18 @@ export function UserForm() {
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setEnrollError(null);
+    if (!roleCodes.length) {
+      toast.error('Choose at least one role.');
+      return;
+    }
     setSubmitting(true);
     try {
       const data = await provisionSystemUser({
         email: email.trim(),
-        username: email.trim(),
+        username: username.trim() || email.trim(),
         displayName: fullName.trim(),
-        userType: userTypeFor(roleCode),
-        roleCodes: [roleCode],
+        userType: userTypeFor(roleCodes),
+        roleCodes,
         sendInviteEmail: true,
       });
 
@@ -160,21 +161,26 @@ export function UserForm() {
             />
           </Field>
 
-          <Field label={<>Role&#42;</>}>
-            <NativeSelect
-              className="h-[48px]"
-              value={roleCode}
-              onChange={(e) => setRoleCode(e.target.value)}
-              required
-            >
-              <NativeSelectOption value="">Select a role</NativeSelectOption>
-              {roles.map((r) => (
-                <NativeSelectOption key={r.code} value={r.code}>
-                  {r.name ?? r.code}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
+          <Field label="Username (if not the email address)">
+            <Input className="h-[48px]" autoComplete="off" value={username} onChange={(e) => setUsername(e.target.value)} />
           </Field>
+
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-1 text-[13px] font-medium text-[#333]">Roles&#42;</legend>
+            {roles.flatMap(({ code, name }) => (code ? [{ code, name }] : [])).map(({ code, name }) => (
+              <label key={code} className="flex items-center gap-2 text-[14px]">
+                <input
+                  type="checkbox"
+                  className="size-4 accent-brand-blue"
+                  checked={roleCodes.includes(code)}
+                  onChange={(e) =>
+                    setRoleCodes((chosen) => (e.target.checked ? [...chosen, code] : chosen.filter((c) => c !== code)))
+                  }
+                />
+                {name ?? code}
+              </label>
+            ))}
+          </fieldset>
 
           {enrollError && (
             <div className="rounded-[10px] border border-amber-200 bg-amber-50 px-4 py-3 text-[14px] text-amber-700">

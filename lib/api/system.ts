@@ -196,6 +196,13 @@ export type SystemUser = {
   status: StaffStatus;
   lastLogin: string;
   createdAt: string;
+  username: string;
+  updatedAt: string;
+  createdBy: string;
+  locked?: boolean;
+  mfaEnabled?: boolean;
+  mfaMethod: string;
+  passwordChangeRequired?: boolean;
 };
 
 function mapUser(row: R, roleCodes: string[]): SystemUser {
@@ -208,6 +215,13 @@ function mapUser(row: R, roleCodes: string[]): SystemUser {
     status: staffStatusLabel(fieldOf(row, ['status', 'accountStatus', 'userStatus'])),
     lastLogin: fmtDate(fieldOf(row, ['lastLoginAt', 'lastLogin', 'lastActivity', 'lastSeen'])),
     createdAt: fmtDate(fieldOf(row, ['createdAt', 'createdDate', 'registeredAt'])),
+    username: fieldOf(row, ['username']),
+    updatedAt: fmtDate(fieldOf(row, ['updatedAt'])),
+    createdBy: fieldOf(row, ['createdBy']),
+    locked: typeof row.accountNonLocked === 'boolean' ? !row.accountNonLocked : undefined,
+    mfaEnabled: typeof row.mfaEnabled === 'boolean' ? row.mfaEnabled : undefined,
+    mfaMethod: fieldOf(row, ['mfaPreferredMethod']),
+    passwordChangeRequired: typeof row.forcePasswordChange === 'boolean' ? row.forcePasswordChange : undefined,
   };
 }
 

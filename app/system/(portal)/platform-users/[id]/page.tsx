@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import { getSystemUser, type SystemUser } from '@/lib/api/system';
+import { getSystemUser, statusLabel, type SystemUser } from '@/lib/api/system';
 import { forgotPassword } from '@/lib/api/auth';
 import { executeRecaptcha } from '@/lib/recaptcha';
 import { ArrowLeft, Mail } from 'lucide-react';
@@ -15,6 +15,8 @@ const ROLE_STYLE: Record<string, string> = {
   Support:       'bg-brand-blue/10 text-brand-blue',
   Auditor:       'bg-[#f2f2f2] text-[#555]',
 };
+
+const yesNo = (value?: boolean) => (value === undefined ? '' : value ? 'Yes' : 'No');
 
 function InfoRow({ label, value }: { label: string; value: string }) {
   return (
@@ -103,6 +105,12 @@ export default function SystemPlatformUserDetailPage() {
           <InfoRow label="Email" value={user.email} />
           <InfoRow label="Last Login" value={user.lastLogin || 'Never'} />
           <InfoRow label="Account Created" value={user.createdAt} />
+          <InfoRow label="Username" value={user.username} />
+          <InfoRow label="Locked" value={yesNo(user.locked)} />
+          <InfoRow label="Two-factor sign-in" value={user.mfaEnabled ? statusLabel(user.mfaMethod || 'ON') : yesNo(user.mfaEnabled)} />
+          <InfoRow label="Must change password" value={yesNo(user.passwordChangeRequired)} />
+          <InfoRow label="Created by" value={user.createdBy} />
+          <InfoRow label="Last updated" value={user.updatedAt} />
           {user.roles.length > 0 && (
             <div className="flex items-start justify-between gap-4 border-b border-[#f2f2f2] py-3 last:border-0">
               <span className="text-[13px] text-brand-gray-500">Roles</span>
