@@ -111,10 +111,10 @@ export function CustomDomainPanel() {
   return (
     <div className="flex flex-col gap-5">
       <div className="rounded-[14px] bg-white p-6">
-        <div className="flex items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="text-[13px] font-medium text-brand-gray-500">Current domain</p>
-            <p className="mt-1 text-[18px] font-bold text-[#1a1a1a]">
+            <p className="mt-1 break-all text-[18px] font-bold text-[#1a1a1a]">
               {current.data.domain || 'Not configured'}
             </p>
           </div>

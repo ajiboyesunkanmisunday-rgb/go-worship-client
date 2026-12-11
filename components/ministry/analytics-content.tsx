@@ -152,7 +152,7 @@ export function AnalyticsContent() {
               return (
                 <div key={key} className="rounded-[10px] border border-[#f0f0f0] p-4">
                   <p className="text-[11px] text-brand-gray-500 uppercase tracking-wide">{label}</p>
-                  <p className="mt-1 text-[22px] font-bold text-[#333]">{String(val)}</p>
+                  <p className="mt-1 break-all text-[22px] font-bold text-[#333]">{String(val)}</p>
                 </div>
               );
             })}

@@ -360,7 +360,7 @@ export default function SystemSiteTemplatesPage() {
           <p className="text-[11px] font-semibold uppercase tracking-wide text-brand-gray-500 mb-3">
             Current website template
           </p>
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <div>
                 <p className="text-[15px] font-semibold">{activeName || '—'}</p>

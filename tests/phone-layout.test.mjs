@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
+import { headerLinks } from '../lib/header-links.ts';
+
+const read = (path) => readFileSync(path, 'utf8');
+
+test('the phone menu offers the site links, leaving sign-in to its button', () => {
+  const links = headerLinks([
+    { route: '/', label: 'Home' },
+    { route: '/sermons', label: 'Messages & sermons' },
+    { route: '/register-member', label: 'Register' },
+    { route: '/login', label: 'Sign in' },
+  ]);
+  assert.deepEqual(links.map((link) => link.href), ['/', '/sermons', '/auth/signup']);
+});
+
+test('every public header has a menu for phones', () => {
+  for (const header of ['public-nav', 'system-landing-page', 'church-landing-page']) {
+    assert.match(read(`components/landing/${header}.tsx`), /<PhoneMenu/, header);
+  }
+});
+
+test('a sign-in notice sits above the form, not beside it', () => {
+  assert.match(read('components/auth/auth-shell.tsx'), /flex w-full flex-col items-center justify-center px-6 py-12/);
+});
+
+test('a hidden column label cannot stretch a page sideways', () => {
+  for (const table of ['financial-history', 'contribution-history']) {
+    assert.match(read(`components/shared/${table}.tsx`), /relative overflow-x-auto/, table);
+  }
+});
+
+test('fields are large enough that iOS does not zoom in on them', () => {
+  assert.match(read('app/globals.css'), /@media \(max-width: 767px\)[\s\S]*textarea \{\s*font-size: 16px;/);
+});

@@ -174,6 +174,7 @@ export function StepUpMfaDialog({ challenge, onSuccess, onClose, onError }: Prop
               <input
                 type="text"
                 inputMode="numeric"
+                data-large-text
                 maxLength={6}
                 value={code}
                 onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}

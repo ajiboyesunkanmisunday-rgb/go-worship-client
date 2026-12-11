@@ -209,3 +209,12 @@
     --chart-5: oklch(0.645 0.246 16.439);
   }
 }
+
+/* iOS zooms the whole page when a focused field's text is under 16px. */
+@media (max-width: 767px) {
+  input:not([data-large-text]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}

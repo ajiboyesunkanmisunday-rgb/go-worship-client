@@ -70,7 +70,7 @@ export default function SystemAnnouncementsPage() {
         </div>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-[1fr_380px]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
         {/* Compose */}
         <div className="rounded-[14px] bg-white p-6">
           <p className="text-[16px] font-bold">New Announcement</p>

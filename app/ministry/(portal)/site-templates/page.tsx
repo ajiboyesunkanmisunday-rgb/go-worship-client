@@ -163,7 +163,7 @@ export default function MinistrySiteTemplatesPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <h1 className="text-[26px] font-bold lg:text-[32px]">Tenant site templates</h1>
         <Link
           href="/ministry/template-library"
@@ -183,13 +183,13 @@ export default function MinistrySiteTemplatesPage() {
           <p className="text-[11px] font-semibold uppercase tracking-wide text-brand-gray-500 mb-2">
             Current website template
           </p>
-          <div className="flex items-center gap-4 text-[13px]">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px]">
             <span className="font-semibold text-[#111]">{resolved.name ?? resolved.code ?? 'Default'}</span>
             <span className="rounded-full bg-[#f2f2f2] px-2 py-0.5 text-[11px]">
               {resolved.templateVersion ?? resolved.schemaVersion ?? resolved.templateType ?? ''}
             </span>
             {resolved.code && (
-              <span className="rounded-full bg-[#f2f2f2] px-2 py-0.5 text-[11px] uppercase">{resolved.code}</span>
+              <span className="break-all rounded-full bg-[#f2f2f2] px-2 py-0.5 text-[11px] uppercase">{resolved.code}</span>
             )}
             {resolved.system && (
               <span className="rounded-full bg-[#eef1ff] px-2 py-0.5 text-[11px] text-brand-blue">Platform template</span>

@@ -129,7 +129,7 @@ export default function MfaSecurityPage() {
                   return (
                     <div key={key} className="rounded-[10px] border border-[#f0f0f0] p-4">
                       <p className="text-[11px] uppercase tracking-wide text-brand-gray-500">{label}</p>
-                      <p className="mt-1 text-[18px] font-bold text-[#333]">{String(val)}</p>
+                      <p className="mt-1 break-all text-[18px] font-bold text-[#333]">{String(val)}</p>
                     </div>
                   );
                 })}

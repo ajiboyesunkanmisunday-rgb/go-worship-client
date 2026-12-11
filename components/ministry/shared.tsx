@@ -78,7 +78,7 @@ export function StatCard({
         </div>
       )}
       {!sparkData && <span />}
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <p
           className={cn('text-[32px] font-bold', blue ? 'text-white' : 'text-black')}
         >

@@ -166,7 +166,7 @@ export function FinancialHistory({ scope }: { scope: HistoryScope }) {
           {rows.length === 0 ? (
             <p className="py-8 text-center text-[13px] text-brand-gray-500">No records are available.</p>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="relative overflow-x-auto">
               <table aria-label={title} className="w-full text-left text-[13px]">
                 <thead>
                   <tr className="border-b border-[#eee] text-[12px] text-brand-gray-500">

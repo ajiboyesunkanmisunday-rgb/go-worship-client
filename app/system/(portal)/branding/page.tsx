@@ -236,7 +236,7 @@ function ColorField({
 }) {
   const invalid = !!value && !HEX_COLOR.test(value);
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex min-w-0 flex-col gap-1.5">
       <label className="text-[13px] font-medium">
         {label}
         <div
@@ -250,7 +250,7 @@ function ColorField({
             value={value ?? ''}
             onChange={onChange}
             aria-invalid={invalid}
-            className="flex-1 bg-transparent font-mono text-[13px] outline-none"
+            className="w-full min-w-0 flex-1 bg-transparent font-mono text-[13px] outline-none"
             placeholder="#2D478F"
           />
         </div>
