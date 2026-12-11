@@ -132,7 +132,7 @@ export type MfaBeginResponse = {
   tokenId?: string | null;
   /** For TOTP: "ENTER_TOTP" */
   challengeType?: string | null;
-  payloadJson?: { tokenId?: string } | null;
+  payloadJson?: string | { tokenId?: string } | null;
 };
 
 export type MfaVerifyRequest = {
@@ -268,6 +268,8 @@ export type MfaSettings = {
   enrolledMethods: string[];
   totpEnrolled: boolean;
   otpEmailAvailable: boolean;
+  /** True once the profile has a phone number to text. */
+  otpSmsAvailable: boolean;
   eligibleMethods: string[];
 };
 
@@ -283,7 +285,7 @@ export const getMfaSettings = () =>
 /* ---- Enrollment ---- */
 
 export type EnrollBeginRequest = {
-  method: 'OTP_EMAIL' | 'TOTP';
+  method: 'OTP_EMAIL' | 'OTP_SMS' | 'TOTP';
 };
 
 export type OtpEmailEnrollBeginResponse = {
@@ -303,8 +305,8 @@ export const beginMfaEnrollment = (payload: EnrollBeginRequest) =>
     payload
   );
 
-export type OtpEmailEnrollCompleteRequest = {
-  method: 'OTP_EMAIL';
+export type OtpEnrollCompleteRequest = {
+  method: 'OTP_EMAIL' | 'OTP_SMS';
   tokenId: string;
   code: string;
 };
@@ -316,8 +318,8 @@ export type TotpEnrollCompleteRequest = {
   makePreferred?: boolean;
 };
 
-export const completeEmailMfaEnrollment = (
-  payload: OtpEmailEnrollCompleteRequest
+export const completeOtpEnrollment = (
+  payload: OtpEnrollCompleteRequest
 ) => api.post('/self/security/mfa/enrollment/complete', payload);
 
 export const completeTotpMfaEnrollment = (
@@ -404,18 +406,6 @@ export const stepUpBeginMfa = (payload: StepUpBeginRequest) =>
  */
 export const stepUpVerifyMfa = (payload: StepUpVerifyRequest) =>
   api.post<StepUpVerifyResponse>('/auth/mfa/verify', payload);
-
-export function stepUpTokenId(response: StepUpBeginResponse | null | undefined): string {
-  if (!response) return '';
-  if (typeof response.tokenId === 'string') return response.tokenId;
-  try {
-    const payload =
-      typeof response.payloadJson === 'string' ? JSON.parse(response.payloadJson) : response.payloadJson;
-    return payload && typeof payload.tokenId === 'string' ? payload.tokenId : '';
-  } catch {
-    return '';
-  }
-}
 
 /* ---------------- Public registration ---------------- */
 

@@ -10,7 +10,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import {
   beginMfaEnrollment,
   completeTotpMfaEnrollment,
-  completeEmailMfaEnrollment,
+  completeOtpEnrollment,
   type TotpEnrollBeginResponse,
   type OtpEmailEnrollBeginResponse,
 } from '@/lib/api/auth';
@@ -125,7 +125,7 @@ export function TwoFactorModal({
     setError(null);
     setLoading(true);
     try {
-      await completeEmailMfaEnrollment({
+      await completeOtpEnrollment({
         method: 'OTP_EMAIL',
         tokenId: emailTokenId,
         code,

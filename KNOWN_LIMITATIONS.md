@@ -13,6 +13,10 @@ These ask for a verification code, but the API has nothing registered to apply t
 | Church admins | Activate or archive branding, delete a brand asset, pay a subscription invoice |
 | System admins | Activate or suspend a platform user; delete a tenant |
 
+## Default two-step verification method
+
+The API does not include a person's default method in the sign-in response. The code screen applies it on a browser where that account has signed in before; elsewhere it opens on the authenticator app, and the person can switch.
+
 ## Sermon recordings
 
 The API's file storage refuses every audio and video file, so a sermon cannot be given a recording and therefore cannot be published. Sermon details, series, cover images and PDF notes save.

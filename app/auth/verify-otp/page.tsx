@@ -3,22 +3,14 @@
 import { safeNextPath } from '@/lib/utils';
 import { AuthLayout } from '@/components/auth/layout';
 import { OtpForm } from '@/components/auth/otp-form';
-import { beginLoginMfa, getMfaPushStatus, verifyLoginMfa } from '@/lib/api/auth';
+import { beginLoginMfa, getMfaPushStatus, getMfaSettings, verifyLoginMfa } from '@/lib/api/auth';
+import { CODE_METHODS, openingMethod, rememberDefaultMethod, sentCodeId } from '@/lib/sign-in-method';
 import { toast } from 'sonner';
 import { portalForRoles } from '@/lib/portal';
 import { FormAlert } from '@/components/ui/form-alert';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useState } from 'react';
-
-/** Display order for MFA methods: most secure first. */
-const METHOD_RANK: Record<string, number> = {
-  TOTP: 0,
-  PASSKEY: 1,
-  PUSH_FCM: 2,
-  OTP_EMAIL: 3,
-  OTP_SMS: 4,
-};
 
 function methodLabel(m: string) {
   switch (m) {
@@ -70,13 +62,10 @@ function LoginMfaPage({
   const router = useRouter();
   const pathname = usePathname();
 
-  // TOTP (authenticator) is always the default — sort purely by security rank,
-  // ignoring backend primaryFactor so email never becomes the default.
-  const sorted = [...allowedMethods].sort(
-    (a, b) => (METHOD_RANK[a] ?? 99) - (METHOD_RANK[b] ?? 99)
-  );
+  const methods = [...CODE_METHODS, ...allowedMethods.filter((m) => !CODE_METHODS.includes(m))];
+  const someNotSetUp = methods.some((m) => !allowedMethods.includes(m));
 
-  const [selectedMethod, setSelectedMethod] = useState(sorted[0] ?? 'TOTP');
+  const [selectedMethod, setSelectedMethod] = useState(() => openingMethod(allowedMethods, primaryFactor));
   const [tokenId, setTokenId] = useState<string | null>(null);
   const [phase, setPhase] = useState<'waiting' | 'enter_code' | 'push_polling'>('waiting');
   const [pushChallengeId, setPushChallengeId] = useState<string | null>(null);
@@ -90,16 +79,27 @@ function LoginMfaPage({
     : pathname.startsWith('/group-leader')   ? '/group-leader/login'
     : '/auth/login';
 
+  const finishSignIn = useCallback(
+    (roles?: string[]) => {
+      // Not awaited: signing in does not depend on it.
+      getMfaSettings()
+        .then(({ data }) => rememberDefaultMethod(data?.preferredMethod))
+        .catch(() => {});
+      router.replace(nextPath ?? (roles?.length ? portalForRoles(roles) : '/dashboard'));
+    },
+    [nextPath, router]
+  );
+
   const begin = useCallback(
     async (method: string) => {
       setBeginError(null);
       setPhase('waiting');
       try {
         const res = await beginLoginMfa({ mfaSessionId, method });
-        const tid = res.tokenId ?? (res.payloadJson?.tokenId ?? null);
-        setTokenId(tid ?? null);
+        const tid = sentCodeId(res) || null;
+        setTokenId(tid);
         if (method === 'PUSH_FCM') {
-          const challengeId = tid ?? null;
+          const challengeId = tid;
           setPushChallengeId(challengeId);
           setPhase('push_polling');
           if (challengeId) {
@@ -108,7 +108,7 @@ function LoginMfaPage({
                 const status = await getMfaPushStatus(challengeId);
                 if (status.status === 'APPROVED') {
                   const verifyRes = await verifyLoginMfa({ mfaSessionId, method, code: '', tokenId: challengeId, rememberMe });
-                  router.replace(nextPath ?? (verifyRes.roles?.length ? portalForRoles(verifyRes.roles) : '/dashboard'));
+                  finishSignIn(verifyRes.roles);
                 } else if (status.status === 'DENIED' || status.status === 'EXPIRED') {
                   setBeginError('Push notification was denied. Try another method.');
                   setPhase('waiting');
@@ -126,9 +126,9 @@ function LoginMfaPage({
           setPhase('enter_code');
         }
         if (method === 'OTP_EMAIL') {
-          toast.success('We sent a code via email code.', { position: 'bottom-right', duration: 4000 });
+          toast.success('We sent a code to your email.', { position: 'bottom-right', duration: 4000 });
         } else if (method === 'OTP_SMS') {
-          toast.success('We sent a code via SMS.', { position: 'bottom-right', duration: 4000 });
+          toast.success('We sent a code to your phone by text message.', { position: 'bottom-right', duration: 4000 });
         } else if (method === 'PUSH_FCM') {
           toast.success('Push notification sent. Approve on your device.', { position: 'bottom-right', duration: 6000 });
         }
@@ -140,65 +140,58 @@ function LoginMfaPage({
     [mfaSessionId]
   );
 
+  // Only the selected method is started, so no other code is sent.
   useEffect(() => {
-    begin(sorted[0] ?? 'TOTP');
+    begin(selectedMethod);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleTabChange = (method: string) => {
+    // Choosing the current method again would send a second code.
+    if (method === selectedMethod && !beginError) return;
     setSelectedMethod(method);
     setTokenId(null);
     begin(method);
   };
 
   const handleVerify = async (code: string) => {
-    try {
-      const res = await verifyLoginMfa({
-        mfaSessionId,
-        method: selectedMethod,
-        code,
-        tokenId,
-        rememberMe,
-      });
-      router.replace(
-        nextPath ?? (res.roles?.length ? portalForRoles(res.roles) : '/dashboard')
-      );
-    } catch (e) {
-      throw e; // let OtpForm surface it
-    }
+    const res = await verifyLoginMfa({ mfaSessionId, method: selectedMethod, code, tokenId, rememberMe });
+    finishSignIn(res.roles);
   };
 
-  const methodTabsHeader =
-    sorted.length > 1 || beginError ? (
-      <div className="flex flex-col gap-3">
-        {sorted.length > 1 && (
-          <>
-            <p className="text-[13px] font-medium text-brand-gray-500">Verify with</p>
-            <div className="flex flex-wrap gap-2">
-              {sorted.map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  disabled={phase === 'waiting'}
-                  onClick={() => handleTabChange(m)}
-                  className={`rounded-full border px-4 py-2 text-[13px] font-medium transition-colors ${
-                    selectedMethod === m
-                      ? 'border-brand-blue bg-brand-blue/5 text-brand-blue'
-                      : 'border-[#e2e2e2] text-brand-gray-500 hover:border-brand-blue/40'
-                  }`}
-                >
-                  {methodLabel(m)}
-                </button>
-              ))}
-            </div>
-          </>
-        )}
-        <p className="text-[14px] text-brand-gray-500">{methodDescription(selectedMethod)}</p>
-        {beginError && <FormAlert variant="error">{beginError}</FormAlert>}
+  const methodTabsHeader = (
+    <div className="flex flex-col gap-3">
+      <p className="text-[13px] font-medium text-brand-gray-500">Verify with</p>
+      <div className="flex flex-wrap gap-2">
+        {methods.map((m) => (
+          <button
+            key={m}
+            type="button"
+            aria-pressed={selectedMethod === m}
+            disabled={phase === 'waiting' || !allowedMethods.includes(m)}
+            onClick={() => handleTabChange(m)}
+            className={`rounded-full border px-4 py-2 text-[13px] font-medium transition-colors ${
+              selectedMethod === m
+                ? 'border-brand-blue bg-brand-blue/5 text-brand-blue'
+                : allowedMethods.includes(m)
+                  ? 'border-[#e2e2e2] text-brand-gray-500 hover:border-brand-blue/40'
+                  : 'cursor-not-allowed border-dashed border-[#e2e2e2] text-brand-gray-500 opacity-50'
+            }`}
+          >
+            {methodLabel(m)}
+          </button>
+        ))}
       </div>
-    ) : (
-      <p className="text-[14px] text-[#666]">{methodDescription(selectedMethod)}</p>
-    );
+      {someNotSetUp && (
+        <p className="text-[12px] text-brand-gray-500">
+          Greyed-out options are not set up on your account. You can add them in your security
+          settings after you sign in.
+        </p>
+      )}
+      <p className="text-[14px] text-brand-gray-500">{methodDescription(selectedMethod)}</p>
+      {beginError && <FormAlert variant="error">{beginError}</FormAlert>}
+    </div>
+  );
 
   return (
     <AuthLayout
@@ -271,9 +264,7 @@ function VerifyOtpPageInner({ shellProps }: { shellProps?: ShellProps }) {
   const rememberMe = params.get('remember') === '1';
 
   if (mfaSessionId) {
-    // OTP_SMS is not yet available — strip it to keep only TOTP and OTP_EMAIL.
-    const allowedMethods = (rawMethods ? rawMethods.split(',').filter(Boolean) : ['TOTP'])
-      .filter((m) => m !== 'OTP_SMS');
+    const allowedMethods = rawMethods ? rawMethods.split(',').filter(Boolean) : ['TOTP'];
 
     return (
       <LoginMfaPage

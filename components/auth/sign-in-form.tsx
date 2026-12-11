@@ -33,6 +33,7 @@ import { executeRecaptcha } from '@/lib/recaptcha';
 import { login, logout, googleLogin, getAuthStatus, getAuthRoutes, getPublicAuthCentralContext, startPublicAuthCentral, getPublicAuthCentralWorkspaceContext, getPublicAuthCentralCustomDomainContext } from '@/lib/api/auth';
 import { GOOGLE_CLIENT_ID, signInWithGoogle } from '@/lib/google-identity';
 import { useSiteContext } from '@/lib/site-context';
+import { noteSignIn } from '@/lib/sign-in-method';
 
 const formSchema = z.object({
   email: z.email({ message: 'Please enter a valid email address' }),
@@ -172,6 +173,7 @@ function SignInFormInner({
         return;
       }
       const res = await googleLogin({ idToken, captchaToken, rememberMe });
+      noteSignIn();
       if (res.activationRequired) {
         setFormError(
           res.message ??
@@ -226,6 +228,7 @@ function SignInFormInner({
       }
 
       const res = await login({ ...data, church: data.church.trim() || undefined, captchaToken, rememberMe, tenantId });
+      const rememberedMethod = noteSignIn(data.email);
 
       // First login on a temporary password — must set a real one now.
       if (res.passwordChangeRequired && res.challengeToken) {
@@ -256,9 +259,9 @@ function SignInFormInner({
 
       if (res.mfaRequired) {
         const qs = new URLSearchParams({ mfa: res.mfaSessionId ?? '' });
-        // OTP_SMS is not yet available — strip it before encoding the URL.
-        const methods = (res.allowedMethods ?? []).filter((m) => m !== 'OTP_SMS');
-        if (methods.length) qs.set('methods', methods.join(','));
+        if (res.allowedMethods?.length) qs.set('methods', res.allowedMethods.join(','));
+        const preferred = res.primaryFactor ?? rememberedMethod;
+        if (preferred) qs.set('primary', preferred);
         if (nextPath) qs.set('next', nextPath);
         if (rememberMe) qs.set('remember', '1');
         router.push(`${mfaBasePath}/verify-otp?${qs.toString()}`);

@@ -22,18 +22,19 @@ import { cn } from '@/lib/utils';
 import {
   getMfaSettings,
   beginMfaEnrollment,
-  completeEmailMfaEnrollment,
+  completeOtpEnrollment,
   completeTotpMfaEnrollment,
   updateMfaPreferences,
   disableMfaEnrollment,
   type MfaSettings,
 } from '@/lib/api/auth';
 import { ApiError } from '@/lib/api/client';
+import { rememberDefaultMethod } from '@/lib/sign-in-method';
 
 type MfaMethod = 'OTP_EMAIL' | 'TOTP' | 'OTP_SMS';
 
 type Enrolling = {
-  method: 'OTP_EMAIL' | 'TOTP';
+  method: MfaMethod;
   tokenId?: string;
   secret?: string;
   otpauth?: string;
@@ -62,7 +63,6 @@ const METHOD_DEFS: {
   key: MfaMethod;
   title: string;
   desc: string;
-  badge?: string;
   icon: typeof Mail;
   defaultPriority: number;
 }[] = [
@@ -83,8 +83,7 @@ const METHOD_DEFS: {
   {
     key: 'OTP_SMS',
     title: 'Text message (SMS)',
-    desc: 'Receive a one-time code by text message to your phone.',
-    badge: 'Coming soon',
+    desc: 'A one-time code is sent by text message to the phone number on your profile.',
     icon: MessageSquare,
     defaultPriority: 3,
   },
@@ -104,6 +103,7 @@ export function MfaManager() {
     try {
       const res = await getMfaSettings();
       setSettings(res.data ?? null);
+      if (res.data) rememberDefaultMethod(res.data.preferredMethod);
       setLoadFailed(!res.data);
     } catch {
       setLoadFailed(true);
@@ -137,16 +137,16 @@ export function MfaManager() {
 
   const enrolledOrdered = orderedMethods.filter((m) => enrolled.has(m.key));
 
-  async function startEnrol(method: 'OTP_EMAIL' | 'TOTP') {
+  async function startEnrol(method: MfaMethod) {
     setBusy(`begin:${method}`);
     setCode('');
     try {
       const raw = await beginMfaEnrollment({ method });
       const r = ((raw as Record<string, unknown>).data as Record<string, unknown> | undefined) ?? (raw as Record<string, unknown>);
-      if (method === 'OTP_EMAIL') {
+      if (method !== 'TOTP') {
         const tokenId = r.tokenId ? String(r.tokenId) : undefined;
         setEnrolling({ method, tokenId });
-        toast.success('Code sent to your email');
+        toast.success(method === 'OTP_SMS' ? 'Code sent to your phone' : 'Code sent to your email');
       } else {
         const secret = r.secret ? String(r.secret) : undefined;
         const otpauth = r.otpauthUri ? String(r.otpauthUri) : undefined;
@@ -166,9 +166,9 @@ export function MfaManager() {
     if (!enrolling || code.trim().length < 4) return;
     setBusy('complete');
     try {
-      if (enrolling.method === 'OTP_EMAIL') {
-        await completeEmailMfaEnrollment({
-          method: 'OTP_EMAIL',
+      if (enrolling.method !== 'TOTP') {
+        await completeOtpEnrollment({
+          method: enrolling.method,
           tokenId: enrolling.tokenId ?? '',
           code: code.trim(),
         });
@@ -201,7 +201,7 @@ export function MfaManager() {
     }
   }
 
-  async function disable(method: 'OTP_EMAIL' | 'TOTP') {
+  async function disable(method: MfaMethod) {
     setBusy(`disable:${method}`);
     try {
       await disableMfaEnrollment(method);
@@ -238,7 +238,6 @@ export function MfaManager() {
   }
 
   function handleSelect(key: MfaMethod) {
-    if (key === 'OTP_SMS') return;
     if (enrolled.has(key)) return;
     if (selected === key) {
       setSelected(null);
@@ -369,7 +368,7 @@ export function MfaManager() {
                         <button
                           type="button"
                           disabled={!!busy}
-                          onClick={() => void disable(m.key as 'OTP_EMAIL' | 'TOTP')}
+                          onClick={() => void disable(m.key)}
                           className="flex items-center gap-1 rounded-[6px] border border-[#e5e5e5] bg-white px-2.5 py-1 text-[11px] font-medium text-brand-gray-500 transition-colors hover:border-[#f9b8b8] hover:bg-[#fff5f5] hover:text-red-500 disabled:opacity-50"
                         >
                           {busy === `disable:${m.key}` ? (
@@ -397,7 +396,7 @@ export function MfaManager() {
                 .filter((m) => !enrolled.has(m.key))
                 .map((m) => {
                   const isSelected = selected === m.key;
-                  const isSms = m.key === 'OTP_SMS';
+                  const needsPhone = m.key === 'OTP_SMS' && !settings?.otpSmsAvailable;
                   const Icon = m.icon;
                   const totpBlocked = m.key === 'TOTP' && totpUnavailable;
 
@@ -405,11 +404,11 @@ export function MfaManager() {
                     <div key={m.key} className="flex flex-col">
                       <button
                         type="button"
-                        disabled={isSms || !!busy}
+                        disabled={needsPhone || !!busy}
                         onClick={() => handleSelect(m.key)}
                         className={cn(
                           'flex w-full items-center gap-3 rounded-[12px] border p-4 text-left transition-all',
-                          isSms
+                          needsPhone
                             ? 'cursor-default border-[#ededed] bg-[#fafafa] opacity-60'
                             : isSelected
                               ? 'border-brand-blue bg-brand-blue/10 shadow-sm'
@@ -417,7 +416,7 @@ export function MfaManager() {
                         )}
                       >
                         {/* Radio */}
-                        {!isSms && (
+                        {!needsPhone && (
                           <span
                             className={cn(
                               'flex size-4 shrink-0 items-center justify-center rounded-full border-2 transition-all',
@@ -442,18 +441,18 @@ export function MfaManager() {
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="text-[14px] font-semibold text-[#111]">{m.title}</span>
-                            {m.key === 'TOTP' && !isSms && (
+                            {m.key === 'TOTP' && (
                               <span className="rounded-full bg-[#eef1ff] px-2 py-0.5 text-[10px] font-medium text-brand-blue">
                                 Most secure
                               </span>
                             )}
-                            {m.badge && (
-                              <span className="rounded-full bg-[#fff4e5] px-2 py-0.5 text-[10px] font-medium text-[#ff8d28]">
-                                {m.badge}
-                              </span>
-                            )}
                           </div>
                           <p className="mt-0.5 text-[12px] leading-snug text-brand-gray-500">{m.desc}</p>
+                          {needsPhone && (
+                            <p className="mt-1 text-[11px] font-medium text-[#b45309]">
+                              Add a phone number to your profile to use this.
+                            </p>
+                          )}
                           {totpBlocked && (
                             <p className="mt-1 text-[11px] font-medium text-[#b45309]">
                               Temporarily unavailable — use Email code for now.
@@ -461,7 +460,7 @@ export function MfaManager() {
                           )}
                         </div>
 
-                        {!isSms && (
+                        {!needsPhone && (
                           <ToggleRight
                             className={cn(
                               'ml-auto size-5 shrink-0 transition-colors',
@@ -472,7 +471,7 @@ export function MfaManager() {
                       </button>
 
                       {/* Inline enrollment panel */}
-                      {isSelected && !isSms && (
+                      {isSelected && !needsPhone && (
                         <div className="mt-1 rounded-b-[12px] border border-t-0 border-brand-blue bg-[#f8faff] px-5 py-4">
                           {enrolling?.method === m.key ? (
                             <>
@@ -511,7 +510,9 @@ export function MfaManager() {
                                   )}
                                 </div>
                               ) : (
-                                <p className="text-[14px] font-semibold text-[#111]">Enter the code we just sent to your email</p>
+                                <p className="text-[14px] font-semibold text-[#111]">
+                                  Enter the code we just sent to your {m.key === 'OTP_SMS' ? 'phone' : 'email'}
+                                </p>
                               )}
 
                               <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -548,7 +549,7 @@ export function MfaManager() {
                               </div>
                               <Button
                                 disabled={!!busy || totpBlocked}
-                                onClick={() => startEnrol(m.key as 'OTP_EMAIL' | 'TOTP')}
+                                onClick={() => startEnrol(m.key)}
                               >
                                 {busy === `begin:${m.key}` ? 'Starting…' : 'Continue'}
                               </Button>

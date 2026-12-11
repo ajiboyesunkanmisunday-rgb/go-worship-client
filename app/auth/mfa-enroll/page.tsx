@@ -6,7 +6,7 @@ import { OtpForm } from '@/components/auth/otp-form';
 import { Button } from '@/components/ui/button';
 import {
   beginMfaEnrollment,
-  completeEmailMfaEnrollment,
+  completeOtpEnrollment,
   completeTotpMfaEnrollment,
   getSessionRoles,
   type OtpEmailEnrollBeginResponse,
@@ -99,7 +99,7 @@ function MfaEnrollInner({ shellProps }: { shellProps?: ShellProps }) {
         makePreferred,
       });
     } else {
-      await completeEmailMfaEnrollment({
+      await completeOtpEnrollment({
         method: 'OTP_EMAIL',
         tokenId: emailTokenId ?? '',
         code,

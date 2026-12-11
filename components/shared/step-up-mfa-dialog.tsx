@@ -20,11 +20,11 @@ import { FormAlert } from '@/components/ui/form-alert';
 import { Button } from '@/components/ui/button';
 import {
   stepUpBeginMfa,
-  stepUpTokenId,
   stepUpVerifyMfa,
   type StepUpMfaChallengeResponse,
   type StepUpVerifyResponse,
 } from '@/lib/api/auth';
+import { sentCodeId } from '@/lib/sign-in-method';
 import { ApiError } from '@/lib/api/client';
 
 type Props = {
@@ -61,7 +61,7 @@ export function StepUpMfaDialog({ challenge, onSuccess, onClose, onError }: Prop
     setTokenId('');
     try {
       const response = await stepUpBeginMfa({ mfaSessionId: challenge.mfaSessionId, method: selected });
-      const nextToken = stepUpTokenId(response);
+      const nextToken = sentCodeId(response);
       if (selected !== 'TOTP' && !nextToken) {
         setError('The verification code could not be sent. Request a new code.');
         return;
