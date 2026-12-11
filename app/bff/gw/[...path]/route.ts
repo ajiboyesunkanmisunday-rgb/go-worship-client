@@ -18,6 +18,7 @@ import {
   setSessionCookies,
 } from '@/lib/api/server';
 import { renewSession, type TokenPair } from '@/lib/api/session-renewal';
+import { withoutSessionTokens } from '@/lib/api/session-tokens';
 
 /**
  * BFF proxy to the Go-Worship backend.
@@ -313,8 +314,12 @@ async function proxy(req: NextRequest, path: string[]) {
     return res;
   }
 
+  const reply =
+    pathStr.startsWith('auth/') && contentType.includes('json')
+      ? withoutSessionTokens(new TextDecoder().decode(payload))
+      : payload;
   const disposition = upstream.headers.get('content-disposition');
-  const res = new NextResponse(payload.byteLength ? payload : null, {
+  const res = new NextResponse(payload.byteLength ? reply : null, {
     status: upstream.status,
     headers: {
       'Content-Type': contentType || 'application/json',
