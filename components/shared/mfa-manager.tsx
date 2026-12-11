@@ -295,7 +295,7 @@ export function MfaManager() {
                     <div
                       key={m.key}
                       className={cn(
-                        'flex items-center gap-3 rounded-[12px] border p-4 transition-all',
+                        'flex flex-wrap items-center gap-3 rounded-[12px] border p-4 transition-all',
                         isPreferred
                           ? 'border-brand-blue/30 bg-brand-blue/10'
                           : 'border-[#ededed] bg-white'
@@ -324,7 +324,7 @@ export function MfaManager() {
                       </span>
 
                       {/* Text */}
-                      <div className="min-w-0 flex-1">
+                      <div className="min-w-[150px] flex-1">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="text-[14px] font-semibold text-[#111]">{m.title}</span>
                           {isPreferred && (
@@ -340,7 +340,7 @@ export function MfaManager() {
                       </div>
 
                       {/* Controls */}
-                      <div className="ml-auto flex shrink-0 flex-col items-end gap-1.5">
+                      <div className="ml-auto flex shrink-0 items-center gap-2 sm:flex-col sm:items-end sm:gap-1.5">
                         {/* Priority arrows */}
                         {enrolledOrdered.length > 1 && (
                           <div className="flex items-center gap-1">
