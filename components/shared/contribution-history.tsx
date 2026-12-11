@@ -5,6 +5,7 @@ import { X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { UnavailableNotice, isUnavailableError } from '@/components/shared/unavailable-notice';
 import { api } from '@/lib/api/client';
+import { formatMoney } from '@/lib/utils';
 
 type Contribution = {
   id: string;
@@ -24,14 +25,6 @@ type Contribution = {
 type ContributionPage = { content: Contribution[]; totalPages: number; totalElements: number };
 
 const BUTTON = 'rounded-[8px] border border-[#ddd] bg-white px-3 py-1.5 text-[13px] font-medium hover:bg-[#f5f5f5] disabled:opacity-50';
-
-function money(row: Contribution): string {
-  try {
-    return new Intl.NumberFormat(undefined, { style: 'currency', currency: row.currency }).format(row.amount);
-  } catch {
-    return `${row.currency} ${row.amount}`;
-  }
-}
 
 /**
  * Detailed contribution records. With a member id it shows what staff may see
@@ -106,7 +99,7 @@ export function ContributionHistory({ memberId }: { memberId?: string }) {
                     <tr key={row.id} className="border-b border-[#f3f3f3]">
                       <td className="py-3 pr-3">{row.createdAt ? new Date(row.createdAt).toLocaleDateString() : '—'}</td>
                       <td className="py-3 pr-3">{row.fund || '—'}</td>
-                      <td className="py-3 pr-3">{money(row)}</td>
+                      <td className="py-3 pr-3">{formatMoney(row.amount, row.currency)}</td>
                       <td className="py-3 pr-3">{row.status.replaceAll('_', ' ')}</td>
                       <td className="py-3">
                         <button type="button" className="font-medium text-brand-blue" onClick={() => setSelected(row)}>View</button>
@@ -155,7 +148,7 @@ export function ContributionHistory({ memberId }: { memberId?: string }) {
                   ['Email', selected.email],
                   ['Campus', selected.campus],
                   ['Fund', selected.fund],
-                  ['Amount', money(selected)],
+                  ['Amount', formatMoney(selected.amount, selected.currency)],
                   ['Status', selected.status],
                   ['Source', selected.source],
                   ['Received', selected.receivedAt ? new Date(selected.receivedAt).toLocaleString() : undefined],

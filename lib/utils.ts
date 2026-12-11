@@ -25,6 +25,15 @@ export function formatCurrency(
   }).format(amount);
 }
 
+/** An amount in its own currency; an unknown currency code is shown as written. */
+export function formatMoney(amount: number, currency: string): string {
+  try {
+    return new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(amount);
+  } catch {
+    return `${currency} ${amount}`;
+  }
+}
+
 export function formatAbbreviatedNumber(
   num: number,
   decimals: number = 1

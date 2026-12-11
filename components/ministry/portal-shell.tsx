@@ -2,6 +2,7 @@
 
 import { cn } from '@/lib/utils';
 import {
+  Banknote,
   BarChart3,
   Bell,
   CalendarDays,
@@ -80,6 +81,7 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { href: '/ministry/finance', label: 'Finance', icon: DollarSign },
       { href: '/ministry/checkout-links', label: 'Checkout links', icon: Link2 },
+      { href: '/ministry/settlements', label: 'Settlements', icon: Banknote },
       { href: '/ministry/subscription-history', label: 'Subscription history', icon: History },
     ],
   },
