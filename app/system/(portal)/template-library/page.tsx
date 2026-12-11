@@ -22,6 +22,7 @@ import { ConfirmModal } from '@/components/shared/confirm-modal';
 import { UnavailableNotice, isUnavailableError } from '@/components/shared/unavailable-notice';
 import { LoadError } from '@/components/shared/load-error';
 import { TemplateThumbnail } from '@/components/landing/template-thumbnail';
+import { TemplateSiteViewer } from '@/components/landing/template-site-viewer';
 
 const COLLECTIONS = [
   { value: 'all', label: 'All collections' },
@@ -235,8 +236,8 @@ function PreviewModal({ item, onInstall, onClose }: { item: TemplateLibraryItem;
     <Dialog.Root open onOpenChange={(v) => { if (!v) onClose(); }}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40" />
-        <Dialog.Content className="fixed top-1/2 left-1/2 z-50 w-[96%] max-w-[760px] max-h-[90vh] overflow-y-auto -translate-x-1/2 -translate-y-1/2 rounded-[16px] bg-white p-7">
-          <div className="flex items-start justify-between mb-5 gap-3">
+        <Dialog.Content className="fixed top-1/2 left-1/2 z-50 flex h-[92dvh] w-[96%] max-w-[1100px] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-[16px] bg-white">
+          <div className="flex items-start justify-between gap-3 border-b border-[#eee] p-5">
             <div>
               <Dialog.Title className="text-[20px] font-bold">{String(item.name ?? 'Template')}</Dialog.Title>
               {item.description && <p className="mt-1 text-[13px] text-[#666]">{item.description}</p>}
@@ -246,45 +247,13 @@ function PreviewModal({ item, onInstall, onClose }: { item: TemplateLibraryItem;
             </Dialog.Close>
           </div>
 
-          {item.previewImageUrl && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={item.previewImageUrl}
-              alt={String(item.name ?? '')}
-              className="w-full rounded-[10px] border border-[#EDEDED] mb-5 max-h-[320px] object-cover"
-            />
-          )}
-
-          <div className="flex flex-wrap gap-3 mb-5">
-            {item.version && (
-              <span className="rounded-full bg-brand-blue/10 px-2.5 py-1 text-[11px] font-medium text-brand-navy">
-                v{item.version}
-              </span>
-            )}
-            {item.collection && (
-              <span className="rounded-full bg-[#f6f8fc] px-2.5 py-1 text-[11px] text-[#555] capitalize">
-                {item.collection}
-              </span>
-            )}
-            {item.features?.map((f) => (
-              <span key={f} className="rounded-full bg-[#f6f8fc] px-2.5 py-1 text-[11px] text-[#555]">
-                {f}
-              </span>
-            ))}
-          </div>
-
           {item.content ? (
-            <TemplateThumbnail
-              content={item.content}
-              name={String(item.name ?? '')}
-              audience="platform"
-              className="mb-5 rounded-[10px] border border-[#EDEDED]"
-            />
+            <TemplateSiteViewer name={String(item.name ?? 'Template')} content={item.content} audience="platform" />
           ) : (
-            <p className="mb-5 text-[13px] text-[#666]">This template has no content to install.</p>
+            <p className="flex-1 p-5 text-[13px] text-[#666]">This template has no content to install.</p>
           )}
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center justify-end gap-3 border-t border-[#eee] px-5 py-4">
             <button type="button" onClick={onClose} className="text-[13px] text-[#666] hover:opacity-70">Close</button>
             <button
               type="button"

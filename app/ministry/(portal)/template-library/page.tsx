@@ -1,34 +1,22 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { ChevronDown, ChevronRight, Eye, Library, Monitor, Smartphone, Tablet, X } from 'lucide-react';
+import { ChevronDown, ChevronRight, Eye, Library, X } from 'lucide-react';
 import { getTemplateCatalog, type TemplateLibraryItem } from '@/lib/api/system';
 import { installSiteTemplate, type SiteTemplateContent } from '@/lib/api/tenant';
 import { useStepUp } from '@/components/ministry/use-step-up';
 import { LoadError } from '@/components/shared/load-error';
-import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import * as Dialog from '@radix-ui/react-dialog';
 import Link from 'next/link';
 import { TemplateThumbnail } from '@/components/landing/template-thumbnail';
+import { TemplateSiteViewer } from '@/components/landing/template-site-viewer';
 
 const SORT_OPTIONS = [
   { value: 'newest', label: 'Sort designs' },
   { value: 'name_asc', label: 'Name A–Z' },
   { value: 'name_desc', label: 'Name Z–A' },
 ];
-
-const VIEWPORT_OPTIONS = [
-  { value: 'desktop', label: 'Desktop', icon: Monitor },
-  { value: 'tablet', label: 'Tablet', icon: Tablet },
-  { value: 'mobile', label: 'Mobile', icon: Smartphone },
-];
-
-const VIEWPORT_WIDTHS: Record<string, number> = {
-  desktop: 1280,
-  tablet: 768,
-  mobile: 390,
-};
 
 function DesignDetailsPanel({ tpl }: { tpl: TemplateLibraryItem }) {
   const [open, setOpen] = useState(false);
@@ -141,10 +129,8 @@ function TemplateCard({ tpl, onPreview }: { tpl: TemplateLibraryItem; onPreview:
 
 function PreviewModal({ tpl, onClose }: { tpl: TemplateLibraryItem; onClose: () => void }) {
   const { runWithStepUp, stepUpDialog } = useStepUp();
-  const [viewport, setViewport] = useState('desktop');
   const [installing, setInstalling] = useState(false);
   const collectionVersion = [tpl.collection, tpl.version].filter(Boolean).join(' / ');
-  const previewWidth = VIEWPORT_WIDTHS[viewport] ?? 1280;
 
   const handleInstall = async () => {
     const content = tpl.content as SiteTemplateContent | undefined;
@@ -172,7 +158,7 @@ function PreviewModal({ tpl, onClose }: { tpl: TemplateLibraryItem; onClose: () 
     <Dialog.Root open onOpenChange={(v) => { if (!v) onClose(); }}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/50" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 flex w-[96%] max-w-[900px] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-[16px] bg-white" style={{ maxHeight: '90vh' }}>
+        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 flex h-[92dvh] w-[96%] max-w-[1100px] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-[16px] bg-white">
           {/* Header */}
           <div className="flex items-start justify-between gap-4 border-b border-[#f0f0f0] p-5">
             <div className="flex flex-col gap-1">
@@ -193,46 +179,14 @@ function PreviewModal({ tpl, onClose }: { tpl: TemplateLibraryItem; onClose: () 
             </Dialog.Close>
           </div>
 
-          {/* Viewport controls */}
-          <div className="flex items-center gap-2 border-b border-[#f0f0f0] px-5 py-2.5">
-            <span className="mr-2 text-[12px] text-brand-gray-400">Viewport</span>
-            {VIEWPORT_OPTIONS.map(({ value, label, icon: Icon }) => (
-              <button
-                key={value}
-                type="button"
-                onClick={() => setViewport(value)}
-                className={cn(
-                  'flex h-[30px] items-center gap-1.5 rounded-[6px] px-2.5 text-[12px] transition-colors',
-                  viewport === value
-                    ? 'bg-brand-blue text-white'
-                    : 'border border-[#e5e5e5] text-brand-gray-500 hover:border-brand-blue hover:text-brand-blue'
-                )}
-              >
-                <Icon className="size-3.5" />
-                {label}
-              </button>
-            ))}
-          </div>
-
-          {/* Preview */}
-          <div className="flex flex-1 items-center justify-center overflow-auto bg-[#f4f6fb] p-4" style={{ minHeight: 320 }}>
-            {tpl.content ? (
-              <div className="w-full self-start" style={{ maxWidth: Math.min(previewWidth, 860) }}>
-                <TemplateThumbnail
-                  content={tpl.content}
-                  name={tpl.name ?? 'Template'}
-                  audience="church"
-                  width={previewWidth}
-                  className="rounded-[8px] border border-[#ddd]"
-                />
-              </div>
-            ) : (
-              <div className="flex flex-col items-center gap-3 py-16 text-center">
-                <Library className="size-12 text-brand-gray-300" />
-                <p className="text-[13px] text-brand-gray-400">No preview available for this template.</p>
-              </div>
-            )}
-          </div>
+          {tpl.content ? (
+            <TemplateSiteViewer name={tpl.name ?? 'Template'} content={tpl.content} audience="church" />
+          ) : (
+            <div className="flex flex-1 flex-col items-center justify-center gap-3 bg-[#f4f6fb] py-16 text-center">
+              <Library className="size-12 text-brand-gray-300" />
+              <p className="text-[13px] text-brand-gray-400">No preview available for this template.</p>
+            </div>
+          )}
 
           {/* Footer */}
           <div className="flex items-center justify-between gap-4 border-t border-[#f0f0f0] px-5 py-4">
