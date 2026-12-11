@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import {
   markedFields,
   markText,
+  isPublishedTemplate,
   needsNewVersion,
   nextTemplateVersion,
   setText,
@@ -103,4 +104,13 @@ test('archived and live templates count as published', () => {
   assert.equal(needsNewVersion({ status: 'ACTIVE' }), true);
   assert.equal(needsNewVersion({ publishedAt: '2026-01-01T00:00:00Z' }), true);
   assert.equal(needsNewVersion({ status: 'DRAFT' }), false);
+});
+
+test('an unpublished template is a draft again although it keeps its publish date', () => {
+  const unpublished = { status: 'DRAFT', publishedAt: '2026-01-01T00:00:00Z' };
+
+  assert.equal(isPublishedTemplate(unpublished), false);
+  assert.equal(needsNewVersion(unpublished), false);
+  assert.equal(isPublishedTemplate({ status: 'PUBLISHED' }), true);
+  assert.equal(isPublishedTemplate({ publishedAt: '2026-01-01T00:00:00Z' }), true);
 });

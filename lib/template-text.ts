@@ -169,9 +169,15 @@ export type EditableTemplate = {
   publishedAt?: string;
 };
 
+/** Unpublishing returns a template to DRAFT but keeps `publishedAt`, so that status wins. */
+const isDraft = (template: EditableTemplate): boolean => /^draft$/i.test(template.status ?? '');
+
+export const isPublishedTemplate = (template: EditableTemplate): boolean =>
+  !isDraft(template) && (/published/i.test(template.status ?? '') || !!template.publishedAt);
+
 /** A published or archived template cannot be changed, so an edit to one becomes a new draft. */
 export const needsNewVersion = (template: EditableTemplate): boolean =>
-  /published|archived|active/i.test(template.status ?? '') || !!template.publishedAt;
+  !isDraft(template) && (/published|archived|active/i.test(template.status ?? '') || !!template.publishedAt);
 
 /**
  * What to send to save edited wording: the draft itself, or a new version of a

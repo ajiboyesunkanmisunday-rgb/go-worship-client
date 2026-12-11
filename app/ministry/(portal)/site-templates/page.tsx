@@ -25,6 +25,7 @@ import { TemplateTextEditor } from '@/components/landing/template-text-editor';
 import { toast } from 'sonner';
 import { JsonFileInput } from '@/components/landing/json-file-input';
 import { parseTemplateContent } from '@/lib/template-content';
+import { isPublishedTemplate } from '@/lib/template-text';
 import * as Dialog from '@radix-ui/react-dialog';
 
 function ContentModal({ template, onClose }: { template: SiteTemplate; onClose: () => void }) {
@@ -56,8 +57,6 @@ function ContentModal({ template, onClose }: { template: SiteTemplate; onClose: 
     </Dialog.Root>
   );
 }
-
-const isPublishedTemplate = (t: SiteTemplate) => /published/i.test(String(t.status ?? '')) || !!t.publishedAt;
 
 /** A draft's content as editable JSON, optionally replaced from a file. */
 function DraftContent({ templateId, value, onChange }: { templateId: string; value: string | null; onChange: (json: string) => void }) {
