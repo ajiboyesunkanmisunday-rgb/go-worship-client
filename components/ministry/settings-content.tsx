@@ -3,7 +3,7 @@
 import { cn } from '@/lib/utils';
 import { COLOUR_GROUPS } from '@/lib/api/template-design';
 import * as Dialog from '@radix-ui/react-dialog';
-import { TwoFactorModal } from '@/components/ministry/two-factor-modal';
+import { MfaManager } from '@/components/shared/mfa-manager';
 import { PencilLine, Upload, Trash2, CheckCircle2, Loader2, Plus, X } from 'lucide-react';
 import { Fragment, useState, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
@@ -187,7 +187,6 @@ function TabLoading() {
 }
 
 function SecurityTab() {
-  const [twoFactor, setTwoFactor] = useState(false);
   const security = useLoad(getTenantSecuritySettings);
   const [edits, setEdits] = useState<Partial<TenantSecuritySettings>>({});
   const { runWithStepUp, stepUpDialog } = useStepUp();
@@ -230,125 +229,110 @@ function SecurityTab() {
   };
 
   return (
-    <div className="rounded-[14px] bg-white p-6">
-      <Field label="Password" value="****************" />
+    <div className="flex flex-col gap-5">
+      <MfaManager />
+      <div className="rounded-[14px] bg-white p-6">
+        <Field label="Password" value="****************" />
 
-      <div className="flex items-center justify-between gap-4 border-b border-[#f0f0f0] py-4">
-        <div>
-          <p className="text-[14px] font-medium">Two-Factor Authentication</p>
-          <p className="text-[12px] text-brand-gray-500">
-            Add an extra layer of security to your account
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => setTwoFactor(true)}
-          className="h-9 rounded-[8px] border-[0.5px] border-brand-blue bg-brand-blue/10 px-4 text-[12px] font-medium text-brand-blue transition-colors hover:bg-brand-blue/20"
-        >
-          Set up
-        </button>
+        {security.failed ? (
+          <LoadError message="Security settings could not be loaded." onRetry={security.reload} className="my-4" />
+        ) : !settings ? (
+          <TabLoading />
+        ) : (
+          <>
+            <Toggle
+              label="Require MFA for all members"
+              on={settings.mfaRequired ?? false}
+              onChange={() => toggle('mfaRequired')}
+            />
+            <Toggle
+              label="Login alerts"
+              on={settings.notifyAdminOnHighRiskLogin ?? false}
+              onChange={() => toggle('notifyAdminOnHighRiskLogin')}
+            />
+            <div className="mt-4 flex justify-end">
+              <Button size="sm" onClick={save} disabled={saving} className="gap-1.5">
+                {saving ? <Loader2 className="size-3.5 animate-spin" /> : null}
+                Save
+              </Button>
+            </div>
+          </>
+        )}
+        {stepUpDialog}
+
+        {authCapabilities && Object.keys(authCapabilities).length > 0 && (
+          <div className="mt-5 rounded-[12px] border border-[#f0f0f0] p-4">
+            <p className="mb-3 text-[13px] font-semibold">Auth Capabilities</p>
+            <div className="grid grid-cols-2 gap-2 text-[12px]">
+              {Object.entries(authCapabilities)
+                .filter(([, v]) => v != null && typeof v !== 'object')
+                .map(([k, v]) => (
+                  <div key={k} className="flex items-center justify-between rounded-[8px] bg-[#f6f8fc] px-3 py-1.5">
+                    <span className="capitalize">{k.replace(/([A-Z])/g, ' $1')}</span>
+                    <span className="font-medium">{String(v)}</span>
+                  </div>
+                ))}
+            </div>
+          </div>
+        )}
+
+        {(lookups || lookupRoles) && (
+          <div className="mt-5 rounded-[12px] border border-[#f0f0f0] p-4">
+            <p className="mb-3 text-[13px] font-semibold">System Lookups</p>
+            {lookups && Object.keys(lookups).length > 0 && (
+              <div className="mb-3">
+                <p className="text-[11px] font-medium text-brand-gray-500 mb-2">Lookups</p>
+                <div className="grid grid-cols-2 gap-2 text-[12px]">
+                  {Object.entries(lookups)
+                    .filter(([, v]) => v != null && !Array.isArray(v) && typeof v !== 'object')
+                    .slice(0, 6)
+                    .map(([k, v]) => (
+                      <div key={k} className="flex items-center justify-between rounded-[8px] bg-[#f6f8fc] px-3 py-1.5">
+                        <span className="capitalize">{k.replace(/([A-Z])/g, ' $1')}</span>
+                        <span className="font-medium">{String(v)}</span>
+                      </div>
+                    ))}
+                </div>
+              </div>
+            )}
+            {lookupRoles && Object.keys(lookupRoles).length > 0 && (
+              <div>
+                <p className="text-[11px] font-medium text-brand-gray-500 mb-2">Lookup Roles</p>
+                <div className="grid grid-cols-2 gap-2 text-[12px]">
+                  {Object.entries(lookupRoles)
+                    .filter(([, v]) => v != null && !Array.isArray(v) && typeof v !== 'object')
+                    .slice(0, 6)
+                    .map(([k, v]) => (
+                      <div key={k} className="flex items-center justify-between rounded-[8px] bg-[#f6f8fc] px-3 py-1.5">
+                        <span className="capitalize">{k.replace(/([A-Z])/g, ' $1')}</span>
+                        <span className="font-medium">{String(v)}</span>
+                      </div>
+                    ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {posture && Object.keys(posture).length > 0 && (
+          <div className="mt-5 rounded-[12px] border border-[#f0f0f0] p-4">
+            <p className="mb-3 text-[13px] font-semibold">Security Posture</p>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 text-[12px]">
+              {Object.entries(posture).map(([k, v]) => {
+                if (v === null || v === undefined || typeof v === 'object') return null;
+                const label = k.replace(/([A-Z])/g, ' $1').replace(/^./, (s) => s.toUpperCase());
+                const isGood = v === true || String(v).toLowerCase() === 'good' || String(v).toLowerCase() === 'pass';
+                return (
+                  <div key={k} className="flex flex-col gap-0.5 rounded-[8px] border border-[#f0f0f0] p-3">
+                    <span className="text-[10px] text-brand-gray-500 uppercase tracking-wide">{label}</span>
+                    <span className={cn('font-medium', isGood ? 'text-[#34a853]' : 'text-[#eb0000]')}>{String(v)}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
-
-      {security.failed ? (
-        <LoadError message="Security settings could not be loaded." onRetry={security.reload} className="my-4" />
-      ) : !settings ? (
-        <TabLoading />
-      ) : (
-        <>
-          <Toggle
-            label="Require MFA for all members"
-            on={settings.mfaRequired ?? false}
-            onChange={() => toggle('mfaRequired')}
-          />
-          <Toggle
-            label="Login alerts"
-            on={settings.notifyAdminOnHighRiskLogin ?? false}
-            onChange={() => toggle('notifyAdminOnHighRiskLogin')}
-          />
-          <div className="mt-4 flex justify-end">
-            <Button size="sm" onClick={save} disabled={saving} className="gap-1.5">
-              {saving ? <Loader2 className="size-3.5 animate-spin" /> : null}
-              Save
-            </Button>
-          </div>
-        </>
-      )}
-      {stepUpDialog}
-
-      <TwoFactorModal open={twoFactor} onOpenChange={setTwoFactor} onEnrolled={() => { setTwoFactor(false); }} />
-
-      {authCapabilities && Object.keys(authCapabilities).length > 0 && (
-        <div className="mt-5 rounded-[12px] border border-[#f0f0f0] p-4">
-          <p className="mb-3 text-[13px] font-semibold">Auth Capabilities</p>
-          <div className="grid grid-cols-2 gap-2 text-[12px]">
-            {Object.entries(authCapabilities)
-              .filter(([, v]) => v != null && typeof v !== 'object')
-              .map(([k, v]) => (
-                <div key={k} className="flex items-center justify-between rounded-[8px] bg-[#f6f8fc] px-3 py-1.5">
-                  <span className="capitalize">{k.replace(/([A-Z])/g, ' $1')}</span>
-                  <span className="font-medium">{String(v)}</span>
-                </div>
-              ))}
-          </div>
-        </div>
-      )}
-
-      {(lookups || lookupRoles) && (
-        <div className="mt-5 rounded-[12px] border border-[#f0f0f0] p-4">
-          <p className="mb-3 text-[13px] font-semibold">System Lookups</p>
-          {lookups && Object.keys(lookups).length > 0 && (
-            <div className="mb-3">
-              <p className="text-[11px] font-medium text-brand-gray-500 mb-2">Lookups</p>
-              <div className="grid grid-cols-2 gap-2 text-[12px]">
-                {Object.entries(lookups)
-                  .filter(([, v]) => v != null && !Array.isArray(v) && typeof v !== 'object')
-                  .slice(0, 6)
-                  .map(([k, v]) => (
-                    <div key={k} className="flex items-center justify-between rounded-[8px] bg-[#f6f8fc] px-3 py-1.5">
-                      <span className="capitalize">{k.replace(/([A-Z])/g, ' $1')}</span>
-                      <span className="font-medium">{String(v)}</span>
-                    </div>
-                  ))}
-              </div>
-            </div>
-          )}
-          {lookupRoles && Object.keys(lookupRoles).length > 0 && (
-            <div>
-              <p className="text-[11px] font-medium text-brand-gray-500 mb-2">Lookup Roles</p>
-              <div className="grid grid-cols-2 gap-2 text-[12px]">
-                {Object.entries(lookupRoles)
-                  .filter(([, v]) => v != null && !Array.isArray(v) && typeof v !== 'object')
-                  .slice(0, 6)
-                  .map(([k, v]) => (
-                    <div key={k} className="flex items-center justify-between rounded-[8px] bg-[#f6f8fc] px-3 py-1.5">
-                      <span className="capitalize">{k.replace(/([A-Z])/g, ' $1')}</span>
-                      <span className="font-medium">{String(v)}</span>
-                    </div>
-                  ))}
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {posture && Object.keys(posture).length > 0 && (
-        <div className="mt-5 rounded-[12px] border border-[#f0f0f0] p-4">
-          <p className="mb-3 text-[13px] font-semibold">Security Posture</p>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 text-[12px]">
-            {Object.entries(posture).map(([k, v]) => {
-              if (v === null || v === undefined || typeof v === 'object') return null;
-              const label = k.replace(/([A-Z])/g, ' $1').replace(/^./, (s) => s.toUpperCase());
-              const isGood = v === true || String(v).toLowerCase() === 'good' || String(v).toLowerCase() === 'pass';
-              return (
-                <div key={k} className="flex flex-col gap-0.5 rounded-[8px] border border-[#f0f0f0] p-3">
-                  <span className="text-[10px] text-brand-gray-500 uppercase tracking-wide">{label}</span>
-                  <span className={cn('font-medium', isGood ? 'text-[#34a853]' : 'text-[#eb0000]')}>{String(v)}</span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
     </div>
   );
 }
