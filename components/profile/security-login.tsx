@@ -69,7 +69,7 @@ export function SecurityLogin() {
 }
 
 function SecurityInfo() {
-  const [pwStatus, setPwStatus] = useState<Record<string, unknown>>({});
+  const [pwStatus, setPwStatus] = useState<{ passwordChangedAt?: string }>({});
   const [summary, setSummary] = useState<Record<string, unknown>>({});
   const [policyMaxAge, setPolicyMaxAge] = useState<number | null>(null);
 
@@ -84,8 +84,8 @@ function SecurityInfo() {
       .catch(() => {});
   }, []);
 
-  const lastChanged = pwStatus['lastChangedAt']
-    ? new Date(String(pwStatus['lastChangedAt'])).toLocaleDateString()
+  const lastChanged = pwStatus.passwordChangedAt
+    ? new Date(pwStatus.passwordChangedAt).toLocaleDateString()
     : '—';
   const strength = String(summary['passwordStrength'] ?? summary['securityScore'] ?? '—');
   const mfaEnabled = summary['mfaEnabled'] != null

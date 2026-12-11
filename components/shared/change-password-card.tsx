@@ -9,7 +9,8 @@ import { useStepUp } from '@/components/ministry/use-step-up';
 import { Button } from '@/components/ui/button';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { PasswordInput } from '@/components/ui/password-input';
-import { changePassword } from '@/lib/api/auth';
+import { changePassword, getSelfPasswordStatus } from '@/lib/api/auth';
+import { useLoad } from '@/lib/api/use-load';
 
 const schema = z
   .object({
@@ -33,6 +34,8 @@ const FIELDS = [
 /** Lets the signed-in person change their own password. */
 export function ChangePasswordCard() {
   const { runWithStepUp, stepUpDialog } = useStepUp();
+  const status = useLoad(getSelfPasswordStatus);
+  const changedAt = status.data?.passwordChangedAt;
   const form = useForm<PasswordForm>({
     resolver: zodResolver(schema),
     defaultValues: { currentPassword: '', newPassword: '', confirmPassword: '' },
@@ -45,6 +48,7 @@ export function ChangePasswordCard() {
         () => {
           toast.success('Password changed');
           form.reset();
+          status.reload();
         }
       );
     } catch (e) {
@@ -59,6 +63,11 @@ export function ChangePasswordCard() {
         <h2 className="text-[16px] font-bold">Password</h2>
       </div>
       <p className="mt-1 text-[13px] text-brand-gray-500">Use a strong password you don&apos;t reuse anywhere else.</p>
+      {changedAt && (
+        <p className="mt-1 text-[13px] text-brand-gray-500">
+          Last changed {new Date(changedAt).toLocaleDateString(undefined, { dateStyle: 'long' })}.
+        </p>
+      )}
 
       <Form {...form}>
         <form onSubmit={form.handleSubmit(submit)} className="mt-5 flex flex-col items-start gap-5">

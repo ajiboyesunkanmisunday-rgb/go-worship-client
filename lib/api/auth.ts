@@ -435,7 +435,7 @@ export const registerTenant = (payload: TenantRegistration) =>
 
 /** GET /self/password/status */
 export const getSelfPasswordStatus = () =>
-  api.get<Record<string, unknown>>('/self/password/status');
+  api.get<{ passwordChangedAt?: string }>('/self/password/status');
 
 /** GET /self/security/summary */
 export const getSelfSecuritySummary = () =>
