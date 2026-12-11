@@ -19,18 +19,18 @@ const buttonVariants = cva(
         destructive:
           'bg-brand-red text-white hover:bg-brand-red/90 focus-visible:ring-brand-red/20',
         outline:
-          'border-[0.5px] border-[#3E3E3E] bg-transparent hover:bg-brand-gray-100 text-black',
+          'border border-[#d6d6e0] bg-transparent text-black hover:border-brand-blue/50 hover:bg-brand-blue/5',
         secondary: 'bg-brand-yellow text-white hover:bg-brand-yellow/90',
         ghost: 'hover:bg-brand-blue/10 hover:text-brand-blue',
         link: 'text-brand-blue underline-offset-4 hover:underline',
       },
       size: {
         default: cn(
-          'min-h-[41px] rounded-[5px] px-4',
+          'min-h-[42px] rounded-[8px] px-5',
           'font-semibold text-[16px] leading-[150%] tracking-[0%]'
         ),
         sm: cn(
-          'min-h-[24px] rounded-[5px] gap-1.5',
+          'min-h-[36px] rounded-[8px] gap-1.5 px-4',
           'font-medium text-[14px] leading-[150%] tracking-[0%]'
         ),
         lg: cn(
