@@ -1,9 +1,10 @@
 'use client';
 
 import { useCallback, useState } from 'react';
-import * as Dialog from '@radix-ui/react-dialog';
-import { RefreshCw, X } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
+import { DetailList, DetailsDialog } from '@/components/shared/details-dialog';
 import { LoadError } from '@/components/shared/load-error';
+import { Pager } from '@/components/shared/pager';
 import { getSettlements, verifySettlement, type Settlement } from '@/lib/api/settlements';
 import { useLoad } from '@/lib/api/use-load';
 import { formatMoney } from '@/lib/utils';
@@ -17,52 +18,33 @@ function Verification({ payment, onClose }: { payment: Settlement; onClose: () =
   const check = useLoad(useCallback(() => verifySettlement(payment.id), [payment.id]));
 
   return (
-    <Dialog.Root open onOpenChange={(open) => { if (!open) onClose(); }}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40" />
-        <Dialog.Content
-          aria-describedby={undefined}
-          className="fixed top-1/2 left-1/2 z-50 max-h-[85vh] w-[94%] max-w-[520px] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-[16px] bg-white p-6"
-        >
-          <div className="flex items-start justify-between gap-3">
-            <Dialog.Title className="text-[18px] font-bold">Settlement check</Dialog.Title>
-            <Dialog.Close aria-label="Close" className="flex size-8 shrink-0 items-center justify-center rounded-full border border-[#ddd]">
-              <X className="size-4" />
-            </Dialog.Close>
-          </div>
-          {check.failed ? (
-            <LoadError
-              className="mt-4"
-              message="The payment provider could not be asked about this payment."
-              onRetry={check.reload}
-            />
-          ) : (
-            <dl className="mt-4 grid gap-3 text-[13px]">
-              {([
-                ['Payment', payment.reference],
-                ['Amount', formatMoney(payment.amount, payment.currency)],
-                ['Merchant reference', payment.merchantReference],
-                ['Settlement', check.data ? words(check.data.settlementStatus) : 'Checking…'],
-                ['Batch', check.data ? check.data.batchId ?? 'Not available' : 'Checking…'],
-                [
-                  'Settled on',
-                  check.data
-                    ? check.data.settledAt
-                      ? new Date(check.data.settledAt).toLocaleString()
-                      : 'Not available'
-                    : 'Checking…',
-                ],
-              ] as const).map(([label, value]) => (
-                <div key={label} className="grid grid-cols-[140px_1fr] gap-3">
-                  <dt className="text-brand-gray-500">{label}</dt>
-                  <dd className="break-words">{value || '—'}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+    <DetailsDialog title="Settlement check" onClose={onClose}>
+      {check.failed ? (
+        <LoadError
+          className="mt-4"
+          message="The payment provider could not be asked about this payment."
+          onRetry={check.reload}
+        />
+      ) : (
+        <DetailList
+          rows={[
+            ['Payment', payment.reference],
+            ['Amount', formatMoney(payment.amount, payment.currency)],
+            ['Merchant reference', payment.merchantReference],
+            ['Settlement', check.data ? words(check.data.settlementStatus) : 'Checking…'],
+            ['Batch', check.data ? check.data.batchId ?? 'Not available' : 'Checking…'],
+            [
+              'Settled on',
+              check.data
+                ? check.data.settledAt
+                  ? new Date(check.data.settledAt).toLocaleString()
+                  : 'Not available'
+                : 'Checking…',
+            ],
+          ]}
+        />
+      )}
+    </DetailsDialog>
   );
 }
 
@@ -136,22 +118,14 @@ export function Settlements() {
           </div>
         )}
         {list.data && list.data.totalElements > 0 && (
-          <div className="mt-4 flex flex-wrap items-center justify-end gap-3 text-[13px]">
-            <span>{list.data.totalElements} records</span>
-            <label className="flex items-center gap-2">
-              Rows per page
-              <select
-                value={size}
-                onChange={(e) => { setPage(0); setSize(Number(e.target.value)); }}
-                className="h-[34px] rounded-[8px] border border-[#ddd] bg-white px-2"
-              >
-                {[10, 20, 50].map((value) => <option key={value} value={value}>{value}</option>)}
-              </select>
-            </label>
-            <button type="button" className={BUTTON} disabled={page === 0} onClick={() => setPage(page - 1)}>Previous</button>
-            <span>Page {page + 1}</span>
-            <button type="button" className={BUTTON} disabled={page + 1 >= list.data.totalPages} onClick={() => setPage(page + 1)}>Next</button>
-          </div>
+          <Pager
+            page={page}
+            size={size}
+            totalPages={list.data.totalPages}
+            totalElements={list.data.totalElements}
+            onPage={setPage}
+            onSize={setSize}
+          />
         )}
       </div>
 

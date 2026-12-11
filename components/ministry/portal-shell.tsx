@@ -11,6 +11,7 @@ import {
   FileText,
   FolderOpen,
   Globe,
+  HandCoins,
   HeartHandshake,
   History,
   Inbox,
@@ -81,6 +82,7 @@ const NAV_GROUPS: NavGroup[] = [
     label: 'PAYMENTS & BILLING',
     items: [
       { href: '/ministry/finance', label: 'Finance', icon: DollarSign },
+      { href: '/ministry/donations', label: 'Donations', icon: HandCoins },
       { href: '/ministry/checkout-links', label: 'Checkout links', icon: Link2 },
       { href: '/ministry/settlements', label: 'Settlements', icon: Banknote },
       { href: '/ministry/subscription-history', label: 'Subscription history', icon: History },

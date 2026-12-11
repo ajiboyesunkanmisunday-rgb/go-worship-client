@@ -1,8 +1,8 @@
 'use client';
 
-import * as Dialog from '@radix-ui/react-dialog';
-import { X } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { DetailList, DetailsDialog } from '@/components/shared/details-dialog';
+import { Pager } from '@/components/shared/pager';
 import { UnavailableNotice, isUnavailableError } from '@/components/shared/unavailable-notice';
 import { api } from '@/lib/api/client';
 import { formatMoney } from '@/lib/utils';
@@ -23,8 +23,6 @@ type Contribution = {
 };
 
 type ContributionPage = { content: Contribution[]; totalPages: number; totalElements: number };
-
-const BUTTON = 'rounded-[8px] border border-[#ddd] bg-white px-3 py-1.5 text-[13px] font-medium hover:bg-[#f5f5f5] disabled:opacity-50';
 
 /**
  * Detailed contribution records. With a member id it shows what staff may see
@@ -110,59 +108,34 @@ export function ContributionHistory({ memberId }: { memberId?: string }) {
               </table>
             </div>
           )}
-          <div className="mt-4 flex flex-wrap items-center justify-end gap-3 text-[13px]">
-            <span>{data.totalElements} records</span>
-            <label className="flex items-center gap-2">
-              Rows per page
-              <select
-                value={size}
-                onChange={(e) => { setPage(0); setSize(Number(e.target.value)); }}
-                className="h-[34px] rounded-[8px] border border-[#ddd] bg-white px-2"
-              >
-                {[10, 20, 50].map((value) => <option key={value} value={value}>{value}</option>)}
-              </select>
-            </label>
-            <button type="button" className={BUTTON} disabled={page === 0} onClick={() => setPage(page - 1)}>Previous</button>
-            <span>Page {page + 1}</span>
-            <button type="button" className={BUTTON} disabled={page + 1 >= data.totalPages} onClick={() => setPage(page + 1)}>Next</button>
-          </div>
+          <Pager
+            page={page}
+            size={size}
+            totalPages={data.totalPages}
+            totalElements={data.totalElements}
+            onPage={setPage}
+            onSize={setSize}
+          />
         </div>
       )}
 
       {selected && (
-        <Dialog.Root open onOpenChange={(open) => { if (!open) setSelected(null); }}>
-          <Dialog.Portal>
-            <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40" />
-            <Dialog.Content className="fixed top-1/2 left-1/2 z-50 max-h-[85vh] w-[94%] max-w-[520px] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-[16px] bg-white p-6">
-              <div className="flex items-start justify-between">
-                <Dialog.Title className="text-[18px] font-bold">Contribution details</Dialog.Title>
-                <Dialog.Close aria-label="Close">
-                  <span className="flex size-8 items-center justify-center rounded-full border border-[#ddd]"><X className="size-4" /></span>
-                </Dialog.Close>
-              </div>
-              <Dialog.Description className="sr-only">Details of the selected contribution</Dialog.Description>
-              <dl className="mt-4 grid gap-3 text-[13px]">
-                {([
-                  ['Reference', selected.id],
-                  ['Contributor', selected.contributor],
-                  ['Email', selected.email],
-                  ['Campus', selected.campus],
-                  ['Fund', selected.fund],
-                  ['Amount', formatMoney(selected.amount, selected.currency)],
-                  ['Status', selected.status],
-                  ['Source', selected.source],
-                  ['Received', selected.receivedAt ? new Date(selected.receivedAt).toLocaleString() : undefined],
-                  ['Note', selected.note],
-                ] as const).map(([label, value]) => (
-                  <div key={label} className="grid grid-cols-[110px_1fr] gap-3">
-                    <dt className="text-brand-gray-500">{label}</dt>
-                    <dd className="break-words">{value || '—'}</dd>
-                  </div>
-                ))}
-              </dl>
-            </Dialog.Content>
-          </Dialog.Portal>
-        </Dialog.Root>
+        <DetailsDialog title="Contribution details" onClose={() => setSelected(null)}>
+          <DetailList
+            rows={[
+              ['Reference', selected.id],
+              ['Contributor', selected.contributor],
+              ['Email', selected.email],
+              ['Campus', selected.campus],
+              ['Fund', selected.fund],
+              ['Amount', formatMoney(selected.amount, selected.currency)],
+              ['Status', selected.status],
+              ['Source', selected.source],
+              ['Received', selected.receivedAt ? new Date(selected.receivedAt).toLocaleString() : undefined],
+              ['Note', selected.note],
+            ]}
+          />
+        </DetailsDialog>
       )}
     </div>
   );
