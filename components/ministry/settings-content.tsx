@@ -681,9 +681,9 @@ function OrganizationTab() {
               .map(([k, v]) => {
                 const isOk = v === true || String(v).toLowerCase() === 'complete' || String(v).toLowerCase() === 'ready';
                 return (
-                  <div key={k} className={cn('flex items-center justify-between rounded-[8px] px-3 py-2', isOk ? 'bg-[#eafaf0]' : 'bg-[#fff4e5]')}>
+                  <div key={k} className={cn('flex min-w-0 items-center justify-between gap-3 rounded-[8px] px-3 py-2', isOk ? 'bg-[#eafaf0]' : 'bg-[#fff4e5]')}>
                     <span className="capitalize text-[#333]">{k.replace(/([A-Z])/g, ' $1')}</span>
-                    <span className={cn('font-medium', isOk ? 'text-[#22a45d]' : 'text-[#ff8d28]')}>{String(v)}</span>
+                    <span className={cn('min-w-0 break-all text-right font-medium', isOk ? 'text-[#22a45d]' : 'text-[#ff8d28]')}>{String(v)}</span>
                   </div>
                 );
               })}
@@ -1190,9 +1190,9 @@ function PaymentBillingTab() {
     <div className="flex flex-col gap-6">
       {/* Merchant Account */}
       <div className="rounded-[14px] bg-white p-6">
-        <div className="mb-4 flex items-center justify-between">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h3 className="text-[15px] font-semibold">Merchant Account</h3>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="outline" onClick={() => void handleStartOnboarding()} disabled={onboarding} className="gap-1.5">
               {onboarding ? <Loader2 className="size-3.5 animate-spin" /> : null}
               {merchantAccount ? 'Re-onboard' : 'Start Onboarding'}
