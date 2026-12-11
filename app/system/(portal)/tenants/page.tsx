@@ -6,7 +6,7 @@ import { SmartTable, type SmartRow } from '@/components/shared/smart-table';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
-import { getSystemTenants } from '@/lib/api/system';
+import { getAllSystemTenants } from '@/lib/api/system';
 import { useLoad } from '@/lib/api/use-load';
 import { LoadError } from '@/components/shared/load-error';
 import { TenantDialog } from '@/components/system/tenant-dialog';
@@ -20,8 +20,6 @@ const STATUS: Record<string, string> = {
 
 const TABS = ['All Tenants', 'Active', 'Trial', 'Pending', 'Suspended'];
 
-const loadTenants = () => getSystemTenants(0, 50);
-
 /** The tenant in the address (?tenant=) opens over the list, so Back closes it. */
 function OpenTenant() {
   const router = useRouter();
@@ -32,7 +30,7 @@ function OpenTenant() {
 
 export default function SystemTenantsPage() {
   const [tab, setTab] = useState(0);
-  const { data, loading, failed, reload } = useLoad(loadTenants);
+  const { data, loading, failed, reload } = useLoad(getAllSystemTenants);
   const tenants = data ?? [];
 
   const filtered =
@@ -41,7 +39,7 @@ export default function SystemTenantsPage() {
   const rows: SmartRow[] = filtered.map((t) => ({
     group: t.status,
     href: `/system/tenants?tenant=${t.id}`,
-    text: [t.name, t.domain, t.status, t.plan, String(t.members), t.totalGiving ?? '', t.createdAt],
+    text: [t.name, t.domain, t.slug ?? '', t.email ?? '', t.status, t.plan, String(t.members), t.totalGiving ?? '', t.createdAt],
     cells: [
       <span key="n">
         <span className="block font-medium">{t.name}</span>

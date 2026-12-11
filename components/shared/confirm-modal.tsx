@@ -9,10 +9,12 @@ export function ConfirmModal({
   open,
   onOpenChange,
   onConfirm,
+  description = 'This action cannot be Undone.',
 }: {
   open: boolean;
   onOpenChange(open: boolean): void;
   onConfirm(): void;
+  description?: string;
 }) {
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
@@ -28,7 +30,7 @@ export function ConfirmModal({
             Are you sure?
           </Dialog.Title>
           <Dialog.Description className="text-[14px] text-brand-gray-500">
-            This action cannot be Undone.
+            {description}
           </Dialog.Description>
           <div className="flex items-center gap-4">
             <Button onClick={onConfirm} size="lg" className="min-w-[100px]">

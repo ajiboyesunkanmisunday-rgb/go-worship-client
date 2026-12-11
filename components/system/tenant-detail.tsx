@@ -16,6 +16,7 @@ import {
 import { ApiError } from '@/lib/api/client';
 import { useLoad } from '@/lib/api/use-load';
 import { LoadError } from '@/components/shared/load-error';
+import { ConfirmModal } from '@/components/shared/confirm-modal';
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -285,6 +286,7 @@ function UnavailableTab({ label }: { label: string }) {
 function ManagementTab({ id }: { id: string }) {
   const { data, failed, reload } = useLoad(useCallback(() => getSystemTenantManagement(id), [id]));
   const [reissuing, setReissuing] = useState(false);
+  const [confirmingReissue, setConfirmingReissue] = useState(false);
   const [challenge, setChallenge] = useState<StepUpMfaChallengeResponse | null>(null);
 
   const handleReissue = async () => {
@@ -320,6 +322,10 @@ function ManagementTab({ id }: { id: string }) {
             { label: 'Short Name', value: t.shortName ?? '—' },
             { label: 'Legal Name', value: t.legalName ?? '—' },
             { label: 'Slug', value: t.slug },
+            { label: 'Tenant ID', value: t.id },
+            { label: 'Hosted Address', value: t.subDomain ? `${t.subDomain}.go-worship.com` : '—' },
+            { label: 'Created', value: t.createdAt ? new Date(t.createdAt).toLocaleDateString() : '—' },
+            { label: 'Updated', value: t.updatedAt ? new Date(t.updatedAt).toLocaleDateString() : '—' },
             { label: 'Status', value: t.status },
             { label: 'Billing Email', value: t.billingEmail ?? '—' },
             { label: 'Country', value: t.countryCode ?? '—' },
@@ -330,7 +336,7 @@ function ManagementTab({ id }: { id: string }) {
           ].map(({ label, value }) => (
             <div key={label} className="flex flex-col gap-0.5">
               <span className="text-[11px] text-brand-gray-500">{label}</span>
-              <span className="text-[13px] font-medium">{value}</span>
+              <span className="break-words text-[13px] font-medium">{value}</span>
             </div>
           ))}
         </div>
@@ -340,7 +346,7 @@ function ManagementTab({ id }: { id: string }) {
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-[18px] font-bold">Administrator</h2>
           {data.canReissueInvitation && (
-            <Button size="sm" variant="outline" onClick={() => void handleReissue()} disabled={reissuing} className="gap-1.5">
+            <Button size="sm" variant="outline" onClick={() => setConfirmingReissue(true)} disabled={reissuing} className="gap-1.5">
               {reissuing ? 'Sending…' : 'Reissue Invitation'}
             </Button>
           )}
@@ -355,7 +361,7 @@ function ManagementTab({ id }: { id: string }) {
             ].map(({ label, value }) => (
               <div key={label} className="flex flex-col gap-0.5">
                 <span className="text-[11px] text-brand-gray-500">{label}</span>
-                <span className="text-[13px] font-medium">{value}</span>
+                <span className="break-words text-[13px] font-medium">{value}</span>
               </div>
             ))}
           </div>
@@ -366,11 +372,21 @@ function ManagementTab({ id }: { id: string }) {
           <p className="mt-3 text-[12px] text-brand-gray-400">{data.reissueUnavailableReason}</p>
         )}
       </div>
+      <ConfirmModal
+        open={confirmingReissue}
+        onOpenChange={setConfirmingReissue}
+        description="A new invitation will be emailed to the administrator."
+        onConfirm={() => {
+          setConfirmingReissue(false);
+          void handleReissue();
+        }}
+      />
       {challenge && (
         <StepUpMfaDialog
           challenge={challenge}
           onSuccess={() => {
             setChallenge(null);
+            toast.success('Invitation reissued.');
             reload();
           }}
           onClose={() => setChallenge(null)}

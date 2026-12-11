@@ -35,6 +35,8 @@ type DomainType = 'subdomain' | 'custom';
 
 type Basic = {
   churchName: string;
+  legalName: string;
+  shortName: string;
   domainType: DomainType;
   subdomainLabel: string;
   customDomain: string;
@@ -122,6 +124,8 @@ export function CreateTenantWizard() {
   const [step, setStep] = useState(1);
   const [basic, setBasic] = useState<Basic>({
     churchName: '',
+    legalName: '',
+    shortName: '',
     domainType: 'subdomain',
     subdomainLabel: '',
     customDomain: '',
@@ -170,8 +174,8 @@ export function CreateTenantWizard() {
       const data = await provisionTenant({
         tenant: {
           name: basic.churchName,
-          legalName: basic.churchName,
-          shortName: basic.churchName.substring(0, 20),
+          legalName: basic.legalName.trim() || basic.churchName,
+          shortName: basic.shortName.trim() || basic.churchName.substring(0, 20),
           billingEmail: basic.churchEmail,
           subDomain: basic.domainType === 'subdomain' ? basic.subdomainLabel || undefined : undefined,
           customDomain: basic.domainType === 'custom' ? basic.customDomain || undefined : undefined,
@@ -272,6 +276,14 @@ export function CreateTenantWizard() {
                 onChange={set('churchName')}
                 required
               />
+            </Field>
+
+            <Field label="Legal name (if different)">
+              <Input className="h-[48px] bg-white" maxLength={200} value={basic.legalName} onChange={set('legalName')} />
+            </Field>
+
+            <Field label="Short name (if different)">
+              <Input className="h-[48px] bg-white" maxLength={150} value={basic.shortName} onChange={set('shortName')} />
             </Field>
 
             {/* Domain toggle + conditional input */}
@@ -408,6 +420,8 @@ export function CreateTenantWizard() {
           </h2>
           <div className="mt-6 grid grid-cols-1 gap-x-8 gap-y-6 md:grid-cols-3">
             <Review label="Church name" value={basic.churchName || '—'} />
+            <Review label="Legal name" value={basic.legalName || basic.churchName || '—'} />
+            <Review label="Short name" value={basic.shortName || basic.churchName.substring(0, 20) || '—'} />
             <Review label="Domain" value={domainDisplay} />
             <Review
               label="Domain type"

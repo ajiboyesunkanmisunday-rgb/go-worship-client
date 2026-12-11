@@ -122,6 +122,18 @@ export async function getSystemTenants(page = 0, size = 25): Promise<SystemTenan
   return rows.map(mapTenant).filter((t) => t.name);
 }
 
+/** Every tenant, read a page at a time. */
+export async function getAllSystemTenants(): Promise<SystemTenant[]> {
+  const size = 100;
+  const all: R[] = [];
+  for (let page = 0; ; page++) {
+    const rows = findTableRows(await api.get<unknown>(`/system/tenants?page=${page}&size=${size}&sort=name,asc`), 'tenant');
+    all.push(...rows);
+    if (rows.length < size) break;
+  }
+  return all.map(mapTenant).filter((t) => t.name);
+}
+
 export async function getSystemTenant(id: string): Promise<SystemTenant> {
   const data = await api.get<R>(`/system/tenants/${encodeURIComponent(id)}/management`);
   return mapTenant((data['tenant'] ?? data) as R);
