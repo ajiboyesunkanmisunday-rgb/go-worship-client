@@ -285,14 +285,14 @@ function SignInFormInner({
   return (
     <AuthLayout imgSrc={imgSrc} imgAlt={imgAlt ?? 'Church'} logoSrc={logoSrc} imgClassName={imgClassName} flat={flat}>
       {sessionBanner && (
-        <FormAlert variant="warning" className="mb-4">{sessionBanner}</FormAlert>
+        <FormAlert variant="warning" className="mx-auto mb-4 w-full max-w-[430px]">{sessionBanner}</FormAlert>
       )}
       {isFirstLogin && (
-        <FormAlert variant="info" className="mb-4">
+        <FormAlert variant="info" className="mx-auto mb-4 w-full max-w-[430px]">
           Enter the temporary password from your invitation email to continue setting up your account.
         </FormAlert>
       )}
-      <div className={`mx-auto flex w-full flex-col gap-${flat ? '7' : '6'} ${flat ? 'max-w-[430px] items-center' : 'max-w-[460px] items-start lg:items-center'}`}>
+      <div className={`mx-auto flex w-full flex-col ${flat ? 'max-w-[430px] items-center gap-7' : 'max-w-[460px] items-start gap-6 lg:items-center'}`}>
         {!hideBrandLogo && (
           <Image
             src="/auth/infinity-blue.svg"

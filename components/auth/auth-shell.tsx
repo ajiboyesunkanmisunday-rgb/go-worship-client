@@ -72,7 +72,7 @@ export function AuthShell({
         {/* Right: content column */}
         <main
           className={cn(
-            'flex w-full items-center justify-center px-6 py-12 lg:w-[54%]',
+            'flex w-full flex-col items-center justify-center px-6 py-12 lg:w-[54%]',
             contentClassName
           )}
         >
