@@ -99,6 +99,7 @@ export function ChurchLandingPage({ context }: { context: SiteContext }) {
   return (
     <div
       className="min-h-screen bg-white font-sans antialiased"
+      data-template-layout={design?.layout}
       style={design && designVars(design, primaryColor, accent)}
     >
       {/* Nav */}
@@ -178,14 +179,14 @@ export function ChurchLandingPage({ context }: { context: SiteContext }) {
             fullHeight
           />
           {text.features.length > 0 && (
-            <section className="bg-[#fafbff] px-6 py-14 sm:py-24">
+            <section className="bg-[var(--tpl-band,#fafbff)] px-6 py-14 sm:py-24">
               <div className="mx-auto max-w-6xl">
                 {content?.detailsTitle && (
                   <h2 className="mb-12 text-center text-[28px] font-extrabold text-[#111] sm:text-[36px] lg:text-[44px]">
                     {content.detailsTitle}
                   </h2>
                 )}
-                <TemplateFeatures layout={design.layout} features={text.features} />
+                <TemplateFeatures layout={design.layout} features={text.features} photo={context.photos?.detail} />
               </div>
             </section>
           )}
@@ -285,7 +286,7 @@ export function ChurchLandingPage({ context }: { context: SiteContext }) {
 
       {/* Upcoming Events */}
       {events.length > 0 && (
-        <section className="bg-[#fafbff] px-6 py-14 sm:py-24">
+        <section className="bg-[var(--tpl-band,#fafbff)] px-6 py-14 sm:py-24">
           <div className="mx-auto max-w-6xl">
             <div className="mb-12 text-center">
               <span

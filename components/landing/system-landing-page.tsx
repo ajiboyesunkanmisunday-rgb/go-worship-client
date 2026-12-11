@@ -68,6 +68,7 @@ export function SystemLandingPage({ context }: { context: SiteContext }) {
   return (
     <div
       className="min-h-screen bg-white font-sans antialiased"
+      data-template-layout={design?.layout}
       style={design && designVars(design, primary, accent)}
     >
       {/* Nav */}
@@ -229,7 +230,7 @@ export function SystemLandingPage({ context }: { context: SiteContext }) {
 
       {/* Features */}
       {features.length > 0 && (
-        <section className="bg-[#fafbff] px-6 py-14 sm:py-24">
+        <section className="bg-[var(--tpl-band,#fafbff)] px-6 py-14 sm:py-24">
           <div className="mx-auto max-w-6xl">
             {landing?.detailsTitle && (
               <div className="mb-14 text-center">
@@ -246,7 +247,7 @@ export function SystemLandingPage({ context }: { context: SiteContext }) {
             )}
 
             {design ? (
-              <TemplateFeatures layout={design.layout} features={features} />
+              <TemplateFeatures layout={design.layout} features={features} photo={context.photos?.detail} />
             ) : (
               <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-2">
                 {features.map(({ title, description }) => (

@@ -218,3 +218,10 @@
     font-size: 16px;
   }
 }
+
+/* The horizon template sets its headings in the template's own typeface. */
+[data-template-layout='horizon'] :is(h2, h3) {
+  font-family: var(--tpl-font);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}

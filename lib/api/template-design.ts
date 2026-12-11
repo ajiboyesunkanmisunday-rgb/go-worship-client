@@ -1,4 +1,4 @@
-export type TemplateLayout = 'classic' | 'mosaic' | 'stacked' | 'magazine' | 'journey' | 'studio';
+export type TemplateLayout = 'classic' | 'mosaic' | 'stacked' | 'magazine' | 'journey' | 'studio' | 'horizon';
 
 export type TemplateDesign = {
   layout: TemplateLayout;
@@ -24,6 +24,7 @@ const LAYOUTS: Record<string, TemplateLayout> = {
   journey: 'journey',
   studio: 'studio',
   'platform-studio': 'studio',
+  horizon: 'horizon',
 };
 
 const object = (value: unknown): R =>

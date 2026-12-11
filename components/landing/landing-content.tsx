@@ -21,7 +21,7 @@ export function LandingSections({ content, primary }: { content: LandingContent;
   return (
     <>
       {content.sections.map((section, i) => (
-        <section key={section.title} className={cn('px-6 py-14 sm:py-24', i % 2 === 1 && 'bg-[#fafbff]')}>
+        <section key={section.title} className={cn('px-6 py-14 sm:py-24', i % 2 === 1 && 'bg-[var(--tpl-band,#fafbff)]')}>
           <div className="mx-auto max-w-6xl">
             <div className="mx-auto max-w-3xl text-center">
               {section.eyebrow && <Eyebrow colour={primary}>{section.eyebrow}</Eyebrow>}

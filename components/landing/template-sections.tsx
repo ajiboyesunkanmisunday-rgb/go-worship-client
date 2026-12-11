@@ -3,6 +3,7 @@ import Image from 'next/image';
 import type { TemplatePhotos } from '@/lib/api/site-photos';
 import type { TemplateDesign, TemplateLayout, TemplateText } from '@/lib/api/template-design';
 import { cn } from '@/lib/utils';
+import { HorizonFeatures, HorizonHero } from './horizon-sections';
 
 /*
  * The sections of a home page, drawn in a template's layout. The live site and
@@ -17,6 +18,8 @@ export function designVars(design: TemplateDesign, primary: string, accent: stri
     '--tpl-accent': accent,
     '--tpl-radius': design.radius ?? '16px',
     '--tpl-font': design.font ?? 'inherit',
+    // Horizon alternates white with a warm paper color.
+    ...(design.layout === 'horizon' && { '--tpl-band': '#f8f3ea' }),
   } as CSSProperties;
 }
 
@@ -63,6 +66,10 @@ export function TemplateHero({
   photos?: TemplatePhotos;
   fullHeight?: boolean;
 }) {
+  if (layout === 'horizon') {
+    return <HorizonHero {...{ text, title, tagline, actions, logo, photos, fullHeight }} />;
+  }
+
   const centred = layout === 'classic' || layout === 'stacked';
   const sideBySide = layout === 'mosaic' || layout === 'studio';
   const highlights = text.features.slice(0, 4);
@@ -178,7 +185,18 @@ export function TemplateHero({
   );
 }
 
-export function TemplateFeatures({ layout, features }: { layout: TemplateLayout; features: TemplateText['features'] }) {
+export function TemplateFeatures({
+  layout,
+  features,
+  photo,
+}: {
+  layout: TemplateLayout;
+  features: TemplateText['features'];
+  /** Shown beside the features by the layouts that have room for it. */
+  photo?: string;
+}) {
+  if (layout === 'horizon') return <HorizonFeatures features={features} photo={photo} />;
+
   return (
     <div className="@container">
       <div

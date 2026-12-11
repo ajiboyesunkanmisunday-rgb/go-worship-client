@@ -134,3 +134,7 @@ test('keeps the buttons a template puts under a section', () => {
 
   assert.deepEqual(sections[0].actions, [{ label: 'Contact the team', route: '/pages/contact' }]);
 });
+
+test('a template can ask for the horizon layout', () => {
+  assert.equal(templateDesign({ designTokens: { libraryLayout: 'horizon' } }).layout, 'horizon');
+});

@@ -25,6 +25,7 @@ export function TemplateThumbnail({
   const design = templateDesign(content);
   const siteName = audience === 'platform' ? 'Go Worship' : 'Your church';
   const text = templateText(content, siteName, audience);
+  const photos = templatePhotos(content);
 
   return (
     <svg
@@ -40,7 +41,7 @@ export function TemplateThumbnail({
             layout={design.layout}
             text={text}
             title={text.title ?? siteName}
-            photos={templatePhotos(content)}
+            photos={photos}
             actions={
               <span className="rounded-full bg-white px-8 py-4 text-[16px] font-bold text-[#111]">
                 Sign in to your account
@@ -48,7 +49,7 @@ export function TemplateThumbnail({
             }
           />
           <div className="px-6 py-12">
-            <TemplateFeatures layout={design.layout} features={text.features} />
+            <TemplateFeatures layout={design.layout} features={text.features} photo={photos.detail} />
           </div>
         </div>
       </foreignObject>
