@@ -9,3 +9,13 @@ test('sign-in and password recovery never ask for the church web address', () =>
     assert.doesNotMatch(source(file), /name="church"/, file);
   }
 });
+
+test('Google sign-in is offered only to members on a church address', () => {
+  const form = source('components/auth/sign-in-form.tsx');
+  assert.match(form, /const showGoogle =\s+!disableGoogle &&\s+!tenantId &&\s+context\?\.contextType === 'TENANT'/);
+  assert.match(source('app/system/login/page.tsx'), /disableGoogle/);
+  for (const portal of ['ministry', 'ministry-admin', 'sermon-admin', 'group-leader']) {
+    assert.match(source(`app/${portal}/login/page.tsx`), /<MinistrySignInForm/, portal);
+  }
+  assert.match(form, /<SignInForm \{\.\.\.props\} disableGoogle \/>/);
+});

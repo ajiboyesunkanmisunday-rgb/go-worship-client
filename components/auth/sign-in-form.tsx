@@ -97,12 +97,6 @@ function SignInFormInner({
   portalKind,
 }: Props) {
   const { context } = useSiteContext();
-  // Google login rules (spec: sign-in-form.tsx, go-worship-frontend-spec.md):
-  //   TENANT admin portal (disableGoogle=true) → never show (system/ministry portals pass this)
-  //   CUSTOMER portal → show when tenant config allows (customerGoogleLogin)
-  const memberSignIn =
-    !disableGoogle && (context?.authentication?.customerGoogleLogin ?? true);
-  const showGoogle = memberSignIn && Boolean(GOOGLE_CLIENT_ID);
   const subtitleText = subtitle ?? 'Go-Worship church administration and giving platform.';
 
   const form = useForm<FormSchema>({
@@ -115,6 +109,23 @@ function SignInFormInner({
   // Set by /first-login after consuming the invitation link.
   const tenantId = searchParams.get('tenant');
   const isFirstLogin = searchParams.get('firstLogin') === '1';
+  // Google sign-in is for a church's members: never on administrators' pages, on the
+  // platform's address or for someone arriving from an invitation.
+  const showGoogle =
+    !disableGoogle &&
+    !tenantId &&
+    context?.contextType === 'TENANT' &&
+    (context.authentication?.customerGoogleLogin ?? true) &&
+    Boolean(GOOGLE_CLIENT_ID);
+  // The "Sign in" links all lead to the member page, so it points administrators on to theirs.
+  const adminSignIn =
+    portalKind !== 'member' || tenantId
+      ? undefined
+      : context?.contextType === 'TENANT'
+        ? { href: '/ministry/login', question: 'Church administrator or staff?' }
+        : context?.contextType === 'SYSTEM_OWNER'
+          ? { href: '/system/login', question: 'Platform administrator?' }
+          : undefined;
   // Set by the route proxy when an unauthenticated user is bounced to login.
   const nextPath = safeNextPath(searchParams.get('next') ?? searchParams.get('from'));
   // Extract as primitives so effects can use stable string deps instead of the
@@ -447,6 +458,15 @@ function SignInFormInner({
                   className="font-medium text-brand-blue hover:underline"
                 >
                   Register your church
+                </Link>
+              </p>
+            )}
+
+            {adminSignIn && (
+              <p className="text-center text-[14px] font-light text-brand-gray-500">
+                {adminSignIn.question}{' '}
+                <Link href={adminSignIn.href} className="font-medium text-brand-blue hover:underline">
+                  Sign in here
                 </Link>
               </p>
             )}
