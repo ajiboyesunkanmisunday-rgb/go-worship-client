@@ -21,15 +21,13 @@ export default async function GuestPage() {
   if (context?.contextType !== 'TENANT') redirect('/auth/login');
 
   return (
-    <PublicPageShell>
-      <h1 className="text-[26px] font-bold lg:text-[32px]">Welcome, guest</h1>
-      <p className="mt-1 text-[14px] text-brand-gray-500">You can look around without an account.</p>
-      <ul className="mt-6 grid gap-4 sm:grid-cols-2">
+    <PublicPageShell heading={{ eyebrow: 'No account needed', title: 'Welcome, guest', description: 'You can look around without an account.' }}>
+      <ul className="grid gap-4 sm:grid-cols-2">
         {PLACES.map((place) => (
           <li key={place.href}>
             <Link
               href={place.href}
-              className="flex h-full items-start gap-3 rounded-[14px] bg-white p-5 transition-colors hover:bg-[#f4f7ff]"
+              className="flex h-full items-start gap-4 rounded-[16px] bg-white p-7 shadow-sm transition-transform hover:-translate-y-1"
             >
               <place.icon className="mt-0.5 size-5 shrink-0 text-brand-blue" />
               <span>

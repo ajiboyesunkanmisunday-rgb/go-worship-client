@@ -3,8 +3,7 @@ import Link from 'next/link';
 import { MapPin, Phone, Mail, ExternalLink } from 'lucide-react';
 import { fetchSiteContext } from '@/lib/api/bootstrap';
 import { resolveUpstreamFromHeaders } from '@/lib/api/server';
-import { PublicNav } from '@/components/landing/public-nav';
-import { SiteFooter } from '@/components/landing/site-footer';
+import { PublicPageFrame } from '@/components/landing/public-page-frame';
 import { ContactForm } from './contact-form';
 
 export const metadata = {
@@ -23,25 +22,27 @@ export default async function ContactPage() {
   const hasContactDetails = Boolean(address || phone || publicEmail);
 
   return (
-    <div className="min-h-screen bg-[#fafbff]">
-      <PublicNav context={context} />
-
-      <main className="mx-auto max-w-6xl px-6 pb-20 pt-32 lg:px-10">
-        <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-          <p className="inline-block rounded-full bg-brand-blue/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-widest text-brand-blue">
-            Send a message
-          </p>
-          {context?.contextType === 'TENANT' && (
-            <div className="flex flex-wrap gap-3 text-[13px] font-semibold">
-              <Link href="/events" className="rounded-full bg-brand-blue px-5 py-2.5 text-white hover:opacity-90">
-                Explore upcoming events
-              </Link>
-              <Link href="/live" className="rounded-full border border-brand-blue px-5 py-2.5 text-brand-blue hover:bg-brand-blue/10">
-                Join online
-              </Link>
-            </div>
-          )}
-        </div>
+    <PublicPageFrame
+      context={context}
+      heading={{
+        eyebrow: 'Say hello',
+        title: 'Contact us',
+        description:
+          context?.contextType === 'TENANT'
+            ? 'Ask a question, request prayer or tell us you are coming.'
+            : 'Ask us a question and we will get back to you.',
+      }}
+    >
+        {context?.contextType === 'TENANT' && (
+          <div className="mb-10 flex flex-wrap gap-3 text-[13px] font-semibold">
+            <Link href="/events" className="rounded-full bg-brand-blue px-5 py-2.5 text-white hover:opacity-90">
+              Explore upcoming events
+            </Link>
+            <Link href="/live" className="rounded-full border border-brand-blue px-5 py-2.5 text-brand-blue hover:bg-brand-blue/10">
+              Join online
+            </Link>
+          </div>
+        )}
 
         <div className={hasContactDetails ? 'grid gap-10 lg:grid-cols-[320px_1fr]' : 'max-w-2xl'}>
           {hasContactDetails && (
@@ -113,10 +114,7 @@ export default async function ContactPage() {
             )}
           </div>
         </div>
-      </main>
-
-      <SiteFooter context={context} />
-    </div>
+    </PublicPageFrame>
   );
 }
 

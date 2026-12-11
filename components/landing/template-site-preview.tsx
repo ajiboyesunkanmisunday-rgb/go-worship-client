@@ -5,7 +5,6 @@ import { siteContextFrom, type SiteContext } from '@/lib/api/site-context';
 import { siteContextType } from '@/lib/api/site-context-type';
 import type { TemplateAudience } from '@/lib/api/template-design';
 import { ChurchLandingPage } from './church-landing-page';
-import { PublicPageFrame } from './public-page-frame';
 import { SystemLandingPage } from './system-landing-page';
 import { TemplatePageArticle } from './template-page-article';
 
@@ -43,13 +42,7 @@ export function previewContext(site: unknown, content: unknown, audience: Templa
 /** One page of the website: the home page when `page` is empty. */
 export function TemplateSitePreview({ context, page }: { context: SiteContext; page: string }) {
   const article = context.pages?.find((p) => p.slug === page);
-  if (article) {
-    return (
-      <PublicPageFrame context={context}>
-        <TemplatePageArticle page={article} />
-      </PublicPageFrame>
-    );
-  }
+  if (article) return <TemplatePageArticle context={context} page={article} />;
   return context.contextType === 'SYSTEM_OWNER' ? (
     <SystemLandingPage context={context} />
   ) : (

@@ -13,6 +13,18 @@ const PRIMARY = 'rounded-[8px] bg-brand-blue px-4 py-2 text-[13px] font-medium t
 const formatDate = (value: string) =>
   new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
+function DateTile({ value }: { value: string }) {
+  const date = new Date(value);
+  return (
+    <span aria-hidden="true" className="flex size-16 shrink-0 flex-col items-center justify-center rounded-[12px] bg-brand-blue text-white">
+      <span className="text-[22px] font-bold leading-none">{date.getDate()}</span>
+      <span className="mt-1 text-[11px] font-semibold uppercase tracking-widest">
+        {date.toLocaleDateString(undefined, { month: 'short' })}
+      </span>
+    </span>
+  );
+}
+
 export function PublicEvents() {
   const [page, setPage] = useState(0);
   const [loaded, setLoaded] = useState<{ page: number; events: ChurchEvent[] } | null>(null);
@@ -37,11 +49,6 @@ export function PublicEvents() {
 
   return (
     <div className="flex flex-col gap-5">
-      <div>
-        <h1 className="text-[26px] font-bold lg:text-[32px]">Upcoming events</h1>
-        <p className="mt-1 text-[14px] text-brand-gray-500">Find a gathering, save the date and plan your visit.</p>
-      </div>
-
       {unavailable && (
         <UnavailableNotice title="Events are not available yet">
           This church has not made its events available online yet.
@@ -62,11 +69,16 @@ export function PublicEvents() {
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {events?.map((event) => (
-          <article key={event.id} className="flex flex-col gap-2 rounded-[14px] bg-white p-5">
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-brand-gray-500">
-              {event.eventType.replaceAll('_', ' ')}
-            </span>
-            <h2 className="text-[16px] font-bold">{event.title}</h2>
+          <article key={event.id} className="flex flex-col gap-2 rounded-[14px] bg-white p-5 shadow-sm">
+            <div className="flex items-center gap-4">
+              <DateTile value={event.startAt} />
+              <div className="min-w-0">
+                <span className="text-[11px] font-semibold uppercase tracking-wide text-brand-gray-500">
+                  {event.eventType.replaceAll('_', ' ')}
+                </span>
+                <h2 className="text-[18px] font-bold leading-snug">{event.title}</h2>
+              </div>
+            </div>
             <p className="text-[13px]">
               {formatDate(event.startAt)}{event.endAt ? ` – ${formatDate(event.endAt)}` : ''}
             </p>

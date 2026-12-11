@@ -118,7 +118,7 @@ export function SermonLibrary({ audience = 'member' }: { audience?: ChurchAudien
 
   return (
     <div className="flex flex-col gap-5">
-      <Heading title="Sermons" description="Watch or listen to messages published by your church." />
+      {audience !== 'public' && <Heading title="Sermons" description="Watch or listen to messages published by your church." />}
 
       {unavailable && (
         <UnavailableNotice title="Sermons are not available yet">
@@ -244,7 +244,7 @@ export function LiveServices({ audience = 'member' }: { audience?: ChurchAudienc
 
   return (
     <div className="flex flex-col gap-5">
-      <Heading title="Live services" description="Join a live service, find the next broadcast or revisit a replay." />
+      {audience !== 'public' && <Heading title="Live services" description="Join a live service, find the next broadcast or revisit a replay." />}
 
       {unavailable && (
         <UnavailableNotice title="Live services are not available yet">

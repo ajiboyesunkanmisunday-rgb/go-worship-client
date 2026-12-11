@@ -1,7 +1,5 @@
-import Image from 'next/image';
-import Link from 'next/link';
 import { PublishedPage } from '@/components/shared/published-page';
-import { RequestSiteFooter } from '@/components/landing/request-site-footer';
+import { PublicPageShell } from '@/components/church/public-page-shell';
 
 export const metadata = {
   title: 'Privacy Notice',
@@ -9,36 +7,15 @@ export const metadata = {
 
 export default function PrivacyPage() {
   return (
-    <main className="min-h-screen bg-white">
-      <header className="sticky top-0 z-10 border-b border-[#eee] bg-white/90 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-4xl items-center justify-between px-6 py-4">
-          <Link href="/">
-            <Image
-              src="/auth/infinity-blue.svg"
-              alt="GoWorship"
-              width={120}
-              height={42}
-              className="h-[42px] w-[120px] object-contain"
-            />
-          </Link>
-          <nav className="flex items-center gap-6 text-[14px] text-[#555]">
-            <Link href="/terms" className="hover:text-brand-blue transition-colors">Terms</Link>
-            <Link href="/support" className="hover:text-brand-blue transition-colors">Support</Link>
-          </nav>
-        </div>
-      </header>
-
-      <article className="mx-auto max-w-4xl px-6 py-14">
+    <PublicPageShell heading={{ eyebrow: 'Legal', title: 'Privacy Notice' }}>
+      <div className="mx-auto max-w-3xl">
         <PublishedPage
           slug="privacy"
-          eyebrow="Legal"
           title="Privacy Notice"
           fallback={<BuiltInPrivacyNotice />}
         />
-      </article>
-
-      <RequestSiteFooter />
-    </main>
+      </div>
+    </PublicPageShell>
   );
 }
 

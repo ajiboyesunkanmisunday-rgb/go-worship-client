@@ -1,13 +1,35 @@
+import type { CSSProperties } from 'react';
 import type { SiteContext } from '@/lib/api/site-context';
+import { themeColours } from '@/lib/api/template-design';
+import { ClosingInvitation, PageHero, type PageHeading } from './page-design';
 import { PublicNav } from './public-nav';
 import { SiteFooter } from './site-footer';
+import { designVars } from './template-sections';
 
-/** The site navigation and footer around a centred content column. */
-export function PublicPageFrame({ context, children }: { context: SiteContext | null; children: React.ReactNode }) {
+export type PublicPageProps = {
+  heading: PageHeading & { photo?: string };
+  /** Ends the page with the template's invitation to take a next step. */
+  invite?: boolean;
+  children: React.ReactNode;
+};
+
+/** The site navigation, banner and footer around a centred content column. */
+export function PublicPageFrame({ context, heading, invite, children }: PublicPageProps & { context: SiteContext | null }) {
+  const design = context?.design ?? { layout: 'classic' as const };
+  const { primary, accent } = themeColours(context?.design, context?.branding);
+  const invitation = invite ? context?.landing?.nextSteps : undefined;
+
   return (
-    <div className="flex min-h-screen flex-col bg-[#fafbff]">
-      <PublicNav context={context} />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-6 pb-20 pt-32 lg:px-10">{children}</main>
+    <div
+      className="flex min-h-screen flex-col bg-[var(--tpl-band,#fafbff)]"
+      data-template-layout={design.layout}
+      // Buttons and links inside the page take the site's color.
+      style={{ ...designVars(design, primary, accent), '--brand-blue': primary } as CSSProperties}
+    >
+      <PublicNav context={context} overBanner />
+      <PageHero {...heading} photo={heading.photo ?? context?.photos?.hero} />
+      <main className="mx-auto w-full max-w-6xl flex-1 px-6 pb-24 pt-10 lg:px-10 lg:pt-14">{children}</main>
+      {invitation && <ClosingInvitation invitation={invitation} photo={context?.photos?.detail} />}
       <SiteFooter context={context} />
     </div>
   );

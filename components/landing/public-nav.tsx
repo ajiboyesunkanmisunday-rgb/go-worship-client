@@ -7,9 +7,17 @@ import { cn } from '@/lib/utils';
 import type { SiteContext } from '@/lib/api/bootstrap';
 import { themeColours } from '@/lib/api/template-design';
 import { accountLink, headerLinks } from '@/lib/header-links';
+import { NavLinks } from './nav-links';
 import { PhoneMenu } from './phone-menu';
 
-export function PublicNav({ context }: { context: SiteContext | null }) {
+export function PublicNav({
+  context,
+  overBanner,
+}: {
+  context: SiteContext | null;
+  /** Clear with light text until the page scrolls, for pages that open with a picture. */
+  overBanner?: boolean;
+}) {
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -25,12 +33,13 @@ export function PublicNav({ context }: { context: SiteContext | null }) {
   const account = accountLink(context);
 
   const primaryStyle = { background: primary };
+  const light = overBanner && !scrolled;
 
   return (
     <nav
       className={cn(
         'fixed inset-x-0 top-0 z-50 transition-all duration-300',
-        scrolled ? 'bg-white/95 shadow-sm backdrop-blur-md' : 'bg-white border-b border-[#f0f0f0]'
+        light ? 'bg-transparent' : scrolled ? 'bg-white/95 shadow-sm backdrop-blur-md' : 'bg-white border-b border-[#f0f0f0]'
       )}
     >
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-4 sm:px-6 lg:px-10">
@@ -51,34 +60,32 @@ export function PublicNav({ context }: { context: SiteContext | null }) {
               {platformName.charAt(0)}
             </div>
           )}
-          <span className="text-[15px] font-bold tracking-tight text-[#111] sm:text-[17px]">
+          <span className={cn('text-[15px] font-bold tracking-tight sm:text-[17px]', light ? 'text-white' : 'text-[#111]')}>
             {platformName}
           </span>
         </Link>
 
         <div className="flex shrink-0 items-center gap-1 sm:gap-4">
-          {links.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className="hidden whitespace-nowrap text-[14px] font-medium text-[#555] hover:text-[#111] transition-colors xl:block"
-            >
-              {link.label}
-            </Link>
-          ))}
+          <NavLinks links={links} scrolled={!light} />
           {account && (
-            <Link href={account.href} className="hidden whitespace-nowrap text-[14px] font-semibold text-[#111] sm:block">
+            <Link
+              href={account.href}
+              className={cn('hidden whitespace-nowrap text-[14px] font-semibold sm:block', light ? 'text-white' : 'text-[#111]')}
+            >
               {account.label}
             </Link>
           )}
           <Link
             href="/auth/login"
-            className="whitespace-nowrap rounded-full px-4 py-2 text-[14px] font-semibold text-white sm:px-5 transition-opacity hover:opacity-90"
-            style={primaryStyle}
+            className={cn(
+              'whitespace-nowrap rounded-full px-4 py-2 text-[14px] font-semibold text-white sm:px-5 transition-opacity hover:opacity-90',
+              light && 'bg-white/15 backdrop-blur-sm'
+            )}
+            style={light ? undefined : primaryStyle}
           >
             Sign in
           </Link>
-          <PhoneMenu links={account ? [...links, account] : links} className="text-[#111]" />
+          <PhoneMenu links={account ? [...links, account] : links} className={light ? 'text-white' : 'text-[#111]'} />
         </div>
       </div>
     </nav>

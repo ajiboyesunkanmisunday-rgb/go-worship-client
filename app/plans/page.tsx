@@ -4,10 +4,9 @@ import { PublicPageShell } from '@/components/church/public-page-shell';
 /** The API shows plans and prices only to a signed-in church administrator. */
 export default function PlansPage() {
   return (
-    <PublicPageShell>
-      <div className="max-w-3xl">
-        <h1 className="text-[32px] font-bold leading-tight text-[#111] lg:text-[40px]">Subscription plans</h1>
-        <p className="mt-4 text-[17px] text-[#555]">
+    <PublicPageShell heading={{ eyebrow: 'For churches', title: 'Subscription plans' }}>
+      <div className="mx-auto max-w-2xl rounded-[20px] bg-white p-8 text-center shadow-sm sm:p-12">
+        <p className="text-[17px] leading-relaxed text-[#555]">
           Church administrators can see the available plans and prices in Settings after signing in on
           their church&apos;s own web address.
         </p>
