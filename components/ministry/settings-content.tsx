@@ -64,6 +64,7 @@ import { ApiError } from '@/lib/api/client';
 import { useLoad } from '@/lib/api/use-load';
 import { CustomDomainPanel } from '@/components/ministry/custom-domain-panel';
 import { offerDocument } from '@/components/ministry/offer-document';
+import { MerchantAccountStatus } from '@/components/ministry/merchant-account-status';
 import { useStepUp } from '@/components/ministry/use-step-up';
 import { ConfirmModal } from '@/components/shared/confirm-modal';
 import { LoadError } from '@/components/shared/load-error';
@@ -1138,7 +1139,7 @@ function PaymentBillingTab() {
     setSubmitting(true);
     try {
       await runWithStepUp(
-        () => submitTenantMerchantAccount({ externalApplicationReference: applicationReference.trim() }),
+        () => submitTenantMerchantAccount({ externalApplicationReference: applicationReference.trim() || undefined }),
         () => {
           toast.success('Merchant account submitted.');
           setSubmitFormOpen(false);
@@ -1204,17 +1205,7 @@ function PaymentBillingTab() {
         ) : merchant.data === undefined ? (
           <p role="status" className="text-[13px] text-brand-gray-500">Loading merchant account…</p>
         ) : merchantAccount ? (
-          <div className="grid gap-3 sm:grid-cols-2 text-[13px]">
-            {Object.entries(merchantAccount)
-              .filter(([, v]) => v != null && v !== '' && typeof v !== 'object')
-              .slice(0, 8)
-              .map(([k, v]) => (
-                <div key={k} className="flex flex-col gap-0.5">
-                  <span className="text-[11px] text-brand-gray-500 capitalize">{k.replace(/([A-Z])/g, ' $1')}</span>
-                  <span className="min-w-0 break-all font-medium">{String(v)}</span>
-                </div>
-              ))}
-          </div>
+          <MerchantAccountStatus account={merchantAccount} />
         ) : (
           <p className="text-[13px] text-brand-gray-500">No merchant account configured. Start onboarding to accept payments.</p>
         )}
@@ -1289,9 +1280,9 @@ function PaymentBillingTab() {
                 <Dialog.Title className="text-[18px] font-bold">Submit Merchant Account</Dialog.Title>
                 <Dialog.Close className="flex size-8 items-center justify-center rounded-full border border-[#ddd]"><X className="size-4" /></Dialog.Close>
               </div>
-              <p className="mb-4 text-[13px] text-brand-gray-500">Enter the reference you received when you completed the application with the payment provider.</p>
+              <p className="mb-4 text-[13px] text-brand-gray-500">Submit once you have completed the application with the payment provider. Add the reference they gave you, if you have one.</p>
               <label className="flex flex-col gap-1 text-[12px] font-medium">
-                Application reference
+                Application reference (optional)
                 <input
                   className="h-[38px] rounded-[6px] border border-[#ddd] px-3 text-[13px] font-normal outline-none focus:border-brand-blue"
                   value={applicationReference}
@@ -1299,7 +1290,7 @@ function PaymentBillingTab() {
                 />
               </label>
               <div className="mt-5 flex gap-3">
-                <Button onClick={() => void handleSubmitMerchant()} disabled={submitting || !applicationReference.trim()} className="flex-1 gap-1.5">
+                <Button onClick={() => void handleSubmitMerchant()} disabled={submitting} className="flex-1 gap-1.5">
                   {submitting ? <Loader2 className="size-3.5 animate-spin" /> : null}
                   Submit
                 </Button>

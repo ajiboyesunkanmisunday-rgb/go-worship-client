@@ -1215,6 +1215,8 @@ export type TenantCampaign = {
   status?: string;
   sentAt?: string;
   createdAt?: string;
+  successfulDeliveries?: number;
+  failedDeliveries?: number;
 };
 
 export type CreateCampaignPayload = {
@@ -1491,9 +1493,24 @@ export const reactivateTenantCustomDomain = () =>
 
 /* -------- Tenant Merchant Account (/tenant/payment-gateway/merchant-account) */
 
+export type MerchantAccount = {
+  gatewayType?: string;
+  status?: string;
+  environment?: string;
+  donationsEnabled?: boolean;
+  applicationUrl?: string;
+  reviewReason?: string;
+  normalizedMessage?: string;
+  readinessIssues?: string[];
+  startedAt?: string;
+  submittedAt?: string;
+  reviewedAt?: string;
+  completedAt?: string;
+};
+
 /** GET /tenant/payment-gateway/merchant-account */
 export const getTenantMerchantAccount = () =>
-  api.get<Record<string, unknown>>('/tenant/payment-gateway/merchant-account');
+  api.get<MerchantAccount>('/tenant/payment-gateway/merchant-account');
 
 /** POST /tenant/payment-gateway/merchant-account/start */
 export const startTenantMerchantAccountOnboarding = () =>

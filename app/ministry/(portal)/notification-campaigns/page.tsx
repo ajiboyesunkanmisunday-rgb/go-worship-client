@@ -215,6 +215,7 @@ export default function NotificationCampaignsPage() {
                   <th className="pb-3 pr-4">Channel</th>
                   <th className="pb-3 pr-4">Status</th>
                   <th className="pb-3 pr-4">Scheduled for</th>
+                  <th className="pb-3 pr-4">Delivery</th>
                   <th className="pb-3">Actions</th>
                 </tr>
               </thead>
@@ -238,6 +239,11 @@ export default function NotificationCampaignsPage() {
                       <td className="py-3.5 pr-4 text-brand-gray-500 text-[12px]">
                         {row.scheduledAt
                           ? new Date(row.scheduledAt).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+                          : '—'}
+                      </td>
+                      <td className="py-3.5 pr-4 text-[12px] text-brand-gray-500">
+                        {row.successfulDeliveries || row.failedDeliveries
+                          ? `${row.successfulDeliveries ?? 0} sent, ${row.failedDeliveries ?? 0} failed`
                           : '—'}
                       </td>
                       <td className="py-3.5">
