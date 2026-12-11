@@ -34,3 +34,7 @@ test('a hidden column label cannot stretch a page sideways', () => {
 test('fields are large enough that iOS does not zoom in on them', () => {
   assert.match(read('app/globals.css'), /@media \(max-width: 767px\)[\s\S]*textarea \{\s*font-size: 16px;/);
 });
+
+test('a two-factor method and its buttons wrap on a narrow screen', () => {
+  assert.match(read('components/shared/mfa-manager.tsx'), /'flex flex-wrap items-center gap-3 rounded-\[12px\] border p-4/);
+});

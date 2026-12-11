@@ -263,13 +263,13 @@ function SecurityTab() {
         {authCapabilities && Object.keys(authCapabilities).length > 0 && (
           <div className="mt-5 rounded-[12px] border border-[#f0f0f0] p-4">
             <p className="mb-3 text-[13px] font-semibold">Auth Capabilities</p>
-            <div className="grid grid-cols-2 gap-2 text-[12px]">
+            <div className="grid grid-cols-1 gap-2 text-[12px] sm:grid-cols-2">
               {Object.entries(authCapabilities)
                 .filter(([, v]) => v != null && typeof v !== 'object')
                 .map(([k, v]) => (
-                  <div key={k} className="flex items-center justify-between rounded-[8px] bg-[#f6f8fc] px-3 py-1.5">
+                  <div key={k} className="flex items-center justify-between gap-2 rounded-[8px] bg-[#f6f8fc] px-3 py-1.5">
                     <span className="capitalize">{k.replace(/([A-Z])/g, ' $1')}</span>
-                    <span className="font-medium">{String(v)}</span>
+                    <span className="min-w-0 break-all font-medium">{String(v)}</span>
                   </div>
                 ))}
             </div>
@@ -282,14 +282,14 @@ function SecurityTab() {
             {lookups && Object.keys(lookups).length > 0 && (
               <div className="mb-3">
                 <p className="text-[11px] font-medium text-brand-gray-500 mb-2">Lookups</p>
-                <div className="grid grid-cols-2 gap-2 text-[12px]">
+                <div className="grid grid-cols-1 gap-2 text-[12px] sm:grid-cols-2">
                   {Object.entries(lookups)
                     .filter(([, v]) => v != null && !Array.isArray(v) && typeof v !== 'object')
                     .slice(0, 6)
                     .map(([k, v]) => (
-                      <div key={k} className="flex items-center justify-between rounded-[8px] bg-[#f6f8fc] px-3 py-1.5">
+                      <div key={k} className="flex items-center justify-between gap-2 rounded-[8px] bg-[#f6f8fc] px-3 py-1.5">
                         <span className="capitalize">{k.replace(/([A-Z])/g, ' $1')}</span>
-                        <span className="font-medium">{String(v)}</span>
+                        <span className="min-w-0 break-all font-medium">{String(v)}</span>
                       </div>
                     ))}
                 </div>
@@ -298,14 +298,14 @@ function SecurityTab() {
             {lookupRoles && Object.keys(lookupRoles).length > 0 && (
               <div>
                 <p className="text-[11px] font-medium text-brand-gray-500 mb-2">Lookup Roles</p>
-                <div className="grid grid-cols-2 gap-2 text-[12px]">
+                <div className="grid grid-cols-1 gap-2 text-[12px] sm:grid-cols-2">
                   {Object.entries(lookupRoles)
                     .filter(([, v]) => v != null && !Array.isArray(v) && typeof v !== 'object')
                     .slice(0, 6)
                     .map(([k, v]) => (
-                      <div key={k} className="flex items-center justify-between rounded-[8px] bg-[#f6f8fc] px-3 py-1.5">
+                      <div key={k} className="flex items-center justify-between gap-2 rounded-[8px] bg-[#f6f8fc] px-3 py-1.5">
                         <span className="capitalize">{k.replace(/([A-Z])/g, ' $1')}</span>
-                        <span className="font-medium">{String(v)}</span>
+                        <span className="min-w-0 break-all font-medium">{String(v)}</span>
                       </div>
                     ))}
                 </div>
@@ -323,9 +323,9 @@ function SecurityTab() {
                 const label = k.replace(/([A-Z])/g, ' $1').replace(/^./, (s) => s.toUpperCase());
                 const isGood = v === true || String(v).toLowerCase() === 'good' || String(v).toLowerCase() === 'pass';
                 return (
-                  <div key={k} className="flex flex-col gap-0.5 rounded-[8px] border border-[#f0f0f0] p-3">
+                  <div key={k} className="flex min-w-0 flex-col gap-0.5 rounded-[8px] border border-[#f0f0f0] p-3">
                     <span className="text-[10px] text-brand-gray-500 uppercase tracking-wide">{label}</span>
-                    <span className={cn('font-medium', isGood ? 'text-[#34a853]' : 'text-[#eb0000]')}>{String(v)}</span>
+                    <span className={cn('break-all font-medium', isGood ? 'text-[#34a853]' : 'text-[#eb0000]')}>{String(v)}</span>
                   </div>
                 );
               })}
@@ -1211,7 +1211,7 @@ function PaymentBillingTab() {
               .map(([k, v]) => (
                 <div key={k} className="flex flex-col gap-0.5">
                   <span className="text-[11px] text-brand-gray-500 capitalize">{k.replace(/([A-Z])/g, ' $1')}</span>
-                  <span className="font-medium">{String(v)}</span>
+                  <span className="min-w-0 break-all font-medium">{String(v)}</span>
                 </div>
               ))}
           </div>
