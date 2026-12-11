@@ -30,10 +30,30 @@ export type DashboardSection = {
   title: string;
   metrics: Array<{ code: string; label: string; value: number; formattedValue: string; status?: string; trend?: number[] }>;
   series: Array<{ code: string; label: string; points: Array<{ timestamp?: string; label?: string; value: number }> }>;
+  breakdowns: Array<{ code: string; label: string; items: Array<{ key: string; label: string; value: number }> }>;
+  tables: Array<{
+    code: string;
+    title: string;
+    columns: Array<{ key: string; label: string }>;
+    rows: Array<{ id: string; values: Record<string, unknown> }>;
+    totalRows?: number;
+    moreAvailable?: boolean;
+  }>;
+  actions: Array<{ type: string; label: string; route?: string; enabled?: boolean; disabledReason?: string }>;
+};
+
+export type DashboardAlert = {
+  code: string;
+  title: string;
+  message: string;
+  severity?: string;
+  actionType?: string;
+  actionRoute?: string;
 };
 
 export type UnifiedDashboardStats = {
   rawSections: DashboardSection[];
+  alerts: DashboardAlert[];
   totalGiving: string;
   totalMembers: number;
   totalGroups: number;
@@ -63,6 +83,8 @@ export type UnifiedDashboardStats = {
   availableFamilies: string[];
   adminDisplayName?: string;
 };
+
+const list = <T>(value: unknown): T[] => (Array.isArray(value) ? (value as T[]) : []);
 
 /** The giving amounts over time, or an empty list when the dashboard has no such series. */
 export function givingTrend(sections: DashboardSection[]): { month: string; value: number }[] {
@@ -171,9 +193,28 @@ export async function getUnifiedDashboard(
           };
         }),
         series,
+        breakdowns: list<DashboardSection['breakdowns'][number]>(sec['breakdowns']).map((b) => ({
+          ...b,
+          items: list<DashboardSection['breakdowns'][number]['items'][number]>(b.items).map((item) => ({
+            ...item,
+            value: num(item.value),
+          })),
+        })),
+        tables: list<DashboardSection['tables'][number]>(sec['tables']).map((t) => ({
+          ...t,
+          columns: list<DashboardSection['tables'][number]['columns'][number]>(t.columns),
+          rows: list<DashboardSection['tables'][number]['rows'][number]>(t.rows),
+        })),
+        actions: list<DashboardSection['actions'][number]>(sec['actions']),
       };
     })
-    .filter((s) => s.metrics.length > 0 || s.series.some((sr) => sr.points.length > 0));
+    .filter(
+      (s) =>
+        s.metrics.length > 0 ||
+        s.series.some((sr) => sr.points.length > 0) ||
+        s.breakdowns.some((b) => b.items.length > 0) ||
+        s.tables.some((t) => t.rows.length > 0)
+    );
 
   const availableFamilies =
     availableFamiliesRaw.length > 0
@@ -214,6 +255,7 @@ export async function getUnifiedDashboard(
 
   return {
     rawSections,
+    alerts: list<DashboardAlert>(data['alerts']),
     totalGiving,
     totalMembers: metricNum('ACTIVE_USERS', 'TOTAL_USERS'),
     totalGroups: 0,

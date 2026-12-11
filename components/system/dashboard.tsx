@@ -9,8 +9,9 @@ import { Bar, BarChart, Cell, Pie, PieChart, XAxis, YAxis } from 'recharts';
 import { ResponsiveContainer } from 'recharts';
 import { getSystemAuditSensitiveActions, getSystemSubscriptions, getSystemTenantCount } from '@/lib/api/system';
 import { metricChart } from '@/lib/api/metric-chart';
-import { getUnifiedDashboard, givingTrend, type DashboardSection } from '@/lib/api/dashboard';
+import { getUnifiedDashboard, givingTrend, type DashboardAlert, type DashboardSection } from '@/lib/api/dashboard';
 import { useLoad } from '@/lib/api/use-load';
+import { DashboardAlerts, SectionExtras } from '@/components/shared/dashboard-extras';
 import { getProfile } from '@/lib/api/auth';
 import { LoadError } from '@/components/shared/load-error';
 import { GivingTrendChart } from '@/components/system/giving-trend-chart';
@@ -76,7 +77,9 @@ function SectionBlock({ section }: { section: DashboardSection }) {
   );
   const hasChart = chartPoints.length > 0;
 
-  if (!hasMetrics && !hasChart) return null;
+  const hasExtras = section.breakdowns.length > 0 || section.tables.length > 0 || section.actions.length > 0;
+
+  if (!hasMetrics && !hasChart && !hasExtras) return null;
 
   return (
     <div className="flex flex-col gap-4">
@@ -112,6 +115,7 @@ function SectionBlock({ section }: { section: DashboardSection }) {
           </ChartContainer>
         </div>
       )}
+      <SectionExtras section={section} portal="system" />
     </div>
   );
 }
@@ -195,6 +199,7 @@ const loadActivity = () =>
 
 export function SystemDashboard() {
   const [rawSections, setRawSections] = useState<DashboardSection[]>([]);
+  const [alerts, setAlerts] = useState<DashboardAlert[]>([]);
   const [adminName, setAdminName] = useState('');
   const profile = useLoad(getProfile);
   const [dashFamily, setDashFamily] = useState('PLATFORM');
@@ -218,6 +223,7 @@ export function SystemDashboard() {
       if (u.availableFamilies.length > 0) setFamilies(u.availableFamilies);
 
       setRawSections(u.rawSections);
+      setAlerts(u.alerts);
     } catch {
       setError('Dashboard data could not be loaded.');
       setRawSections([]);
@@ -280,6 +286,8 @@ export function SystemDashboard() {
       </div>
 
       {/* Dynamic sections from API */}
+      <DashboardAlerts alerts={alerts} portal="system" />
+
       {loading ? (
         <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
           {[...Array(4)].map((_, i) => (

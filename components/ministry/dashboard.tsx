@@ -1,12 +1,13 @@
 'use client';
 
+import { DashboardAlerts, SectionExtras } from '@/components/shared/dashboard-extras';
 import { cn } from '@/lib/utils';
 import { ChartContainer, type ChartConfig } from '@/components/ui/chart';
 import { useCallback, useEffect, useState } from 'react';
 import { Bar, BarChart, Line, LineChart, XAxis, YAxis } from 'recharts';
 import { RefreshCw } from 'lucide-react';
 import { metricChart } from '@/lib/api/metric-chart';
-import { getUnifiedDashboard, type DashboardSection } from '@/lib/api/dashboard';
+import { getUnifiedDashboard, type DashboardAlert, type DashboardSection } from '@/lib/api/dashboard';
 import { getTenantBranding } from '@/lib/api/tenant';
 import { getProfile } from '@/lib/api/auth';
 import { StatCard } from '@/components/ministry/shared';
@@ -81,7 +82,9 @@ function SectionBlock({ section, chartStyle }: { section: DashboardSection; char
   );
   const hasChart = chartPoints.length > 0;
 
-  if (!hasMetrics && !hasChart) return null;
+  const hasExtras = section.breakdowns.length > 0 || section.tables.length > 0 || section.actions.length > 0;
+
+  if (!hasMetrics && !hasChart && !hasExtras) return null;
 
   return (
     <div className="flex flex-col gap-4">
@@ -121,12 +124,14 @@ function SectionBlock({ section, chartStyle }: { section: DashboardSection; char
           </ChartContainer>
         </div>
       )}
+      <SectionExtras section={section} portal="ministry" />
     </div>
   );
 }
 
 export function MinistryDashboard() {
   const [rawSections, setRawSections] = useState<DashboardSection[]>([]);
+  const [alerts, setAlerts] = useState<DashboardAlert[]>([]);
   const [userName, setUserName] = useState('');
   const [orgName, setOrgName] = useState('');
   const [dashFamily, setDashFamily] = useState('TENANT_OPERATIONS');
@@ -145,6 +150,7 @@ export function MinistryDashboard() {
       if (u.adminDisplayName && !userName) setUserName(u.adminDisplayName);
       if (u.availableFamilies.length > 0) setFamilies(u.availableFamilies);
       setRawSections(u.rawSections);
+      setAlerts(u.alerts);
     } catch {
       setError('Dashboard data could not be loaded. Please try again.');
       setRawSections([]);
@@ -246,6 +252,8 @@ export function MinistryDashboard() {
           Restyle charts
         </button>
       </div>
+
+      <DashboardAlerts alerts={alerts} portal="ministry" />
 
       {loading ? (
         <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
