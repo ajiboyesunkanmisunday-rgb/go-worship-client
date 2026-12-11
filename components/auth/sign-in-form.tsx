@@ -37,9 +37,11 @@ import { GOOGLE_CLIENT_ID } from '@/lib/google-identity';
 import { GoogleSignInButton } from '@/components/auth/google-sign-in-button';
 import { useSiteContext } from '@/lib/site-context';
 import { noteSignIn } from '@/lib/sign-in-method';
+import { domainSetupReference } from '@/lib/domain-setup';
 
 const formSchema = z.object({
-  email: z.email({ message: 'Please enter a valid email address' }),
+  // The API signs people in by email address or by username.
+  email: z.string().trim().min(1, { message: 'Enter your email address or username' }),
   password: z.string().min(8, {
     message: 'Password must be at least 8 characters',
   }),
@@ -239,7 +241,13 @@ function SignInFormInner({
         return;
       }
 
-      const res = await login({ ...data, captchaToken, rememberMe, tenantId });
+      const res = await login({
+        ...data,
+        captchaToken,
+        rememberMe,
+        tenantId,
+        domainSetupReference: domainSetupReference(nextPath),
+      });
       const rememberedMethod = noteSignIn(data.email);
 
       // First login on a temporary password — must set a real one now.
@@ -355,13 +363,16 @@ function SignInFormInner({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel className="text-[15px] font-bold lg:text-[16px]">
-                    Email
+                    Email or username
                   </FormLabel>
                   <FormControl>
                     <InputGroup className="h-[52px]">
                       <InputGroupInput
-                        type="email"
-                        placeholder="@ Email address"
+                        type="text"
+                        autoComplete="username"
+                        autoCapitalize="none"
+                        spellCheck={false}
+                        placeholder="@ Email or username"
                         {...field}
                       />
                       <InputGroupAddon align="inline-end">

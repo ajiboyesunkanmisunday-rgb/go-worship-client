@@ -39,6 +39,24 @@ export async function findVisitedChurch(req: NextRequest) {
   return tenantId ? { domain, tenantId } : null;
 }
 
+/**
+ * The church named by the reference in a custom domain setup email, whose link
+ * opens on the platform address. Null when the reference is unknown or expired.
+ * Throws when the API cannot be reached.
+ */
+export async function findChurchForDomainSetup(reference: string) {
+  const res = await upstreamFetch(
+    `/public/auth/central/custom-domain-context?ref=${encodeURIComponent(reference)}`,
+    { method: 'POST' }
+  );
+  if (res.status >= 500) throw new Error(`Domain setup lookup failed with ${res.status}`);
+  const body = await readJson(res);
+  const domain = typeof body?.tenantDomain === 'string' ? body.tenantDomain : null;
+  if (!domain) return null;
+  const tenantId = await findChurchTenantId(domain);
+  return tenantId ? { domain, tenantId } : null;
+}
+
 export const readSignInChurch = (req: NextRequest) => req.cookies.get(COOKIE)?.value ?? null;
 
 /** Keeps the church for the next sign-in step, or forgets it when given null. */

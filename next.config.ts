@@ -34,6 +34,7 @@ const API_ADDRESSES = [
   { source: '/register/customer', destination: '/auth/signup' },
   { source: '/guest/verify', destination: '/auth/guest' },
   { source: '/docs', destination: '/documentation' },
+  { source: '/tenant/custom-domain', destination: '/ministry/custom-domain' },
 ];
 
 const nextConfig: NextConfig = {

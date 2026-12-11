@@ -102,7 +102,7 @@ export default function proxy(req: NextRequest) {
     );
     if (portal) {
       const loginUrl = new URL(portal.login, req.url);
-      loginUrl.searchParams.set('next', pathname);
+      loginUrl.searchParams.set('next', pathname + req.nextUrl.search);
       return NextResponse.redirect(loginUrl);
     }
   }

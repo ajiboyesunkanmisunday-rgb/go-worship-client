@@ -39,3 +39,8 @@ test('every address the API and its emails use leads to a page', () => {
     assert.ok(pages.has(follow(address)), `${address} leads to ${follow(address)}, which is not a page`);
   }
 });
+
+test('the custom domain setup email opens the church custom domain page', () => {
+  assert.ok(pages.has('/ministry/custom-domain'));
+  assert.equal(follow('/tenant/custom-domain'), '/ministry/custom-domain');
+});

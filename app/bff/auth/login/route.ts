@@ -7,7 +7,7 @@ import {
   UPSTREAM,
   upstreamFetch,
 } from '@/lib/api/server';
-import { findVisitedChurch, keepSignInChurch } from '@/lib/api/church-sign-in';
+import { findChurchForDomainSetup, findVisitedChurch, keepSignInChurch } from '@/lib/api/church-sign-in';
 import { tenantHeaders } from '@/lib/api/tenant-headers';
 
 /**
@@ -35,7 +35,7 @@ export async function POST(req: NextRequest) {
     })
   );
 
-  const { username, email, password, captchaToken, tenantId, rememberMe } = incoming ?? {};
+  const { username, email, password, captchaToken, tenantId, rememberMe, domainSetupReference } = incoming ?? {};
   const identifier = username ?? email;
 
   if (!identifier || !password) {
@@ -51,9 +51,12 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  let churchTenantId: string | null;
+  let church: Awaited<ReturnType<typeof findVisitedChurch>>;
   try {
-    churchTenantId = (await findVisitedChurch(req))?.tenantId ?? null;
+    church = await findVisitedChurch(req);
+    if (!church && typeof domainSetupReference === 'string' && domainSetupReference.length <= 256) {
+      church = await findChurchForDomainSetup(domainSetupReference);
+    }
   } catch {
     return NextResponse.json(
       { message: 'Service temporarily unavailable. Please try again in a moment.' },
@@ -61,7 +64,8 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const upstreamBase = churchTenantId ? UPSTREAM : resolveUpstreamFromHeaders(req.headers);
+  const churchTenantId = church?.tenantId ?? null;
+  const upstreamBase = church ? UPSTREAM : resolveUpstreamFromHeaders(req.headers);
 
   // Captcha verification headers (separate ts/nonce from tenant signature).
   const captchaTs = Date.now();
@@ -83,7 +87,8 @@ export async function POST(req: NextRequest) {
   const browserHost = (
     req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? ''
   ).split(':')[0].toLowerCase().trim();
-  if (browserHost) headers['X-Forwarded-Host'] = browserHost;
+  const signInHost = church?.domain ?? browserHost;
+  if (signInHost) headers['X-Forwarded-Host'] = signInHost;
 
   const resolvedTenant = churchTenantId ?? tenantId ?? process.env.API_TENANT_ID;
   if (resolvedTenant) Object.assign(headers, tenantHeaders(resolvedTenant, LOGIN_PATH));
