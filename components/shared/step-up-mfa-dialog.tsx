@@ -17,6 +17,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { toast } from 'sonner';
 import { FormAlert } from '@/components/ui/form-alert';
+import { isWrongCode } from '@/lib/api/wrong-code';
 import { Button } from '@/components/ui/button';
 import {
   stepUpBeginMfa,
@@ -111,6 +112,8 @@ export function StepUpMfaDialog({ challenge, onSuccess, onClose, onError }: Prop
     } catch (e) {
       if (!(e instanceof ApiError)) {
         setError(e instanceof Error ? e.message : 'Invalid code');
+      } else if (isWrongCode(e.status, e.body)) {
+        setError('That code is not correct. Enter the newest code, or request a new one.');
       } else if (e.status === 409) {
         setSessionSpent(true);
         const msg = (e.body as Record<string, string> | null)?.message ?? '';
