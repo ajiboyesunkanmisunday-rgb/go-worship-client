@@ -14,6 +14,9 @@ import { provisionTenant } from '@/lib/api/system';
 import { getPublicCountries, getPublicCurrencies } from '@/lib/api/public';
 import { useLoad } from '@/lib/api/use-load';
 import { LoadError } from '@/components/shared/load-error';
+import { DnsRecordsTable } from '@/components/shared/dns-records-table';
+import { provisionedDnsRecords } from '@/lib/dns-records';
+import type { CustomDomainDnsRecord } from '@/lib/api/tenant';
 import { ApiError } from '@/lib/api/client';
 
 /**
@@ -132,6 +135,7 @@ export function CreateTenantWizard() {
 
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<'success' | null>(null);
+  const [dnsRecords, setDnsRecords] = useState<CustomDomainDnsRecord[]>([]);
   const [challenge, setChallenge] = useState<StepUpMfaChallengeResponse | null>(null);
   const [enrollError, setEnrollError] = useState<string | null>(null);
 
@@ -153,6 +157,11 @@ export function CreateTenantWizard() {
         ? `${basic.subdomainLabel}.go-worship.com`
         : '—'
       : basic.customDomain || '—';
+
+  const created = (response: unknown) => {
+    setDnsRecords(provisionedDnsRecords(response));
+    setResult('success');
+  };
 
   const handleCreate = async () => {
     setEnrollError(null);
@@ -177,7 +186,7 @@ export function CreateTenantWizard() {
       if (isStepUpChallenge(data)) {
         setChallenge(data);
       } else {
-        setResult('success');
+        created(data);
       }
     } catch (e) {
       if (e instanceof ApiError && e.status === 403) {
@@ -195,15 +204,31 @@ export function CreateTenantWizard() {
     }
   };
 
+  if (result === 'success' && dnsRecords.length > 0) {
+    return (
+      <div className="mx-auto flex w-full max-w-[860px] flex-col gap-4 rounded-[14px] bg-white p-6">
+        <h1 className="text-[22px] font-bold">Tenant created</h1>
+        <p className="text-[14px] text-brand-gray-500">
+          Send these DNS records to {basic.adminName}. {basic.customDomain} starts working once they are added at its
+          DNS provider and verified under Custom domain in the church portal.
+        </p>
+        <DnsRecordsTable records={dnsRecords} />
+        <Button size="lg" className="h-[48px] w-full max-w-[280px] self-center" onClick={() => router.push(back)}>
+          Back to tenants
+        </Button>
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto w-full max-w-[1160px]">
       {/* Step-up MFA dialog — rendered outside the normal flow (fixed overlay) */}
       {challenge && (
         <StepUpMfaDialog
           challenge={challenge}
-          onSuccess={() => {
+          onSuccess={(outcome) => {
             setChallenge(null);
-            setResult('success');
+            created(outcome);
           }}
           onClose={() => setChallenge(null)}
         />
