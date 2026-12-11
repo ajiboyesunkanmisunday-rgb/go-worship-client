@@ -21,3 +21,11 @@ test('a tenant opens in a pop-up over the list of tenants', () => {
   assert.match(list, /<TenantDialog id=\{id\}/);
   assert.doesNotMatch(list, /href=\{?`\/system\/tenants\/\$\{t\.id\}/);
 });
+
+test('long values wrap inside the audit log details', () => {
+  for (const portal of ['system', 'ministry']) {
+    const page = read(`app/${portal}/(portal)/audit-logs/page.tsx`);
+    assert.match(page, /<div className="min-w-0 break-words">\s*<p[^>]*>\{label\}/);
+  }
+  assert.match(read('app/system/(portal)/audit-logs/page.tsx'), /<div key=\{k\} className="min-w-0 break-words">/);
+});

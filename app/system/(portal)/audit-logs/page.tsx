@@ -196,7 +196,7 @@ export default function SystemAuditLogsPage() {
       >
         <Dialog.Portal>
           <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
-          <Dialog.Content className="fixed top-1/2 left-1/2 z-50 flex w-[92%] max-w-[440px] -translate-x-1/2 -translate-y-1/2 flex-col gap-5 rounded-[16px] bg-white p-7 data-[state=open]:animate-in data-[state=open]:zoom-in-95">
+          <Dialog.Content className="fixed top-1/2 left-1/2 z-50 flex max-h-[90dvh] w-[92%] max-w-[440px] -translate-x-1/2 -translate-y-1/2 flex-col gap-5 overflow-y-auto rounded-[16px] bg-white p-7 data-[state=open]:animate-in data-[state=open]:zoom-in-95">
             <div className="flex items-start justify-between">
               <div>
                 <Dialog.Title className="text-[20px] font-bold">
@@ -233,7 +233,7 @@ export default function SystemAuditLogsPage() {
                     .filter(([, v]) => v !== null && v !== undefined && typeof v !== 'object')
                     .slice(0, 10)
                     .map(([k, v]) => (
-                      <div key={k}>
+                      <div key={k} className="min-w-0 break-words">
                         <span className="text-[10px] text-brand-gray-500 capitalize">{k.replace(/([A-Z])/g, ' $1')}: </span>
                         <span className="font-medium text-[#333]">{String(v)}</span>
                       </div>
@@ -256,7 +256,7 @@ function LogField({
   children: React.ReactNode;
 }) {
   return (
-    <div>
+    <div className="min-w-0 break-words">
       <p className="text-[12px] text-brand-gray-500">{label}</p>
       <div className="mt-1 text-[14px] font-medium text-[#333]">{children}</div>
     </div>

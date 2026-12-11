@@ -99,7 +99,7 @@ const loadSecurityEvents = () => getTenantAuditSecurityEvents().then(toRows);
 
 function LogField({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div>
+    <div className="min-w-0 break-words">
       <p className="text-[12px] text-brand-gray-500">{label}</p>
       <div className="mt-1 text-[14px] font-medium text-[#333]">{children}</div>
     </div>
@@ -180,7 +180,7 @@ export default function MinistryAuditLogsPage() {
       <Dialog.Root open={!!selected} onOpenChange={(v) => { if (!v) setSelected(null); }}>
         <Dialog.Portal>
           <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
-          <Dialog.Content className="fixed top-1/2 left-1/2 z-50 flex w-[92%] max-w-[440px] -translate-x-1/2 -translate-y-1/2 flex-col gap-5 rounded-[16px] bg-white p-7 data-[state=open]:animate-in data-[state=open]:zoom-in-95">
+          <Dialog.Content className="fixed top-1/2 left-1/2 z-50 flex max-h-[90dvh] w-[92%] max-w-[440px] -translate-x-1/2 -translate-y-1/2 flex-col gap-5 overflow-y-auto rounded-[16px] bg-white p-7 data-[state=open]:animate-in data-[state=open]:zoom-in-95">
             <div className="flex items-start justify-between">
               <div>
                 <Dialog.Title className="text-[20px] font-bold">Log Details</Dialog.Title>
