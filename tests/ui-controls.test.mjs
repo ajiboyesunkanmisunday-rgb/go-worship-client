@@ -15,3 +15,9 @@ test('the church menu keeps only one section open', () => {
 test('the floating chat button does not cover the end of a church page', () => {
   assert.match(read('components/ministry/portal-shell.tsx'), /<main className="[^"]*\bpb-24\b/);
 });
+
+test('a tenant opens in a pop-up over the list of tenants', () => {
+  const list = readFileSync('app/system/(portal)/tenants/page.tsx', 'utf8');
+  assert.match(list, /<TenantDialog id=\{id\}/);
+  assert.doesNotMatch(list, /href=\{?`\/system\/tenants\/\$\{t\.id\}/);
+});

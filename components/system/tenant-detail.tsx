@@ -76,7 +76,7 @@ function noneWhenMissing<T>(request: Promise<T>): Promise<T | null> {
 
 const LOADING = <div className="mt-6 flex justify-center py-10 text-[13px] text-brand-gray-400">Loading…</div>;
 
-export function TenantDetail({ id }: { id: string }) {
+export function TenantDetail({ id, inDialog = false }: { id: string; inDialog?: boolean }) {
   const router = useRouter();
   const back = '/system/tenants';
   const [tab, setTab] = useState<Tab>('Overview');
@@ -88,14 +88,16 @@ export function TenantDetail({ id }: { id: string }) {
   if (!tenant) {
     return (
       <div className="mx-auto w-full max-w-[1200px]">
-        <button
-          type="button"
-          onClick={() => router.push(back)}
-          aria-label="Go back"
-          className="text-black transition-opacity hover:opacity-70"
-        >
-          <ArrowLeft className="size-6" />
-        </button>
+        {!inDialog && (
+          <button
+            type="button"
+            onClick={() => router.push(back)}
+            aria-label="Go back"
+            className="text-black transition-opacity hover:opacity-70"
+          >
+            <ArrowLeft className="size-6" />
+          </button>
+        )}
         {tenantLoad.failed ? (
           <LoadError className="mt-6" message="This tenant could not be loaded." onRetry={tenantLoad.reload} />
         ) : (
@@ -112,14 +114,16 @@ export function TenantDetail({ id }: { id: string }) {
       {/* Header */}
       <div className="flex items-start justify-between gap-4">
         <div className="flex items-start gap-3">
-          <button
-            type="button"
-            onClick={() => router.push(back)}
-            aria-label="Go back"
-            className="mt-1 text-black transition-opacity hover:opacity-70"
-          >
-            <ArrowLeft className="size-6" />
-          </button>
+          {!inDialog && (
+            <button
+              type="button"
+              onClick={() => router.push(back)}
+              aria-label="Go back"
+              className="mt-1 text-black transition-opacity hover:opacity-70"
+            >
+              <ArrowLeft className="size-6" />
+            </button>
+          )}
           <div>
             <div className="flex items-center gap-3">
               <h1 className="text-[26px] font-bold">{tenant.name}</h1>

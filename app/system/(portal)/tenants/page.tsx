@@ -4,10 +4,12 @@ import { cn } from '@/lib/utils';
 import { Plus, ClipboardList } from 'lucide-react';
 import { SmartTable, type SmartRow } from '@/components/shared/smart-table';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useState } from 'react';
 import { getSystemTenants } from '@/lib/api/system';
 import { useLoad } from '@/lib/api/use-load';
 import { LoadError } from '@/components/shared/load-error';
+import { TenantDialog } from '@/components/system/tenant-dialog';
 
 const STATUS: Record<string, string> = {
   Active:    'bg-[#e7f7ee] text-[#34a853]',
@@ -20,6 +22,14 @@ const TABS = ['All Tenants', 'Active', 'Trial', 'Pending', 'Suspended'];
 
 const loadTenants = () => getSystemTenants(0, 50);
 
+/** The tenant in the address (?tenant=) opens over the list, so Back closes it. */
+function OpenTenant() {
+  const router = useRouter();
+  const id = useSearchParams().get('tenant');
+  if (!id) return null;
+  return <TenantDialog id={id} onClose={() => router.replace('/system/tenants', { scroll: false })} />;
+}
+
 export default function SystemTenantsPage() {
   const [tab, setTab] = useState(0);
   const { data, loading, failed, reload } = useLoad(loadTenants);
@@ -30,7 +40,7 @@ export default function SystemTenantsPage() {
 
   const rows: SmartRow[] = filtered.map((t) => ({
     group: t.status,
-    href: `/system/tenants/${t.id}`,
+    href: `/system/tenants?tenant=${t.id}`,
     text: [t.name, t.domain, t.status, t.plan, String(t.members), t.totalGiving ?? '', t.createdAt],
     cells: [
       <span key="n">
@@ -52,7 +62,13 @@ export default function SystemTenantsPage() {
       t.members || '—',
       t.totalGiving || '—',
       t.createdAt || '—',
-      <Link key="a" href={`/system/tenants/${t.id}`} className="font-medium text-brand-blue no-underline">
+      <Link
+        key="a"
+        href={`/system/tenants?tenant=${t.id}`}
+        scroll={false}
+        onClick={(e) => e.stopPropagation()}
+        className="font-medium text-brand-blue no-underline"
+      >
         View
       </Link>,
     ],
@@ -119,6 +135,10 @@ export default function SystemTenantsPage() {
           }
         />
       )}
+
+      <Suspense>
+        <OpenTenant />
+      </Suspense>
     </div>
   );
 }
