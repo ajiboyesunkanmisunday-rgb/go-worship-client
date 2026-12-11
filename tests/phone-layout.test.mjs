@@ -53,3 +53,13 @@ test('a long profile value wraps inside its column', () => {
 test('the notifications heading and its switch wrap on a narrow screen', () => {
   assert.match(read('app/dashboard/notifications/page.tsx'), /"flex flex-wrap items-start justify-between gap-4"/);
 });
+
+test('a message box can shrink so its send button stays on screen', () => {
+  for (const file of [
+    'components/shared/messages-screen.tsx',
+    'components/shared/floating-chat-dock.tsx',
+    'app/system/(portal)/live-chat/page.tsx',
+  ]) {
+    assert.doesNotMatch(read(file), /className="flex-1 rounded-full border/, file);
+  }
+});

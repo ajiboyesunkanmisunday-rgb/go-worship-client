@@ -389,10 +389,10 @@ export function MessagesScreen({ description }: { description: string }) {
                         onChange={(e) => setFirstMessage(e.target.value)}
                         placeholder="Type a message…"
                         maxLength={4000}
-                        className="flex-1 rounded-full border border-[#e0e0e0] bg-[#f4f6fb] px-4 py-2.5 text-[13px] outline-none focus:border-brand-blue"
+                        className="min-w-0 flex-1 rounded-full border border-[#e0e0e0] bg-[#f4f6fb] px-4 py-2.5 text-[13px] outline-none focus:border-brand-blue"
                       />
                       <button
-                        type="submit"
+                        type="submit" aria-label="Send message"
                         disabled={composeSending || !firstMessage.trim()}
                         className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-blue text-white disabled:opacity-40"
                       >
@@ -462,10 +462,10 @@ export function MessagesScreen({ description }: { description: string }) {
                     onKeyDown={handleKeyDown}
                     placeholder="Type a message…"
                     maxLength={8000}
-                    className="flex-1 rounded-full border border-[#e0e0e0] bg-[#f4f6fb] px-4 py-2.5 text-[13px] outline-none focus:border-brand-blue"
+                    className="min-w-0 flex-1 rounded-full border border-[#e0e0e0] bg-[#f4f6fb] px-4 py-2.5 text-[13px] outline-none focus:border-brand-blue"
                   />
                   <button
-                    type="submit"
+                    type="submit" aria-label="Send message"
                     disabled={sending || !reply.trim()}
                     className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-blue text-white disabled:opacity-40"
                   >
