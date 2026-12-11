@@ -8,7 +8,9 @@ import { themeColours } from '@/lib/api/template-design';
 import type { SiteContext } from '@/lib/api/bootstrap';
 import { getPublicChurchEvents, type ChurchEvent } from '@/lib/api/church';
 import { cn } from '@/lib/utils';
-import { headerLinks } from '@/lib/header-links';
+import { accountLink, headerLinks } from '@/lib/header-links';
+import { NavLinks } from './nav-links';
+import { LandingSections, NextSteps } from './landing-content';
 import { PhoneMenu } from './phone-menu';
 import { SiteFooter } from './site-footer';
 import { designVars, TemplateFeatures, TemplateHero } from './template-sections';
@@ -33,6 +35,9 @@ export function ChurchLandingPage({ context }: { context: SiteContext }) {
 
   const orgName = context.branding?.organizationName ?? context.displayName ?? 'Our Church';
   const logoUrl = context.branding?.logoUrl;
+  const links = headerLinks(context.navigation ?? []);
+  const account = accountLink(context);
+  const content = context.landing;
   const design = context.design && context.design.layout !== 'classic' ? context.design : undefined;
   const text = design && context.templateText?.title ? context.templateText : undefined;
   const { primary: primaryColor, accent } = themeColours(context.design, context.branding);
@@ -70,14 +75,24 @@ export function ChurchLandingPage({ context }: { context: SiteContext }) {
         <ArrowRight className="size-5" />
       </Link>
 
-      {context.registration?.customerRegistration && (
+      {account && (
         <Link
-          href="/auth/signup"
+          href={account.href}
           className="flex h-[56px] items-center gap-2 rounded-full border-2 border-white/40 px-8 text-[16px] font-semibold text-white backdrop-blur-sm transition-colors hover:border-white hover:bg-white/10"
         >
           New here? Join us
         </Link>
       )}
+
+      {content?.actions.map((action) => (
+        <Link
+          key={`${action.route} ${action.label}`}
+          href={action.route}
+          className="flex h-[56px] items-center rounded-full border-2 border-white/40 px-8 text-[16px] font-semibold text-white backdrop-blur-sm transition-colors hover:border-white hover:bg-white/10"
+        >
+          {action.label}
+        </Link>
+      ))}
     </>
   );
 
@@ -121,7 +136,8 @@ export function ChurchLandingPage({ context }: { context: SiteContext }) {
             </span>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1 sm:gap-3">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-4">
+            <NavLinks links={links} scrolled={scrolled} />
             <Link
               href="/auth/login"
               className={cn(
@@ -133,17 +149,17 @@ export function ChurchLandingPage({ context }: { context: SiteContext }) {
             >
               Sign in
             </Link>
-            {context.registration?.customerRegistration && (
+            {account && (
               <Link
-                href="/auth/signup"
+                href={account.href}
                 className="whitespace-nowrap rounded-full px-4 py-2 text-[14px] font-semibold text-white sm:px-5 transition-opacity hover:opacity-90"
                 style={ctaStyle}
               >
-                Join us
+                {account.label}
               </Link>
             )}
             <PhoneMenu
-              links={[...headerLinks(context.navigation ?? []), { href: '/auth/login', label: 'Sign in' }]}
+              links={[...links, { href: '/auth/login', label: 'Sign in' }]}
               className={scrolled ? 'text-[#111]' : 'text-white'}
             />
           </div>
@@ -158,11 +174,17 @@ export function ChurchLandingPage({ context }: { context: SiteContext }) {
             title={text.title}
             tagline={context.branding?.tagline}
             actions={heroLinks}
+            photos={context.photos}
             fullHeight
           />
           {text.features.length > 0 && (
             <section className="bg-[#fafbff] px-6 py-14 sm:py-24">
               <div className="mx-auto max-w-6xl">
+                {content?.detailsTitle && (
+                  <h2 className="mb-12 text-center text-[28px] font-extrabold text-[#111] sm:text-[36px] lg:text-[44px]">
+                    {content.detailsTitle}
+                  </h2>
+                )}
                 <TemplateFeatures layout={design.layout} features={text.features} />
               </div>
             </section>
@@ -174,6 +196,10 @@ export function ChurchLandingPage({ context }: { context: SiteContext }) {
             className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-6 pb-24 pt-32 text-center"
             style={gradientStyle}
           >
+            {context.photos?.hero && (
+              <Image src={context.photos.hero} alt="" fill unoptimized className="object-cover opacity-25" />
+            )}
+
             {/* Decorative circles */}
             <div className="pointer-events-none absolute inset-0 overflow-hidden">
               <div className="absolute -left-32 -top-32 size-[500px] rounded-full bg-white/5" />
@@ -234,6 +260,8 @@ export function ChurchLandingPage({ context }: { context: SiteContext }) {
           </section>
         </>
       )}
+
+      {content && <LandingSections content={content} primary={primaryColor} />}
 
       {/* Upcoming Events */}
       {events.length > 0 && (
@@ -312,6 +340,8 @@ export function ChurchLandingPage({ context }: { context: SiteContext }) {
           </div>
         </section>
       )}
+
+      {content?.nextSteps && <NextSteps nextSteps={content.nextSteps} primary={primaryColor} accent={accent} />}
 
       {/* Giving section */}
       <section className="px-6 py-14 sm:py-24">

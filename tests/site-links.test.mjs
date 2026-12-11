@@ -6,7 +6,7 @@ const link = (route) => ({ label: route, route });
 const routes = (links, slugs = []) => siteLinks(links, slugs).map((l) => l.route);
 
 test('leaves out links to pages the website does not have', () => {
-  assert.deepEqual(routes([link('/plans'), link('/contact'), link('/pages/pricing')]), ['/contact']);
+  assert.deepEqual(routes([link('/give'), link('/contact'), link('/pages/pricing')]), ['/contact']);
 });
 
 test('keeps a template page that has content', () => {

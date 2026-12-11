@@ -1,4 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
+import Image from 'next/image';
+import type { TemplatePhotos } from '@/lib/api/site-photos';
 import type { TemplateDesign, TemplateLayout, TemplateText } from '@/lib/api/template-design';
 import { cn } from '@/lib/utils';
 
@@ -23,6 +25,25 @@ const accentText: CSSProperties = { color: 'var(--tpl-accent)' };
 const rounded: CSSProperties = { borderRadius: 'var(--tpl-radius)' };
 const headingFont: CSSProperties = { fontFamily: 'var(--tpl-font)' };
 
+function Photos({ sources, className }: { sources: string[]; className?: string }) {
+  return (
+    <div className={cn('grid gap-4', className)}>
+      {sources.map((src) => (
+        <Image
+          key={src}
+          src={src}
+          alt=""
+          width={640}
+          height={400}
+          unoptimized
+          className="aspect-[16/10] w-full object-cover"
+          style={rounded}
+        />
+      ))}
+    </div>
+  );
+}
+
 export function TemplateHero({
   layout,
   text,
@@ -30,6 +51,7 @@ export function TemplateHero({
   tagline,
   actions,
   logo,
+  photos,
   fullHeight,
 }: {
   layout: TemplateLayout;
@@ -38,11 +60,13 @@ export function TemplateHero({
   tagline?: string;
   actions?: ReactNode;
   logo?: ReactNode;
+  photos?: TemplatePhotos;
   fullHeight?: boolean;
 }) {
   const centred = layout === 'classic' || layout === 'stacked';
   const sideBySide = layout === 'mosaic' || layout === 'studio';
   const highlights = text.features.slice(0, 4);
+  const pictures = [photos?.hero, photos?.detail].filter((src): src is string => Boolean(src));
 
   return (
     <div className="@container">
@@ -91,7 +115,9 @@ export function TemplateHero({
             {actions && <div className={cn('mt-10 flex flex-wrap gap-4', centred && 'justify-center')}>{actions}</div>}
           </div>
 
-          {layout === 'mosaic' && (
+          {layout === 'mosaic' && pictures.length > 0 && <Photos sources={pictures} />}
+
+          {layout === 'mosaic' && pictures.length === 0 && (
             <div className="grid grid-cols-2 gap-4" aria-hidden="true">
               {highlights.map((feature, i) => (
                 <div
@@ -108,20 +134,32 @@ export function TemplateHero({
             </div>
           )}
 
-          {layout === 'studio' && highlights.length > 0 && (
-            <ul className="bg-white p-6 text-left text-[#111] shadow-2xl" style={rounded} aria-hidden="true">
-              {highlights.map((feature) => (
-                <li
-                  key={feature.title}
-                  className="flex items-center gap-3 border-b border-[#eee] py-4 text-[15px] font-semibold last:border-0"
-                >
-                  <span className="size-3 shrink-0 rounded-full" style={accentFill} />
-                  {feature.title}
-                </li>
-              ))}
-            </ul>
+          {layout === 'studio' && (
+            <div className="flex flex-col gap-4">
+              {pictures.length > 0 && <Photos sources={pictures.slice(0, 1)} />}
+              {highlights.length > 0 && (
+                <ul className="bg-white p-6 text-left text-[#111] shadow-2xl" style={rounded} aria-hidden="true">
+                  {highlights.map((feature) => (
+                    <li
+                      key={feature.title}
+                      className="flex items-center gap-3 border-b border-[#eee] py-4 text-[15px] font-semibold last:border-0"
+                    >
+                      <span className="size-3 shrink-0 rounded-full" style={accentFill} />
+                      {feature.title}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           )}
         </div>
+
+        {!sideBySide && pictures.length > 0 && (
+          <Photos
+            sources={pictures}
+            className={cn('mx-auto mt-12 w-full', pictures.length > 1 ? 'max-w-6xl @3xl:grid-cols-2' : 'max-w-3xl')}
+          />
+        )}
 
         {layout === 'journey' && highlights.length > 0 && (
           <ol className="mx-auto mt-14 grid w-full max-w-6xl gap-6 @3xl:grid-cols-4" aria-hidden="true">

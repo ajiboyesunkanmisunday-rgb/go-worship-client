@@ -18,7 +18,7 @@ export function PhoneMenu({ links, className }: { links: { href: string; label: 
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label="Open menu"
-        className={cn('flex size-10 shrink-0 items-center justify-center rounded-full sm:hidden', className)}
+        className={cn('flex size-10 shrink-0 items-center justify-center rounded-full xl:hidden', className)}
       >
         <Menu className="size-6" />
       </DropdownMenuTrigger>

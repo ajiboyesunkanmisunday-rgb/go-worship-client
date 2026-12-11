@@ -12,7 +12,7 @@ test('the phone menu offers the site links, leaving sign-in to its button', () =
     { route: '/register-member', label: 'Register' },
     { route: '/login', label: 'Sign in' },
   ]);
-  assert.deepEqual(links.map((link) => link.href), ['/', '/sermons', '/auth/signup']);
+  assert.deepEqual(links.map((link) => link.href), ['/sermons', '/auth/signup', '/contact']);
 });
 
 test('every public header has a menu for phones', () => {

@@ -20,8 +20,8 @@ import {
 import { toast } from 'sonner';
 
 const ASSET_SLOTS = [
-  { category: 'OG_IMAGE', label: 'Landing page image', hint: 'Open Graph preview image' },
-  { category: 'LOGIN_BACKGROUND', label: 'Sign-in background', hint: 'Background image shown on the sign-in screen' },
+  { category: 'OG_IMAGE', label: 'Landing page image', hint: 'Photo on your home page. Replaces the one that came with your template' },
+  { category: 'LOGIN_BACKGROUND', label: 'Sign-in background', hint: 'Photo on your sign-in page. Replaces the one that came with your template' },
   { category: 'LOGO', label: 'Primary logo', hint: 'Main brand logo on light backgrounds' },
   { category: 'LOGO_DARK', label: 'Logo on dark backgrounds', hint: 'Inverted or light logo variant' },
   { category: 'LOGO_MARK', label: 'Logo mark', hint: 'Compact mark or symbol version of the logo' },

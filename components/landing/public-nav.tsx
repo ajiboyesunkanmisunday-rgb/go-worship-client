@@ -6,7 +6,7 @@ import Image from 'next/image';
 import { cn } from '@/lib/utils';
 import type { SiteContext } from '@/lib/api/bootstrap';
 import { themeColours } from '@/lib/api/template-design';
-import { headerLinks } from '@/lib/header-links';
+import { accountLink, headerLinks } from '@/lib/header-links';
 import { PhoneMenu } from './phone-menu';
 
 export function PublicNav({ context }: { context: SiteContext | null }) {
@@ -22,6 +22,7 @@ export function PublicNav({ context }: { context: SiteContext | null }) {
   const logoUrl = context?.branding?.logoUrl;
   const platformName = context?.branding?.organizationName ?? 'Go Worship';
   const links = headerLinks(context?.navigation ?? []);
+  const account = accountLink(context);
 
   const primaryStyle = { background: primary };
 
@@ -55,16 +56,21 @@ export function PublicNav({ context }: { context: SiteContext | null }) {
           </span>
         </Link>
 
-        <div className="flex shrink-0 items-center gap-1 sm:gap-6">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-4">
           {links.map((link) => (
             <Link
-              key={`${link.href} ${link.label}`}
+              key={link.href}
               href={link.href}
-              className="hidden text-[14px] font-medium text-[#555] hover:text-[#111] transition-colors sm:block"
+              className="hidden whitespace-nowrap text-[14px] font-medium text-[#555] hover:text-[#111] transition-colors xl:block"
             >
               {link.label}
             </Link>
           ))}
+          {account && (
+            <Link href={account.href} className="hidden whitespace-nowrap text-[14px] font-semibold text-[#111] sm:block">
+              {account.label}
+            </Link>
+          )}
           <Link
             href="/auth/login"
             className="whitespace-nowrap rounded-full px-4 py-2 text-[14px] font-semibold text-white sm:px-5 transition-opacity hover:opacity-90"
@@ -72,7 +78,7 @@ export function PublicNav({ context }: { context: SiteContext | null }) {
           >
             Sign in
           </Link>
-          <PhoneMenu links={links} className="text-[#111]" />
+          <PhoneMenu links={account ? [...links, account] : links} className="text-[#111]" />
         </div>
       </div>
     </nav>

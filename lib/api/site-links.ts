@@ -8,6 +8,7 @@ const PAGES = new Set([
   '/downloads',
   '/events',
   '/live',
+  '/plans',
   '/privacy',
   '/sermons',
   '/support',

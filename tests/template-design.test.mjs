@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { brandColourVars, templateDesign, templateText, themeColours } from '../lib/api/template-design.ts';
+import { brandColourVars, templateDesign, templateText, themeColours, landingContent } from '../lib/api/template-design.ts';
 
 test('reads the layout, colours, font and corners of a design', () => {
   const design = templateDesign({
@@ -82,4 +82,41 @@ test('the application uses its own color, never the landing page colors', () => 
 test('keeps the stylesheet colours when the saved one is not a colour', () => {
   assert.deepEqual(brandColourVars({ primaryColor: 'red; background: url(x)' }), {});
   assert.deepEqual(brandColourVars(undefined), {});
+});
+
+test('reads everything a template puts on its home page', () => {
+  const content = {
+    views: {
+      tenantLanding: {
+        detailsTitle: 'Come curious.',
+        actions: [{ label: 'Plan a visit', route: '/pages/visit' }],
+        sections: [
+          {
+            title: 'Join {{tenantName}}',
+            paragraphs: ['Everyone is welcome.'],
+            cards: [{ title: 'Serve', description: 'Help out', label: 'More', route: '/pages/serve' }],
+          },
+          { paragraphs: ['A section without a title is left out.'] },
+        ],
+        faqTitle: 'Before you start',
+        faqs: [{ question: 'When?', answer: 'Sundays.' }, { question: 'No answer' }],
+        nextSteps: { title: 'Your next step', actions: [] },
+      },
+    },
+  };
+  const keepAll = (raw) => (Array.isArray(raw) ? raw.map(({ label, route }) => ({ label, route })) : []);
+  const home = landingContent(content, 'Grace', 'church', keepAll);
+
+  assert.equal(home.detailsTitle, 'Come curious.');
+  assert.equal(home.actions[0].route, '/pages/visit');
+  assert.equal(home.sections.length, 1);
+  assert.equal(home.sections[0].title, 'Join Grace');
+  assert.deepEqual(home.sections[0].cards[0].link, { label: 'More', route: '/pages/serve' });
+  assert.deepEqual(home.faqs, [{ question: 'When?', answer: 'Sundays.' }]);
+  assert.equal(home.nextSteps.title, 'Your next step');
+});
+
+test('a template with only a headline adds nothing below it', () => {
+  const home = landingContent({}, 'Grace', 'church', () => []);
+  assert.deepEqual([home.sections, home.faqs, home.actions, home.nextSteps], [[], [], [], undefined]);
 });

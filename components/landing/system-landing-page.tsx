@@ -6,30 +6,13 @@ import Image from 'next/image';
 import { ArrowRight, ChevronDown } from 'lucide-react';
 import { themeColours } from '@/lib/api/template-design';
 import type { SiteContext } from '@/lib/api/bootstrap';
-import { headerLinks, routeToHref } from '@/lib/header-links';
+import { accountLink, headerLinks, routeToHref } from '@/lib/header-links';
+import { NavLinks } from './nav-links';
+import { LandingSections, NextSteps } from './landing-content';
 import { PhoneMenu } from './phone-menu';
 import { cn } from '@/lib/utils';
 import { SiteFooter } from './site-footer';
 import { designVars, TemplateFeatures, TemplateHero } from './template-sections';
-
-function NavLinks({ links, scrolled }: { links: { href: string; label: string }[]; scrolled: boolean }) {
-  return (
-    <>
-      {links.map((link) => (
-        <Link
-          key={`${link.href} ${link.label}`}
-          href={link.href}
-          className={cn(
-            'hidden text-[14px] font-medium transition-colors sm:block',
-            scrolled ? 'text-[#333] hover:text-[#111]' : 'text-white/80 hover:text-white'
-          )}
-        >
-          {link.label}
-        </Link>
-      ))}
-    </>
-  );
-}
 
 export function SystemLandingPage({ context }: { context: SiteContext }) {
   const [scrolled, setScrolled] = useState(false);
@@ -43,6 +26,7 @@ export function SystemLandingPage({ context }: { context: SiteContext }) {
 
   const landing = context.platformLanding;
   const links = headerLinks(context.navigation ?? []);
+  const account = accountLink(context);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 20);
@@ -52,7 +36,6 @@ export function SystemLandingPage({ context }: { context: SiteContext }) {
 
   const heroGradient = `linear-gradient(140deg, ${secondary} 0%, ${primary} 60%, ${primary}cc 100%)`;
   const primaryStyle = { background: primary };
-  const accentStyle = { color: accent };
 
   const heroTitle = landing?.hero?.title ?? `The platform behind a more connected church.`;
   const heroEyebrow = landing?.hero?.eyebrow ?? 'THE CONNECTED CHURCH PLATFORM';
@@ -122,8 +105,19 @@ export function SystemLandingPage({ context }: { context: SiteContext }) {
             </span>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1 sm:gap-6">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-4">
             <NavLinks links={links} scrolled={scrolled} />
+            {account && (
+              <Link
+                href={account.href}
+                className={cn(
+                  'hidden whitespace-nowrap text-[14px] font-semibold sm:block',
+                  scrolled ? 'text-[#111]' : 'text-white'
+                )}
+              >
+                {account.label}
+              </Link>
+            )}
             <Link
               href="/auth/login"
               className={cn(
@@ -136,7 +130,10 @@ export function SystemLandingPage({ context }: { context: SiteContext }) {
             >
               Sign in
             </Link>
-            <PhoneMenu links={links} className={scrolled ? 'text-[#111]' : 'text-white'} />
+            <PhoneMenu
+              links={account ? [...links, account] : links}
+              className={scrolled ? 'text-[#111]' : 'text-white'}
+            />
           </div>
         </div>
       </nav>
@@ -148,6 +145,7 @@ export function SystemLandingPage({ context }: { context: SiteContext }) {
           text={context.templateText}
           title={context.templateText.title}
           tagline={tagline}
+          photos={context.photos}
           logo={
             logoUrl && (
               <Image
@@ -270,57 +268,9 @@ export function SystemLandingPage({ context }: { context: SiteContext }) {
         </section>
       )}
 
-      {/* Next steps / CTA */}
-      {nextSteps && (
-        <section className="px-6 py-14 sm:py-24">
-          <div
-            className="relative mx-auto max-w-4xl overflow-hidden rounded-3xl px-8 py-16 text-center lg:px-16"
-            style={{ background: heroGradient }}
-          >
-            <div className="pointer-events-none absolute inset-0 overflow-hidden">
-              <div className="absolute -right-16 -top-16 size-64 rounded-full bg-white/10" />
-              <div className="absolute -bottom-10 -left-10 size-48 rounded-full bg-white/10" />
-            </div>
-            <div className="relative">
-              {nextSteps.eyebrow && (
-                <span style={accentStyle} className="text-[13px] font-semibold uppercase tracking-widest">
-                  {nextSteps.eyebrow}
-                </span>
-              )}
-              {nextSteps.title && (
-                <h2 className="mt-3 text-[26px] font-extrabold text-white sm:text-[32px] lg:text-[40px]">
-                  {nextSteps.title}
-                </h2>
-              )}
-              {nextSteps.description && (
-                <p className="mt-4 text-[16px] text-white/75">
-                  {nextSteps.description}
-                </p>
-              )}
-              {nextSteps.actions && nextSteps.actions.length > 0 && (
-                <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-                  {nextSteps.actions.map((action, i) => (
-                    <Link
-                      key={action.route}
-                      href={routeToHref(action.route)}
-                      className={cn(
-                        'flex h-[52px] items-center gap-2 rounded-full px-8 text-[15px] font-bold transition-opacity hover:opacity-90',
-                        i === 0
-                          ? 'bg-white'
-                          : 'border-2 border-white/40 text-white hover:border-white hover:bg-white/10'
-                      )}
-                      style={i === 0 ? { color: primary } : undefined}
-                    >
-                      {action.label}
-                      {i === 0 && <ArrowRight className="size-4" />}
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        </section>
-      )}
+      {context.landing && <LandingSections content={context.landing} primary={primary} />}
+
+      {nextSteps && <NextSteps nextSteps={nextSteps} primary={primary} accent={accent} />}
 
       <SiteFooter context={context} />
     </div>

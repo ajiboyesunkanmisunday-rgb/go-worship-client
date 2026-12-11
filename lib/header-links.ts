@@ -5,9 +5,26 @@ export function routeToHref(route: string): string {
   return route;
 }
 
-/** A site's navigation links without its sign-in entry, which headers show as a button. */
+/**
+ * A header's menu: each page once, with a way to get in touch. Home is left to
+ * the logo and sign-in to its button.
+ */
 export function headerLinks(items: { route: string; label: string }[]) {
-  return items
+  const links = items
     .filter(({ label }) => !label.toLowerCase().includes('sign') && label.toLowerCase() !== 'login')
-    .map(({ route, label }) => ({ href: routeToHref(route), label }));
+    .map(({ route, label }) => ({ href: routeToHref(route), label }))
+    .filter(({ href }, i, all) => href !== '/' && all.findIndex((other) => other.href === href) === i);
+  if (!links.some(({ href }) => href === '/contact')) links.push({ href: '/contact', label: 'Contact us' });
+  return links;
+}
+
+/** The header's button for someone without an account, or null when the site takes no new ones. */
+export function accountLink(
+  site: { contextType?: string; registration?: { customerRegistration?: boolean } } | null
+) {
+  if (site?.contextType === 'SYSTEM_OWNER') return { href: '/auth/register-church', label: 'Create account' };
+  if (site?.contextType === 'TENANT' && site.registration?.customerRegistration !== false) {
+    return { href: '/auth/signup', label: 'Join us' };
+  }
+  return null;
 }

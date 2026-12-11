@@ -34,7 +34,7 @@ export function AuthShell({
   children,
   contentClassName,
   mainClassName,
-  imgSrc = '/auth/church.jpg',
+  imgSrc,
   imgAlt = 'Church',
   logoSrc,
   imgClassName = 'object-cover mix-blend-hard-light',
@@ -43,6 +43,7 @@ export function AuthShell({
   const { context } = useSiteContext();
   const logoUrl = logoSrc ?? context?.branding?.logoUrl;
   const orgName = context?.branding?.organizationName ?? context?.displayName;
+  const sitePhoto = imgSrc ? undefined : context?.photos?.signIn;
 
   if (flat) {
     return (
@@ -92,10 +93,11 @@ export function AuthShell({
       {/* Left: church image with blue duotone overlay + org logo */}
       <div className="relative hidden h-[calc(100vh-3rem)] w-[47%] shrink-0 overflow-hidden rounded-[40px] bg-brand-blue lg:block">
         <Image
-          src={imgSrc}
+          src={sitePhoto ?? imgSrc ?? '/auth/church.jpg'}
           alt={imgAlt}
           fill
           priority
+          unoptimized={Boolean(sitePhoto)}
           sizes="47vw"
           className={imgClassName}
         />

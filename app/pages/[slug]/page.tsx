@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { PublicPageShell } from '@/components/church/public-page-shell';
@@ -21,6 +22,19 @@ export default async function TemplatePage({ params }: { params: Promise<{ slug:
             {paragraph}
           </p>
         ))}
+        {page.actions.length > 0 && (
+          <div className="mt-10 flex flex-wrap gap-3">
+            {page.actions.map((action) => (
+              <Link
+                key={`${action.route} ${action.label}`}
+                href={action.route}
+                className="inline-flex h-12 items-center rounded-full border border-brand-blue/40 px-6 text-[15px] font-semibold text-brand-blue transition-colors hover:bg-brand-blue/5"
+              >
+                {action.label}
+              </Link>
+            ))}
+          </div>
+        )}
       </article>
     </PublicPageShell>
   );

@@ -35,7 +35,7 @@ const PAGE_DEFS = [
 ];
 
 const ASSET_SLOTS = [
-  { category: 'OG_IMAGE', label: 'Landing page image', hint: 'Used as the Open Graph preview image' },
+  { category: 'OG_IMAGE', label: 'Landing page image', hint: 'Photo on the home page' },
   { category: 'LOGIN_BACKGROUND', label: 'Sign-in background', hint: 'Background image shown on the login and sign-in screen' },
   { category: 'LOGO', label: 'Primary logo', hint: 'Main brand logo on light backgrounds' },
   { category: 'LOGO_DARK', label: 'Logo on dark backgrounds', hint: 'Inverted or light logo variant' },

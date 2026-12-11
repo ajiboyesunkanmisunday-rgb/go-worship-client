@@ -4,7 +4,15 @@ import { resolveUpstreamFromHeaders, upstreamFetch, UPSTREAM } from './server';
 import { siteLinks } from './site-links';
 import { SITE_CONTEXT_TAG } from './site-changed';
 import { siteContextType } from './site-context-type';
-import { templateDesign, templateText, type TemplateDesign, type TemplateText } from './template-design';
+import {
+  landingContent,
+  templateDesign,
+  templateText,
+  type LandingContent,
+  type TemplateDesign,
+  type TemplateText,
+} from './template-design';
+import { sitePhotos, templatePhotos, type SitePhotos } from './site-photos';
 
 export type SiteBranding = {
   logoUrl?: string;
@@ -60,6 +68,7 @@ export type SiteTemplatePage = {
   title: string;
   description?: string;
   paragraphs: string[];
+  actions: SiteNavItem[];
 };
 
 export type SiteAuthentication = {
@@ -89,6 +98,8 @@ export type SiteContext = {
   platformLanding?: SitePlatformLanding;
   footer?: SiteFooterConfig;
   pages?: SiteTemplatePage[];
+  photos?: SitePhotos;
+  landing?: LandingContent;
   design?: TemplateDesign;
   templateText?: TemplateText;
   enquiriesEnabled?: boolean;
@@ -141,20 +152,22 @@ async function _fetchSiteContextRaw(upstreamBase: string): Promise<SiteContext |
     const tmplNav = Array.isArray(appShell.navigation)
       ? (appShell.navigation as Array<R>)
       : [];
-    const pages: SiteTemplatePage[] = Object.entries((tmplViews.pages ?? {}) as Record<string, R>)
-      .map(([slug, page]) => ({
-        slug,
-        title: String(page?.title ?? ''),
-        description: str(page?.description),
-        paragraphs: Array.isArray(page?.paragraphs) ? page.paragraphs.map(String) : [],
-      }))
-      .filter((page) => page.title);
-    const pageSlugs = pages.map((page) => page.slug);
+    const templatePages = Object.entries((tmplViews.pages ?? {}) as Record<string, R>).filter(
+      ([, page]) => page?.title
+    );
+    const pageSlugs = templatePages.map(([slug]) => slug);
+    const pages: SiteTemplatePage[] = templatePages.map(([slug, page]) => ({
+      slug,
+      title: String(page.title),
+      description: str(page.description),
+      paragraphs: Array.isArray(page.paragraphs) ? page.paragraphs.map(String) : [],
+      actions: siteLinks(page.actions, pageSlugs),
+    }));
 
-    // portalBranding.navigation is a shorter/simpler nav set
     const portalBranding = ((d.portalBranding ?? {}) as R);
     const portalNav = Array.isArray(portalBranding.navigation) ? portalBranding.navigation : [];
-    const nav = siteLinks(portalNav.length ? portalNav : tmplNav, pageSlugs);
+    // The template names its own pages; the portal list adds sermons, live worship and events.
+    const nav = siteLinks([...tmplNav, ...portalNav], pageSlugs);
 
     // Public contact details are saved on the main account, whichever template is active.
     const account = ((portalBranding.account ?? {}) as R);
@@ -226,6 +239,10 @@ async function _fetchSiteContextRaw(upstreamBase: string): Promise<SiteContext |
       },
       navigation: nav.length ? nav : undefined,
       pages,
+      photos: sitePhotos(d),
+      landing: landingContent(tmpl, orgName, contextType === 'SYSTEM_OWNER' ? 'platform' : 'church', (raw) =>
+        siteLinks(raw, pageSlugs)
+      ),
       enquiriesEnabled: account.enquiriesEnabled !== false,
       design: templateDesign(tmpl),
       templateText: templateText(tmpl, orgName, contextType === 'SYSTEM_OWNER' ? 'platform' : 'church'),
@@ -266,6 +283,18 @@ async function _fetchSiteContextRaw(upstreamBase: string): Promise<SiteContext |
 export const fetchSiteContext = unstable_cache(
   _fetchSiteContextRaw,
   ['go-worship-site-context'],
+  { revalidate: 60, tags: [SITE_CONTEXT_TAG] }
+);
+
+/** The photos inside the active template. Throws when the API cannot be reached. */
+export const fetchTemplatePhotos = unstable_cache(
+  async (upstreamBase: string) => {
+    const res = await upstreamFetch('/public/site?templateType=WEB', { method: 'GET' }, upstreamBase);
+    if (!res.ok) throw new Error(`Site lookup failed with ${res.status}`);
+    const json = (await res.json()) as R;
+    return templatePhotos((((json.data ?? json) as R).siteTemplate as R | undefined)?.content);
+  },
+  ['go-worship-template-photos'],
   { revalidate: 60, tags: [SITE_CONTEXT_TAG] }
 );
 

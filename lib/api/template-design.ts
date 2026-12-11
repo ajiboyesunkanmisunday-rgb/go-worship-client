@@ -114,18 +114,22 @@ export function brandColourVars(brand: { primaryColor?: string } | undefined): R
 /** Whose home page the template is drawn for; library designs word the two differently. */
 export type TemplateAudience = 'platform' | 'church';
 
-/** The home page wording in a template, with its name placeholders filled in. */
-export function templateText(content: unknown, name: string, audience: TemplateAudience): TemplateText {
-  const views = object(object(content).views);
-  const { platformLanding, tenantLanding } = views;
-  const landing = object(
+function landingView(content: unknown, audience: TemplateAudience): R {
+  const { platformLanding, tenantLanding } = object(object(content).views);
+  return object(
     audience === 'platform' ? platformLanding ?? tenantLanding : tenantLanding ?? platformLanding
   );
+}
+
+/** Template wording with its name placeholders filled in, or undefined when there is none. */
+const filler = (name: string) => (value: unknown) =>
+  typeof value === 'string' && value ? value.replace(/\{\{(tenantName|brandName)\}\}/g, name) : undefined;
+
+/** The home page wording in a template. */
+export function templateText(content: unknown, name: string, audience: TemplateAudience): TemplateText {
+  const landing = landingView(content, audience);
   const hero = object(landing.hero);
-  const fill = (value: unknown) =>
-    typeof value === 'string' && value
-      ? value.replace(/\{\{(tenantName|brandName)\}\}/g, name)
-      : undefined;
+  const fill = filler(name);
   const features = Array.isArray(landing.features) ? landing.features.map(object) : [];
   return {
     eyebrow: fill(hero.eyebrow),
@@ -135,5 +139,69 @@ export function templateText(content: unknown, name: string, audience: TemplateA
       const title = fill(feature.title);
       return title ? [{ title, description: fill(feature.description) ?? '' }] : [];
     }),
+  };
+}
+
+export type LandingLink = { label: string; route: string };
+
+/** What a template puts on its home page below the headline and features. */
+export type LandingContent = {
+  detailsTitle?: string;
+  actions: LandingLink[];
+  sections: Array<{
+    eyebrow?: string;
+    title: string;
+    paragraphs: string[];
+    cards: Array<{ title: string; description: string; link?: LandingLink }>;
+  }>;
+  faqTitle?: string;
+  faqs: Array<{ question: string; answer: string }>;
+  nextSteps?: { eyebrow?: string; title: string; description?: string; actions: LandingLink[] };
+};
+
+const objects = (value: unknown): R[] => (Array.isArray(value) ? value.map(object) : []);
+
+/** `links` keeps only those that lead somewhere on this website. */
+export function landingContent(
+  content: unknown,
+  name: string,
+  audience: TemplateAudience,
+  links: (raw: unknown) => LandingLink[]
+): LandingContent {
+  const landing = landingView(content, audience);
+  const fill = filler(name);
+  const next = object(landing.nextSteps);
+  const nextTitle = fill(next.title);
+
+  return {
+    detailsTitle: fill(landing.detailsTitle),
+    actions: links(landing.actions),
+    sections: objects(landing.sections).flatMap((section) => {
+      const title = fill(section.title);
+      if (!title) return [];
+      const paragraphs = Array.isArray(section.paragraphs) ? section.paragraphs : [];
+      return [
+        {
+          eyebrow: fill(section.eyebrow),
+          title,
+          paragraphs: paragraphs.flatMap((paragraph) => fill(paragraph) ?? []),
+          cards: objects(section.cards).flatMap((card) => {
+            const cardTitle = fill(card.title);
+            return cardTitle
+              ? [{ title: cardTitle, description: fill(card.description) ?? '', link: links([card])[0] }]
+              : [];
+          }),
+        },
+      ];
+    }),
+    faqTitle: fill(landing.faqTitle),
+    faqs: objects(landing.faqs).flatMap((faq) => {
+      const question = fill(faq.question);
+      const answer = fill(faq.answer);
+      return question && answer ? [{ question, answer }] : [];
+    }),
+    nextSteps: nextTitle
+      ? { eyebrow: fill(next.eyebrow), title: nextTitle, description: fill(next.description), actions: links(next.actions) }
+      : undefined,
   };
 }

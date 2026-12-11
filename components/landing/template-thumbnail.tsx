@@ -1,4 +1,5 @@
 import { templateDesign, templateText, type TemplateAudience } from '@/lib/api/template-design';
+import { templatePhotos } from '@/lib/api/site-photos';
 import { cn } from '@/lib/utils';
 import { designVars, TemplateFeatures, TemplateHero } from './template-sections';
 
@@ -39,6 +40,7 @@ export function TemplateThumbnail({
             layout={design.layout}
             text={text}
             title={text.title ?? siteName}
+            photos={templatePhotos(content)}
             actions={
               <span className="rounded-full bg-white px-8 py-4 text-[16px] font-bold text-[#111]">
                 Sign in to your account
