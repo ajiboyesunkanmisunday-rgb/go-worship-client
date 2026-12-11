@@ -21,7 +21,7 @@ type OtpFormProps = {
   label?: ReactNode;
   /** Heading rendered as h1 after the logo, shown instead of `label`. */
   title?: string;
-  /** Optional node rendered above the logo. */
+  /** Optional node rendered between the heading and the code boxes. */
   header?: ReactNode | null;
   /** Footer row under the resend/timer line. */
   footer?: ReactNode | null;
@@ -77,7 +77,6 @@ export function OtpForm({
 
   return (
     <div className="mx-auto flex w-full max-w-[460px] flex-col gap-8">
-      {header}
       <Image
         src="/auth/infinity-blue.svg"
         alt="Go Worship"
@@ -91,6 +90,7 @@ export function OtpForm({
       ) : (
         <p className="text-[16px] font-medium">{label}</p>
       )}
+      {header}
 
       <form className="flex w-full flex-col gap-8" onSubmit={handleSubmit}>
         <InputOTP
