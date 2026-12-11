@@ -5,7 +5,7 @@ import { ArrowRight, Plus } from 'lucide-react';
 import type { TemplatePhotos } from '@/lib/api/site-photos';
 import type { LandingContent, TemplateText } from '@/lib/api/template-design';
 import { cn } from '@/lib/utils';
-import { accentInk, ArchedPhoto, headingFont, Kicker, lift, shade, veil } from './page-design';
+import { accentInk, accentOnDark, ArchedPhoto, headingFont, Kicker, lift, shade, veil } from './page-design';
 
 /*
  * The "horizon" template layout: a photograph filling the first screen, the
@@ -68,10 +68,7 @@ export function HorizonHero({
         <div className="mx-auto w-full max-w-6xl">
           {logo}
           {text.eyebrow && (
-            <p className="flex items-center gap-3 text-[12px] font-semibold uppercase tracking-[0.26em] text-(--tpl-accent)">
-              <span aria-hidden="true" className="h-px w-10 shrink-0 bg-(--tpl-accent)" />
-              {text.eyebrow}
-            </p>
+            <Kicker onDark>{text.eyebrow}</Kicker>
           )}
           <h1
             className="mt-5 max-w-[16ch] text-balance text-[42px] font-medium leading-[1.04] tracking-tight @lg:text-[58px] @3xl:text-[84px]"
@@ -94,7 +91,9 @@ export function HorizonHero({
             >
               {highlights.map((feature, i) => (
                 <li key={feature.title} className="bg-black/35 p-5 backdrop-blur-md">
-                  <span className="text-[13px] font-semibold tracking-widest text-(--tpl-accent)">{number(i)}</span>
+                  <span className="text-[13px] font-semibold tracking-widest" style={{ color: accentOnDark }}>
+                    {number(i)}
+                  </span>
                   <p className="mt-2 text-[15px] font-medium leading-snug">{feature.title}</p>
                 </li>
               ))}
@@ -270,7 +269,8 @@ function StorySection({ section, photo }: { section: Section; photo?: string }) 
                   {card.link && (
                     <Link
                       href={card.link.route}
-                      className="mt-3 inline-flex items-center gap-2 text-[14px] font-semibold text-(--tpl-accent) hover:underline"
+                      className="mt-3 inline-flex items-center gap-2 text-[14px] font-semibold hover:underline"
+                      style={{ color: accentOnDark }}
                     >
                       {card.link.label}
                       <ArrowRight aria-hidden="true" className="size-4" />

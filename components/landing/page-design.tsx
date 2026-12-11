@@ -12,6 +12,8 @@ import { cn } from '@/lib/utils';
 export const shade = 'color-mix(in srgb, var(--tpl-primary) 55%, black)';
 export const veil = (percent: number) => `color-mix(in srgb, ${shade} ${percent}%, transparent)`;
 export const accentInk = 'color-mix(in srgb, var(--tpl-accent) 55%, black)';
+/* A church may pick a dark accent, so it is lightened where it sits on a dark ground. */
+export const accentOnDark = 'color-mix(in srgb, var(--tpl-accent) 50%, white)';
 export const headingFont = { fontFamily: 'var(--tpl-font)' };
 export const lift = 'shadow-[0_1px_2px_rgba(0,0,0,.05),0_18px_40px_-24px_rgba(0,0,0,.35)]';
 
@@ -20,7 +22,7 @@ export function Kicker({ children, onDark }: { children: React.ReactNode; onDark
   return (
     <p
       className="flex items-center gap-3 text-[12px] font-semibold uppercase tracking-[0.26em]"
-      style={{ color: onDark ? 'var(--tpl-accent)' : accentInk }}
+      style={{ color: onDark ? accentOnDark : accentInk }}
     >
       <span aria-hidden="true" className="h-px w-10 shrink-0 bg-current" />
       {children}
@@ -130,8 +132,9 @@ export function ClosingInvitation({
                   href={action.route}
                   className={cn(
                     'flex h-[54px] items-center gap-2 rounded-full px-8 text-[15px] font-bold transition-transform hover:-translate-y-0.5',
-                    i === 0 ? 'bg-(--tpl-accent) text-[#1c1a1f]' : 'border border-white/40 text-white hover:bg-white/10'
+                    i === 0 ? 'text-[#1c1a1f]' : 'border border-white/40 text-white hover:bg-white/10'
                   )}
+                  style={i === 0 ? { background: accentOnDark } : undefined}
                 >
                   {action.label}
                   {i === 0 && <ArrowRight aria-hidden="true" className="size-4" />}
