@@ -69,7 +69,6 @@ export default async function ContactPage() {
                 <ContactCard
                   icon={<Phone className="size-5 text-brand-blue" />}
                   title="Call the church"
-                  content={phone}
                   action={
                     <a
                       href={`tel:${phone}`}
@@ -85,7 +84,6 @@ export default async function ContactPage() {
                   icon={<Mail className="size-5 text-brand-blue" />}
                   title="Email our team"
                   label="DROP US A LINE"
-                  content={publicEmail}
                   action={
                     <a
                       href={`mailto:${publicEmail}`}
@@ -128,7 +126,7 @@ function ContactCard({
   icon: React.ReactNode;
   title: string;
   label?: string;
-  content: string;
+  content?: string;
   action?: React.ReactNode;
 }) {
   return (

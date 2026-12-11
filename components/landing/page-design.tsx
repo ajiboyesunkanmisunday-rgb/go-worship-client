@@ -82,16 +82,17 @@ export function PageHero({ eyebrow, title, description, photo }: PageHeading & {
             <p className="mt-5 max-w-xl text-[17px] leading-relaxed text-white/85 @3xl:text-[19px]">{description}</p>
           )}
         </div>
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 1440 80"
-          preserveAspectRatio="none"
-          className="absolute inset-x-0 -bottom-px h-8 w-full @3xl:h-14"
-          style={{ fill: 'var(--tpl-band, #fafbff)' }}
-        >
-          <path d="M0 80V48C240 4 480 0 720 26s480 50 720 6v48Z" />
-        </svg>
       </div>
+      {/* Reaches past the picture's edge, so no hairline of it shows under the curve. */}
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 1440 80"
+        preserveAspectRatio="none"
+        className="relative -mt-8 -mb-px block h-[34px] w-full @3xl:-mt-14 @3xl:h-[58px]"
+        style={{ fill: 'var(--tpl-band, #fafbff)' }}
+      >
+        <path d="M0 80V48C240 4 480 0 720 26s480 50 720 6v48Z" />
+      </svg>
     </header>
   );
 }
