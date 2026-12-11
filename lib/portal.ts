@@ -35,6 +35,11 @@ export function portalForRoles(roles?: string[] | null): string {
   return '/dashboard';
 }
 
+/** The API refuses member records to an account that has no member role. */
+export function isStaffOnlyAccount(roles: string[]): boolean {
+  return roles.length > 0 && !roles.some((role) => /CUSTOMER|MEMBER/i.test(role));
+}
+
 /**
  * Which login portals a given role set is permitted to access.
  *
