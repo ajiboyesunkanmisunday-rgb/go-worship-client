@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useState } from 'react';
-import { Globe, Library, Pencil, RefreshCw, Trash2, X } from 'lucide-react';
+import { Globe, Library, Pencil, RefreshCw, Trash2, Type, X } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import {
@@ -19,6 +19,7 @@ import { ConfirmModal } from '@/components/shared/confirm-modal';
 import { LoadError } from '@/components/shared/load-error';
 import { useLoad } from '@/lib/api/use-load';
 import { TemplatePreviewDialog } from '@/components/landing/template-preview-dialog';
+import { TemplateTextEditor } from '@/components/landing/template-text-editor';
 import { toast } from 'sonner';
 import * as Dialog from '@radix-ui/react-dialog';
 
@@ -125,9 +126,11 @@ export default function MinistrySiteTemplatesPage() {
   const previewId = previewTemplate?.id ?? '';
   const loadPreview = useCallback(() => getSiteTemplateContent(previewId), [previewId]);
   const [editTemplate, setEditTemplate] = useState<SiteTemplate | null>(null);
+  const [textTemplate, setTextTemplate] = useState<SiteTemplate | null>(null);
   const [pending, setPending] = useState<{ action: 'archive' | 'delete'; id: string } | null>(null);
   const { runWithStepUp, stepUpDialog } = useStepUp();
   const resolved = current.data;
+  const activeOwn = templates.data?.find((t) => t.id === resolved?.id && !t.system);
 
   const reload = () => {
     templates.reload();
@@ -194,13 +197,24 @@ export default function MinistrySiteTemplatesPage() {
             {resolved.system && (
               <span className="rounded-full bg-[#eef1ff] px-2 py-0.5 text-[11px] text-brand-blue">Platform template</span>
             )}
-            <button
-              type="button"
-              onClick={() => { window.open('/', '_blank'); }}
-              className="ml-auto text-[12px] font-medium text-brand-blue hover:opacity-70"
-            >
-              Preview active website
-            </button>
+            <div className="ml-auto flex flex-wrap items-center gap-4">
+              {activeOwn && (
+                <button
+                  type="button"
+                  onClick={() => setTextTemplate(activeOwn)}
+                  className="flex items-center gap-1.5 text-[12px] font-medium text-brand-blue hover:opacity-70"
+                >
+                  <Type aria-hidden="true" className="size-3.5" /> Edit website text
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => { window.open('/', '_blank'); }}
+                className="text-[12px] font-medium text-brand-blue hover:opacity-70"
+              >
+                Preview active website
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -261,8 +275,13 @@ export default function MinistrySiteTemplatesPage() {
                       <td className="py-4">
                         <div className="flex flex-wrap items-center gap-2 text-[12px] font-medium">
                           {!t.system && t.id && (
+                            <button type="button" onClick={() => setTextTemplate(t)} className="flex items-center gap-1 text-brand-blue hover:opacity-70">
+                              <Type className="size-3" /> Edit text
+                            </button>
+                          )}
+                          {!t.system && t.id && (
                             <button type="button" onClick={() => setEditTemplate(t)} className="flex items-center gap-1 text-brand-blue hover:opacity-70">
-                              <Pencil className="size-3" /> Edit
+                              <Pencil className="size-3" /> Edit details
                             </button>
                           )}
                           <button type="button" onClick={() => setPreviewTemplate(t)} className="text-brand-gray-500 hover:text-brand-blue">
@@ -310,6 +329,15 @@ export default function MinistrySiteTemplatesPage() {
         />
       )}
       {editTemplate && <EditModal template={editTemplate} onClose={() => setEditTemplate(null)} onSaved={reload} />}
+      {textTemplate?.id && (
+        <TemplateTextEditor
+          template={{ ...textTemplate, id: textTemplate.id }}
+          installed={templates.data ?? []}
+          audience="church"
+          onSaved={reload}
+          onClose={() => setTextTemplate(null)}
+        />
+      )}
       <ConfirmModal
         open={pending !== null}
         onOpenChange={(open) => { if (!open) setPending(null); }}

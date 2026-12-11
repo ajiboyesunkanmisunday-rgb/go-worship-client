@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { Plus, X, Globe, Trash2, Eye, Archive, BookOpen } from 'lucide-react';
+import { Plus, X, Globe, Trash2, Eye, Archive, BookOpen, Type } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   getSystemSiteTemplates,
@@ -22,6 +22,7 @@ import type { StepUpMfaChallengeResponse } from '@/components/shared/step-up-mfa
 import { UnavailableNotice, isUnavailableError } from '@/components/shared/unavailable-notice';
 import { LoadError } from '@/components/shared/load-error';
 import { TemplatePreviewDialog } from '@/components/landing/template-preview-dialog';
+import { TemplateTextEditor } from '@/components/landing/template-text-editor';
 
 type SiteTemplate = Record<string, unknown> & {
   id?: string;
@@ -233,6 +234,8 @@ export default function SystemSiteTemplatesPage() {
   const [resolved, setResolved] = useState<ResolvedTemplate | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [editTemplate, setEditTemplate] = useState<SiteTemplate | null>(null);
+  const [textTemplate, setTextTemplate] = useState<SiteTemplate | null>(null);
+  const textTemplateId = String(textTemplate?.id ?? textTemplate?.templateId ?? '');
   const [viewContent, setViewContent] = useState<SiteTemplate | null>(null);
   const [previewTemplate, setPreviewTemplate] = useState<SiteTemplate | null>(null);
   const previewId = String(previewTemplate?.id ?? previewTemplate?.templateId ?? '');
@@ -377,14 +380,25 @@ export default function SystemSiteTemplatesPage() {
                 </div>
               </div>
             </div>
-            <a
-              href="/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-2 rounded-[8px] border border-[#ddd] px-4 py-2 text-[13px] font-medium hover:bg-[#f6f8fc] transition-colors"
-            >
-              <Eye className="size-4" /> Preview active website
-            </a>
+            <div className="flex flex-wrap items-center gap-3">
+              {activeTemplate && (
+                <button
+                  type="button"
+                  onClick={() => setTextTemplate(activeTemplate)}
+                  className="flex items-center gap-2 rounded-[8px] bg-brand-blue px-4 py-2 text-[13px] font-medium text-white hover:opacity-90"
+                >
+                  <Type aria-hidden="true" className="size-4" /> Edit website text
+                </button>
+              )}
+              <a
+                href="/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-2 rounded-[8px] border border-[#ddd] px-4 py-2 text-[13px] font-medium hover:bg-[#f6f8fc] transition-colors"
+              >
+                <Eye className="size-4" /> Preview active website
+              </a>
+            </div>
           </div>
         </div>
       )}
@@ -456,10 +470,17 @@ export default function SystemSiteTemplatesPage() {
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] font-medium">
                           <button
                             type="button"
+                            onClick={() => setTextTemplate(t)}
+                            className="flex items-center gap-1 text-brand-blue hover:opacity-70"
+                          >
+                            <Type className="size-3" /> Edit text
+                          </button>
+                          <button
+                            type="button"
                             onClick={() => setEditTemplate(t)}
                             className="text-brand-blue hover:opacity-70"
                           >
-                            Edit
+                            Edit details
                           </button>
                           <button
                             type="button"
@@ -570,6 +591,15 @@ export default function SystemSiteTemplatesPage() {
       </Dialog.Root>
 
       {viewContent && <ContentModal template={viewContent} onClose={() => setViewContent(null)} />}
+      {textTemplate && textTemplateId && (
+        <TemplateTextEditor
+          template={{ ...textTemplate, id: textTemplateId }}
+          installed={templates}
+          audience="platform"
+          onSaved={reload}
+          onClose={() => setTextTemplate(null)}
+        />
+      )}
       {previewTemplate && (
         <TemplatePreviewDialog
           name={String(previewTemplate.name ?? 'Template')}

@@ -710,7 +710,7 @@ export const getSiteTemplateContent = (templateId: string) =>
 export const publishSiteTemplate = (templateId: string, payload: PublishTemplatePayload) =>
   api.post<SiteTemplate>(`/tenant/site-templates/${encodeURIComponent(templateId)}/publish`, payload);
 
-function siteTemplateForm(metadata: Record<string, unknown>, content: SiteTemplateContent): FormData {
+export function siteTemplateForm(metadata: Record<string, unknown>, content: SiteTemplateContent): FormData {
   const json = (value: unknown) => new Blob([JSON.stringify(value)], { type: 'application/json' });
   const form = new FormData();
   form.append('metadata', json(metadata));

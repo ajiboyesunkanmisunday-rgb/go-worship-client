@@ -33,14 +33,17 @@ function uploaded(brand: unknown, categories: string[]): string | undefined {
 
 /**
  * From the public site response: a photo the account uploaded, else the one its
- * template came with. The template's are linked to rather than repeated in every page.
+ * template came with. The template's are linked to rather than repeated in every
+ * page, unless `inline` asks for the pictures themselves.
  */
-export function sitePhotos(site: unknown): SitePhotos {
+export function sitePhotos(site: unknown, inline = false): SitePhotos {
   const content = object(object(object(site).siteTemplate).content);
   const own = templatePhotos(content);
-  const linked = (slot: PhotoSlot) =>
-    own[slot] &&
-    `/bff/site-photo/${slot}?v=${encodeURIComponent(`${content.templateCode ?? ''}-${own[slot].length}`)}`;
+  const linked = (slot: PhotoSlot) => {
+    const photo = own[slot];
+    if (!photo || inline) return photo;
+    return `/bff/site-photo/${slot}?v=${encodeURIComponent(`${content.templateCode ?? ''}-${photo.length}`)}`;
+  };
   const brand = object(site).brand;
 
   return {
