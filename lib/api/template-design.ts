@@ -126,6 +126,18 @@ function landingView(content: unknown, audience: TemplateAudience): R {
 const filler = (name: string) => (value: unknown) =>
   typeof value === 'string' && value ? value.replace(/\{\{(tenantName|brandName)\}\}/g, name) : undefined;
 
+/** The wording of a template's own pages. `actions` is left for the caller to turn into links. */
+export function templatePageText(content: unknown, name: string) {
+  const fill = filler(name);
+  return Object.entries(object(object(object(content).views).pages)).flatMap(([slug, raw]) => {
+    const page = object(raw);
+    const title = fill(page.title);
+    if (!title) return [];
+    const paragraphs = Array.isArray(page.paragraphs) ? page.paragraphs.flatMap((text) => fill(text) ?? []) : [];
+    return [{ slug, title, description: fill(page.description), paragraphs, actions: page.actions }];
+  });
+}
+
 /** The home page wording in a template. */
 export function templateText(content: unknown, name: string, audience: TemplateAudience): TemplateText {
   const landing = landingView(content, audience);

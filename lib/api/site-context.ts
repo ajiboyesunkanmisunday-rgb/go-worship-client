@@ -3,6 +3,7 @@ import { siteContextType } from './site-context-type';
 import {
   landingContent,
   templateDesign,
+  templatePageText,
   templateText,
   type LandingContent,
   type TemplateDesign,
@@ -147,16 +148,12 @@ export function siteContextFrom(json: R, { inlinePhotos = false } = {}): SiteCon
   const tmplNav = Array.isArray(appShell.navigation)
     ? (appShell.navigation as Array<R>)
     : [];
-  const templatePages = Object.entries((tmplViews.pages ?? {}) as Record<string, R>).filter(
-    ([, page]) => page?.title
-  );
-  const pageSlugs = templatePages.map(([slug]) => slug);
-  const pages: SiteTemplatePage[] = templatePages.map(([slug, page]) => ({
-    slug,
-    title: String(page.title),
-    description: str(page.description),
-    paragraphs: Array.isArray(page.paragraphs) ? page.paragraphs.map(String) : [],
-    actions: siteLinks(page.actions, pageSlugs),
+  const orgName = str(raw.organizationName ?? raw.name) ?? str(d.tenantDisplayName ?? d.displayName ?? d.name) ?? 'Go Worship';
+  const templatePages = templatePageText(tmpl, orgName);
+  const pageSlugs = templatePages.map((page) => page.slug);
+  const pages: SiteTemplatePage[] = templatePages.map(({ actions, ...page }) => ({
+    ...page,
+    actions: siteLinks(actions, pageSlugs),
   }));
 
   const portalBranding = ((d.portalBranding ?? {}) as R);
@@ -178,8 +175,6 @@ export function siteContextFrom(json: R, { inlinePhotos = false } = {}): SiteCon
     if (!s) return s;
     return s.replace(/\{\{tenantName\}\}/g, name).replace(/\{\{brandName\}\}/g, name);
   }
-
-  const orgName = str(raw.organizationName ?? raw.name) ?? str(d.tenantDisplayName ?? d.displayName ?? d.name) ?? 'Go Worship';
 
   const platFeatures = Array.isArray(platLanding.features)
     ? (platLanding.features as Array<R>).map((f) => ({

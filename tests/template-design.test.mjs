@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { brandColourVars, templateDesign, templateText, themeColours, landingContent } from '../lib/api/template-design.ts';
+import {
+  brandColourVars,
+  templateDesign,
+  templatePageText,
+  templateText,
+  themeColours,
+  landingContent,
+} from '../lib/api/template-design.ts';
 
 test('reads the layout, colours, font and corners of a design', () => {
   const design = templateDesign({
@@ -137,4 +144,24 @@ test('keeps the buttons a template puts under a section', () => {
 
 test('a template can ask for the horizon layout', () => {
   assert.equal(templateDesign({ designTokens: { libraryLayout: 'horizon' } }).layout, 'horizon');
+});
+
+test('the pages of a template show the name in place of its placeholders', () => {
+  const content = {
+    views: {
+      pages: {
+        about: { title: 'About {{tenantName}}', paragraphs: ['{{tenantName}} gathers on Sundays.', ''] },
+        untitled: { paragraphs: ['Left out.'] },
+      },
+    },
+  };
+  assert.deepEqual(templatePageText(content, 'QA Test Church'), [
+    {
+      slug: 'about',
+      title: 'About QA Test Church',
+      description: undefined,
+      paragraphs: ['QA Test Church gathers on Sundays.'],
+      actions: undefined,
+    },
+  ]);
 });
