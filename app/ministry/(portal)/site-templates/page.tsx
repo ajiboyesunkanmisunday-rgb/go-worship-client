@@ -13,6 +13,7 @@ import {
   deleteSiteTemplate,
   archiveSiteTemplate,
   unpublishSiteTemplate,
+  type SiteTemplateContent,
   type SiteTemplate,
 } from '@/lib/api/tenant';
 import { useStepUp } from '@/components/ministry/use-step-up';
@@ -22,6 +23,8 @@ import { useLoad } from '@/lib/api/use-load';
 import { TemplatePreviewDialog } from '@/components/landing/template-preview-dialog';
 import { TemplateTextEditor } from '@/components/landing/template-text-editor';
 import { toast } from 'sonner';
+import { JsonFileInput } from '@/components/landing/json-file-input';
+import { parseTemplateContent } from '@/lib/template-content';
 import * as Dialog from '@radix-ui/react-dialog';
 
 function ContentModal({ template, onClose }: { template: SiteTemplate; onClose: () => void }) {
@@ -54,7 +57,31 @@ function ContentModal({ template, onClose }: { template: SiteTemplate; onClose: 
   );
 }
 
+const isPublishedTemplate = (t: SiteTemplate) => /published/i.test(String(t.status ?? '')) || !!t.publishedAt;
+
+/** A draft's content as editable JSON, optionally replaced from a file. */
+function DraftContent({ templateId, value, onChange }: { templateId: string; value: string | null; onChange: (json: string) => void }) {
+  const stored = useLoad(useCallback(() => getSiteTemplateContent(templateId), [templateId]));
+  if (stored.failed) return <LoadError message="The template content could not be loaded." onRetry={stored.reload} />;
+  if (!stored.data) return <p role="status" className="text-[13px] text-brand-gray-500">Loading content…</p>;
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor="template-content" className="text-[13px] font-medium">Content (JSON)</label>
+      <JsonFileInput onText={onChange} />
+      <textarea
+        id="template-content"
+        value={value ?? JSON.stringify(stored.data, null, 2)}
+        onChange={(e) => onChange(e.target.value)}
+        rows={8}
+        spellCheck={false}
+        className="resize-y rounded-[8px] border border-[#ddd] px-3 py-2.5 font-mono text-[12px] outline-none focus:border-brand-blue"
+      />
+    </div>
+  );
+}
+
 function EditModal({ template, onClose, onSaved }: { template: SiteTemplate; onClose: () => void; onSaved: () => void }) {
+  const [contentJson, setContentJson] = useState<string | null>(null);
   const [form, setForm] = useState({ name: template.name ?? '', description: template.description ?? '', defaultThemeMode: template.defaultThemeMode ?? '' });
   const [saving, setSaving] = useState(false);
   const { runWithStepUp, stepUpDialog } = useStepUp();
@@ -64,8 +91,9 @@ function EditModal({ template, onClose, onSaved }: { template: SiteTemplate; onC
     if (!template.id) return;
     setSaving(true);
     try {
+      const content = contentJson === null ? undefined : (parseTemplateContent(contentJson) as SiteTemplateContent);
       await runWithStepUp(
-        () => updateSiteTemplate(template, form),
+        () => updateSiteTemplate(template, form, content),
         () => {
           toast.success('Template updated.');
           onSaved();
@@ -83,7 +111,7 @@ function EditModal({ template, onClose, onSaved }: { template: SiteTemplate; onC
     <Dialog.Root open onOpenChange={(v) => { if (!v) onClose(); }}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40" />
-        <Dialog.Content className="fixed top-1/2 left-1/2 z-50 w-[94%] max-w-[460px] -translate-x-1/2 -translate-y-1/2 rounded-[16px] bg-white p-7">
+        <Dialog.Content className="fixed top-1/2 left-1/2 z-50 max-h-[90vh] w-[94%] max-w-[560px] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-[16px] bg-white p-7">
           <div className="flex items-center justify-between mb-5">
             <Dialog.Title className="text-[18px] font-bold">Edit Template</Dialog.Title>
             <Dialog.Close className="flex size-8 items-center justify-center rounded-full border border-[#ddd]"><X className="size-4" /></Dialog.Close>
@@ -105,6 +133,9 @@ function EditModal({ template, onClose, onSaved }: { template: SiteTemplate; onC
                 <option value="DARK">Dark</option>
               </select>
             </div>
+            {template.id && !isPublishedTemplate(template) && (
+              <DraftContent templateId={template.id} value={contentJson} onChange={setContentJson} />
+            )}
             <div className="flex items-center justify-end gap-3 pt-1">
               <button type="button" onClick={onClose} className="text-[13px] text-brand-gray-500 hover:opacity-70">Cancel</button>
               <button type="submit" disabled={saving} className="h-[40px] rounded-[8px] bg-brand-blue px-5 text-[13px] font-medium text-white disabled:opacity-50">
@@ -274,7 +305,7 @@ export default function MinistrySiteTemplatesPage() {
               </thead>
               <tbody>
                 {templates.data.map((t) => {
-                  const isPublished = /published/i.test(String(t.status ?? '')) || !!t.publishedAt;
+                  const isPublished = isPublishedTemplate(t);
                   const isActive = resolved?.id === t.id;
                   return (
                     <tr key={t.id} className="border-t border-[#f2f2f2]">

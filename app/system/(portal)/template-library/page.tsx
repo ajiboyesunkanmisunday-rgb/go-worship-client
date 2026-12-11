@@ -22,6 +22,8 @@ import { ConfirmModal } from '@/components/shared/confirm-modal';
 import { UnavailableNotice, isUnavailableError } from '@/components/shared/unavailable-notice';
 import { LoadError } from '@/components/shared/load-error';
 import { TemplateThumbnail } from '@/components/landing/template-thumbnail';
+import { parseTemplateContent } from '@/lib/template-content';
+import { TemplatePreviewDialog } from '@/components/landing/template-preview-dialog';
 import { JsonFileInput } from '@/components/landing/json-file-input';
 import { TemplateSiteViewer } from '@/components/landing/template-site-viewer';
 
@@ -127,25 +129,20 @@ function TemplateCard({
   );
 }
 
-function parseTemplateContent(source: string): Record<string, unknown> {
-  const isObject = (value: unknown): value is Record<string, unknown> =>
-    !!value && typeof value === 'object' && !Array.isArray(value);
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(source);
-  } catch {
-    throw new Error('The template data is not valid JSON.');
-  }
-  if (!isObject(parsed) || !['designTokens', 'applicationShell', 'views'].every((key) => isObject(parsed[key]))) {
-    throw new Error('The template data must include designTokens, applicationShell and views.');
-  }
-  return parsed;
-}
-
 function UploadModal({ onClose, onUploaded }: { onClose: () => void; onUploaded: (response: unknown) => void }) {
   const [form, setForm] = useState({ name: '', description: '', templateJson: '' });
   const [audience, setAudience] = useState<'TENANT' | 'SYSTEM_OWNER'>('TENANT');
   const [saving, setSaving] = useState(false);
+  const [preview, setPreview] = useState<Record<string, unknown> | null>(null);
+  const loadPreview = useCallback(async () => preview, [preview]);
+
+  const showPreview = () => {
+    try {
+      setPreview(parseTemplateContent(form.templateJson));
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'The template could not be previewed.');
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -219,6 +216,14 @@ function UploadModal({ onClose, onUploaded }: { onClose: () => void; onUploaded:
             <div className="flex items-center gap-3 pt-1">
               <button type="button" onClick={onClose} className="text-[13px] text-[#666] hover:opacity-70">Cancel</button>
               <button
+                type="button"
+                onClick={showPreview}
+                disabled={!form.templateJson.trim()}
+                className="h-[42px] rounded-[8px] border border-[#ddd] px-4 text-[13px] font-medium disabled:opacity-50"
+              >
+                Preview
+              </button>
+              <button
                 type="submit"
                 disabled={saving || !form.name || !form.templateJson.trim()}
                 className="flex h-[42px] items-center gap-2 rounded-[8px] bg-brand-navy px-5 text-[13px] font-medium text-white disabled:opacity-50"
@@ -227,6 +232,14 @@ function UploadModal({ onClose, onUploaded }: { onClose: () => void; onUploaded:
               </button>
             </div>
           </form>
+          {preview && (
+            <TemplatePreviewDialog
+              name={form.name || 'New template'}
+              audience={audience === 'SYSTEM_OWNER' ? 'platform' : 'church'}
+              load={loadPreview}
+              onClose={() => setPreview(null)}
+            />
+          )}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

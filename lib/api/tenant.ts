@@ -741,14 +741,15 @@ export function siteTemplateForm(metadata: Record<string, unknown>, content: Sit
 
 /**
  * PUT /tenant/site-templates/{templateId} (multipart). The API replaces the whole
- * template, so the stored content is sent back unchanged.
+ * template, so without new content the stored content is sent back unchanged.
  */
 export async function updateSiteTemplate(
   template: SiteTemplate,
-  edits: Pick<SiteTemplate, 'name' | 'description' | 'defaultThemeMode'>
+  edits: Pick<SiteTemplate, 'name' | 'description' | 'defaultThemeMode'>,
+  newContent?: SiteTemplateContent
 ): Promise<unknown> {
   const id = encodeURIComponent(template.id ?? '');
-  const content = await getSiteTemplateContent(template.id ?? '');
+  const content = newContent ?? (await getSiteTemplateContent(template.id ?? ''));
   return api.put<unknown>(`/tenant/site-templates/${id}`, siteTemplateForm({
     name: edits.name,
     code: template.code,
