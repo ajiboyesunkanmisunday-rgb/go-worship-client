@@ -9,6 +9,7 @@ import type { SiteContext } from '@/lib/api/bootstrap';
 import { accountLink, headerLinks, routeToHref } from '@/lib/header-links';
 import { NavLinks } from './nav-links';
 import { LandingSections, NextSteps } from './landing-content';
+import { ClosingInvitation } from './page-design';
 import { PhoneMenu } from './phone-menu';
 import { cn } from '@/lib/utils';
 import { SiteFooter } from './site-footer';
@@ -269,9 +270,15 @@ export function SystemLandingPage({ context }: { context: SiteContext }) {
         </section>
       )}
 
-      {context.landing && <LandingSections content={context.landing} primary={primary} />}
+      {context.landing && (
+        <LandingSections content={context.landing} primary={primary} layout={design?.layout} photos={context.photos} />
+      )}
 
-      {nextSteps && <NextSteps nextSteps={nextSteps} primary={primary} accent={accent} />}
+      {design?.layout === 'horizon' && context.landing?.nextSteps ? (
+        <ClosingInvitation invitation={context.landing.nextSteps} photo={context.photos?.detail} />
+      ) : (
+        nextSteps && <NextSteps nextSteps={nextSteps} primary={primary} accent={accent} />
+      )}
 
       <SiteFooter context={context} />
     </div>

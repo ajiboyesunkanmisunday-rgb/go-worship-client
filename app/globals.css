@@ -225,3 +225,13 @@
   font-weight: 500;
   letter-spacing: -0.01em;
 }
+
+/* The horizon template's opening photograph settles slowly into place. */
+@keyframes hero-drift {
+  from {
+    transform: scale(1.12);
+  }
+  to {
+    transform: scale(1);
+  }
+}

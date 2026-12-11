@@ -10,7 +10,9 @@ import { getPublicChurchEvents, type ChurchEvent } from '@/lib/api/church';
 import { cn } from '@/lib/utils';
 import { accountLink, headerLinks } from '@/lib/header-links';
 import { NavLinks } from './nav-links';
+import { HorizonGiving } from './horizon-sections';
 import { LandingSections, NextSteps } from './landing-content';
+import { ClosingInvitation } from './page-design';
 import { PhoneMenu } from './phone-menu';
 import { SiteFooter } from './site-footer';
 import { designVars, TemplateFeatures, TemplateHero } from './template-sections';
@@ -282,7 +284,9 @@ export function ChurchLandingPage({ context }: { context: SiteContext }) {
         </>
       )}
 
-      {content && <LandingSections content={content} primary={primaryColor} />}
+      {content && (
+        <LandingSections content={content} primary={primaryColor} layout={design?.layout} photos={context.photos} />
+      )}
 
       {/* Upcoming Events */}
       {events.length > 0 && (
@@ -362,42 +366,50 @@ export function ChurchLandingPage({ context }: { context: SiteContext }) {
         </section>
       )}
 
-      {content?.nextSteps && <NextSteps nextSteps={content.nextSteps} primary={primaryColor} accent={accent} />}
+      {content?.nextSteps &&
+        (design?.layout === 'horizon' ? (
+          <ClosingInvitation invitation={content.nextSteps} photo={context.photos?.detail} />
+        ) : (
+          <NextSteps nextSteps={content.nextSteps} primary={primaryColor} accent={accent} />
+        ))}
 
-      {/* Giving section */}
-      <section className="px-6 py-14 sm:py-24">
-        <div
-          className="relative mx-auto max-w-4xl overflow-hidden rounded-3xl px-8 py-16 text-center lg:px-16"
-          style={gradientStyle}
-        >
-          <div className="pointer-events-none absolute inset-0 overflow-hidden">
-            <div className="absolute -right-16 -top-16 size-64 rounded-full bg-white/10" />
-            <div className="absolute -bottom-10 -left-10 size-48 rounded-full bg-white/10" />
-          </div>
+      {design?.layout === 'horizon' ? (
+        <HorizonGiving />
+      ) : (
+        <section className="px-6 py-14 sm:py-24">
+          <div
+            className="relative mx-auto max-w-4xl overflow-hidden rounded-3xl px-8 py-16 text-center lg:px-16"
+            style={gradientStyle}
+          >
+            <div className="pointer-events-none absolute inset-0 overflow-hidden">
+              <div className="absolute -right-16 -top-16 size-64 rounded-full bg-white/10" />
+              <div className="absolute -bottom-10 -left-10 size-48 rounded-full bg-white/10" />
+            </div>
 
-          <div className="relative">
-            <span className="inline-flex size-16 items-center justify-center rounded-full bg-white/20">
-              <Heart className="size-8 text-white" />
-            </span>
-            <h2 className="mt-5 text-[26px] font-extrabold text-white sm:text-[32px] lg:text-[40px]">
-              Give Online
-            </h2>
-            <p className="mt-4 text-[16px] text-white/80">
-              Support our ministry and help us grow God&apos;s kingdom together.
-            </p>
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-              <Link
-                href="/auth/login?next=/dashboard/givings/give"
-                className="flex h-[52px] items-center gap-2 rounded-full bg-white px-8 text-[15px] font-bold transition-opacity hover:opacity-90"
-                style={{ color: primaryColor }}
-              >
-                Sign in to Give
-                <ArrowRight className="size-4" />
-              </Link>
+            <div className="relative">
+              <span className="inline-flex size-16 items-center justify-center rounded-full bg-white/20">
+                <Heart className="size-8 text-white" />
+              </span>
+              <h2 className="mt-5 text-[26px] font-extrabold text-white sm:text-[32px] lg:text-[40px]">
+                Give Online
+              </h2>
+              <p className="mt-4 text-[16px] text-white/80">
+                Support our ministry and help us grow God&apos;s kingdom together.
+              </p>
+              <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
+                <Link
+                  href="/auth/login?next=/dashboard/givings/give"
+                  className="flex h-[52px] items-center gap-2 rounded-full bg-white px-8 text-[15px] font-bold transition-opacity hover:opacity-90"
+                  style={{ color: primaryColor }}
+                >
+                  Sign in to Give
+                  <ArrowRight className="size-4" />
+                </Link>
+              </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       <SiteFooter context={context} />
     </div>

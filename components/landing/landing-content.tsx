@@ -1,7 +1,9 @@
 import Link from 'next/link';
 import { ArrowRight, ChevronDown } from 'lucide-react';
-import type { LandingContent } from '@/lib/api/template-design';
+import type { TemplatePhotos } from '@/lib/api/site-photos';
+import type { LandingContent, TemplateLayout } from '@/lib/api/template-design';
 import { cn } from '@/lib/utils';
+import { HorizonSections } from './horizon-sections';
 
 function Eyebrow({ colour, children }: { colour: string; children: React.ReactNode }) {
   return (
@@ -17,7 +19,19 @@ function Eyebrow({ colour, children }: { colour: string; children: React.ReactNo
 const heading = 'mt-4 text-[28px] font-extrabold text-[#111] sm:text-[36px] lg:text-[44px]';
 
 /** The template's sections of text and cards, then its questions and answers. */
-export function LandingSections({ content, primary }: { content: LandingContent; primary: string }) {
+export function LandingSections({
+  content,
+  primary,
+  layout,
+  photos,
+}: {
+  content: LandingContent;
+  primary: string;
+  layout?: TemplateLayout;
+  photos?: TemplatePhotos;
+}) {
+  if (layout === 'horizon') return <HorizonSections content={content} photos={photos} />;
+
   return (
     <>
       {content.sections.map((section, i) => (
