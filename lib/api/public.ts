@@ -7,7 +7,7 @@
  */
 
 import { api } from './client';
-import type { SitePageView } from './system';
+import type { SitePageView } from './site-pages';
 import { executeRecaptchaWithKey } from '../recaptcha';
 
 export type CountryOption = {

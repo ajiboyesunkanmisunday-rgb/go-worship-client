@@ -12,13 +12,11 @@ import {
   getSystemBrandingAssets,
   uploadSystemBrandingAsset,
   deleteSystemBrandingAsset,
-  getSystemSitePages,
-  setSystemSitePagePublished,
   toBrandingUpdate,
   type SystemBrandingFull,
   type SystemBrandingAsset,
-  type SitePageView,
 } from '@/lib/api/system';
+import { getSitePages, setSitePagePublished, type SitePageView } from '@/lib/api/site-pages';
 import { toast } from 'sonner';
 import { StepUpMfaDialog, isStepUpChallenge, type StepUpMfaChallengeResponse } from '@/components/shared/step-up-mfa-dialog';
 import { LoadError } from '@/components/shared/load-error';
@@ -285,7 +283,7 @@ export default function SystemBrandingPage() {
       })
       .catch(() => setLoadFailed(true));
     getSystemBrandingAssets().then(setAssets).catch(() => {});
-    getSystemSitePages()
+    getSitePages('system')
       .then((rows) => {
         setSitePages(rows);
         setSitePagesFailed(false);
@@ -300,7 +298,7 @@ export default function SystemBrandingPage() {
   const handleToggle = async (page: SitePageView, label: string) => {
     setToggling(page.slug);
     try {
-      const result = await setSystemSitePagePublished(page, !page.published);
+      const result = await setSitePagePublished('system', page, !page.published);
       if (isStepUpChallenge(result)) { setChallenge(result); return; }
       toast.success(page.published ? `${label} hidden from public.` : `${label} published.`);
       reload();

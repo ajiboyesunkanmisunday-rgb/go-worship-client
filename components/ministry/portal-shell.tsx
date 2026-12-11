@@ -8,6 +8,7 @@ import {
   CalendarDays,
   DollarSign,
   FileCode2,
+  FileText,
   FolderOpen,
   Globe,
   HeartHandshake,
@@ -93,6 +94,7 @@ const NAV_GROUPS: NavGroup[] = [
       { href: '/ministry/branding', label: 'Branding', icon: Paintbrush },
       { href: '/ministry/template-library', label: 'Template library', icon: Library },
       { href: '/ministry/site-templates', label: 'Installed templates', icon: FileCode2 },
+      { href: '/ministry/site-pages', label: 'Website information', icon: FileText },
     ],
   },
   {
