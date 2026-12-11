@@ -3,6 +3,8 @@ import { safeNextPath } from '@/lib/utils';
 import { z } from 'zod';
 import { AuthLayout } from '@/components/auth/layout';
 import { ChurchAccountHint } from '@/components/auth/church-account-hint';
+import { signInError } from '@/lib/sign-in-error';
+import { ApiError } from '@/lib/api/client';
 import { Button } from '@/components/ui/button';
 import {
   InputGroup,
@@ -24,7 +26,6 @@ import {
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import Link from 'next/link';
-import { GoogleIcon } from '@/icons/socials';
 import { PasswordInput } from '@/components/ui/password-input';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState, useEffect } from 'react';
@@ -32,7 +33,8 @@ import { FormAlert } from '@/components/ui/form-alert';
 import { portalForRoles, isRoleAllowedForPortal, type PortalKind } from '@/lib/portal';
 import { executeRecaptcha } from '@/lib/recaptcha';
 import { login, logout, googleLogin, getAuthStatus, getAuthRoutes, getPublicAuthCentralContext, startPublicAuthCentral, getPublicAuthCentralWorkspaceContext, getPublicAuthCentralCustomDomainContext } from '@/lib/api/auth';
-import { GOOGLE_CLIENT_ID, signInWithGoogle } from '@/lib/google-identity';
+import { GOOGLE_CLIENT_ID } from '@/lib/google-identity';
+import { GoogleSignInButton } from '@/components/auth/google-sign-in-button';
 import { useSiteContext } from '@/lib/site-context';
 import { noteSignIn } from '@/lib/sign-in-method';
 
@@ -173,11 +175,10 @@ function SignInFormInner({
     }
   }, [reason, ctxRef]);
 
-  const handleGoogleSignIn = async () => {
+  const handleGoogleSignIn = async (idToken: string) => {
     setFormError(null);
     setGoogleBusy(true);
     try {
-      const idToken = await signInWithGoogle();
       const captchaToken = await executeRecaptcha('google_login');
       if (!captchaToken) {
         setFormError('Security check failed. Please try again.');
@@ -290,7 +291,13 @@ function SignInFormInner({
       }
       router.push(nextPath ?? (res.roles?.length ? portalForRoles(res.roles) : redirectTo));
     } catch (e) {
-      setFormError(e instanceof Error ? e.message : 'Sign in failed');
+      setFormError(
+        signInError(
+          e instanceof Error ? e.message : 'Sign in failed',
+          e instanceof ApiError ? e.status : 0,
+          context?.contextType === 'SYSTEM_OWNER' && portalKind !== 'system' && !tenantId
+        )
+      );
     } finally {
       setSubmitting(false);
     }
@@ -427,17 +434,10 @@ function SignInFormInner({
                   <div className="h-px w-full bg-brand-gray-300" />
                 </div>
 
-                <Button
-                  size="lg"
-                  variant="outline"
-                  className="h-[52px] w-full gap-4"
-                  type="button"
-                  disabled={googleBusy || submitting}
-                  onClick={handleGoogleSignIn}
-                >
-                  <GoogleIcon className="size-[24px]" />
-                  <span>{googleBusy ? 'Connecting…' : 'Continue with Google'}</span>
-                </Button>
+                <GoogleSignInButton onCredential={handleGoogleSignIn} />
+                {googleBusy && (
+                  <p role="status" className="w-full text-center text-[13px] text-brand-gray-500">Signing in…</p>
+                )}
               </>
             )}
 

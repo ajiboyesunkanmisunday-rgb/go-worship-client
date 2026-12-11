@@ -1,12 +1,9 @@
 /**
  * Google Identity Services (GIS) helper.
  *
- * Wraps the GIS script into a Promise-based `signInWithGoogle()` that resolves
- * with the raw idToken (JWT credential) Google returns.  The BFF route at
- * /bff/auth/google then forwards that to POST /auth/google on the upstream.
- *
- * Authorized by go-worship-auth-endpoints.md (SO-011 / customer variant):
- *   POST /api/v1/auth/google (captcha) {idToken, timestamp, nonce, rememberMe}
+ * Renders Google's sign-in button, which hands back an ID token. The BFF route
+ * at /bff/auth/google forwards it to POST /auth/google, which accepts church
+ * members only.
  */
 
 declare global {
@@ -15,8 +12,7 @@ declare global {
       accounts: {
         id: {
           initialize(config: GoogleIdConfig): void;
-          prompt(notification?: (n: PromptNotification) => void): void;
-          cancel(): void;
+          renderButton(element: HTMLElement, options: Record<string, unknown>): void;
         };
       };
     };
@@ -27,17 +23,6 @@ type GoogleIdConfig = {
   client_id: string;
   callback: (response: { credential: string }) => void;
   ux_mode?: 'popup' | 'redirect';
-  cancel_on_tap_outside?: boolean;
-  auto_select?: boolean;
-};
-
-type PromptNotification = {
-  isNotDisplayed(): boolean;
-  isSkippedMoment(): boolean;
-  isDismissedMoment(): boolean;
-  getNotDisplayedReason(): string;
-  getSkippedReason(): string;
-  getDismissedReason(): string;
 };
 
 export const GOOGLE_CLIENT_ID =
@@ -69,41 +54,21 @@ function loadGisScript(): Promise<void> {
   return scriptPromise;
 }
 
-/**
- * Opens the Google sign-in popup and resolves with the idToken.
- * Rejects if the user dismisses the prompt or GIS can't display it.
- */
-export function signInWithGoogle(): Promise<string> {
-  if (!GOOGLE_CLIENT_ID) {
-    return Promise.reject(
-      new Error('Google sign-in is not configured (NEXT_PUBLIC_GOOGLE_CLIENT_ID missing)')
-    );
-  }
-
-  return loadGisScript().then(
-    () =>
-      new Promise<string>((resolve, reject) => {
-        window.google!.accounts.id.initialize({
-          client_id: GOOGLE_CLIENT_ID,
-          callback: ({ credential }) => resolve(credential),
-          ux_mode: 'popup',
-          cancel_on_tap_outside: true,
-          auto_select: false,
-        });
-
-        window.google!.accounts.id.prompt((n) => {
-          if (n.isNotDisplayed()) {
-            reject(
-              new Error(
-                `Google sign-in unavailable: ${n.getNotDisplayedReason()}`
-              )
-            );
-          } else if (n.isSkippedMoment()) {
-            reject(
-              new Error(`Google sign-in skipped: ${n.getSkippedReason()}`)
-            );
-          }
-        });
-      })
-  );
+/** Draws Google's button inside `element`. Rejects if Google's script cannot load. */
+export function renderGoogleButton(element: HTMLElement, onCredential: (idToken: string) => void): Promise<void> {
+  return loadGisScript().then(() => {
+    const identity = window.google!.accounts.id;
+    identity.initialize({
+      client_id: GOOGLE_CLIENT_ID,
+      callback: ({ credential }) => onCredential(credential),
+      ux_mode: 'popup',
+    });
+    identity.renderButton(element, {
+      theme: 'outline',
+      size: 'large',
+      text: 'continue_with',
+      // Google draws the button no wider than 400 pixels.
+      width: Math.min(400, element.clientWidth),
+    });
+  });
 }

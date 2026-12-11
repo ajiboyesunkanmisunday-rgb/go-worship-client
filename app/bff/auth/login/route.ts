@@ -1,4 +1,4 @@
-import { createHmac, randomBytes } from 'crypto';
+import { randomBytes } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import {
   readJson,
@@ -8,6 +8,7 @@ import {
   upstreamFetch,
 } from '@/lib/api/server';
 import { findVisitedChurch, keepSignInChurch } from '@/lib/api/church-sign-in';
+import { tenantHeaders } from '@/lib/api/tenant-headers';
 
 /**
  * Login BFF route.
@@ -74,9 +75,6 @@ export async function POST(req: NextRequest) {
     'X-Correlation-Id': hex16(),
   };
 
-  const resolvedTenant = churchTenantId ?? tenantId ?? process.env.API_TENANT_ID;
-  if (resolvedTenant) headers['X-Tenant-Id'] = resolvedTenant;
-
   // Forward the browser's host as X-Forwarded-Host so the backend applies
   // the correct host-based routing (platform vs tenant, role assignment).
   // NGINX sets this when proxying browser → Next.js; we propagate it here
@@ -87,18 +85,8 @@ export async function POST(req: NextRequest) {
   ).split(':')[0].toLowerCase().trim();
   if (browserHost) headers['X-Forwarded-Host'] = browserHost;
 
-  // Tenant identity headers — own ts/nonce, canonical: tenantId|ts|nonce|METHOD|path
-  const hmacSecret = process.env.LOGIN_HMAC_SECRET;
-  if (hmacSecret && resolvedTenant) {
-    const tenantTs = Date.now();
-    const tenantNonce = hex16();
-    const canonical = `${resolvedTenant}|${tenantTs}|${tenantNonce}|POST|${LOGIN_PATH}`;
-    const sig = createHmac('sha256', hmacSecret).update(canonical, 'utf8').digest('base64');
-    headers['X-Tenant-Id'] = resolvedTenant;
-    headers['X-Tenant-Timestamp'] = String(tenantTs);
-    headers['X-Tenant-Nonce'] = tenantNonce;
-    headers['X-Tenant-Signature'] = sig;
-  }
+  const resolvedTenant = churchTenantId ?? tenantId ?? process.env.API_TENANT_ID;
+  if (resolvedTenant) Object.assign(headers, tenantHeaders(resolvedTenant, LOGIN_PATH));
 
   let upstream: Response;
   try {

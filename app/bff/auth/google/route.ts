@@ -1,11 +1,8 @@
 import { randomBytes } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
-import {
-  resolveUpstreamFromHeaders,
-  setSessionCookies,
-  upstreamFetch,
-  readJson,
-} from '@/lib/api/server';
+import { setSessionCookies, upstreamFetch, readJson, UPSTREAM } from '@/lib/api/server';
+import { findVisitedChurch, keepSignInChurch } from '@/lib/api/church-sign-in';
+import { tenantHeaders } from '@/lib/api/tenant-headers';
 
 /**
  * Google OAuth BFF route.
@@ -14,10 +11,9 @@ import {
  * forwards to POST /auth/google on the upstream with the required captcha headers,
  * and sets httpOnly session cookies on success.
  *
- * Authorized by go-worship-auth-endpoints.md (SO-011 / tenant customer variant):
  *   POST /api/v1/auth/google (captcha) {idToken, timestamp, nonce, rememberMe}
- * Google login is CUSTOMER-only — the sign-in form never shows the button for
- * SYSTEM_OWNER context (gated by authentication.customerGoogleLogin from bootstrap).
+ * The API accepts Google sign-in for a church's members only, and needs to be
+ * told which church, so it works on a church's own address and nowhere else.
  */
 
 const hex16 = () => randomBytes(16).toString('hex');
@@ -44,7 +40,21 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const upstreamBase = resolveUpstreamFromHeaders(req.headers);
+  const unavailable = () =>
+    NextResponse.json({ message: 'Service temporarily unavailable. Please try again.' }, { status: 503 });
+  let church;
+  try {
+    church = await findVisitedChurch(req);
+  } catch {
+    return unavailable();
+  }
+  if (!church) {
+    return NextResponse.json(
+      { message: 'Google sign-in is for church members, on their church’s own web address.' },
+      { status: 403 }
+    );
+  }
+
   const timestamp = Date.now();
   const nonce = hex16();
 
@@ -62,16 +72,15 @@ export async function POST(req: NextRequest) {
           'X-Captcha-Ts': String(timestamp),
           'X-Captcha-Nonce': nonce,
           'X-Correlation-Id': hex16(),
+          'X-Forwarded-Host': church.domain,
+          ...tenantHeaders(church.tenantId, '/api/v1/auth/google'),
         },
         body: JSON.stringify({ idToken, timestamp, nonce, rememberMe: !!rememberMe }),
       },
-      upstreamBase
+      UPSTREAM
     );
   } catch {
-    return NextResponse.json(
-      { message: 'Service temporarily unavailable. Please try again.' },
-      { status: 503 }
-    );
+    return unavailable();
   }
 
   const data = await readJson(upstream);
@@ -103,13 +112,13 @@ export async function POST(req: NextRequest) {
   }
 
   if (nextAction === 'MFA_ENROLLMENT_REQUIRED') {
-    return NextResponse.json({
+    return keepSignInChurch(NextResponse.json({
       nextAction: 'MFA_ENROLLMENT_REQUIRED',
       mfaEnrollmentRequired: true,
       mfaSessionId: data?.mfaSessionId ?? null,
       eligibleMethods: data?.eligibleMethods ?? data?.availableFactors ?? [],
       message: data?.message ?? 'You must set up two-factor authentication before continuing.',
-    });
+    }), church.tenantId);
   }
 
   if (nextAction === 'MFA_REQUIRED' || !accessToken) {
@@ -122,13 +131,13 @@ export async function POST(req: NextRequest) {
     const primaryFactor: string | null =
       data?.primaryFactor ?? data?.preferredMethod ?? null;
 
-    return NextResponse.json({
+    return keepSignInChurch(NextResponse.json({
       nextAction: 'MFA_REQUIRED',
       mfaRequired: true,
       mfaSessionId: data?.mfaSessionId ?? null,
       allowedMethods,
       primaryFactor,
-    });
+    }), church.tenantId);
   }
 
   const res = NextResponse.json({
@@ -140,5 +149,5 @@ export async function POST(req: NextRequest) {
     mfa: data?.mfa ?? null,
   });
   setSessionCookies(res, accessToken, data?.refreshToken);
-  return res;
+  return keepSignInChurch(res, null);
 }
