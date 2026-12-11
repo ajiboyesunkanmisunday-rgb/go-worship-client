@@ -5,7 +5,7 @@ import { Upload, Trash2 } from 'lucide-react';
 import { useStepUp } from '@/components/ministry/use-step-up';
 import { ConfirmModal } from '@/components/shared/confirm-modal';
 import { LoadError } from '@/components/shared/load-error';
-import { getAccountPublicProfile, updateAccountPublicProfile, type AccountPublicProfile } from '@/lib/api/system';
+import { PublicContactForm } from '@/components/shared/public-contact-form';
 import { COLOUR_GROUPS, OTHER_COLOURS } from '@/lib/api/template-design';
 import { useLoad } from '@/lib/api/use-load';
 import {
@@ -89,82 +89,6 @@ function AssetSlot({
         <p className="text-[11px] text-[#999]">{slot.hint}</p>
       </div>
     </div>
-  );
-}
-
-const CONTACT_FIELDS: { field: 'headline' | 'email' | 'phone' | 'address'; label: string; type: string; placeholder: string }[] = [
-  { field: 'headline', label: 'Footer headline', type: 'text', placeholder: 'e.g. Contact Us' },
-  { field: 'email', label: 'Public email', type: 'email', placeholder: 'contact@church.com' },
-  { field: 'phone', label: 'Public phone', type: 'tel', placeholder: '+1 (202) 652-5329' },
-  { field: 'address', label: 'Public address', type: 'text', placeholder: '100 N. Holliday Street, Baltimore, MD 21202' },
-];
-
-/** Contact details live in the account's public profile, which is saved separately from branding. */
-function PublicContactForm() {
-  const profile = useLoad(getAccountPublicProfile);
-  const [edits, setEdits] = useState<Partial<AccountPublicProfile>>({});
-  const [saving, setSaving] = useState(false);
-  const { runWithStepUp, stepUpDialog } = useStepUp();
-
-  if (profile.failed) {
-    return (
-      <LoadError
-        message="Public contact details could not be loaded, so they cannot be changed right now."
-        onRetry={profile.reload}
-      />
-    );
-  }
-  if (!profile.data) return <p role="status" className="text-[13px] text-[#666]">Loading contact details…</p>;
-
-  const form: AccountPublicProfile = { ...profile.data, ...edits };
-
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSaving(true);
-    try {
-      await runWithStepUp(
-        () => updateAccountPublicProfile(form),
-        () => {
-          toast.success('Contact details updated.');
-          profile.reload();
-        }
-      );
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Save failed.');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <>
-      <form onSubmit={(e) => void handleSave(e)} className="rounded-[16px] border border-[#eee] bg-white p-6">
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-          {CONTACT_FIELDS.map(({ field, label, type, placeholder }) => (
-            <label key={field} className="flex flex-col gap-1.5 text-[13px] font-medium">
-              {label}
-              <input
-                type={type}
-                value={form[field] ?? ''}
-                onChange={(e) => setEdits((p) => ({ ...p, [field]: e.target.value }))}
-                className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] font-normal outline-none focus:border-brand-blue"
-                placeholder={placeholder}
-              />
-            </label>
-          ))}
-        </div>
-        <div className="mt-6">
-          <button
-            type="submit"
-            disabled={saving}
-            className="flex h-[42px] items-center rounded-[8px] bg-brand-blue px-6 text-[13px] font-medium text-white disabled:opacity-50 hover:opacity-90"
-          >
-            {saving ? 'Saving…' : 'Save contact details'}
-          </button>
-        </div>
-      </form>
-      {stepUpDialog}
-    </>
   );
 }
 

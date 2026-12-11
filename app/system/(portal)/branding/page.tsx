@@ -15,9 +15,6 @@ import {
   getSystemSitePages,
   setSystemSitePagePublished,
   toBrandingUpdate,
-  getAccountPublicProfile,
-  updateAccountPublicProfile,
-  type AccountPublicProfile,
   type SystemBrandingFull,
   type SystemBrandingAsset,
   type SitePageView,
@@ -25,6 +22,7 @@ import {
 import { toast } from 'sonner';
 import { StepUpMfaDialog, isStepUpChallenge, type StepUpMfaChallengeResponse } from '@/components/shared/step-up-mfa-dialog';
 import { LoadError } from '@/components/shared/load-error';
+import { PublicContactForm } from '@/components/shared/public-contact-form';
 
 const PAGE_DEFS = [
   { slug: 'terms', label: 'Terms and Conditions', description: 'Legal terms governing use of the platform.' },
@@ -267,137 +265,6 @@ function ColorField({
   );
 }
 
-function socialToText(social: Record<string, string> | undefined): string {
-  return Object.entries(social ?? {})
-    .map(([name, url]) => `${name}=${url}`)
-    .join('\n');
-}
-
-function textToSocial(text: string): Record<string, string> {
-  const social: Record<string, string> = {};
-  for (const row of text.split('\n').filter((line) => line.trim())) {
-    const split = row.indexOf('=');
-    if (split < 1) throw new Error('Use one Label=https://address social link per line.');
-    social[row.slice(0, split).trim()] = row.slice(split + 1).trim();
-  }
-  return social;
-}
-
-function PublicContactDetails({
-  onChallenge,
-  reloadKey,
-}: {
-  onChallenge: (challenge: StepUpMfaChallengeResponse) => void;
-  reloadKey: number;
-}) {
-  const [profile, setProfile] = useState<AccountPublicProfile | null>(null);
-  const [social, setSocial] = useState('');
-  const [loadFailed, setLoadFailed] = useState(false);
-  const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    getAccountPublicProfile()
-      .then((value) => {
-        setProfile(value);
-        setSocial(socialToText(value.social));
-        setLoadFailed(false);
-      })
-      .catch(() => setLoadFailed(true));
-  }, [reloadKey]);
-
-  const patch = (field: keyof AccountPublicProfile) =>
-    (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
-      setProfile((p) => (p ? { ...p, [field]: e.target.value } : p));
-
-  const save = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!profile) return;
-    setSaving(true);
-    try {
-      const result = await updateAccountPublicProfile({ ...profile, social: textToSocial(social) });
-      if (isStepUpChallenge(result)) {
-        onChallenge(result);
-        return;
-      }
-      setProfile(result);
-      setSocial(socialToText(result.social));
-      toast.success('Public contact details saved.');
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Could not save public contact details.');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <section className="flex flex-col gap-4">
-      <h2 className="text-[18px] font-bold">Public contact details</h2>
-      <p className="text-[13px] text-brand-gray-500">
-        These details belong to the main account, not a campus. They appear on Contact Us and in the
-        website footer independently of the installed template.
-      </p>
-      {loadFailed && <p role="alert" className="text-[13px] text-[#eb0000]">Public contact details could not be loaded.</p>}
-      {!profile && !loadFailed && <p role="status" className="text-[13px] text-[#666]">Loading public contact details…</p>}
-      {profile && (
-        <form onSubmit={(e) => void save(e)} className="grid grid-cols-1 gap-5 rounded-[16px] border border-[#eee] bg-white p-6 md:grid-cols-2">
-          <TextField label="Footer headline" value={profile.headline} onChange={patch('headline')} placeholder="Short tagline shown in the footer" />
-          <TextField label="Public email" type="email" value={profile.email} onChange={patch('email')} placeholder="support@example.com" />
-          <TextField label="Public phone" type="tel" value={profile.phone} onChange={patch('phone')} />
-          <label className="flex flex-col gap-1.5 text-[13px] font-medium">
-            Public address
-            <textarea
-              value={profile.address ?? ''}
-              onChange={patch('address')}
-              rows={3}
-              maxLength={600}
-              className="resize-none rounded-[8px] border border-[#ddd] px-3 py-2.5 text-[13px] outline-none focus:border-brand-blue"
-            />
-          </label>
-          <label className="flex flex-col gap-1.5 text-[13px] font-medium md:col-span-2">
-            Account description
-            <textarea
-              value={profile.description ?? ''}
-              onChange={patch('description')}
-              rows={3}
-              maxLength={1000}
-              className="resize-none rounded-[8px] border border-[#ddd] px-3 py-2.5 text-[13px] outline-none focus:border-brand-blue"
-            />
-          </label>
-          <label className="flex flex-col gap-1.5 text-[13px] font-medium md:col-span-2">
-            Social links (Label=https://address, one per line)
-            <textarea
-              value={social}
-              onChange={(e) => setSocial(e.target.value)}
-              rows={4}
-              maxLength={6700}
-              className="resize-none rounded-[8px] border border-[#ddd] px-3 py-2.5 text-[13px] outline-none focus:border-brand-blue"
-              placeholder={'Facebook=https://facebook.com/example\nInstagram=https://instagram.com/example'}
-            />
-          </label>
-          <label className="flex items-center gap-2 text-[13px] md:col-span-2">
-            <input
-              type="checkbox"
-              checked={profile.enquiriesEnabled}
-              onChange={(e) => setProfile((p) => (p ? { ...p, enquiriesEnabled: e.target.checked } : p))}
-              className="size-4 rounded border-[#ddd] accent-brand-blue"
-            />
-            Accept website enquiries in the admin inbox
-          </label>
-          <div className="md:col-span-2">
-            <button
-              type="submit"
-              disabled={saving}
-              className="flex h-[42px] items-center rounded-[8px] bg-brand-blue px-6 text-[13px] font-medium text-white hover:opacity-90 disabled:opacity-50"
-            >
-              {saving ? 'Saving…' : 'Save public contact details'}
-            </button>
-          </div>
-        </form>
-      )}
-    </section>
-  );
-}
-
 export default function SystemBrandingPage() {
   const [branding, setBranding] = useState<SystemBrandingFull>({});
   const [assets, setAssets] = useState<SystemBrandingAsset[]>([]);
@@ -408,7 +275,6 @@ export default function SystemBrandingPage() {
   const [loaded, setLoaded] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const [challenge, setChallenge] = useState<StepUpMfaChallengeResponse | null>(null);
-  const [profileReload, setProfileReload] = useState(0);
 
   const reload = useCallback(() => {
     getSystemBranding()
@@ -646,7 +512,14 @@ export default function SystemBrandingPage() {
         </div>
       </form>
 
-      <PublicContactDetails onChallenge={setChallenge} reloadKey={profileReload} />
+      <section className="flex flex-col gap-4">
+        <h2 className="text-[18px] font-bold">Public contact details</h2>
+        <p className="text-[13px] text-brand-gray-500">
+          These details belong to the main account, not a campus. They appear on Contact Us and in the
+          website footer independently of the installed template.
+        </p>
+        <PublicContactForm />
+      </section>
 
       {/* Brand assets */}
       <section className="flex flex-col gap-4">
@@ -671,7 +544,7 @@ export default function SystemBrandingPage() {
       {challenge && (
         <StepUpMfaDialog
           challenge={challenge}
-          onSuccess={() => { setChallenge(null); reload(); setProfileReload((k) => k + 1); }}
+          onSuccess={() => { setChallenge(null); reload(); }}
           onClose={() => setChallenge(null)}
         />
       )}
