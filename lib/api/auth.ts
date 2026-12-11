@@ -8,8 +8,6 @@ export type LoginRequest = {
   captchaToken: string;
   rememberMe?: boolean;
   tenantId?: string | null;
-  /** Web address of the church the account belongs to; omit for platform accounts. */
-  church?: string;
 };
 
 export type CompleteFirstLoginRequest = {
@@ -161,8 +159,8 @@ export const verifyLoginMfa = (payload: MfaVerifyRequest) =>
 
 /* ---------------- Password recovery ---------------- */
 
-export const forgotPassword = (email: string, captchaToken: string, church?: string) =>
-  authRoute<{ ok: true }>('/bff/auth/forgot-password', { email, captchaToken, church });
+export const forgotPassword = (email: string, captchaToken: string) =>
+  authRoute<{ ok: true }>('/bff/auth/forgot-password', { email, captchaToken });
 
 export const resetPassword = (token: string, newPassword: string, tenantId?: string | null) =>
   authRoute<{ ok: true }>('/bff/auth/reset-password', { token, newPassword, tenantId });

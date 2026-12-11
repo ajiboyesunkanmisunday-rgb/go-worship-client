@@ -1,6 +1,6 @@
 import { randomBytes } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
-import { findVisitedChurch, typedChurchDomain } from '@/lib/api/church-sign-in';
+import { findVisitedChurch } from '@/lib/api/church-sign-in';
 import { readJson, resolveUpstreamFromHeaders, UPSTREAM, upstreamFetch } from '@/lib/api/server';
 
 const hex16 = () => randomBytes(16).toString('hex');
@@ -12,7 +12,7 @@ export async function POST(req: NextRequest) {
     })
   );
 
-  const { email, captchaToken, tenantId, church } = body ?? {};
+  const { email, captchaToken, tenantId } = body ?? {};
 
   if (!email) {
     return NextResponse.json({ message: 'Email is required' }, { status: 400 });
@@ -24,22 +24,14 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  let domain = church ? typedChurchDomain(church) : null;
-  if (church && !domain) {
+  let domain: string | null;
+  try {
+    domain = (await findVisitedChurch(req))?.domain ?? null;
+  } catch {
     return NextResponse.json(
-      { message: 'Check the church web address and try again.' },
-      { status: 400 }
+      { message: 'Service temporarily unavailable. Please try again.' },
+      { status: 503 }
     );
-  }
-  if (!church) {
-    try {
-      domain = (await findVisitedChurch(req))?.domain ?? null;
-    } catch {
-      return NextResponse.json(
-        { message: 'Service temporarily unavailable. Please try again.' },
-        { status: 503 }
-      );
-    }
   }
 
   const upstreamBase = domain ? UPSTREAM : resolveUpstreamFromHeaders(req.headers);
@@ -82,12 +74,8 @@ export async function POST(req: NextRequest) {
   const data = await readJson(upstream);
 
   if (!upstream.ok) {
-    const message =
-      data?.code === 'TENANT_DOMAIN_NOT_FOUND'
-        ? 'No church was found at that web address.'
-        : data?.message ?? 'Failed to send reset email';
     return NextResponse.json(
-      { message, code: data?.code },
+      { message: data?.message ?? 'Failed to send reset email', code: data?.code },
       { status: upstream.status }
     );
   }

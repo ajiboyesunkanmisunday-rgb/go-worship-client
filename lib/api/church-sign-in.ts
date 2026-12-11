@@ -1,21 +1,16 @@
 import type { NextRequest, NextResponse } from 'next/server';
-import { churchDomain, visitedDomain } from './church-domain';
+import { visitedDomain } from './church-domain';
 import { isSystemOwnerFrontendHost, readJson, upstreamFetch } from './server';
 
 /**
- * Server-only. Signs a church account in, from the church's own address or
- * from the platform's.
+ * Server-only. Signs a church account in on the church's own address.
  *
  * The API looks for an account on the platform unless the sign-in names a church
  * by tenant ID. The ID is needed again for the verification code, so it is kept
  * in a short-lived cookie between the two steps. These calls go straight to the
  * API: the web server in front of a custom domain removes the tenant ID header.
  */
-const CHURCH_ROOT_DOMAIN = process.env.CHURCH_ROOT_DOMAIN ?? 'go-worship.com';
 const COOKIE = 'gw_signin_church';
-
-/** The church's full web address from what was typed, or null when it cannot be one. */
-export const typedChurchDomain = (typed: unknown) => churchDomain(String(typed), CHURCH_ROOT_DOMAIN);
 
 /**
  * The tenant ID of the church at a web address, or null when there is none.
@@ -25,7 +20,7 @@ export const typedChurchDomain = (typed: unknown) => churchDomain(String(typed),
  * from the public checkout settings, including the error for a church that has
  * no checkout.
  */
-export async function findChurchTenantId(domain: string): Promise<string | null> {
+async function findChurchTenantId(domain: string): Promise<string | null> {
   const res = await upstreamFetch('/public/checkout/config', { headers: { 'X-Tenant-Domain': domain } });
   if (res.status >= 500) throw new Error(`Church lookup failed with ${res.status}`);
   const body = await readJson(res);

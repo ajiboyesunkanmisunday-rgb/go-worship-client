@@ -2,6 +2,7 @@
 import { safeNextPath } from '@/lib/utils';
 import { z } from 'zod';
 import { AuthLayout } from '@/components/auth/layout';
+import { ChurchAccountHint } from '@/components/auth/church-account-hint';
 import { Button } from '@/components/ui/button';
 import {
   InputGroup,
@@ -40,7 +41,6 @@ const formSchema = z.object({
   password: z.string().min(8, {
     message: 'Password must be at least 8 characters',
   }),
-  church: z.string().max(253),
 });
 
 type FormSchema = z.infer<typeof formSchema>;
@@ -107,7 +107,7 @@ function SignInFormInner({
 
   const form = useForm<FormSchema>({
     resolver: zodResolver(formSchema),
-    defaultValues: { email: '', password: '', church: '' },
+    defaultValues: { email: '', password: '' },
   });
 
   const router = useRouter();
@@ -227,7 +227,7 @@ function SignInFormInner({
         return;
       }
 
-      const res = await login({ ...data, church: data.church.trim() || undefined, captchaToken, rememberMe, tenantId });
+      const res = await login({ ...data, captchaToken, rememberMe, tenantId });
       const rememberedMethod = noteSignIn(data.email);
 
       // First login on a temporary password — must set a real one now.
@@ -375,30 +375,6 @@ function SignInFormInner({
               )}
             />
 
-            {portalKind !== 'system' && (
-              <FormField
-                control={form.control}
-                name="church"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-[15px] font-bold lg:text-[16px]">
-                      Church web address (church accounts only)
-                    </FormLabel>
-                    <FormControl>
-                      <InputGroup className="h-[52px]">
-                        <InputGroupInput
-                          placeholder="yourchurch.go-worship.com"
-                          autoCapitalize="none"
-                          {...field}
-                        />
-                      </InputGroup>
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            )}
-
             <div className="flex w-full items-center justify-between gap-4">
               <div className="flex items-center gap-2">
                 <Checkbox
@@ -474,6 +450,8 @@ function SignInFormInner({
                 </Link>
               </p>
             )}
+
+            {portalKind !== 'system' && !tenantId && <ChurchAccountHint action="Sign in" />}
 
             {portalKind === 'member' && context?.contextType === 'TENANT' && (
               <p className="text-center text-[14px] font-light text-brand-gray-500">

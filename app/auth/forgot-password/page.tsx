@@ -1,6 +1,7 @@
 'use client';
 import { z } from 'zod';
 import { AuthLayout } from '@/components/auth/layout';
+import { ChurchAccountHint } from '@/components/auth/church-account-hint';
 import { Button } from '@/components/ui/button';
 import {
   InputGroup,
@@ -33,7 +34,6 @@ const formSchema = z.object({
   email: z.email({
     message: 'Please enter a valid email address',
   }),
-  church: z.string().max(253),
 });
 
 type FormSchema = z.infer<typeof formSchema>;
@@ -41,7 +41,7 @@ type FormSchema = z.infer<typeof formSchema>;
 export default function ForgotPasswordPage() {
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
-    defaultValues: { email: '', church: '' },
+    defaultValues: { email: '' },
   });
 
   const [formError, setFormError] = useState<string | null>(null);
@@ -58,7 +58,7 @@ export default function ForgotPasswordPage() {
   const send = async (email: string) => {
     const captchaToken = await executeRecaptcha('forgot_password');
     if (!captchaToken) throw new Error('Security check failed. Please try again.');
-    await forgotPassword(email, captchaToken, form.getValues('church').trim() || undefined);
+    await forgotPassword(email, captchaToken);
   };
 
   const onSubmit: SubmitHandler<FormSchema> = async (data) => {
@@ -138,8 +138,9 @@ export default function ForgotPasswordPage() {
               </p>
               <p className="text-[14px] text-brand-gray-500">
                 No email? A new account must first sign in with the details in its
-                invitation email. A church account also needs its church web address.
+                invitation email.
               </p>
+              <ChurchAccountHint action="Reset your password" />
             </div>
 
             {formError && <FormAlert variant="error">{formError}</FormAlert>}
@@ -234,28 +235,6 @@ export default function ForgotPasswordPage() {
                   )}
                 />
 
-                <FormField
-                  control={form.control}
-                  name="church"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="lg:font-bold lg:text-[17px]">
-                        Church web address (church accounts only)
-                      </FormLabel>
-                      <FormControl>
-                        <InputGroup>
-                          <InputGroupInput
-                            placeholder="yourchurch.go-worship.com"
-                            autoCapitalize="none"
-                            {...field}
-                          />
-                        </InputGroup>
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
                 {formError && <FormAlert variant="error">{formError}</FormAlert>}
 
                 <Button
@@ -266,6 +245,8 @@ export default function ForgotPasswordPage() {
                 >
                   {submitting ? 'Sending…' : 'Continue'}
                 </Button>
+
+                <ChurchAccountHint action="Reset your password" />
 
                 <div className="w-full flex justify-center items-center gap-2">
                   <p className="text-[14px] lg:text-[17px]">Don&apos;t have any?</p>

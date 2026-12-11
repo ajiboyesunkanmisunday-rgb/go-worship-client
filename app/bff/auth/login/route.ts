@@ -7,12 +7,7 @@ import {
   UPSTREAM,
   upstreamFetch,
 } from '@/lib/api/server';
-import {
-  findChurchTenantId,
-  findVisitedChurch,
-  keepSignInChurch,
-  typedChurchDomain,
-} from '@/lib/api/church-sign-in';
+import { findVisitedChurch, keepSignInChurch } from '@/lib/api/church-sign-in';
 
 /**
  * Login BFF route.
@@ -39,7 +34,7 @@ export async function POST(req: NextRequest) {
     })
   );
 
-  const { username, email, password, captchaToken, tenantId, rememberMe, church } = incoming ?? {};
+  const { username, email, password, captchaToken, tenantId, rememberMe } = incoming ?? {};
   const identifier = username ?? email;
 
   if (!identifier || !password) {
@@ -55,22 +50,14 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  let churchTenantId: string | null = null;
+  let churchTenantId: string | null;
   try {
-    if (church) {
-      const domain = typedChurchDomain(church);
-      churchTenantId = domain ? await findChurchTenantId(domain) : null;
-    } else {
-      churchTenantId = (await findVisitedChurch(req))?.tenantId ?? null;
-    }
+    churchTenantId = (await findVisitedChurch(req))?.tenantId ?? null;
   } catch {
     return NextResponse.json(
       { message: 'Service temporarily unavailable. Please try again in a moment.' },
       { status: 503 }
     );
-  }
-  if (church && !churchTenantId) {
-    return NextResponse.json({ message: 'No church was found at that web address.' }, { status: 400 });
   }
 
   const upstreamBase = churchTenantId ? UPSTREAM : resolveUpstreamFromHeaders(req.headers);
