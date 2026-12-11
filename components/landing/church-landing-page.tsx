@@ -221,12 +221,17 @@ export function ChurchLandingPage({ context }: { context: SiteContext }) {
             )}
 
             <h1 className="relative mx-auto max-w-4xl text-[36px] font-extrabold leading-tight tracking-tight text-white sm:text-[48px] lg:text-[72px]">
-              Welcome to<br />
-              <span className="text-white/90">{orgName}</span>
+              {context.templateText?.title ?? (
+                <>
+                  Welcome to<br />
+                  <span className="text-white/90">{orgName}</span>
+                </>
+              )}
             </h1>
 
             <p className="relative mt-6 max-w-xl text-[18px] leading-relaxed text-white/80 lg:text-[20px]">
-              A community of faith, hope, and love. Join us as we worship together and grow in God&apos;s grace.
+              {context.templateText?.description ??
+                'A community of faith, hope, and love. Join us as we worship together and grow in God\u2019s grace.'}
             </p>
 
             <div className="relative mt-10 flex flex-wrap items-center justify-center gap-4">
@@ -258,6 +263,21 @@ export function ChurchLandingPage({ context }: { context: SiteContext }) {
               ))}
             </div>
           </section>
+
+          {context.templateText && context.templateText.features.length > 0 && (
+            <section className="bg-[#fafbff] px-6 py-14 sm:py-24">
+              <div className="mx-auto max-w-6xl">
+                {content?.detailsTitle && (
+                  <h2 className="mb-12 text-center text-[28px] font-extrabold text-[#111] sm:text-[36px] lg:text-[44px]">
+                    {content.detailsTitle}
+                  </h2>
+                )}
+                <div style={designVars(context.design ?? { layout: 'classic' }, primaryColor, accent)}>
+                  <TemplateFeatures layout="classic" features={context.templateText.features} />
+                </div>
+              </div>
+            </section>
+          )}
         </>
       )}
 

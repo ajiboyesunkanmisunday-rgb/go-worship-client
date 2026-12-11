@@ -153,6 +153,7 @@ export type LandingContent = {
     title: string;
     paragraphs: string[];
     cards: Array<{ title: string; description: string; link?: LandingLink }>;
+    actions: LandingLink[];
   }>;
   faqTitle?: string;
   faqs: Array<{ question: string; answer: string }>;
@@ -191,6 +192,7 @@ export function landingContent(
               ? [{ title: cardTitle, description: fill(card.description) ?? '', link: links([card])[0] }]
               : [];
           }),
+          actions: links(section.actions),
         },
       ];
     }),

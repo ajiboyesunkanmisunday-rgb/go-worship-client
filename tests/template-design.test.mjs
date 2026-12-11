@@ -120,3 +120,17 @@ test('a template with only a headline adds nothing below it', () => {
   const home = landingContent({}, 'Grace', 'church', () => []);
   assert.deepEqual([home.sections, home.faqs, home.actions, home.nextSteps], [[], [], [], undefined]);
 });
+
+test('keeps the buttons a template puts under a section', () => {
+  const content = {
+    views: {
+      tenantLanding: {
+        sections: [{ title: 'A conversation', actions: [{ label: 'Contact the team', route: '/pages/contact' }] }],
+      },
+    },
+  };
+
+  const { sections } = landingContent(content, 'Your church', 'church', (links) => links ?? []);
+
+  assert.deepEqual(sections[0].actions, [{ label: 'Contact the team', route: '/pages/contact' }]);
+});

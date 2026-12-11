@@ -55,6 +55,20 @@ export function LandingSections({ content, primary }: { content: LandingContent;
                 ))}
               </ul>
             )}
+            {section.actions.length > 0 && (
+              <div className="mt-10 flex flex-wrap justify-center gap-3">
+                {section.actions.map((action) => (
+                  <Link
+                    key={`${action.route} ${action.label}`}
+                    href={action.route}
+                    className="inline-flex h-12 items-center rounded-full border px-6 text-[15px] font-semibold transition-opacity hover:opacity-80"
+                    style={{ color: primary, borderColor: `${primary}66` }}
+                  >
+                    {action.label}
+                  </Link>
+                ))}
+              </div>
+            )}
           </div>
         </section>
       ))}
