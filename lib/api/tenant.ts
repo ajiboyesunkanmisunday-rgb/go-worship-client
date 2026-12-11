@@ -762,6 +762,10 @@ export async function updateSiteTemplate(
   }, content));
 }
 
+/** POST /tenant/site-templates/{templateId}/unpublish */
+export const unpublishSiteTemplate = (templateId: string) =>
+  api.post<unknown>(`/tenant/site-templates/${encodeURIComponent(templateId)}/unpublish`);
+
 /** DELETE /tenant/site-templates/{templateId} */
 export const deleteSiteTemplate = (templateId: string) =>
   api.del<unknown>(`/tenant/site-templates/${encodeURIComponent(templateId)}`);

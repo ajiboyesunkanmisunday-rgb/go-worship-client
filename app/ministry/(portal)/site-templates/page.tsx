@@ -12,6 +12,7 @@ import {
   updateSiteTemplate,
   deleteSiteTemplate,
   archiveSiteTemplate,
+  unpublishSiteTemplate,
   type SiteTemplate,
 } from '@/lib/api/tenant';
 import { useStepUp } from '@/components/ministry/use-step-up';
@@ -118,6 +119,28 @@ function EditModal({ template, onClose, onSaved }: { template: SiteTemplate; onC
   );
 }
 
+/** The changes that take a template out of use, each confirmed first. */
+const REMOVALS = {
+  unpublish: {
+    run: unpublishSiteTemplate,
+    done: 'Template unpublished.',
+    failure: 'Could not unpublish the template.',
+    warning: 'The template will go back to being a draft.',
+  },
+  archive: {
+    run: archiveSiteTemplate,
+    done: 'Template archived.',
+    failure: 'Could not archive the template.',
+    warning: 'The template will be archived and no longer offered.',
+  },
+  delete: {
+    run: deleteSiteTemplate,
+    done: 'Template deleted.',
+    failure: 'Delete failed.',
+    warning: 'The template will be deleted. This cannot be undone.',
+  },
+};
+
 export default function MinistrySiteTemplatesPage() {
   const templates = useLoad(getTenantSiteTemplates);
   const current = useLoad(getResolvedSiteTemplate);
@@ -127,7 +150,7 @@ export default function MinistrySiteTemplatesPage() {
   const loadPreview = useCallback(() => getSiteTemplateContent(previewId), [previewId]);
   const [editTemplate, setEditTemplate] = useState<SiteTemplate | null>(null);
   const [textTemplate, setTextTemplate] = useState<SiteTemplate | null>(null);
-  const [pending, setPending] = useState<{ action: 'archive' | 'delete'; id: string } | null>(null);
+  const [pending, setPending] = useState<{ action: keyof typeof REMOVALS; id: string } | null>(null);
   const { runWithStepUp, stepUpDialog } = useStepUp();
   const resolved = current.data;
   const activeOwn = templates.data?.find((t) => t.id === resolved?.id && !t.system);
@@ -159,9 +182,8 @@ export default function MinistrySiteTemplatesPage() {
     if (!pending) return;
     const { action, id } = pending;
     setPending(null);
-    void (action === 'archive'
-      ? change(() => archiveSiteTemplate(id), 'Template archived.', 'Could not archive the template.')
-      : change(() => deleteSiteTemplate(id), 'Template deleted.', 'Delete failed.'));
+    const { run, done, failure } = REMOVALS[action];
+    void change(() => run(id), done, failure);
   };
 
   return (
@@ -295,12 +317,17 @@ export default function MinistrySiteTemplatesPage() {
                               <Globe className="size-3" /> Publish as default
                             </button>
                           )}
-                          {!t.system && t.id && (
+                          {!t.system && t.id && isPublished && !isActive && (
+                            <button type="button" onClick={() => setPending({ action: 'unpublish', id: t.id! })} className="text-[#ff8d28] hover:opacity-70">
+                              Unpublish
+                            </button>
+                          )}
+                          {!t.system && t.id && !isActive && (
                             <button type="button" onClick={() => setPending({ action: 'archive', id: t.id! })} className="text-[#999] hover:text-[#555]">
                               Archive
                             </button>
                           )}
-                          {!t.system && t.id && (
+                          {!t.system && t.id && !isActive && (
                             <button type="button" onClick={() => setPending({ action: 'delete', id: t.id! })} aria-label={`Delete ${t.name ?? 'template'}`} className="text-[#eb0000] hover:opacity-70">
                               <Trash2 className="size-3.5" />
                             </button>
@@ -341,6 +368,7 @@ export default function MinistrySiteTemplatesPage() {
       <ConfirmModal
         open={pending !== null}
         onOpenChange={(open) => { if (!open) setPending(null); }}
+        description={pending ? REMOVALS[pending.action].warning : undefined}
         onConfirm={confirmPending}
       />
       {stepUpDialog}

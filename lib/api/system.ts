@@ -1125,10 +1125,13 @@ export function uploadSystemTemplateLibraryItem({
   name,
   description,
   content,
+  audience,
 }: {
   name: string;
   description: string;
   content: Record<string, unknown>;
+  /** Church designs are offered to churches too; platform designs only here. */
+  audience: 'TENANT' | 'SYSTEM_OWNER';
 }) {
   const metadata = content['metadata'] as R | undefined;
   return createSystemSiteTemplate({
@@ -1141,6 +1144,6 @@ export function uploadSystemTemplateLibraryItem({
     defaultThemeMode: 'LIGHT',
     source: 'SYSTEM_DEFAULT',
     defaultTemplate: false,
-    content: { ...content, metadata: { ...metadata, libraryEntry: true, audience: 'SYSTEM_OWNER' } },
+    content: { ...content, metadata: { ...metadata, libraryEntry: true, audience } },
   });
 }

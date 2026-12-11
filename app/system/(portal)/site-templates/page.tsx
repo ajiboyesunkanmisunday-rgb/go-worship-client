@@ -3,6 +3,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Plus, X, Globe, Trash2, Eye, Archive, BookOpen, Type } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { ConfirmModal } from '@/components/shared/confirm-modal';
+import { JsonFileInput } from '@/components/landing/json-file-input';
 import {
   getSystemSiteTemplates,
   getResolvedSystemSiteTemplate,
@@ -168,6 +170,7 @@ function TemplateForm({
       </div>
       <div className="flex flex-col gap-1.5">
         <label className="text-[13px] font-medium">Content (JSON)</label>
+        {contentState === 'ready' && <JsonFileInput onText={(content) => setForm((p) => ({ ...p, content }))} />}
         <textarea value={form.content} onChange={f('content')} rows={4} disabled={contentState !== 'ready'} className="rounded-[8px] border border-[#ddd] px-3 py-2.5 text-[12px] font-mono outline-none focus:border-brand-blue resize-y disabled:opacity-50" placeholder={contentState === 'loading' ? 'Loading content…' : CONTENT_PLACEHOLDER} />
         {contentState === 'failed' && (
           <p role="alert" className="text-[12px] text-red-600">
@@ -221,14 +224,16 @@ function ContentModal({ template, onClose }: { template: SiteTemplate; onClose: 
   );
 }
 
-function statusLabel(t: SiteTemplate): 'DRAFT' | 'PUBLISHED' | 'ACTIVE' {
+function statusLabel(t: SiteTemplate): 'DRAFT' | 'PUBLISHED' | 'ACTIVE' | 'ARCHIVED' {
   const s = String(t.status ?? '').toUpperCase();
+  if (s === 'ARCHIVED') return 'ARCHIVED';
   if (t.isDefault || t.websiteUse === 'ACTIVE' || s === 'ACTIVE' || (t.defaultTemplate && s === 'PUBLISHED')) return 'ACTIVE';
   if (t.published || s === 'PUBLISHED') return 'PUBLISHED';
   return 'DRAFT';
 }
 
 export default function SystemSiteTemplatesPage() {
+  const [pending, setPending] = useState<{ description: string; run: () => Promise<void> } | null>(null);
   const [templates, setTemplates] = useState<SiteTemplate[]>([]);
   const [listState, setListState] = useState<'loading' | 'ready' | 'unavailable' | 'failed'>('loading');
   const [resolved, setResolved] = useState<ResolvedTemplate | null>(null);
@@ -307,16 +312,25 @@ export default function SystemSiteTemplatesPage() {
   };
 
   const handleDelete = (t: SiteTemplate) =>
-    runAction(t, deleteSystemSiteTemplate, 'Template deleted.', 'Delete failed.');
+    setPending({
+      description: `“${String(t.name ?? 'This template')}” will be deleted. This cannot be undone.`,
+      run: () => runAction(t, deleteSystemSiteTemplate, 'Template deleted.', 'Delete failed.'),
+    });
 
   const handlePublish = (t: SiteTemplate) =>
     runAction(t, (id) => publishSystemSiteTemplate(id, t.checksum), 'Template published.', 'Publish failed.');
 
   const handleArchive = (t: SiteTemplate) =>
-    runAction(t, archiveSystemSiteTemplate, 'Template archived.', 'Archive failed.');
+    setPending({
+      description: `“${String(t.name ?? 'This template')}” will be archived and no longer offered.`,
+      run: () => runAction(t, archiveSystemSiteTemplate, 'Template archived.', 'Archive failed.'),
+    });
 
   const handleUnpublish = (t: SiteTemplate) =>
-    runAction(t, unpublishSystemSiteTemplate, 'Template unpublished.', 'Unpublish failed.');
+    setPending({
+      description: `“${String(t.name ?? 'This template')}” will go back to being a draft.`,
+      run: () => runAction(t, unpublishSystemSiteTemplate, 'Template unpublished.', 'Unpublish failed.'),
+    });
 
   const activeTemplate = templates.find((t) => statusLabel(t) === 'ACTIVE');
   const activeVersion = String(
@@ -457,7 +471,7 @@ export default function SystemSiteTemplatesPage() {
                             ? 'bg-[#f5f5f5] text-[#555]'
                             : 'bg-[#fff4e5] text-[#ff8d28]'
                         )}>
-                          {isActive ? 'Active website' : isPublished ? 'Published · inactive' : 'Draft'}
+                          {isActive ? 'Active website' : isPublished ? 'Published · inactive' : st === 'ARCHIVED' ? 'Archived' : 'Draft'}
                         </span>
                       </td>
                       <td className="py-4 pr-4 text-[12px] text-brand-gray-500">
@@ -498,7 +512,7 @@ export default function SystemSiteTemplatesPage() {
                           </button>
 
                           {/* Status-dependent actions */}
-                          {!isActive && (
+                          {!isActive && st !== 'ARCHIVED' && (
                             <button
                               type="button"
                               onClick={() => void handlePublish(t)}
@@ -510,7 +524,7 @@ export default function SystemSiteTemplatesPage() {
                           {isPublished && (
                             <button
                               type="button"
-                              onClick={() => void handleUnpublish(t)}
+                              onClick={() => handleUnpublish(t)}
                               className="flex items-center gap-1 text-[#ff8d28] hover:opacity-70"
                             >
                               <Eye className="size-3" /> Unpublish
@@ -526,18 +540,20 @@ export default function SystemSiteTemplatesPage() {
                             </button>
                           )}
 
-                          <button
-                            type="button"
-                            onClick={() => void handleArchive(t)}
-                            className="flex items-center gap-1 text-brand-gray-500 hover:opacity-70"
-                          >
-                            <Archive className="size-3" /> Archive
-                          </button>
+                          {!isActive && st !== 'ARCHIVED' && (
+                            <button
+                              type="button"
+                              onClick={() => handleArchive(t)}
+                              className="flex items-center gap-1 text-brand-gray-500 hover:opacity-70"
+                            >
+                              <Archive className="size-3" /> Archive
+                            </button>
+                          )}
 
                           {!isActive && (
                             <button
                               type="button"
-                              onClick={() => void handleDelete(t)}
+                              onClick={() => handleDelete(t)}
                               className="flex items-center gap-1 text-[#eb0000] hover:opacity-70"
                             >
                               <Trash2 className="size-3.5" /> Delete
@@ -553,6 +569,17 @@ export default function SystemSiteTemplatesPage() {
           </div>
         )}
       </div>
+
+      <ConfirmModal
+        open={pending !== null}
+        onOpenChange={(open) => { if (!open) setPending(null); }}
+        description={pending?.description}
+        onConfirm={() => {
+          const run = pending?.run;
+          setPending(null);
+          void run?.();
+        }}
+      />
 
       {/* Create Modal */}
       <Dialog.Root open={createOpen} onOpenChange={setCreateOpen}>

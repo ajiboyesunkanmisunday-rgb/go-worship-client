@@ -22,6 +22,7 @@ import { ConfirmModal } from '@/components/shared/confirm-modal';
 import { UnavailableNotice, isUnavailableError } from '@/components/shared/unavailable-notice';
 import { LoadError } from '@/components/shared/load-error';
 import { TemplateThumbnail } from '@/components/landing/template-thumbnail';
+import { JsonFileInput } from '@/components/landing/json-file-input';
 import { TemplateSiteViewer } from '@/components/landing/template-site-viewer';
 
 const COLLECTIONS = [
@@ -143,6 +144,7 @@ function parseTemplateContent(source: string): Record<string, unknown> {
 
 function UploadModal({ onClose, onUploaded }: { onClose: () => void; onUploaded: (response: unknown) => void }) {
   const [form, setForm] = useState({ name: '', description: '', templateJson: '' });
+  const [audience, setAudience] = useState<'TENANT' | 'SYSTEM_OWNER'>('TENANT');
   const [saving, setSaving] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -150,7 +152,7 @@ function UploadModal({ onClose, onUploaded }: { onClose: () => void; onUploaded:
     setSaving(true);
     try {
       const content = parseTemplateContent(form.templateJson);
-      const response = await uploadSystemTemplateLibraryItem({ name: form.name, description: form.description, content });
+      const response = await uploadSystemTemplateLibraryItem({ name: form.name, description: form.description, content, audience });
       onUploaded(response);
       onClose();
     } catch (err) {
@@ -191,8 +193,20 @@ function UploadModal({ onClose, onUploaded }: { onClose: () => void; onUploaded:
                 className="rounded-[8px] border border-[#ddd] px-3 py-2.5 text-[13px] outline-none focus:border-brand-navy resize-none"
               />
             </div>
+            <label className="flex flex-col gap-1.5">
+              <span className="text-[13px] font-medium">Suitable for</span>
+              <select
+                value={audience}
+                onChange={(e) => setAudience(e.target.value as 'TENANT' | 'SYSTEM_OWNER')}
+                className="h-[42px] rounded-[8px] border border-[#ddd] bg-white px-3 text-[13px]"
+              >
+                <option value="TENANT">Churches and the platform</option>
+                <option value="SYSTEM_OWNER">The platform only</option>
+              </select>
+            </label>
             <div className="flex flex-col gap-1.5">
               <label className="text-[13px] font-medium">Template JSON *</label>
+              <JsonFileInput onText={(templateJson) => setForm((p) => ({ ...p, templateJson }))} />
               <textarea
                 required
                 value={form.templateJson}
