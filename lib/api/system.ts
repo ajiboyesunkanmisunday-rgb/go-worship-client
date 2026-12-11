@@ -18,6 +18,7 @@
 
 import { api } from './client';
 import { joinedPage } from './joined-page';
+import { installedCopy } from './library-copy';
 import { roleLabel, staffRoleLabel, staffStatusLabel, type StaffStatus } from './staff-labels';
 import type { StepUpMfaChallengeResponse } from './auth';
 
@@ -1124,10 +1125,7 @@ export async function installSystemTemplateLibraryItem(item: TemplateLibraryItem
     source: 'SYSTEM_DEFAULT',
     description: item.description,
     defaultTemplate: false,
-    content: {
-      ...content,
-      metadata: { ...(content['metadata'] as R | undefined), libraryOrigin: code, libraryEntry: false },
-    },
+    content: installedCopy(content, code),
   });
 }
 

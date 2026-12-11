@@ -15,6 +15,7 @@
  */
 
 import { api } from './client';
+import { installedCopy } from './library-copy';
 import type { CheckoutSessionResponse } from './checkout';
 
 /* -------- Resilient response helpers (same pattern as system.ts) -------- */
@@ -790,7 +791,7 @@ export function installSiteTemplate(source: SiteTemplate, content: SiteTemplateC
     source: 'TENANT_CUSTOMIZED',
     description: source.description?.slice(0, 500),
     defaultTemplate: false,
-  }, { ...content, schemaVersion, templateCode: code });
+  }, installedCopy({ ...content, schemaVersion, templateCode: code }, source.code));
   return api.post<unknown>('/tenant/site-templates', form);
 }
 
