@@ -101,6 +101,7 @@ function ProfileInfo({ user }: ProfileInfoProps) {
       <ProfileInfoItem
         label="Phone Number"
         content={user?.phoneNumber || 'Not Specified'}
+        className="col-span-2 md:col-span-1"
       />
       {user?.role && <ProfileInfoItem label="User role" content={user.role} />}
     </div>
