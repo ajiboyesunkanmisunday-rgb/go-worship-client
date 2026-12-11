@@ -93,7 +93,7 @@ export function ChurchLandingPage({ context }: { context: SiteContext }) {
           scrolled ? 'bg-white/95 shadow-sm backdrop-blur-md' : 'bg-transparent'
         )}
       >
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4 lg:px-10">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-4 sm:px-6 lg:px-10">
           <div className="flex items-center gap-3">
             {logoUrl ? (
               <Image
@@ -113,7 +113,7 @@ export function ChurchLandingPage({ context }: { context: SiteContext }) {
             )}
             <span
               className={cn(
-                'text-[17px] font-bold transition-colors',
+                'text-[15px] font-bold transition-colors sm:text-[17px]',
                 scrolled ? 'text-[#111]' : 'text-white'
               )}
             >
@@ -121,7 +121,7 @@ export function ChurchLandingPage({ context }: { context: SiteContext }) {
             </span>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-3">
             <Link
               href="/auth/login"
               className={cn(
@@ -136,7 +136,7 @@ export function ChurchLandingPage({ context }: { context: SiteContext }) {
             {context.registration?.customerRegistration && (
               <Link
                 href="/auth/signup"
-                className="rounded-full px-5 py-2 text-[14px] font-semibold text-white transition-opacity hover:opacity-90"
+                className="whitespace-nowrap rounded-full px-4 py-2 text-[14px] font-semibold text-white sm:px-5 transition-opacity hover:opacity-90"
                 style={ctaStyle}
               >
                 Join us

@@ -32,7 +32,7 @@ export function PublicNav({ context }: { context: SiteContext | null }) {
         scrolled ? 'bg-white/95 shadow-sm backdrop-blur-md' : 'bg-white border-b border-[#f0f0f0]'
       )}
     >
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4 lg:px-10">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-4 sm:px-6 lg:px-10">
         <Link href="/" className="flex items-center gap-3">
           {logoUrl ? (
             <Image
@@ -50,12 +50,12 @@ export function PublicNav({ context }: { context: SiteContext | null }) {
               {platformName.charAt(0)}
             </div>
           )}
-          <span className="text-[17px] font-bold tracking-tight text-[#111]">
+          <span className="text-[15px] font-bold tracking-tight text-[#111] sm:text-[17px]">
             {platformName}
           </span>
         </Link>
 
-        <div className="flex items-center gap-3 sm:gap-6">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-6">
           {links.map((link) => (
             <Link
               key={`${link.href} ${link.label}`}
@@ -67,7 +67,7 @@ export function PublicNav({ context }: { context: SiteContext | null }) {
           ))}
           <Link
             href="/auth/login"
-            className="rounded-full px-5 py-2 text-[14px] font-semibold text-white transition-opacity hover:opacity-90"
+            className="whitespace-nowrap rounded-full px-4 py-2 text-[14px] font-semibold text-white sm:px-5 transition-opacity hover:opacity-90"
             style={primaryStyle}
           >
             Sign in

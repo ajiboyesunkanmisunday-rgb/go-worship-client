@@ -94,7 +94,7 @@ export function SystemLandingPage({ context }: { context: SiteContext }) {
           scrolled ? 'bg-white/95 shadow-sm backdrop-blur-md' : 'bg-transparent'
         )}
       >
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4 lg:px-10">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-4 sm:px-6 lg:px-10">
           <div className="flex items-center gap-3">
             {logoUrl ? (
               <Image
@@ -114,7 +114,7 @@ export function SystemLandingPage({ context }: { context: SiteContext }) {
             )}
             <span
               className={cn(
-                'text-[17px] font-bold tracking-tight transition-colors',
+                'text-[15px] font-bold tracking-tight transition-colors sm:text-[17px]',
                 scrolled ? 'text-[#111]' : 'text-white'
               )}
             >
@@ -122,12 +122,12 @@ export function SystemLandingPage({ context }: { context: SiteContext }) {
             </span>
           </div>
 
-          <div className="flex items-center gap-3 sm:gap-6">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-6">
             <NavLinks links={links} scrolled={scrolled} />
             <Link
               href="/auth/login"
               className={cn(
-                'rounded-full px-5 py-2 text-[14px] font-semibold transition-all',
+                'whitespace-nowrap rounded-full px-4 py-2 text-[14px] font-semibold transition-all sm:px-5',
                 scrolled
                   ? 'text-white hover:opacity-90'
                   : 'bg-white/15 text-white backdrop-blur-sm hover:bg-white/25'
