@@ -8,18 +8,11 @@ import { SidebarMobile } from '@/components/shared/sidebar';
 import { ProfileMenu } from '@/components/shared/profile-menu';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
-import { getTenantBranding } from '@/lib/api/tenant';
+import { useSiteContext } from '@/lib/site-context';
 
 function CompanyInfo() {
-  const [name, setName] = useState('');
-  const [location, setLocation] = useState('');
-
-  useEffect(() => {
-    getTenantBranding().then((b) => {
-      if (b.organizationName) setName(b.organizationName);
-    }).catch(() => {});
-  }, []);
+  const { context } = useSiteContext();
+  const church = context?.contextType === 'TENANT' ? context : null;
 
   return (
     <div className="flex flex-row items-center justify-start gap-3">
@@ -29,14 +22,9 @@ function CompanyInfo() {
         width={40}
         height={40}
       />
-      <div className="hidden flex-col items-start justify-start gap-1 md:flex">
-        <p className="text-[14px] leading-[100%] font-bold tracking-[0%] md:text-[16px]">
-          {name}
-        </p>
-        <span className="text-[13px] leading-[100%] tracking-[0%] text-brand-gray-500 md:text-[14px]">
-          {location}
-        </span>
-      </div>
+      <p className="hidden text-[14px] leading-[100%] font-bold tracking-[0%] md:block md:text-[16px]">
+        {church?.branding?.organizationName ?? church?.displayName}
+      </p>
     </div>
   );
 }
