@@ -19,9 +19,16 @@ import { markReceivedRead } from '@/lib/api/read-receipts';
 import { useCommunications } from '@/components/shared/communications-provider';
 import { DirectMessages } from '@/components/shared/direct-messages';
 import { useStepUp } from '@/components/ministry/use-step-up';
+import { inMailbox, type Mailbox } from '@/lib/mailbox';
 import { cn } from '@/lib/utils';
 
 type TargetOption = { id: string; label: string; category: string; organization?: string; teamLabel?: string };
+
+const AUDIENCE_LABELS: Record<string, string> = {
+  PLATFORM: 'Platform team',
+  STAFF: 'Church staff',
+  MEMBER: 'Members',
+};
 
 const AVATAR_COLORS = [
   '#1a73e8', '#e53935', '#43a047', '#fb8c00',
@@ -72,6 +79,8 @@ export function MessagesScreen({ description }: { description: string }) {
   const { summary } = useCommunications();
   const { runWithStepUp, stepUpDialog } = useStepUp();
   const [conversations, setConversations] = useState<InAppConversation[]>([]);
+  const [mailbox, setMailbox] = useState<Mailbox>('inbox');
+  const [audience, setAudience] = useState('');
   const [selected, setSelected] = useState<string | undefined>();
   const [messages, setMessages] = useState<InAppCommunication[]>([]);
   const [loading, setLoading] = useState(true);
@@ -103,8 +112,8 @@ export function MessagesScreen({ description }: { description: string }) {
         setConversations(filtered);
         if (autoSelectId && filtered.some((c) => c.id === autoSelectId)) {
           setSelected(autoSelectId);
-        } else if (!selected && filtered.length > 0 && showsBothChatPanes()) {
-          setSelected(filtered[0].id);
+        } else if (!selected && showsBothChatPanes()) {
+          setSelected(inMailbox(filtered, 'inbox')[0]?.id);
         }
       })
       .catch(() => setListFailed(true))
@@ -204,6 +213,8 @@ export function MessagesScreen({ description }: { description: string }) {
           }),
         (sent) => {
           setComposing(false);
+          setMailbox('sent');
+          setAudience('');
           loadConversations(sent?.conversationId);
         }
       );
@@ -215,6 +226,9 @@ export function MessagesScreen({ description }: { description: string }) {
   };
 
   const selectedConv = conversations.find((c) => c.id === selected);
+  const visible = inMailbox(conversations, mailbox, audience);
+  const audiences = [...new Set(conversations.flatMap((c) => c.contacts?.map((contact) => contact.category) ?? []))]
+    .filter((category): category is string => Boolean(category));
   const paneOpen = composing || !!selected;
   const convName = (c: InAppConversation) => c.subject?.replace(/^(Message|Chat) with /i, '') || 'Conversation';
 
@@ -251,6 +265,38 @@ export function MessagesScreen({ description }: { description: string }) {
             </button>
           </div>
 
+          <div className="flex flex-wrap items-center gap-2 border-b border-[#ebebeb] px-4 py-2">
+            <div role="group" aria-label="Mailbox" className="flex gap-1">
+              {(['inbox', 'sent'] as const).map((box) => (
+                <button
+                  key={box}
+                  type="button"
+                  aria-pressed={mailbox === box}
+                  onClick={() => { setMailbox(box); setSelected(undefined); }}
+                  className={cn(
+                    'rounded-full px-3 py-1 text-[12px] font-medium',
+                    mailbox === box ? 'bg-brand-blue text-white' : 'text-brand-gray-500 hover:text-black'
+                  )}
+                >
+                  {box === 'inbox' ? 'Inbox' : 'Sent'}
+                </button>
+              ))}
+            </div>
+            {audiences.length > 1 && (
+              <select
+                aria-label="Audience"
+                value={audience}
+                onChange={(e) => { setAudience(e.target.value); setSelected(undefined); }}
+                className="ml-auto h-[28px] rounded-[8px] border border-[#ddd] bg-white px-2 text-[12px]"
+              >
+                <option value="">Everyone</option>
+                {audiences.map((category) => (
+                  <option key={category} value={category}>{AUDIENCE_LABELS[category] ?? category}</option>
+                ))}
+              </select>
+            )}
+          </div>
+
           <div className="flex flex-1 flex-col overflow-y-auto">
             {loading ? (
               <div className="flex flex-1 items-center justify-center">
@@ -273,8 +319,12 @@ export function MessagesScreen({ description }: { description: string }) {
                   New message
                 </button>
               </div>
+            ) : visible.length === 0 ? (
+              <p className="px-6 py-10 text-center text-[13px] text-brand-gray-400">
+                {mailbox === 'sent' ? 'No sent messages here.' : 'No received messages here.'}
+              </p>
             ) : (
-              conversations.map((conv) => {
+              visible.map((conv) => {
                 const name = convName(conv);
                 return (
                   <button

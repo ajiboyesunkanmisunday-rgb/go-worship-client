@@ -525,6 +525,7 @@ export type InAppConversation = {
   sent?: boolean;
   received?: boolean;
   organization?: string;
+  contacts?: Array<{ category?: string }>;
 };
 
 export type InAppCommunicationSummary = {
@@ -539,6 +540,10 @@ export const getInAppInbox = (type?: InAppCommunicationType) =>
   api.get<InAppCommunication[]>(
     `/in-app/communications/inbox${type ? `?type=${type}` : ''}`,
   );
+
+/** GET /in-app/communications/announcements: published to everyone the signed-in account belongs to. */
+export const getInAppAnnouncements = () =>
+  api.get<InAppCommunication[]>('/in-app/communications/announcements');
 
 /** GET /in-app/communications/summary */
 export const getInAppSummary = () =>

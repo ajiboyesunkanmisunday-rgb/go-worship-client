@@ -11,6 +11,8 @@ import {
 } from '@/lib/api/auth';
 import { useCommunications } from '@/components/shared/communications-provider';
 import { cn } from '@/lib/utils';
+import { AnnouncementsButton } from '@/components/shared/announcements-button';
+import { NotificationLink } from '@/components/shared/notification-link';
 
 type Tab = 'all' | 'unread';
 
@@ -109,7 +111,7 @@ export default function MinistryNotificationsPage() {
       </div>
 
       <div className="rounded-[14px] bg-white p-6">
-        <div className="mb-4 flex items-center justify-between gap-3">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex gap-1 rounded-[8px] border border-[#e5e5e5] p-0.5">
             {(['all', 'unread'] as Tab[]).map((t) => (
               <button
@@ -127,17 +129,20 @@ export default function MinistryNotificationsPage() {
               </button>
             ))}
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              setLoading(true);
-              load();
-            }}
-            className="flex items-center gap-1.5 rounded-[8px] border border-[#e5e5e5] px-3 py-1.5 text-[13px] text-brand-gray-500 hover:text-black"
-          >
-            <RefreshCw className="size-3.5" />
-            Refresh
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <AnnouncementsButton />
+            <button
+              type="button"
+              onClick={() => {
+                setLoading(true);
+                load();
+              }}
+              className="flex items-center gap-1.5 rounded-[8px] border border-[#e5e5e5] px-3 py-1.5 text-[13px] text-brand-gray-500 hover:text-black"
+            >
+              <RefreshCw className="size-3.5" />
+              Refresh
+            </button>
+          </div>
         </div>
 
         {error && (
@@ -175,6 +180,7 @@ export default function MinistryNotificationsPage() {
                   <p className="mt-1 text-[11px] text-brand-gray-400">
                     {item.senderDisplayName} · {formatDate(item.createdAt)}
                   </p>
+                  <NotificationLink url={item.actionUrl} />
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-1">
                   <span

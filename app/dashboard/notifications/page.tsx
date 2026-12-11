@@ -1,6 +1,8 @@
 'use client';
 
 import { cn } from '@/lib/utils';
+import { AnnouncementsButton } from '@/components/shared/announcements-button';
+import { NotificationLink } from '@/components/shared/notification-link';
 import {
   archiveInAppReceipt,
   getInAppInbox,
@@ -110,6 +112,7 @@ export default function NotificationsPage() {
             )}
           </div>
         </div>
+        <AnnouncementsButton />
         <div className="flex items-center gap-2 rounded-[8px] border border-[#e8e8e8] bg-white px-3 py-2">
           <span className="text-[12px] text-brand-gray-500">Event notifications</span>
           {notifPref ? (
@@ -218,16 +221,7 @@ export default function NotificationsPage() {
                 <span className="text-[11px] text-brand-gray-400">
                   {item.senderDisplayName} · {formatDate(item.createdAt)}
                 </span>
-                {item.actionUrl && (
-                  <a
-                    href={item.actionUrl}
-                    className="text-[11px] text-brand-blue underline"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    Open
-                  </a>
-                )}
+                <NotificationLink url={item.actionUrl} />
               </div>
             </div>
 
