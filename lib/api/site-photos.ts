@@ -20,8 +20,8 @@ export function templatePhotos(content: unknown): TemplatePhotos {
   return { hero: photo(images.hero), detail: photo(images.detail) };
 }
 
-/** The first photo the account has uploaded for one of these places. */
-function uploaded(brand: unknown, categories: string[]): string | undefined {
+/** The first image the account has uploaded for one of these places. */
+export function uploadedImage(brand: unknown, categories: string[]): string | undefined {
   const assets = object(brand).assets;
   if (!Array.isArray(assets)) return undefined;
   for (const category of categories) {
@@ -47,8 +47,8 @@ export function sitePhotos(site: unknown, inline = false): SitePhotos {
   const brand = object(site).brand;
 
   return {
-    hero: uploaded(brand, ['OG_IMAGE', 'LOGIN_BACKGROUND']) ?? linked('hero'),
+    hero: uploadedImage(brand, ['OG_IMAGE', 'LOGIN_BACKGROUND']) ?? linked('hero'),
     detail: linked('detail'),
-    signIn: uploaded(brand, ['LOGIN_BACKGROUND', 'OG_IMAGE']) ?? linked('hero'),
+    signIn: uploadedImage(brand, ['LOGIN_BACKGROUND', 'OG_IMAGE']) ?? linked('hero'),
   };
 }

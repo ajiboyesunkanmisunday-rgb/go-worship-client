@@ -8,11 +8,14 @@ import {
   type TemplateDesign,
   type TemplateText,
 } from './template-design';
-import { sitePhotos, type SitePhotos } from './site-photos';
+import { sitePhotos, uploadedImage, type SitePhotos } from './site-photos';
 
 export type SiteBranding = {
   logoUrl?: string;
   faviconUrl?: string;
+  /** What the browser tab is called on this address. */
+  pageTitle?: string;
+  description?: string;
   primaryColor?: string;
   secondaryColor?: string;
   accentColor?: string;
@@ -197,7 +200,9 @@ export function siteContextFrom(json: R, { inlinePhotos = false } = {}): SiteCon
     subscriptionAccess,
     branding: {
       logoUrl: str(raw.logoUrl ?? raw.logo),
-      faviconUrl: str(raw.faviconUrl ?? raw.favicon),
+      faviconUrl: uploadedImage(raw, ['FAVICON']),
+      pageTitle: str(raw.windowTitle) ?? str(raw.title) ?? orgName,
+      description: str(raw.description),
       primaryColor: str(raw.primaryColor ?? raw.primary),
       secondaryColor: str(raw.secondaryColor ?? raw.secondary),
       accentColor: str(raw.accentColor ?? raw.accent),

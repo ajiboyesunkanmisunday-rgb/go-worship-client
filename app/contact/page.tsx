@@ -7,7 +7,7 @@ import { SiteFooter } from '@/components/landing/site-footer';
 import { ContactForm } from './contact-form';
 
 export const metadata = {
-  title: 'Contact — Go Worship',
+  title: 'Contact',
 };
 
 export default async function ContactPage() {

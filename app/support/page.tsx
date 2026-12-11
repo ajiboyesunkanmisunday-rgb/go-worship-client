@@ -5,7 +5,7 @@ import { PublishedPage } from '@/components/shared/published-page';
 import { RequestSiteFooter } from '@/components/landing/request-site-footer';
 
 export const metadata = {
-  title: 'Support — GoWorship',
+  title: 'Support',
 };
 
 export default function SupportPage() {

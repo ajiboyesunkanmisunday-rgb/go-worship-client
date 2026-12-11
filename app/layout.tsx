@@ -9,10 +9,16 @@ import { RefreshOnSiteChange } from '@/components/shared/refresh-on-site-change'
 import { fetchRequestBranding } from '@/lib/api/bootstrap';
 import { brandColourVars } from '@/lib/api/template-design';
 
-export const metadata: Metadata = {
-  title: 'GoWorship',
-  description: 'GoWorship',
-};
+/** The tab title and icon belong to whichever church owns the address. */
+export async function generateMetadata(): Promise<Metadata> {
+  const branding = await fetchRequestBranding();
+  const name = branding?.pageTitle ?? 'Go Worship';
+  return {
+    title: { default: name, template: `%s — ${name}` },
+    description: branding?.description ?? name,
+    icons: { icon: branding?.faviconUrl ?? '/icon.svg' },
+  };
+}
 
 type Props = Readonly<{
   children: ReactNode;

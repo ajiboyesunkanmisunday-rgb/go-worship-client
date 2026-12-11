@@ -6,7 +6,7 @@ import { PublicPageShell } from '@/components/church/public-page-shell';
 import { fetchSiteContext } from '@/lib/api/bootstrap';
 import { resolveUpstreamFromHeaders } from '@/lib/api/server';
 
-export const metadata = { title: 'Visit as a guest — Go Worship' };
+export const metadata = { title: 'Visit as a guest' };
 
 const PLACES = [
   { href: '/sermons', label: 'Sermons', summary: 'Watch or listen to published messages.', icon: CirclePlay },

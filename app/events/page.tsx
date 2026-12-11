@@ -1,7 +1,7 @@
 import { PublicPageShell } from '@/components/church/public-page-shell';
 import { PublicEvents } from '@/components/church/public-events';
 
-export const metadata = { title: 'Events — Go Worship' };
+export const metadata = { title: 'Events' };
 
 export default function PublicEventsPage() {
   return (

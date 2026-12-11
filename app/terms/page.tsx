@@ -4,7 +4,7 @@ import { PublishedPage } from '@/components/shared/published-page';
 import { RequestSiteFooter } from '@/components/landing/request-site-footer';
 
 export const metadata = {
-  title: 'Terms and Conditions — GoWorship',
+  title: 'Terms and Conditions',
 };
 
 export default function TermsPage() {
