@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { StepUpMfaDialog, isStepUpChallenge, type StepUpMfaChallengeResponse } from '@/components/shared/step-up-mfa-dialog';
 import { UnavailableNotice, isUnavailableError } from '@/components/shared/unavailable-notice';
 import {
+  getEventRegistration,
   getVisitorFollowUpOptions,
   getVisitorFollowUps,
   saveVisitorFollowUp,
@@ -93,6 +94,24 @@ export default function VisitorFollowUpsPage() {
     getVisitorFollowUpOptions()
       .then((value) => setOptions({ events: value?.events ?? [], staff: value?.staff ?? [] }))
       .catch(() => setOptions({ events: [], staff: [] }));
+  }, []);
+
+  // "Plan follow-up" on an event registration opens the form filled in for that person.
+  useEffect(() => {
+    const query = new URLSearchParams(window.location.search);
+    const registrationId = query.get('registration');
+    if (!registrationId) return;
+    getEventRegistration(registrationId)
+      .then((person) =>
+        setForm({
+          ...EMPTY,
+          visitorName: person.fullName ?? '',
+          visitorEmail: person.email ?? '',
+          visitorPhone: person.phone ?? '',
+          eventId: query.get('event') ?? '',
+        })
+      )
+      .catch(() => toast.error('Could not load the registration.'));
   }, []);
 
   const setField = <K extends keyof FormState>(key: K, value: FormState[K]) =>

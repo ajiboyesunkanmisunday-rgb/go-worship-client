@@ -116,11 +116,28 @@ export type CreateEventPayload = {
   description?: string;
   location?: string;
   startAt?: string;
-  endAt?: string;
+  endAt?: string | null;
   registrationRequired?: boolean;
-  maxCapacity?: number;
+  maxCapacity?: number | null;
   status?: EventStatus;
   reminderHours?: number;
+  campus?: { id: string } | null;
+};
+
+/** One event as the API returns it. */
+export type EventRecord = {
+  id: string;
+  name?: string;
+  description?: string;
+  location?: string;
+  startAt?: string;
+  endAt?: string;
+  eventType?: EventType;
+  status?: EventStatus;
+  registrationRequired?: boolean;
+  maxCapacity?: number;
+  reminderHours?: number;
+  campus?: { id: string; name?: string };
 };
 
 /** POST /tenant/events */
@@ -134,9 +151,13 @@ export async function getTenantEvents(): Promise<TenantEvent[]> {
   return findTableRows(data, 'event').map(mapEvent).filter((e) => e.name);
 }
 
-/** PUT /tenant/events/{eventId} */
-export const updateTenantEvent = (eventId: string, payload: Partial<CreateEventPayload>) =>
-  api.put<TenantEvent>(`/tenant/events/${encodeURIComponent(eventId)}`, payload);
+/** PUT /tenant/events/{eventId}. Replaces the whole event. */
+export const updateTenantEvent = (eventId: string, payload: CreateEventPayload) =>
+  api.put<unknown>(`/tenant/events/${encodeURIComponent(eventId)}`, payload);
+
+/** GET /tenant/events/{eventId}, with every stored field. */
+export const getTenantEventRecord = (eventId: string) =>
+  api.get<EventRecord>(`/tenant/events/${encodeURIComponent(eventId)}`);
 
 /** PATCH /tenant/events/{eventId}/publish */
 export const publishTenantEvent = (eventId: string) =>

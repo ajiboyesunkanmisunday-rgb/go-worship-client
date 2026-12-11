@@ -1,5 +1,6 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { useStepUp } from '@/components/ministry/use-step-up';
 import { LoadError } from '@/components/shared/load-error';
 import { TableCard } from '@/components/shared/table-card';
@@ -13,7 +14,6 @@ import {
   publishTenantEvent,
   unpublishTenantEvent,
   archiveTenantEvent,
-  updateTenantEvent,
   recordEventAttendance,
   getEventAttendance,
   getEventRegistrations,
@@ -22,7 +22,6 @@ import {
   type EventRecurrenceFrequency,
   type TenantEvent,
   type EventRegistration,
-  type CreateEventPayload,
 } from '@/lib/api/tenant';
 import { useCallback, useEffect, useState, useRef } from 'react';
 import { toast } from 'sonner';
@@ -50,7 +49,6 @@ const STATUS_COLORS: Record<string, string> = {
 type EventModal =
   | { type: 'attendance'; event: TenantEvent }
   | { type: 'registrations'; event: TenantEvent }
-  | { type: 'edit'; event: TenantEvent }
   | { type: 'detail'; event: TenantEvent };
 
 function isUpcoming(event: TenantEvent): boolean {
@@ -250,11 +248,9 @@ function AttendancePanel({ eventId }: { eventId: string }) {
 export default function MinistryEventsPage() {
   const [events, setEvents] = useState<TenantEvent[] | null>(null);
   const [eventsFailed, setEventsFailed] = useState(false);
+  const router = useRouter();
   const { runWithStepUp, stepUpDialog } = useStepUp();
   const [modal, setModal] = useState<EventModal | null>(null);
-  type EditFormState = { name?: string; location?: string; eventDate?: string; eventTime?: string };
-  const [editForm, setEditForm] = useState<EditFormState>({});
-  const [editSaving, setEditSaving] = useState(false);
   const [detailEventData, setDetailEventData] = useState<TenantEvent | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [repeatEvent, setRepeatEvent] = useState<TenantEvent | null>(null);
@@ -286,8 +282,7 @@ export default function MinistryEventsPage() {
   }
 
   function openEdit(event: TenantEvent) {
-    setEditForm({ name: event.name, location: event.location, eventDate: event.eventDate, eventTime: event.eventTime });
-    setModal({ type: 'edit', event });
+    router.push(`/ministry/events/edit/${encodeURIComponent(event.id)}`);
   }
 
   function openDetail(event: TenantEvent) {
@@ -298,31 +293,6 @@ export default function MinistryEventsPage() {
       .then((fresh) => { if (fresh) setDetailEventData(fresh); })
       .catch(() => toast.error('Could not load event detail.'))
       .finally(() => setDetailLoading(false));
-  }
-
-  async function handleSaveEdit() {
-    if (modal?.type !== 'edit') return;
-    setEditSaving(true);
-    try {
-      const { eventDate, eventTime, ...rest } = editForm;
-      const startAt = eventDate
-        ? new Date(`${eventDate}T${eventTime || '00:00'}`).toISOString()
-        : undefined;
-      const payload: Partial<CreateEventPayload> = { ...rest, ...(startAt ? { startAt } : {}) };
-      const eventId = modal.event.id;
-      await runWithStepUp(
-        () => updateTenantEvent(eventId, payload),
-        () => {
-          toast.success('Event updated.');
-          setModal(null);
-          loadEvents();
-        }
-      );
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Could not update event.');
-    } finally {
-      setEditSaving(false);
-    }
   }
 
   function openRepeat(event: TenantEvent) {
@@ -474,38 +444,6 @@ export default function MinistryEventsPage() {
           </tbody>
         </table>
       </TableCard>
-
-      {/* Edit Event Modal */}
-      <Dialog.Root open={modal?.type === 'edit'} onOpenChange={(v) => { if (!v) setModal(null); }}>
-        <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40" />
-          <Dialog.Content className="fixed top-1/2 left-1/2 z-50 w-[94%] max-w-[500px] max-h-[90vh] overflow-y-auto -translate-x-1/2 -translate-y-1/2 rounded-[16px] bg-white p-7">
-            <div className="flex items-center justify-between mb-5">
-              <Dialog.Title className="text-[18px] font-bold">Edit Event</Dialog.Title>
-              <Dialog.Close className="flex size-8 items-center justify-center rounded-full border border-[#ddd]"><X className="size-4" /></Dialog.Close>
-            </div>
-            <div className="flex flex-col gap-4">
-              {(['name', 'location', 'eventDate', 'eventTime'] as const).map((field) => (
-                <div key={field} className="flex flex-col gap-1.5">
-                  <label className="text-[13px] font-medium capitalize">{field.replace(/([A-Z])/g, ' $1')}</label>
-                  <input
-                    value={String(editForm[field] ?? '')}
-                    onChange={(e) => setEditForm((p) => ({ ...p, [field]: e.target.value }))}
-                    type={field === 'eventDate' ? 'date' : field === 'eventTime' ? 'time' : 'text'}
-                    className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
-                  />
-                </div>
-              ))}
-              <div className="flex items-center justify-end gap-3 pt-2">
-                <Dialog.Close className="text-[13px] text-brand-gray-500 hover:opacity-70">Cancel</Dialog.Close>
-                <button type="button" disabled={editSaving} onClick={() => void handleSaveEdit()} className="h-[40px] rounded-[8px] bg-brand-blue px-5 text-[13px] font-medium text-white disabled:opacity-50">
-                  {editSaving ? 'Saving…' : 'Save Changes'}
-                </button>
-              </div>
-            </div>
-          </Dialog.Content>
-        </Dialog.Portal>
-      </Dialog.Root>
 
       {/* Event Detail Modal */}
       <Dialog.Root open={modal?.type === 'detail'} onOpenChange={(v) => { if (!v) { setModal(null); setDetailEventData(null); } }}>

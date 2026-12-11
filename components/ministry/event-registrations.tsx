@@ -1,6 +1,7 @@
 'use client';
 
 import { Fragment, useCallback, useState } from 'react';
+import Link from 'next/link';
 import { toast } from 'sonner';
 import { useStepUp } from '@/components/ministry/use-step-up';
 import { ConfirmModal } from '@/components/shared/confirm-modal';
@@ -98,6 +99,14 @@ export function EventRegistrations({ eventId }: { eventId: string }) {
                       >
                         Check in
                       </button>
+                    )}
+                    {r.id && (
+                      <Link
+                        href={`/ministry/visitor-follow-ups?event=${encodeURIComponent(eventId)}&registration=${encodeURIComponent(r.id)}`}
+                        className="mr-3 text-[11px] font-medium text-brand-blue hover:underline"
+                      >
+                        Plan follow-up
+                      </Link>
                     )}
                     {r.id && r.status !== 'CANCELLED' && r.status !== 'CANCELED' && (
                       <button
