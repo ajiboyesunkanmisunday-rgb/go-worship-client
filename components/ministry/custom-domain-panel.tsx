@@ -118,7 +118,7 @@ export function CustomDomainPanel() {
               {current.data.domain || 'Not configured'}
             </p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             {status && (
               <span className={cn('rounded-full px-3 py-1 text-[12px] font-semibold', statusColor(status))}>
                 {status.replace(/_/g, ' ')}

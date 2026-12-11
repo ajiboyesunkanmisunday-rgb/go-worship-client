@@ -38,3 +38,10 @@ test('fields are large enough that iOS does not zoom in on them', () => {
 test('a two-factor method and its buttons wrap on a narrow screen', () => {
   assert.match(read('components/shared/mfa-manager.tsx'), /'flex flex-wrap items-center gap-3 rounded-\[12px\] border p-4/);
 });
+
+test('two-column forms give their phone column a width limit', () => {
+  for (const page of ['checkout-links', 'visitor-follow-ups', 'notification-campaigns']) {
+    const source = read(`app/ministry/(portal)/${page}/page.tsx`);
+    assert.match(source, /<(form|fieldset)[^\n]*grid-cols-1 [^\n]*md:grid-cols-2/, page);
+  }
+});

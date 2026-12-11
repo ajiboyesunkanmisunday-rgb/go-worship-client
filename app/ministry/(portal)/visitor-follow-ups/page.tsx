@@ -187,7 +187,7 @@ export default function VisitorFollowUpsPage() {
                 </button>
               )}
             </div>
-            <fieldset disabled={busy} className="grid gap-4 md:grid-cols-2">
+            <fieldset disabled={busy} className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2">
               <label className={LABEL}>
                 Name
                 <input required maxLength={150} value={form.visitorName} onChange={(e) => setField('visitorName', e.target.value)} className={FIELD} />

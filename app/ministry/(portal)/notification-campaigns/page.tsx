@@ -130,7 +130,7 @@ export default function NotificationCampaignsPage() {
       </div>
 
       <div className="rounded-[14px] bg-white p-6">
-        <form onSubmit={(e) => void handleCreate(e)} className="grid gap-4 md:grid-cols-2">
+        <form onSubmit={(e) => void handleCreate(e)} className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <label className="flex flex-col gap-1.5 text-[12px] font-medium text-[#333]">
             Name
             <input

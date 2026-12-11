@@ -72,7 +72,7 @@ export default function MinistryMembersPage() {
         <div className="rounded-[14px] bg-white p-6">
           <p className="text-[16px] font-bold">Member Distribution</p>
           <p className="mt-0.5 text-[13px] text-brand-gray-500">Active vs inactive breakdown</p>
-          <div className="mt-4 flex items-center gap-6">
+          <div className="mt-4 flex flex-wrap items-center gap-6">
             <div className="h-[160px] w-[160px] shrink-0">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>

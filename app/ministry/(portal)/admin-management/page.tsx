@@ -134,25 +134,25 @@ export default function MinistryAdminManagementPage() {
       <div className="rounded-[14px] bg-white p-6">
         <p className="text-[16px] font-bold mb-4">Role &amp; Permission Lookup</p>
         <div className="flex flex-wrap gap-4">
-          <div className="flex items-center gap-2">
+          <div className="flex w-full items-center gap-2 sm:w-auto">
             <input
-              className="h-[36px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue w-[200px]"
+              className="h-[36px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue min-w-0 flex-1 sm:w-[200px] sm:flex-none"
               placeholder="Lookup role by code…"
               value={roleCodeSearch}
               onChange={(e) => setRoleCodeSearch(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') void handleRoleCodeSearch(); }}
             />
-            <button type="button" onClick={() => void handleRoleCodeSearch()} className="h-[36px] rounded-[8px] bg-brand-blue px-3 text-[12px] font-medium text-white hover:opacity-90">Search Role</button>
+            <button type="button" onClick={() => void handleRoleCodeSearch()} className="h-[36px] shrink-0 rounded-[8px] bg-brand-blue px-3 text-[12px] font-medium text-white hover:opacity-90">Search Role</button>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex w-full items-center gap-2 sm:w-auto">
             <input
-              className="h-[36px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue w-[200px]"
+              className="h-[36px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue min-w-0 flex-1 sm:w-[200px] sm:flex-none"
               placeholder="Lookup permission by code…"
               value={permCodeSearch}
               onChange={(e) => setPermCodeSearch(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') void handlePermSearch(); }}
             />
-            <button type="button" onClick={() => void handlePermSearch()} className="h-[36px] rounded-[8px] bg-brand-blue px-3 text-[12px] font-medium text-white hover:opacity-90">Search Perm</button>
+            <button type="button" onClick={() => void handlePermSearch()} className="h-[36px] shrink-0 rounded-[8px] bg-brand-blue px-3 text-[12px] font-medium text-white hover:opacity-90">Search Perm</button>
           </div>
         </div>
         {permDetail && (

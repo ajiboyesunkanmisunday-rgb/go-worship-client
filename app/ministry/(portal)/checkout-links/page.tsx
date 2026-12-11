@@ -124,7 +124,7 @@ export default function CheckoutLinksPage() {
       {loading && <p className="text-[13px] text-brand-gray-400">Loading…</p>}
 
       {!loading && !unavailable && !loadError && (
-        <form onSubmit={(e) => void handleSubmit(e)} aria-busy={busy} className="grid gap-4 rounded-[14px] bg-white p-6 md:grid-cols-2">
+        <form onSubmit={(e) => void handleSubmit(e)} aria-busy={busy} className="grid grid-cols-1 gap-4 rounded-[14px] bg-white p-6 md:grid-cols-2">
           <label className="flex flex-col gap-1.5 text-[12px] font-medium text-[#333]">
             Campus
             <select name="campusId" required defaultValue="" className={FIELD}>
