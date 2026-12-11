@@ -15,6 +15,7 @@ test('keeps a template page that has content', () => {
 
 test('points sign-in and registration at the pages that handle them', () => {
   assert.deepEqual(routes([link('/login'), link('/register/church')]), ['/auth/login', '/auth/signup']);
+  assert.deepEqual(routes([link('/register/tenant')]), ['/auth/register-church']);
 });
 
 test('keeps web addresses and ignores entries without a label', () => {

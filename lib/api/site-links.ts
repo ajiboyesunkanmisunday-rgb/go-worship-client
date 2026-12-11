@@ -17,6 +17,7 @@ const PAGES = new Set([
 
 function ownRoute(route: string): string {
   if (route === '/login') return '/auth/login';
+  if (route.startsWith('/register/tenant')) return '/auth/register-church';
   if (route.startsWith('/register')) return '/auth/signup';
   return route;
 }

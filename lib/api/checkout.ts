@@ -3,6 +3,8 @@
  *
  * Backend:
  *   GET /public/checkout/config
+ *   GET /public/checkout/links/{token}
+ *   POST /public/checkout/donations
  *   GET /public/checkout/sessions/{checkoutToken}/status
  */
 
@@ -48,6 +50,42 @@ export type CheckoutSessionResponse = {
   issuedAt?: string;
   expiresAt?: string;
 };
+
+/* -------- Giving through a church's payment link -------- */
+
+export type PaymentLink = {
+  campusId?: string;
+  fundId?: string;
+  allowedCurrency?: string;
+  status?: 'ACTIVE' | 'REVOKED' | 'EXPIRED';
+};
+
+/** GET /public/checkout/links/{token} */
+export const getPaymentLink = (token: string) =>
+  api.get<PaymentLink>(`/public/checkout/links/${encodeURIComponent(token)}`);
+
+export type LinkGift = {
+  checkoutLinkToken: string;
+  campusId: string;
+  fundId: string;
+  currency: string;
+  amount: number;
+  donorName: string;
+  donorEmail: string;
+  integrationType: IntegrationType;
+  redirectPreference: RedirectPreference;
+};
+
+/** POST /public/checkout/donations. The same idempotency key never charges twice. */
+export const createLinkDonation = (gift: LinkGift & { idempotencyKey: string }) =>
+  api.post<CheckoutSessionResponse>('/public/checkout/donations', gift);
+
+/** POST /public/checkout/donations/{reference}/token */
+export const submitDonationToken = (paymentReference: string, paymentToken: string) =>
+  api.post<CheckoutSessionResponse>(
+    `/public/checkout/donations/${encodeURIComponent(paymentReference)}/token`,
+    { paymentToken }
+  );
 
 /* -------- Gateway helpers -------- */
 
