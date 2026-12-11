@@ -44,6 +44,7 @@ import { FloatingChatDock } from '@/components/shared/floating-chat-dock';
 import { WrongAccountNotice } from '@/components/shared/wrong-account-notice';
 import { getSessionRoles } from '@/lib/api/auth';
 import { isChurchOrMemberOnly } from '@/lib/church-access';
+import { currentHref } from '@/lib/current-page';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, useEffect } from 'react';
@@ -118,6 +119,8 @@ function NavContent({
   toggle: (label: string) => void;
   onLinkClick?: () => void;
 }) {
+  const selected = selectedHref(pathname);
+
   return (
     <nav className="flex flex-1 flex-col overflow-y-auto pb-4">
       {NAV_GROUPS.map((group) => {
@@ -138,7 +141,7 @@ function NavContent({
             </button>
             {isOpen &&
               group.items.map((item) => {
-                const isActive = pathname === item.href || pathname.startsWith(item.href + '/');
+                const isActive = item.href === selected;
                 return (
                   <Link
                     key={item.href}
@@ -163,11 +166,13 @@ function NavContent({
   );
 }
 
+function selectedHref(pathname: string) {
+  return currentHref(pathname, NAV_GROUPS.flatMap((g) => g.items.map((item) => item.href)));
+}
+
 function groupForPath(pathname: string): string {
-  return (
-    NAV_GROUPS.find((g) => g.items.some((item) => pathname.startsWith(item.href)))?.label ??
-    NAV_GROUPS[0].label
-  );
+  const selected = selectedHref(pathname);
+  return NAV_GROUPS.find((g) => g.items.some((item) => item.href === selected))?.label ?? NAV_GROUPS[0].label;
 }
 
 function oneOpen(active: string): Record<string, boolean> {
@@ -309,7 +314,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
         <MobileDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
         <div className="flex min-w-0 flex-1 flex-col">
           <Topbar onMenuClick={() => setDrawerOpen(true)} />
-          <main className="flex-1 rounded-tl-[16px] bg-[#f6f8fc] p-4 lg:p-6">
+          <main className="flex-1 rounded-tl-[16px] bg-[#f6f8fc] p-4 pb-24 lg:p-6 lg:pb-24">
             <NoAccessNotice />
             {children}
           </main>

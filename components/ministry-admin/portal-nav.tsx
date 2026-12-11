@@ -6,12 +6,14 @@ import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import { RoleSwitcher } from '@/components/shared/role-switcher';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { currentHref } from '@/lib/current-page';
 import { cn } from '@/lib/utils';
 
 export type NavItem = { href: string; label: string; icon: LucideIcon };
 
 export function NavLinks({ items, onNavigate }: { items: NavItem[]; onNavigate?: () => void }) {
   const pathname = usePathname();
+  const selected = currentHref(pathname, items.map((item) => item.href));
 
   return (
     <nav className="flex flex-1 flex-col gap-1">
@@ -20,10 +22,10 @@ export function NavLinks({ items, onNavigate }: { items: NavItem[]; onNavigate?:
           key={item.href}
           href={item.href}
           onClick={onNavigate}
-          aria-current={pathname.startsWith(item.href) ? 'page' : undefined}
+          aria-current={item.href === selected ? 'page' : undefined}
           className={cn(
             'flex h-[44px] shrink-0 items-center gap-3 rounded-[6px] px-3 text-[13px] no-underline transition-colors',
-            pathname.startsWith(item.href)
+            item.href === selected
               ? 'bg-brand-blue font-medium text-white'
               : 'text-[#343434] hover:bg-brand-blue/5'
           )}

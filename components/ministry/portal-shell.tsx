@@ -46,6 +46,7 @@ import { useState, useEffect } from 'react';
 import { getTenantBranding } from '@/lib/api/tenant';
 import { getSessionRoles } from '@/lib/api/auth';
 import { isChurchStaff, isMemberOnly, staffMayOpen, staffPages } from '@/lib/church-access';
+import { currentHref } from '@/lib/current-page';
 import { UnavailableNotice } from '@/components/shared/unavailable-notice';
 import { STAFF_ITEMS } from '@/components/ministry/staff-nav';
 import { WrongAccountNotice } from '@/components/shared/wrong-account-notice';
@@ -129,29 +130,45 @@ function navGroups(roles: string[] | null): NavGroup[] {
   return [{ number: '01', label: 'STAFF', items: STAFF_ITEMS.filter((item) => allowed.includes(item.href)) }];
 }
 
+function selectedHref(groups: NavGroup[], pathname: string) {
+  return currentHref(pathname, groups.flatMap((g) => g.items.map((item) => item.href)));
+}
+
+/** One menu section is open at a time, starting with the current page's. */
+function useOpenSection(groups: NavGroup[], pathname: string) {
+  const selected = selectedHref(groups, pathname);
+  const current = groups.findIndex((g) => g.items.some((item) => item.href === selected));
+  const [openSection, setOpenSection] = useState<number | null>(Math.max(current, 0));
+  const toggle = (idx: number) => setOpenSection((open) => (open === idx ? null : idx));
+  return { openSection, toggle };
+}
+
 function NavContent({
   groups,
   pathname,
-  openGroups,
+  openSection,
   toggle,
   onLinkClick,
 }: {
   groups: NavGroup[];
   pathname: string;
-  openGroups: Record<number, boolean>;
+  openSection: number | null;
   toggle: (idx: number) => void;
   onLinkClick?: () => void;
 }) {
+  const selected = selectedHref(groups, pathname);
+
   return (
     <nav className="flex flex-1 flex-col overflow-y-auto pb-4">
       {groups.map((group, idx) => {
-        const isOpen = !!openGroups[idx];
-        const hasActive = group.items.some((item) => pathname.startsWith(item.href));
+        const isOpen = openSection === idx;
+        const hasActive = group.items.some((item) => item.href === selected);
         return (
           <div key={group.number}>
             <button
               type="button"
               onClick={() => toggle(idx)}
+              aria-expanded={isOpen}
               className={cn(
                 'flex w-full items-center justify-between px-4 py-2.5 text-left transition-colors',
                 hasActive ? 'text-[#333]' : 'text-[#999] hover:text-[#555]'
@@ -169,12 +186,13 @@ function NavContent({
             {isOpen && (
               <div className="flex flex-col pb-1">
                 {group.items.map((item) => {
-                  const isActive = pathname.startsWith(item.href);
+                  const isActive = item.href === selected;
                   return (
                     <Link
                       key={item.href}
                       href={item.href}
                       onClick={onLinkClick}
+                      aria-current={isActive ? 'page' : undefined}
                       className={cn(
                         'flex h-[38px] items-center gap-2.5 pl-7 pr-4 text-[12px] no-underline transition-colors',
                         isActive
@@ -198,21 +216,14 @@ function NavContent({
 
 function Sidebar({ groups }: { groups: NavGroup[] }) {
   const pathname = usePathname();
-  const activeGroupIndex = groups.findIndex((g) =>
-    g.items.some((item) => pathname.startsWith(item.href))
-  );
-  const [openGroups, setOpenGroups] = useState<Record<number, boolean>>(
-    activeGroupIndex >= 0 ? { [activeGroupIndex]: true } : { 0: true }
-  );
-  const toggle = (idx: number) =>
-    setOpenGroups((prev) => ({ ...prev, [idx]: !prev[idx] }));
+  const { openSection, toggle } = useOpenSection(groups, pathname);
 
   return (
     <aside className="sticky top-0 hidden h-screen w-[220px] shrink-0 flex-col border-r border-[#ededed] bg-white lg:flex">
       <div className="px-4 py-4">
         <RoleSwitcher />
       </div>
-      <NavContent groups={groups} pathname={pathname} openGroups={openGroups} toggle={toggle} />
+      <NavContent groups={groups} pathname={pathname} openSection={openSection} toggle={toggle} />
       <div className="border-t border-[#ededed] p-4">
         <NeedHelpPill />
       </div>
@@ -222,14 +233,7 @@ function Sidebar({ groups }: { groups: NavGroup[] }) {
 
 function MobileDrawer({ groups, open, onClose }: { groups: NavGroup[]; open: boolean; onClose: () => void }) {
   const pathname = usePathname();
-  const activeGroupIndex = groups.findIndex((g) =>
-    g.items.some((item) => pathname.startsWith(item.href))
-  );
-  const [openGroups, setOpenGroups] = useState<Record<number, boolean>>(
-    activeGroupIndex >= 0 ? { [activeGroupIndex]: true } : { 0: true }
-  );
-  const toggle = (idx: number) =>
-    setOpenGroups((prev) => ({ ...prev, [idx]: !prev[idx] }));
+  const { openSection, toggle } = useOpenSection(groups, pathname);
 
   if (!open) return null;
 
@@ -252,7 +256,7 @@ function MobileDrawer({ groups, open, onClose }: { groups: NavGroup[]; open: boo
             <X className="size-4" />
           </button>
         </div>
-        <NavContent groups={groups} pathname={pathname} openGroups={openGroups} toggle={toggle} onLinkClick={onClose} />
+        <NavContent groups={groups} pathname={pathname} openSection={openSection} toggle={toggle} onLinkClick={onClose} />
         <div className="border-t border-[#ededed] p-4">
           <NeedHelpPill />
         </div>
@@ -337,7 +341,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
         <MobileDrawer key={`drawer-${menuKey}`} groups={groups} open={drawerOpen} onClose={() => setDrawerOpen(false)} />
         <div className="flex min-w-0 flex-1 flex-col">
           <Topbar staff={staff} onMenuClick={() => setDrawerOpen(true)} />
-          <main className="flex-1 bg-[#fbfcff] p-4 lg:p-6">
+          <main className="flex-1 bg-[#fbfcff] p-4 pb-24 lg:p-6 lg:pb-24">
             {refused ? (
               <UnavailableNotice title="This page is for church administrators">
                 Your staff account does not include it.{' '}
