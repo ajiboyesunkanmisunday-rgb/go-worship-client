@@ -15,7 +15,7 @@ export function ActionButton({ mode, className, ...props }: Props) {
       className={cn(
         'gap-1 text-[16px] font-semibold leading-[150%] tracking-[0%]',
         {
-          'bg-[#CDCDCD] hover:bg-[#CDCDCD]/90 text-white w-[71px] rounded-[7px]':
+          'border border-brand-blue/40 bg-white text-brand-blue hover:bg-brand-blue/5 rounded-[8px]':
             mode === 'view',
           'bg-brand-orange hover:bg-brand-orange/90 text-white rounded-[7px]':
             mode === 'edit',
@@ -26,8 +26,8 @@ export function ActionButton({ mode, className, ...props }: Props) {
     >
       <span>{mode === 'view' ? 'Edit' : 'Save Changes'}</span>
       <PencilIcon
-        color="white"
-        className={cn('size-[20px] shrink-0', {
+        color="currentColor"
+        className={cn('size-[18px] shrink-0', {
           hidden: mode === 'edit',
         })}
       />

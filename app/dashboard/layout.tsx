@@ -48,7 +48,7 @@ export default async function DashboardLayout({
           <IdleTimeout />
           <Header />
           <SidebarDesktop />
-          <div className="w-full px-6 pt-[110px] pb-10 lg:pl-[274px] lg:pt-[120px] max-w-[1440px] mx-auto">
+          <div className="w-full px-6 pt-[110px] pb-28 lg:pl-[274px] lg:pt-[120px] max-w-[1440px] mx-auto">
             {children}
           </div>
           <FloatingChatDock />
