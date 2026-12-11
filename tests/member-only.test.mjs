@@ -15,8 +15,8 @@ test('members, guests and unknown sessions see the member pages', () => {
   assert.equal(isStaffOnlyAccount([]), false);
 });
 
-test('giving and sermons explain this instead of failing to load', () => {
-  for (const section of ['givings', 'sermons']) {
+test('the member home, giving and sermons explain this instead of failing to load', () => {
+  for (const section of ['(home)', 'givings', 'sermons']) {
     const layout = readFileSync(`app/dashboard/${section}/layout.tsx`, 'utf8');
     assert.match(layout, /<MemberOnly /, section);
   }
