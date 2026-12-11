@@ -96,7 +96,7 @@ export default function NotificationsPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-center gap-3">
           <span className="flex size-10 items-center justify-center rounded-full bg-[#e7f7ee]">
             <Bell className="size-5 text-[#34a853]" />

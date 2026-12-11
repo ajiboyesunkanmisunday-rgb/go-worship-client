@@ -45,3 +45,11 @@ test('two-column forms give their phone column a width limit', () => {
     assert.match(source, /<(form|fieldset)[^\n]*grid-cols-1 [^\n]*md:grid-cols-2/, page);
   }
 });
+
+test('a long profile value wraps inside its column', () => {
+  assert.match(read('components/profile/profile-info-item.tsx'), /w-full break-words/);
+});
+
+test('the notifications heading and its switch wrap on a narrow screen', () => {
+  assert.match(read('app/dashboard/notifications/page.tsx'), /"flex flex-wrap items-start justify-between gap-4"/);
+});
