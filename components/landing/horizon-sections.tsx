@@ -51,7 +51,7 @@ export function HorizonHero({
           style={{
             background: [
               `linear-gradient(to bottom, ${veil(70)} 0%, transparent 24%)`,
-              `linear-gradient(to top, ${veil(96)} 0%, ${veil(72)} 42%, ${veil(8)} 78%)`,
+              `linear-gradient(to top, ${veil(96)} 0%, ${veil(82)} 52%, ${veil(8)} 82%)`,
               `linear-gradient(to right, ${veil(55)} 0%, transparent 65%)`,
             ].join(', '),
           }}
