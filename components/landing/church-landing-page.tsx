@@ -8,6 +8,8 @@ import { themeColours } from '@/lib/api/template-design';
 import type { SiteContext } from '@/lib/api/bootstrap';
 import { getPublicChurchEvents, type ChurchEvent } from '@/lib/api/church';
 import { cn } from '@/lib/utils';
+import { headerLinks } from '@/lib/header-links';
+import { PhoneMenu } from './phone-menu';
 import { SiteFooter } from './site-footer';
 import { designVars, TemplateFeatures, TemplateHero } from './template-sections';
 
@@ -140,6 +142,10 @@ export function ChurchLandingPage({ context }: { context: SiteContext }) {
                 Join us
               </Link>
             )}
+            <PhoneMenu
+              links={[...headerLinks(context.navigation ?? []), { href: '/auth/login', label: 'Sign in' }]}
+              className={scrolled ? 'text-[#111]' : 'text-white'}
+            />
           </div>
         </div>
       </nav>
@@ -155,7 +161,7 @@ export function ChurchLandingPage({ context }: { context: SiteContext }) {
             fullHeight
           />
           {text.features.length > 0 && (
-            <section className="bg-[#fafbff] px-6 py-24">
+            <section className="bg-[#fafbff] px-6 py-14 sm:py-24">
               <div className="mx-auto max-w-6xl">
                 <TemplateFeatures layout={design.layout} features={text.features} />
               </div>
@@ -188,7 +194,7 @@ export function ChurchLandingPage({ context }: { context: SiteContext }) {
               </div>
             )}
 
-            <h1 className="relative mx-auto max-w-4xl text-[48px] font-extrabold leading-tight tracking-tight text-white lg:text-[72px]">
+            <h1 className="relative mx-auto max-w-4xl text-[36px] font-extrabold leading-tight tracking-tight text-white sm:text-[48px] lg:text-[72px]">
               Welcome to<br />
               <span className="text-white/90">{orgName}</span>
             </h1>
@@ -231,7 +237,7 @@ export function ChurchLandingPage({ context }: { context: SiteContext }) {
 
       {/* Upcoming Events */}
       {events.length > 0 && (
-        <section className="bg-[#fafbff] px-6 py-24">
+        <section className="bg-[#fafbff] px-6 py-14 sm:py-24">
           <div className="mx-auto max-w-6xl">
             <div className="mb-12 text-center">
               <span
@@ -240,7 +246,7 @@ export function ChurchLandingPage({ context }: { context: SiteContext }) {
               >
                 What&apos;s Coming Up
               </span>
-              <h2 className="mt-4 text-[36px] font-extrabold text-[#111] lg:text-[44px]">
+              <h2 className="mt-4 text-[28px] font-extrabold text-[#111] sm:text-[36px] lg:text-[44px]">
                 Upcoming Events
               </h2>
               <p className="mt-3 text-[16px] text-[#666]">
@@ -308,7 +314,7 @@ export function ChurchLandingPage({ context }: { context: SiteContext }) {
       )}
 
       {/* Giving section */}
-      <section className="px-6 py-24">
+      <section className="px-6 py-14 sm:py-24">
         <div
           className="relative mx-auto max-w-4xl overflow-hidden rounded-3xl px-8 py-16 text-center lg:px-16"
           style={gradientStyle}
@@ -322,7 +328,7 @@ export function ChurchLandingPage({ context }: { context: SiteContext }) {
             <span className="inline-flex size-16 items-center justify-center rounded-full bg-white/20">
               <Heart className="size-8 text-white" />
             </span>
-            <h2 className="mt-5 text-[32px] font-extrabold text-white lg:text-[40px]">
+            <h2 className="mt-5 text-[26px] font-extrabold text-white sm:text-[32px] lg:text-[40px]">
               Give Online
             </h2>
             <p className="mt-4 text-[16px] text-white/80">

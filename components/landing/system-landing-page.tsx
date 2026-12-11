@@ -5,37 +5,28 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowRight, ChevronDown } from 'lucide-react';
 import { themeColours } from '@/lib/api/template-design';
-import type { SiteContext, SiteNavItem } from '@/lib/api/bootstrap';
+import type { SiteContext } from '@/lib/api/bootstrap';
+import { headerLinks, routeToHref } from '@/lib/header-links';
+import { PhoneMenu } from './phone-menu';
 import { cn } from '@/lib/utils';
 import { SiteFooter } from './site-footer';
 import { designVars, TemplateFeatures, TemplateHero } from './template-sections';
 
-function routeToHref(route: string): string {
-  if (route === '/login') return '/auth/login';
-  if (route.startsWith('/register')) return '/auth/signup';
-  return route;
-}
-
-function NavLinks({ items, scrolled }: { items: SiteNavItem[]; scrolled: boolean }) {
+function NavLinks({ links, scrolled }: { links: { href: string; label: string }[]; scrolled: boolean }) {
   return (
     <>
-      {items.map((item) => {
-        const href = routeToHref(item.route);
-        const isSignIn = item.label.toLowerCase().includes('sign') || item.label.toLowerCase() === 'login';
-        if (isSignIn) return null;
-        return (
-          <Link
-            key={item.route}
-            href={href}
-            className={cn(
-              'hidden text-[14px] font-medium transition-colors sm:block',
-              scrolled ? 'text-[#333] hover:text-[#111]' : 'text-white/80 hover:text-white'
-            )}
-          >
-            {item.label}
-          </Link>
-        );
-      })}
+      {links.map((link) => (
+        <Link
+          key={`${link.href} ${link.label}`}
+          href={link.href}
+          className={cn(
+            'hidden text-[14px] font-medium transition-colors sm:block',
+            scrolled ? 'text-[#333] hover:text-[#111]' : 'text-white/80 hover:text-white'
+          )}
+        >
+          {link.label}
+        </Link>
+      ))}
     </>
   );
 }
@@ -51,7 +42,7 @@ export function SystemLandingPage({ context }: { context: SiteContext }) {
   const tagline = context.branding?.tagline;
 
   const landing = context.platformLanding;
-  const nav = context.navigation ?? [];
+  const links = headerLinks(context.navigation ?? []);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 20);
@@ -131,8 +122,8 @@ export function SystemLandingPage({ context }: { context: SiteContext }) {
             </span>
           </div>
 
-          <div className="flex items-center gap-6">
-            <NavLinks items={nav} scrolled={scrolled} />
+          <div className="flex items-center gap-3 sm:gap-6">
+            <NavLinks links={links} scrolled={scrolled} />
             <Link
               href="/auth/login"
               className={cn(
@@ -145,6 +136,7 @@ export function SystemLandingPage({ context }: { context: SiteContext }) {
             >
               Sign in
             </Link>
+            <PhoneMenu links={links} className={scrolled ? 'text-[#111]' : 'text-white'} />
           </div>
         </div>
       </nav>
@@ -212,7 +204,7 @@ export function SystemLandingPage({ context }: { context: SiteContext }) {
               </span>
             )}
 
-            <h1 className="text-[44px] font-extrabold leading-tight tracking-tight text-white lg:text-[68px]">
+            <h1 className="text-[34px] font-extrabold leading-tight tracking-tight text-white sm:text-[44px] lg:text-[68px]">
               {heroTitle}
             </h1>
 
@@ -239,7 +231,7 @@ export function SystemLandingPage({ context }: { context: SiteContext }) {
 
       {/* Features */}
       {features.length > 0 && (
-        <section className="bg-[#fafbff] px-6 py-24">
+        <section className="bg-[#fafbff] px-6 py-14 sm:py-24">
           <div className="mx-auto max-w-6xl">
             {landing?.detailsTitle && (
               <div className="mb-14 text-center">
@@ -249,7 +241,7 @@ export function SystemLandingPage({ context }: { context: SiteContext }) {
                 >
                   Platform capabilities
                 </span>
-                <h2 className="mt-4 text-[36px] font-extrabold text-[#111] lg:text-[44px]">
+                <h2 className="mt-4 text-[28px] font-extrabold text-[#111] sm:text-[36px] lg:text-[44px]">
                   {landing.detailsTitle}
                 </h2>
               </div>
@@ -280,7 +272,7 @@ export function SystemLandingPage({ context }: { context: SiteContext }) {
 
       {/* Next steps / CTA */}
       {nextSteps && (
-        <section className="px-6 py-24">
+        <section className="px-6 py-14 sm:py-24">
           <div
             className="relative mx-auto max-w-4xl overflow-hidden rounded-3xl px-8 py-16 text-center lg:px-16"
             style={{ background: heroGradient }}
@@ -296,7 +288,7 @@ export function SystemLandingPage({ context }: { context: SiteContext }) {
                 </span>
               )}
               {nextSteps.title && (
-                <h2 className="mt-3 text-[32px] font-extrabold text-white lg:text-[40px]">
+                <h2 className="mt-3 text-[26px] font-extrabold text-white sm:text-[32px] lg:text-[40px]">
                   {nextSteps.title}
                 </h2>
               )}

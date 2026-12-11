@@ -47,7 +47,7 @@ export function TemplateHero({
   return (
     <div className="@container">
       <section
-        className={cn('flex flex-col justify-center px-6 pb-20 pt-32 text-white @3xl:px-12', fullHeight && 'min-h-screen')}
+        className={cn('flex flex-col justify-center px-6 pb-14 pt-28 text-white @lg:pb-20 @lg:pt-32 @3xl:px-12', fullHeight && 'min-h-screen')}
         style={{
           background:
             'linear-gradient(140deg, color-mix(in srgb, var(--tpl-primary) 60%, black) 0%, var(--tpl-primary) 75%)',
@@ -73,7 +73,9 @@ export function TemplateHero({
             <h1
               className={cn(
                 'mt-4 font-bold leading-tight',
-                layout === 'magazine' ? 'text-[48px] @3xl:text-[80px]' : 'text-[40px] @3xl:text-[62px]'
+                layout === 'magazine'
+                  ? 'text-[36px] @lg:text-[48px] @3xl:text-[80px]'
+                  : 'text-[32px] @lg:text-[40px] @3xl:text-[62px]'
               )}
               style={headingFont}
             >

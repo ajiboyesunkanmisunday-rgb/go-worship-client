@@ -6,12 +6,8 @@ import Image from 'next/image';
 import { cn } from '@/lib/utils';
 import type { SiteContext } from '@/lib/api/bootstrap';
 import { themeColours } from '@/lib/api/template-design';
-
-function routeToHref(route: string): string {
-  if (route === '/login') return '/auth/login';
-  if (route.startsWith('/register')) return '/auth/signup';
-  return route;
-}
+import { headerLinks } from '@/lib/header-links';
+import { PhoneMenu } from './phone-menu';
 
 export function PublicNav({ context }: { context: SiteContext | null }) {
   const [scrolled, setScrolled] = useState(false);
@@ -25,7 +21,7 @@ export function PublicNav({ context }: { context: SiteContext | null }) {
   const { primary } = themeColours(context?.design, context?.branding);
   const logoUrl = context?.branding?.logoUrl;
   const platformName = context?.branding?.organizationName ?? 'Go Worship';
-  const nav = context?.navigation ?? [];
+  const links = headerLinks(context?.navigation ?? []);
 
   const primaryStyle = { background: primary };
 
@@ -59,18 +55,16 @@ export function PublicNav({ context }: { context: SiteContext | null }) {
           </span>
         </Link>
 
-        <div className="flex items-center gap-6">
-          {nav
-            .filter((item) => !item.label.toLowerCase().includes('sign') && item.label.toLowerCase() !== 'login')
-            .map((item) => (
-              <Link
-                key={item.route}
-                href={routeToHref(item.route)}
-                className="hidden text-[14px] font-medium text-[#555] hover:text-[#111] transition-colors sm:block"
-              >
-                {item.label}
-              </Link>
-            ))}
+        <div className="flex items-center gap-3 sm:gap-6">
+          {links.map((link) => (
+            <Link
+              key={`${link.href} ${link.label}`}
+              href={link.href}
+              className="hidden text-[14px] font-medium text-[#555] hover:text-[#111] transition-colors sm:block"
+            >
+              {link.label}
+            </Link>
+          ))}
           <Link
             href="/auth/login"
             className="rounded-full px-5 py-2 text-[14px] font-semibold text-white transition-opacity hover:opacity-90"
@@ -78,6 +72,7 @@ export function PublicNav({ context }: { context: SiteContext | null }) {
           >
             Sign in
           </Link>
+          <PhoneMenu links={links} className="text-[#111]" />
         </div>
       </div>
     </nav>
