@@ -19,6 +19,8 @@ export type SitePageView = {
   fileUrl?: string;
   revision: number;
   updatedAt?: string;
+  downloadUrl?: string;
+  textDownloadUrl?: string;
 };
 
 export type SitePageUpdatePayload = {

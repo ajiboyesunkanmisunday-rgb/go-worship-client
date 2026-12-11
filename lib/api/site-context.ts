@@ -30,6 +30,12 @@ export type SiteBranding = {
   publicEmail?: string;
   publicPhone?: string;
   publicAddress?: string;
+  homeUrl?: string;
+  supportUrl?: string;
+  termsUrl?: string;
+  privacyUrl?: string;
+  docsUrl?: string;
+  twitterHandle?: string;
 };
 
 export type SiteNavItem = {
@@ -217,6 +223,12 @@ export function siteContextFrom(json: R, { inlinePhotos = false } = {}): SiteCon
       publicEmail: str(account.email) ?? str(raw.supportEmail ?? raw.publicEmail ?? raw.email),
       publicPhone: str(account.phone) ?? str(raw.phone ?? raw.publicPhone),
       publicAddress: str(account.address) ?? str(raw.address ?? raw.publicAddress),
+      homeUrl: str(raw.homeUrl),
+      supportUrl: str(raw.supportUrl),
+      termsUrl: str(raw.termsUrl),
+      privacyUrl: str(raw.privacyUrl),
+      docsUrl: str(raw.docsUrl),
+      twitterHandle: str(raw.twitterHandle),
     },
     authentication: {
       customerPasswordLogin: bool(auth.customerPasswordLogin),

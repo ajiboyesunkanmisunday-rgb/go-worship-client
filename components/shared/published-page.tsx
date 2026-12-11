@@ -3,9 +3,45 @@
 import { useCallback } from 'react';
 import { FileDown } from 'lucide-react';
 import { getPublicSitePage, publicSitePageFileUrl } from '@/lib/api/public';
+import type { SitePageView } from '@/lib/api/site-pages';
+import { sitePageDownloads, sitePageFileHref } from '@/lib/site-page-downloads';
 import { useLoad } from '@/lib/api/use-load';
 import { LoadError } from '@/components/shared/load-error';
 import { cn } from '@/lib/utils';
+
+/** A published page's downloads, with a preview when it is a PDF document. */
+function PageFiles({ page }: { page: SitePageView }) {
+  const document = page.mode === 'DOCUMENT';
+  const offered = sitePageDownloads(page);
+  const downloads =
+    offered.length || !document
+      ? offered
+      : [{ label: `Download ${page.fileName ?? 'document'}`, href: publicSitePageFileUrl(page.slug) }];
+  const preview = document && page.contentType === 'application/pdf' ? sitePageFileHref(page.fileUrl) : undefined;
+
+  return (
+    <>
+      {preview && (
+        <iframe src={preview} title={`${page.title} preview`} className="mt-6 h-[70vh] w-full rounded-[8px] border border-[#eee]" />
+      )}
+      {downloads.length > 0 && (
+        <div className="mt-6 flex flex-wrap gap-5">
+          {downloads.map((link) => (
+            <a
+              key={link.label}
+              href={link.href}
+              download
+              className="inline-flex items-center gap-2 font-medium text-brand-blue hover:underline"
+            >
+              <FileDown className="size-5" aria-hidden="true" />
+              {link.label}
+            </a>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
 
 /**
  * Heading and content of a public page managed under Website information in the
@@ -61,16 +97,7 @@ export function PublishedPage({
       ) : (
         <div className="text-[15px] leading-relaxed text-[#333]">
           {published.body && <div className="whitespace-pre-wrap break-words">{published.body}</div>}
-          {published.mode === 'DOCUMENT' && (
-            <a
-              href={publicSitePageFileUrl(slug)}
-              download={published.fileName ?? true}
-              className="mt-6 inline-flex items-center gap-2 font-medium text-brand-blue hover:underline"
-            >
-              <FileDown className="size-5" aria-hidden="true" />
-              Download {published.fileName ?? 'document'}
-            </a>
-          )}
+          <PageFiles page={published} />
         </div>
       )}
     </>

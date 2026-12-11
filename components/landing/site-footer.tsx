@@ -3,17 +3,12 @@ import Link from 'next/link';
 import { ArrowRight, Mail, MapPin, Phone } from 'lucide-react';
 import type { SiteContext, SiteNavItem } from '@/lib/api/bootstrap';
 import { themeColours } from '@/lib/api/template-design';
+import { informationLinks, socialHandleLink } from '@/lib/footer-links';
 
-const HELP_LINKS = [
-  { label: 'Support', route: '/support' },
-  { label: 'Terms', route: '/terms' },
-  { label: 'Privacy', route: '/privacy' },
-];
+const DEFAULT_LINKS = [{ label: 'Contact', route: '/contact' }];
 
-const DEFAULT_LINKS = [
-  { label: 'Contact', route: '/contact' },
-  { label: 'Documentation', route: '/documentation' },
-];
+/** Pages the Help column already lists. */
+const HELP_ROUTES = ['/', '/support', '/terms', '/privacy', '/documentation', '/downloads'];
 
 const accentIcon = 'mt-0.5 size-4 shrink-0 text-[var(--footer-accent)]';
 
@@ -23,7 +18,7 @@ function LinkColumn({ title, links }: { title: string; links: SiteNavItem[] }) {
       <h2 className="text-[12px] font-bold uppercase tracking-[0.18em] text-[var(--footer-accent)]">{title}</h2>
       <ul className="mt-5 flex flex-col gap-3">
         {links.map((link) => (
-          <li key={link.route}>
+          <li key={link.label}>
             <Link
               href={link.route}
               className="group inline-flex items-center gap-1.5 text-[14px] text-white/75 transition-colors hover:text-white"
@@ -54,10 +49,12 @@ export function SiteFooter({ context }: { context: SiteContext | null }) {
   const headline = footer?.headline ?? `Stay connected with ${name}.`;
   const about = footer?.description ?? branding?.tagline;
   const links = (footer?.links?.length ? footer.links : DEFAULT_LINKS).filter(
-    (link) => !HELP_LINKS.some((help) => help.route === link.route)
+    (link) => !HELP_ROUTES.includes(link.route)
   );
   const { publicEmail: email, publicPhone: phone, publicAddress: address } = branding ?? {};
-  const social = footer?.social ?? [];
+  const handle = socialHandleLink(branding?.twitterHandle);
+  const saved = footer?.social ?? [];
+  const social = handle && !saved.some((link) => /^(x|twitter)$/i.test(link.label)) ? [...saved, handle] : saved;
 
   return (
     <footer
@@ -146,7 +143,7 @@ export function SiteFooter({ context }: { context: SiteContext | null }) {
           </div>
 
           <LinkColumn title="Explore" links={links} />
-          <LinkColumn title="Help" links={HELP_LINKS} />
+          <LinkColumn title="Help" links={informationLinks(branding)} />
 
           {(email || phone || address) && (
             <div>
