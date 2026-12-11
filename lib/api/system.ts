@@ -1056,27 +1056,28 @@ function normalizeLibraryItem(raw: R, fromUpload = false): TemplateLibraryItem {
   };
 }
 
-/** GET /template-library: the shared designs, readable by platform and church administrators. */
+/**
+ * GET /template-library + /template-library/uploads: the shared designs and the
+ * uploaded ones. Churches are not sent uploads marked for the platform only.
+ */
 export async function getTemplateCatalog(): Promise<TemplateLibraryItem[]> {
-  const catalog = await api.get<unknown>('/template-library');
-  return findTableRows(catalog).map((r) => normalizeLibraryItem(r, false));
+  const [catalog, uploads] = await Promise.all([
+    api.get<unknown>('/template-library'),
+    api.get<unknown>('/template-library/uploads'),
+  ]);
+  return [
+    ...findTableRows(catalog).map((r) => normalizeLibraryItem(r, false)),
+    ...findTableRows(uploads).map((r) => normalizeLibraryItem(r, true)),
+  ];
 }
 
-/** GET /template-library + /template-library/uploads (combined, client-filtered) */
+/** The library as the platform page lists it: searched, filtered and sorted. */
 export async function getSystemTemplateLibrary(params?: {
   search?: string;
   collection?: string;
   sort?: string;
 }): Promise<TemplateLibraryItem[]> {
-  const [catalog, uploads] = await Promise.all([
-    getTemplateCatalog(),
-    api.get<unknown>('/template-library/uploads'),
-  ]);
-
-  let result = [
-    ...catalog,
-    ...findTableRows(uploads).map((r) => normalizeLibraryItem(r, true)),
-  ];
+  let result = await getTemplateCatalog();
 
   const q = params?.search?.toLowerCase();
   if (q) {
