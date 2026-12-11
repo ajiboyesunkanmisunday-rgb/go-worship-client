@@ -4,23 +4,21 @@ import { Fragment, useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { PasswordInput } from '@/components/ui/password-input';
 import { cn } from '@/lib/utils';
 import { COLOUR_GROUPS } from '@/lib/api/template-design';
-import { ApiError } from '@/lib/api/client';
 import {
   getSystemBranding,
   updateSystemBranding,
   toBrandingUpdate,
   type SystemBrandingFull,
 } from '@/lib/api/system';
-import { changePassword as apiChangePassword, isStepUpChallenge } from '@/lib/api/auth';
+import { isStepUpChallenge } from '@/lib/api/auth';
 import type { StepUpMfaChallengeResponse } from '@/lib/api/auth';
 import { StepUpMfaDialog } from '@/components/shared/step-up-mfa-dialog';
 import { MfaManager } from '@/components/shared/mfa-manager';
+import { ChangePasswordCard } from '@/components/shared/change-password-card';
 import { UnavailableNotice, isUnavailableError } from '@/components/shared/unavailable-notice';
 import { LoadError } from '@/components/shared/load-error';
-import { KeyRound } from 'lucide-react';
 import { toast } from 'sonner';
 
 const TABS = [
@@ -60,87 +58,10 @@ function Section({
 // ── Security ───────────────────────────────────────────────────────────────
 
 function SecurityPanel() {
-  const [currentPw, setCurrentPw] = useState('');
-  const [newPw, setNewPw] = useState('');
-  const [confirmPw, setConfirmPw] = useState('');
-  const [pwSaving, setPwSaving] = useState(false);
-  const [pwStepUp, setPwStepUp] = useState<StepUpMfaChallengeResponse | null>(null);
-
-  const updatePassword = async () => {
-    if (!currentPw) { toast.error('Enter your current password'); return; }
-    if (!newPw || newPw.length < 8) { toast.error('New password must be at least 8 characters'); return; }
-    if (newPw !== confirmPw) { toast.error('Passwords do not match'); return; }
-    setPwSaving(true);
-    try {
-      const result = await apiChangePassword(currentPw, newPw, confirmPw);
-      if (isStepUpChallenge(result)) {
-        setPwStepUp(result);
-      } else {
-        toast.success('Password updated successfully');
-        setCurrentPw(''); setNewPw(''); setConfirmPw('');
-      }
-    } catch (e) {
-      const msg =
-        e instanceof ApiError && e.status === 409
-          ? 'Password change requires MFA verification, but the server is unable to process it right now. Please try again later or contact support.'
-          : e instanceof Error
-            ? e.message
-            : 'Failed to change password';
-      toast.error(msg, { duration: 8000 });
-    } finally {
-      setPwSaving(false);
-    }
-  };
-
-
   return (
     <div className="flex flex-col gap-6">
-      {/* Password */}
-      <div className="rounded-[14px] border border-[#eee] p-6">
-        <div className="flex items-center gap-2">
-          <KeyRound className="size-5 text-[#555]" />
-          <h2 className="text-[16px] font-bold">Password</h2>
-        </div>
-        <p className="mt-1 text-[13px] text-brand-gray-500">
-          Use a strong password you don&apos;t reuse anywhere else.
-        </p>
-        <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-3">
-          <label className="flex flex-col gap-1.5">
-            <span className="text-[13px] font-medium">Current Password</span>
-            <PasswordInput containerProps={{ className: 'h-[48px]' }} value={currentPw} onChange={(e) => setCurrentPw(e.target.value)} />
-          </label>
-          <label className="flex flex-col gap-1.5">
-            <span className="text-[13px] font-medium">New Password</span>
-            <PasswordInput containerProps={{ className: 'h-[48px]' }} value={newPw} onChange={(e) => setNewPw(e.target.value)} />
-          </label>
-          <label className="flex flex-col gap-1.5">
-            <span className="text-[13px] font-medium">Confirm Password</span>
-            <PasswordInput containerProps={{ className: 'h-[48px]' }} value={confirmPw} onChange={(e) => setConfirmPw(e.target.value)} />
-          </label>
-        </div>
-        <Button
-          className="mt-5 h-[44px] px-6"
-          disabled={pwSaving}
-          onClick={updatePassword}
-        >
-          {pwSaving ? 'Updating…' : 'Update password'}
-        </Button>
-      </div>
-
-      {/* 2FA */}
+      <ChangePasswordCard />
       <MfaManager />
-
-      {pwStepUp && (
-        <StepUpMfaDialog
-          challenge={pwStepUp}
-          onSuccess={() => {
-            toast.success('Password updated successfully');
-            setCurrentPw(''); setNewPw(''); setConfirmPw('');
-            setPwStepUp(null);
-          }}
-          onClose={() => setPwStepUp(null)}
-        />
-      )}
     </div>
   );
 }

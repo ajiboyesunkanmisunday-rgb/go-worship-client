@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils';
 import { COLOUR_GROUPS } from '@/lib/api/template-design';
 import * as Dialog from '@radix-ui/react-dialog';
 import { MfaManager } from '@/components/shared/mfa-manager';
+import { ChangePasswordCard } from '@/components/shared/change-password-card';
 import { PencilLine, Upload, Trash2, CheckCircle2, Loader2, Plus, X } from 'lucide-react';
 import { Fragment, useState, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
@@ -231,9 +232,8 @@ function SecurityTab() {
   return (
     <div className="flex flex-col gap-5">
       <MfaManager />
+      <ChangePasswordCard />
       <div className="rounded-[14px] bg-white p-6">
-        <Field label="Password" value="****************" />
-
         {security.failed ? (
           <LoadError message="Security settings could not be loaded." onRetry={security.reload} className="my-4" />
         ) : !settings ? (

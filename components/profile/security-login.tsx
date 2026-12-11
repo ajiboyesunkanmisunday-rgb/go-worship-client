@@ -18,6 +18,7 @@ import {
 import { PasswordInput } from '../ui/password-input';
 import { changePassword, getPasswordPolicyMaxAge, getSelfPasswordStatus, getSelfSecuritySummary } from '@/lib/api/auth';
 import { toast } from 'sonner';
+import { useStepUp } from '@/components/ministry/use-step-up';
 
 export function SecurityLogin() {
   const [mode, setMode] = useState<'view' | 'edit'>('view');
@@ -128,11 +129,17 @@ function SecurityInfoForm({ submitRef, onSuccess }: SecurityInfoFormProps) {
     defaultValues: { currentPassword: '', password: '', confirmPassword: '' },
   });
 
+  const { runWithStepUp, stepUpDialog } = useStepUp();
+
   const submitHandler: SubmitHandler<FormSchema> = async (data) => {
     try {
-      await changePassword(data.currentPassword, data.password, data.confirmPassword);
-      toast.success('Password updated successfully.');
-      onSuccess?.();
+      await runWithStepUp(
+        () => changePassword(data.currentPassword, data.password),
+        () => {
+          toast.success('Password updated successfully.');
+          onSuccess?.();
+        }
+      );
     } catch {
       toast.error('Could not update password. Check your current password.');
     }
@@ -190,6 +197,7 @@ function SecurityInfoForm({ submitRef, onSuccess }: SecurityInfoFormProps) {
           Submit
         </button>
       </form>
+      {stepUpDialog}
     </Form>
   );
 }

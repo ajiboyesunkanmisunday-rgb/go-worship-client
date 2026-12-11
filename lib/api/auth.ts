@@ -8,6 +8,8 @@ export type LoginRequest = {
   captchaToken: string;
   rememberMe?: boolean;
   tenantId?: string | null;
+  /** Names the church when signing in from a custom domain setup email. */
+  domainSetupReference?: string | null;
 };
 
 export type CompleteFirstLoginRequest = {
@@ -165,11 +167,7 @@ export const forgotPassword = (email: string, captchaToken: string) =>
 export const resetPassword = (token: string, newPassword: string, tenantId?: string | null) =>
   authRoute<{ ok: true }>('/bff/auth/reset-password', { token, newPassword, tenantId });
 
-export const changePassword = (
-  currentPassword: string,
-  newPassword: string,
-  _confirmPassword?: string
-) =>
+export const changePassword = (currentPassword: string, newPassword: string) =>
   api.post('/auth/password/change', {
     currentPassword,
     newPassword,
