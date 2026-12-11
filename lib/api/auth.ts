@@ -429,7 +429,7 @@ export type TenantRegistration = {
 };
 
 export const registerTenant = (payload: TenantRegistration) =>
-  authRoute<{ ok: true }>('/bff/auth/register-tenant', payload);
+  authRoute<unknown>('/bff/auth/register-tenant', payload);
 
 /* -------- Self password / security summary -------- */
 

@@ -5,10 +5,11 @@
  *
  * Authorized by go-worship-auth-endpoints.md:
  *   TN-001A/B  POST /api/v1/public/tenants/register (via /bff/auth/register-tenant)
- *   { tenant:{name,slug,billingEmail,subDomain,countryCode,currency},
+ *   { tenant:{name,legalName,shortName,slug,billingEmail,subDomain|customDomain,
+ *             countryCode,currency},
  *     adminEmail, rawPassword, confirmPassword, displayName, phone }
  *
- * Step 1 — church details: name, subdomain, billing email, country, currency
+ * Step 1 — church details: names, web address, billing email, country, currency
  * Step 2 — admin account: display name, email, password, confirm, phone
  *
  * Captcha is lifted out of the body into headers by the BFF route — the
@@ -26,11 +27,15 @@ import { registerTenant } from '@/lib/api/auth';
 import { ApiError } from '@/lib/api/client';
 import { FormAlert } from '@/components/ui/form-alert';
 import { cn } from '@/lib/utils';
-import { useRouter } from 'next/navigation';
+import { ChurchRegistered } from '@/components/auth/church-registered';
+import { provisionedDnsRecords } from '@/lib/dns-records';
+import type { CustomDomainDnsRecord } from '@/lib/api/tenant';
 import { getPublicCountries, getPublicCurrencies, type CountryOption, type CurrencyOption } from '@/lib/api/public';
 import { executeRecaptcha } from '@/lib/recaptcha';
 
 type Step = 1 | 2;
+
+const MIN_PASSWORD = 12;
 
 const FALLBACK_COUNTRIES: CountryOption[] = [
   { code: 'NG', name: 'Nigeria' },
@@ -76,7 +81,11 @@ function Field({
 }
 
 export function RegisterChurchForm() {
-  const router = useRouter();
+  const [registered, setRegistered] = useState<CustomDomainDnsRecord[] | null>(null);
+  const [ownDomain, setOwnDomain] = useState(false);
+  const [customDomain, setCustomDomain] = useState('');
+  const [legalName, setLegalName] = useState('');
+  const [shortName, setShortName] = useState('');
   const [step, setStep] = useState<Step>(1);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -117,7 +126,8 @@ export function RegisterChurchForm() {
   const handleStep1 = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError(null);
-    if (!churchName.trim() || !slug.trim() || !billingEmail.trim()) {
+    const address = ownDomain ? customDomain : slug;
+    if (!churchName.trim() || !address.trim() || !billingEmail.trim()) {
       setError('Please fill in all required fields.');
       return;
     }
@@ -132,8 +142,8 @@ export function RegisterChurchForm() {
       setError('Passwords do not match.');
       return;
     }
-    if (password.length < 8) {
-      setError('Password must be at least 8 characters.');
+    if (password.length < MIN_PASSWORD) {
+      setError(`Password must be at least ${MIN_PASSWORD} characters.`);
       return;
     }
 
@@ -144,13 +154,15 @@ export function RegisterChurchForm() {
         setError('Security check failed. Please try again.');
         return;
       }
-      await registerTenant({
+      const response = await registerTenant({
         tenant: {
           name: churchName,
-          legalName: churchName,
-          slug: slug,
+          legalName: legalName.trim() || churchName,
+          shortName: shortName.trim() || undefined,
+          slug: slug || slugify(churchName),
           billingEmail: billingEmail,
-          subDomain: slug,
+          subDomain: ownDomain ? undefined : slug,
+          customDomain: ownDomain ? customDomain.trim().toLowerCase() : undefined,
           countryCode,
           currency,
         },
@@ -161,7 +173,7 @@ export function RegisterChurchForm() {
         phone: phone || undefined,
         captchaToken,
       });
-      router.push('/auth/register-church/success');
+      setRegistered(provisionedDnsRecords(response));
     } catch (err) {
       if (err instanceof ApiError) {
         setError(err.message || 'Registration failed. Please try again.');
@@ -201,7 +213,15 @@ export function RegisterChurchForm() {
           </div>
         </div>
 
-        {step === 1 && (
+        {registered && (
+          <ChurchRegistered
+            host={ownDomain ? customDomain.trim().toLowerCase() : `${slug}.go-worship.com`}
+            ownDomain={ownDomain}
+            records={registered}
+          />
+        )}
+
+        {!registered && step === 1 && (
           <form onSubmit={handleStep1} className="flex flex-col gap-5">
             <div>
               <h1 className="text-[24px] font-bold">Register your church</h1>
@@ -220,19 +240,52 @@ export function RegisterChurchForm() {
               />
             </Field>
 
-            <Field
-              label="Church URL (subdomain)"
-              required
-              hint={slug ? `Your portal: ${slug}.go-worship.com` : undefined}
-            >
-              <Input
-                required
-                placeholder="e.g. rccg-city-of-david"
-                value={slug}
-                onChange={(e) => setSlug(slugify(e.target.value))}
-                className="h-[46px]"
-              />
+            <Field label="Legal name (if different)">
+              <Input maxLength={200} value={legalName} onChange={(e) => setLegalName(e.target.value)} className="h-[46px]" />
             </Field>
+
+            <Field label="Short name">
+              <Input maxLength={150} value={shortName} onChange={(e) => setShortName(e.target.value)} className="h-[46px]" />
+            </Field>
+
+            <Field label="Web address">
+              <NativeSelect
+                value={ownDomain ? 'own' : 'hosted'}
+                onChange={(e) => setOwnDomain(e.target.value === 'own')}
+                className="h-[46px]"
+              >
+                <NativeSelectOption value="hosted">A go-worship.com address</NativeSelectOption>
+                <NativeSelectOption value="own">Our own domain</NativeSelectOption>
+              </NativeSelect>
+            </Field>
+
+            {ownDomain ? (
+              <Field label="Your domain" required hint="You will be shown the DNS records to add.">
+                <Input
+                  required
+                  placeholder="e.g. yourchurch.org"
+                  pattern="\s*([A-Za-z0-9\-]+\.)+[A-Za-z]{2,}\s*"
+                  title="A domain name such as yourchurch.org"
+                  value={customDomain}
+                  onChange={(e) => setCustomDomain(e.target.value)}
+                  className="h-[46px]"
+                />
+              </Field>
+            ) : (
+              <Field
+                label="Church URL (subdomain)"
+                required
+                hint={slug ? `Your portal: ${slug}.go-worship.com` : undefined}
+              >
+                <Input
+                  required
+                  placeholder="e.g. rccg-city-of-david"
+                  value={slug}
+                  onChange={(e) => setSlug(slugify(e.target.value))}
+                  className="h-[46px]"
+                />
+              </Field>
+            )}
 
             <Field label="Billing email" required>
               <Input
@@ -289,7 +342,7 @@ export function RegisterChurchForm() {
           </form>
         )}
 
-        {step === 2 && (
+        {!registered && step === 2 && (
           <form onSubmit={handleStep2} className="flex flex-col gap-5">
             <div>
               <h1 className="text-[24px] font-bold">Create admin account</h1>
@@ -333,7 +386,7 @@ export function RegisterChurchForm() {
               <Input
                 required
                 type="password"
-                placeholder="Min. 8 characters"
+                placeholder={`Min. ${MIN_PASSWORD} characters`}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="h-[46px]"
