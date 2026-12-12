@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { Plus, X, Globe, Trash2, Eye, Archive, BookOpen, Type } from 'lucide-react';
+import { Plus, X, Globe, Trash2, Eye, Archive, BookOpen, Type, RefreshCw } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ConfirmModal } from '@/components/shared/confirm-modal';
 import { JsonFileInput } from '@/components/landing/json-file-input';
@@ -25,6 +25,8 @@ import { UnavailableNotice, isUnavailableError } from '@/components/shared/unava
 import { LoadError } from '@/components/shared/load-error';
 import { TemplatePreviewDialog } from '@/components/landing/template-preview-dialog';
 import { TemplateTextEditor } from '@/components/landing/template-text-editor';
+import { needsNewVersion, newVersionNumber, nextTemplateVersion } from '@/lib/template-text';
+import { requireSameTemplate, type TemplateFile } from '@/lib/template-content';
 
 type SiteTemplate = Record<string, unknown> & {
   id?: string;
@@ -38,6 +40,8 @@ type SiteTemplate = Record<string, unknown> & {
   templateVersion?: string;
   isDefault?: boolean;
   defaultTemplate?: boolean;
+  description?: string;
+  publishedAt?: string;
   websiteUse?: string;
   checksum?: string;
 };
@@ -54,12 +58,17 @@ const THEME_MODES = ['LIGHT', 'DARK', 'SYSTEM', 'CUSTOM'];
 const SOURCES = ['SYSTEM_DEFAULT', 'SYSTEM_ASSIGNED', 'TENANT_CUSTOMIZED', 'FIGMA_IMPORTED'];
 const CONTENT_PLACEHOLDER = '{"designTokens":{"borderRadius":"0.8rem","contentWidth":"72rem"},"applicationShell":{"navigation":[]},"views":{"home":{"hero":{}}},"responsiveRules":{},"metadata":{}}';
 
+/** `newVersionOf` is the version of a new draft made from `initial`; without it `initial` is saved in place. */
 function TemplateForm({
   initial,
+  newVersion,
+  installed,
   onSave,
   onClose,
 }: {
   initial?: SiteTemplate;
+  newVersion?: string;
+  installed: SiteTemplate[];
   onSave: (payload: Record<string, unknown>) => Promise<void>;
   onClose: () => void;
 }) {
@@ -67,8 +76,8 @@ function TemplateForm({
     name: String(initial?.name ?? ''),
     code: String(initial?.code ?? (initial as Record<string, unknown>)?.code ?? ''),
     templateType: String(initial?.templateType ?? ''),
-    description: String((initial as Record<string, unknown>)?.description ?? ''),
-    templateVersion: String(initial?.templateVersion ?? (initial as Record<string, unknown>)?.templateVersion ?? '1.0'),
+    description: String(initial?.description ?? ''),
+    templateVersion: String(newVersion ?? initial?.templateVersion ?? '1.0'),
     schemaVersion: String((initial as Record<string, unknown>)?.schemaVersion ?? '1.0'),
     defaultThemeMode: String((initial as Record<string, unknown>)?.defaultThemeMode ?? 'LIGHT'),
     source: String((initial as Record<string, unknown>)?.source ?? 'SYSTEM_DEFAULT'),
@@ -91,6 +100,25 @@ function TemplateForm({
 
   const f = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
     setForm((p) => ({ ...p, [k]: e.target.value }));
+
+  const fillFrom = (file: TemplateFile) => {
+    if (initial) requireSameTemplate(file, initial);
+    const fileVersion = file.templateVersion ?? '1.0.0';
+    const taken = installed.filter((t) => t.code === file.code).map((t) => String(t.templateVersion ?? ''));
+    setForm((p) => ({
+      ...p,
+      content: file.text,
+      name: file.name ?? p.name,
+      description: file.description ?? p.description,
+      schemaVersion: file.schemaVersion,
+      // A saved template keeps its code, type and version.
+      ...(initial ? {} : {
+        code: file.code,
+        templateType: file.templateType,
+        templateVersion: taken.includes(fileVersion) ? nextTemplateVersion(fileVersion, taken) : fileVersion,
+      }),
+    }));
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -122,7 +150,12 @@ function TemplateForm({
 
   return (
     <form onSubmit={(e) => void handleSubmit(e)} className="mt-5 flex flex-col gap-4">
-      {error && <p className="rounded-[8px] bg-red-50 px-3 py-2 text-[12px] text-red-600">{error}</p>}
+      {error && <p role="alert" className="rounded-[8px] bg-red-50 px-3 py-2 text-[12px] text-red-600">{error}</p>}
+      {newVersion && (
+        <p className="text-[13px] text-brand-gray-500">
+          This is saved as a new draft. The current version does not change until the draft is published.
+        </p>
+      )}
       <div className="flex flex-col gap-1.5">
         <label className="text-[13px] font-medium">Name *</label>
         <input value={form.name} onChange={f('name')} required className={inp} placeholder="Template name" />
@@ -170,7 +203,7 @@ function TemplateForm({
       </div>
       <div className="flex flex-col gap-1.5">
         <label className="text-[13px] font-medium">Content (JSON)</label>
-        {contentState === 'ready' && <JsonFileInput onText={(content) => setForm((p) => ({ ...p, content }))} />}
+        {contentState === 'ready' && <JsonFileInput onFile={fillFrom} />}
         <textarea value={form.content} onChange={f('content')} rows={4} disabled={contentState !== 'ready'} className="rounded-[8px] border border-[#ddd] px-3 py-2.5 text-[12px] font-mono outline-none focus:border-brand-blue resize-y disabled:opacity-50" placeholder={contentState === 'loading' ? 'Loading content…' : CONTENT_PLACEHOLDER} />
         {contentState === 'failed' && (
           <p role="alert" className="text-[12px] text-red-600">
@@ -185,7 +218,7 @@ function TemplateForm({
           disabled={saving || contentState !== 'ready' || !form.name || !form.code || !form.templateType}
           className="flex h-[42px] items-center gap-2 rounded-[8px] bg-brand-blue px-5 text-[13px] font-medium text-white disabled:opacity-50"
         >
-          {saving ? 'Saving…' : initial ? 'Save Changes' : 'Create Template'}
+          {saving ? 'Saving…' : newVersion ? 'Save new draft' : initial ? 'Save Changes' : 'Create Template'}
         </button>
       </div>
     </form>
@@ -239,6 +272,7 @@ export default function SystemSiteTemplatesPage() {
   const [resolved, setResolved] = useState<ResolvedTemplate | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [editTemplate, setEditTemplate] = useState<SiteTemplate | null>(null);
+  const editVersion = editTemplate && needsNewVersion(editTemplate) ? newVersionNumber(editTemplate, templates) : undefined;
   const [textTemplate, setTextTemplate] = useState<SiteTemplate | null>(null);
   const textTemplateId = String(textTemplate?.id ?? textTemplate?.templateId ?? '');
   const [viewContent, setViewContent] = useState<SiteTemplate | null>(null);
@@ -260,21 +294,31 @@ export default function SystemSiteTemplatesPage() {
       });
   };
 
-  useEffect(() => {
-    reload();
+  const loadResolved = () => {
     getResolvedSystemSiteTemplate()
       .then((r) => setResolved(r as ResolvedTemplate))
-      .catch(() => {});
+      .catch(() => setResolved(null));
+  };
+
+  useEffect(() => {
+    reload();
+    loadResolved();
   }, []);
 
-  const handleCreate = async (payload: Record<string, unknown>) => {
+  const refresh = () => {
+    setListState('loading');
+    reload();
+    loadResolved();
+  };
+
+  const handleCreate = async (payload: Record<string, unknown>, done = 'Template created.') => {
     const data = await createSystemSiteTemplate(payload);
     if (isStepUpChallenge(data)) {
-      setPendingSuccessMsg('Template created.');
+      setPendingSuccessMsg(done);
       setChallenge(data);
       return;
     }
-    toast.success('Template created.');
+    toast.success(done);
     reload();
   };
 
@@ -419,7 +463,17 @@ export default function SystemSiteTemplatesPage() {
 
       {/* Installed templates table */}
       <div className="rounded-[14px] bg-white p-6">
-        <p className="mb-4 text-[13px] font-semibold text-[#333]">Installed templates</p>
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <p className="text-[13px] font-semibold text-[#333]">Installed templates</p>
+          <button
+            type="button"
+            onClick={refresh}
+            disabled={listState === 'loading'}
+            className="flex items-center gap-1.5 rounded-[6px] border border-[#ddd] px-3 py-1.5 text-[12px] font-medium text-brand-gray-500 hover:bg-[#f5f5f5] disabled:opacity-50"
+          >
+            <RefreshCw aria-hidden="true" className="size-3.5" /> Refresh
+          </button>
+        </div>
         {listState === 'loading' ? (
           <p className="py-8 text-center text-[13px] text-brand-gray-500">Loading…</p>
         ) : listState === 'unavailable' ? (
@@ -427,7 +481,7 @@ export default function SystemSiteTemplatesPage() {
             Your account cannot view site templates on this server.
           </UnavailableNotice>
         ) : listState === 'failed' ? (
-          <LoadError message="Site templates could not be loaded." onRetry={reload} />
+          <LoadError message="Site templates could not be loaded." onRetry={refresh} />
         ) : templates.length === 0 ? (
           <p className="py-8 text-center text-[13px] text-brand-gray-500">No site templates configured.</p>
         ) : (
@@ -452,6 +506,9 @@ export default function SystemSiteTemplatesPage() {
                       <td className="py-4 pr-4">
                         <div>
                           <p className="font-medium">{String(t.name ?? '—')}</p>
+                          {t.description && (
+                            <p className="mt-0.5 text-[11px] text-brand-gray-500">{t.description}</p>
+                          )}
                           {isActive && (
                             <p className="text-[11px] text-brand-gray-500 mt-0.5">Default template · protected</p>
                           )}
@@ -459,8 +516,9 @@ export default function SystemSiteTemplatesPage() {
                       </td>
                       <td className="py-4 pr-4">
                         <span className="font-mono text-[11px] text-brand-gray-500">
-                          {String(t.code ?? t.templateType ?? '—')}
+                          {String(t.code ?? '—')}
                         </span>
+                        {t.templateType && <span className="mt-0.5 block text-[11px] text-brand-gray-500">{t.templateType}</span>}
                       </td>
                       <td className="py-4 pr-4">
                         <span className={cn(
@@ -494,7 +552,7 @@ export default function SystemSiteTemplatesPage() {
                             onClick={() => setEditTemplate(t)}
                             className="text-brand-blue hover:opacity-70"
                           >
-                            Edit details
+                            {needsNewVersion(t) ? 'Create new version' : 'Edit details'}
                           </button>
                           <button
                             type="button"
@@ -590,7 +648,7 @@ export default function SystemSiteTemplatesPage() {
               <Dialog.Title className="text-[18px] font-bold">Add Template</Dialog.Title>
               <Dialog.Close className="flex size-8 items-center justify-center rounded-full border border-[#ddd]"><X className="size-4" /></Dialog.Close>
             </div>
-            <TemplateForm onSave={handleCreate} onClose={() => setCreateOpen(false)} />
+            <TemplateForm installed={templates} onSave={handleCreate} onClose={() => setCreateOpen(false)} />
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>
@@ -601,14 +659,18 @@ export default function SystemSiteTemplatesPage() {
           <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40" />
           <Dialog.Content className="fixed top-1/2 left-1/2 z-50 w-[94%] max-w-[500px] max-h-[90vh] overflow-y-auto -translate-x-1/2 -translate-y-1/2 rounded-[16px] bg-white p-7">
             <div className="flex items-center justify-between">
-              <Dialog.Title className="text-[18px] font-bold">Edit Template</Dialog.Title>
+              <Dialog.Title className="text-[18px] font-bold">{editVersion ? 'Create new version' : 'Edit Template'}</Dialog.Title>
               <Dialog.Close className="flex size-8 items-center justify-center rounded-full border border-[#ddd]"><X className="size-4" /></Dialog.Close>
             </div>
             {editTemplate && (
               <TemplateForm
                 initial={editTemplate}
+                newVersion={editVersion}
+                installed={templates}
                 onSave={(payload) =>
-                  handleUpdate(String(editTemplate.id ?? editTemplate.templateId ?? ''), payload)
+                  editVersion
+                    ? handleCreate(payload, 'New draft version saved.')
+                    : handleUpdate(String(editTemplate.id ?? editTemplate.templateId ?? ''), payload)
                 }
                 onClose={() => setEditTemplate(null)}
               />

@@ -89,6 +89,8 @@ export type SystemTenant = {
   plan: string;
   members: number;
   createdAt: string;
+  /** `createdAt` as the server sent it, for sorting. */
+  createdAtIso?: string;
   email?: string;
   phone?: string;
   slug?: string;
@@ -107,14 +109,15 @@ function mapTenant(row: R): SystemTenant {
   const status = statusLabel(fieldOf(row, ['status', 'tenantStatus', 'accountStatus']));
   const plan = fieldOf(row, ['planName', 'plan', 'subscriptionPlan', 'subscription', 'tier']);
   const members = Number(fieldOf(row, ['memberCount', 'members', 'totalMembers', 'userCount']) || 0);
-  const createdAt = fmtDate(fieldOf(row, ['createdAt', 'registeredAt', 'joinedAt', 'createdDate']));
+  const createdAtIso = fieldOf(row, ['createdAt', 'registeredAt', 'joinedAt', 'createdDate']) || undefined;
+  const createdAt = fmtDate(createdAtIso ?? '');
   const email = fieldOf(row, ['email', 'billingEmail', 'adminEmail', 'contactEmail']) || undefined;
   const phone = fieldOf(row, ['phone', 'phoneNumber', 'contactPhone']) || undefined;
   const lastActive = fmtDate(fieldOf(row, ['lastActive', 'lastActiveAt', 'lastSeen', 'updatedAt'])) || undefined;
   const adminUsers = Number(fieldOf(row, ['adminUsers', 'adminCount', 'adminUserCount'])) || undefined;
   const rawGiving = fieldOf(row, ['totalGiving', 'givingVolume', 'totalRevenue', 'givingTotal']);
   const totalGiving = rawGiving ? (rawGiving.startsWith('$') ? rawGiving : `$${Number(rawGiving).toLocaleString()}`) : undefined;
-  return { id, name, domain, status, plan, members, createdAt, email, phone, slug: slug || undefined, lastActive, adminUsers, totalGiving };
+  return { id, name, domain, status, plan, members, createdAt, createdAtIso, email, phone, slug: slug || undefined, lastActive, adminUsers, totalGiving };
 }
 
 export async function getSystemTenants(page = 0, size = 25): Promise<SystemTenant[]> {
@@ -1031,6 +1034,8 @@ export type TemplateLibraryItem = {
   installed?: boolean;
   createdAt?: string;
   content?: Record<string, unknown>;
+  /** Added to the shared library by an administrator, not part of the built-in collection. */
+  uploaded?: boolean;
 };
 
 function normalizeLibraryItem(raw: R, fromUpload = false): TemplateLibraryItem {
@@ -1052,8 +1057,9 @@ function normalizeLibraryItem(raw: R, fromUpload = false): TemplateLibraryItem {
     previewImageUrl: previewImage || undefined,
     status: String(raw['status'] ?? ''),
     installed: Boolean(raw['installed']),
-    createdAt: String(raw['addedAt'] ?? raw['createdAt'] ?? raw['updatedAt'] ?? ''),
+    createdAt: String(raw['addedAt'] ?? meta['libraryAddedAt'] ?? raw['createdAt'] ?? raw['updatedAt'] ?? ''),
     content: raw['content'] ? content : undefined,
+    uploaded: fromUpload,
   };
 }
 
@@ -1070,35 +1076,6 @@ export async function getTemplateCatalog(): Promise<TemplateLibraryItem[]> {
     ...findTableRows(catalog).map((r) => normalizeLibraryItem(r, false)),
     ...findTableRows(uploads).map((r) => normalizeLibraryItem(r, true)),
   ];
-}
-
-/** The library as the platform page lists it: searched, filtered and sorted. */
-export async function getSystemTemplateLibrary(params?: {
-  search?: string;
-  collection?: string;
-  sort?: string;
-}): Promise<TemplateLibraryItem[]> {
-  let result = await getTemplateCatalog();
-
-  const q = params?.search?.toLowerCase();
-  if (q) {
-    result = result.filter((item) =>
-      `${item.name} ${item.description} ${item.collection}`.toLowerCase().includes(q)
-    );
-  }
-  if (params?.collection && params.collection !== 'all') {
-    result = result.filter(
-      (item) => (item.collection ?? '').toLowerCase() === params.collection!.toLowerCase()
-    );
-  }
-
-  const sort = params?.sort ?? 'newest';
-  if (sort === 'name_asc') result.sort((a, b) => (a.name ?? '').localeCompare(b.name ?? ''));
-  else if (sort === 'name_desc') result.sort((a, b) => (b.name ?? '').localeCompare(a.name ?? ''));
-  else if (sort === 'oldest') result.sort((a, b) => (a.createdAt ?? '').localeCompare(b.createdAt ?? ''));
-  else result.sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''));
-
-  return result;
 }
 
 /** Template codes are unique, at most 80 characters of A-Z, 0-9 and underscore. */

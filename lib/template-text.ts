@@ -179,6 +179,13 @@ export const isPublishedTemplate = (template: EditableTemplate): boolean =>
 export const needsNewVersion = (template: EditableTemplate): boolean =>
   !isDraft(template) && (/published|archived|active/i.test(template.status ?? '') || !!template.publishedAt);
 
+/** The number a new version of `template` takes among the installed templates. */
+export const newVersionNumber = (template: EditableTemplate, siblings: EditableTemplate[]): string =>
+  nextTemplateVersion(
+    template.templateVersion ?? '1.0.0',
+    siblings.filter((other) => other.code === template.code).map((other) => other.templateVersion ?? '')
+  );
+
 /**
  * What to send to save edited wording: the draft itself, or a new version of a
  * published template. `siblings` are the templates already installed.
@@ -190,12 +197,7 @@ export function textDraft(
   defaultSource: string
 ) {
   const isNewVersion = needsNewVersion(template);
-  const templateVersion = isNewVersion
-    ? nextTemplateVersion(
-        template.templateVersion ?? '1.0.0',
-        siblings.filter((other) => other.code === template.code).map((other) => other.templateVersion ?? '')
-      )
-    : template.templateVersion;
+  const templateVersion = isNewVersion ? newVersionNumber(template, siblings) : template.templateVersion;
   const schemaVersion = template.schemaVersion ?? content.schemaVersion;
   return {
     isNewVersion,

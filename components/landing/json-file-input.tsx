@@ -1,11 +1,12 @@
 'use client';
 
 import { toast } from 'sonner';
+import { readTemplateFile, type TemplateFile } from '@/lib/template-content';
 
 const LIMIT = 2 * 1024 * 1024;
 
-/** Fills a template's JSON box from a file on the device. */
-export function JsonFileInput({ onText }: { onText: (text: string) => void }) {
+/** Reads a template file from the device. `onFile` may throw to refuse it. */
+export function JsonFileInput({ onFile }: { onFile: (file: TemplateFile) => void }) {
   return (
     <label className="flex flex-col gap-1 text-[12px] text-brand-gray-500">
       Or choose a JSON file (up to 2 MB)
@@ -14,14 +15,27 @@ export function JsonFileInput({ onText }: { onText: (text: string) => void }) {
         accept=".json,application/json"
         className="text-[12px]"
         onChange={(e) => {
-          const file = e.target.files?.[0];
+          const input = e.target;
+          const file = input.files?.[0];
           if (!file) return;
+          const refuse = (message: string) => {
+            toast.error(message);
+            input.value = '';
+          };
           if (file.size > LIMIT) {
-            toast.error('That file is larger than 2 MB.');
-            e.target.value = '';
+            refuse('That file is larger than 2 MB.');
             return;
           }
-          file.text().then(onText, () => toast.error('The file could not be read.'));
+          file.text().then(
+            (text) => {
+              try {
+                onFile(readTemplateFile(text));
+              } catch (err) {
+                refuse(err instanceof Error ? err.message : 'The file is not a template.');
+              }
+            },
+            () => refuse('The file could not be read.')
+          );
         }}
       />
     </label>

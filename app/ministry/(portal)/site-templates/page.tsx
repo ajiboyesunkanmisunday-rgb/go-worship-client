@@ -10,6 +10,7 @@ import {
   getSiteTemplateContent,
   publishSiteTemplate,
   updateSiteTemplate,
+  createSiteTemplateVersion,
   deleteSiteTemplate,
   archiveSiteTemplate,
   unpublishSiteTemplate,
@@ -24,8 +25,8 @@ import { TemplatePreviewDialog } from '@/components/landing/template-preview-dia
 import { TemplateTextEditor } from '@/components/landing/template-text-editor';
 import { toast } from 'sonner';
 import { JsonFileInput } from '@/components/landing/json-file-input';
-import { parseTemplateContent } from '@/lib/template-content';
-import { isPublishedTemplate } from '@/lib/template-text';
+import { parseTemplateContent, requireSameTemplate, type TemplateFile } from '@/lib/template-content';
+import { isPublishedTemplate, needsNewVersion, newVersionNumber } from '@/lib/template-text';
 import * as Dialog from '@radix-ui/react-dialog';
 
 function ContentModal({ template, onClose }: { template: SiteTemplate; onClose: () => void }) {
@@ -58,15 +59,20 @@ function ContentModal({ template, onClose }: { template: SiteTemplate; onClose: 
   );
 }
 
-/** A draft's content as editable JSON, optionally replaced from a file. */
-function DraftContent({ templateId, value, onChange }: { templateId: string; value: string | null; onChange: (json: string) => void }) {
+/** A template's content as editable JSON, optionally replaced from a file. */
+function DraftContent({ templateId, value, onChange, onFile }: {
+  templateId: string;
+  value: string | null;
+  onChange: (json: string) => void;
+  onFile: (file: TemplateFile) => void;
+}) {
   const stored = useLoad(useCallback(() => getSiteTemplateContent(templateId), [templateId]));
   if (stored.failed) return <LoadError message="The template content could not be loaded." onRetry={stored.reload} />;
   if (!stored.data) return <p role="status" className="text-[13px] text-brand-gray-500">Loading content…</p>;
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor="template-content" className="text-[13px] font-medium">Content (JSON)</label>
-      <JsonFileInput onText={onChange} />
+      <JsonFileInput onFile={onFile} />
       <textarea
         id="template-content"
         value={value ?? JSON.stringify(stored.data, null, 2)}
@@ -79,11 +85,24 @@ function DraftContent({ templateId, value, onChange }: { templateId: string; val
   );
 }
 
-function EditModal({ template, onClose, onSaved }: { template: SiteTemplate; onClose: () => void; onSaved: () => void }) {
+/** `newVersion` is the version of a new draft made from `template`; without it the draft itself is saved. */
+function EditModal({ template, newVersion, onClose, onSaved }: {
+  template: SiteTemplate;
+  newVersion?: string;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const [templateVersion, setTemplateVersion] = useState(newVersion ?? '');
   const [contentJson, setContentJson] = useState<string | null>(null);
   const [form, setForm] = useState({ name: template.name ?? '', description: template.description ?? '', defaultThemeMode: template.defaultThemeMode ?? '' });
   const [saving, setSaving] = useState(false);
   const { runWithStepUp, stepUpDialog } = useStepUp();
+
+  const fillFrom = (file: TemplateFile) => {
+    requireSameTemplate(file, template);
+    setContentJson(file.text);
+    setForm((p) => ({ ...p, name: file.name ?? p.name, description: file.description ?? p.description }));
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -92,15 +111,17 @@ function EditModal({ template, onClose, onSaved }: { template: SiteTemplate; onC
     try {
       const content = contentJson === null ? undefined : (parseTemplateContent(contentJson) as SiteTemplateContent);
       await runWithStepUp(
-        () => updateSiteTemplate(template, form, content),
+        () => newVersion
+          ? createSiteTemplateVersion(template, form, templateVersion, content)
+          : updateSiteTemplate(template, form, content),
         () => {
-          toast.success('Template updated.');
+          toast.success(newVersion ? 'New draft version saved.' : 'Template updated.');
           onSaved();
           onClose();
         }
       );
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Update failed.');
+      toast.error(err instanceof Error ? err.message : newVersion ? 'The new version could not be saved.' : 'Update failed.');
     } finally {
       setSaving(false);
     }
@@ -112,10 +133,21 @@ function EditModal({ template, onClose, onSaved }: { template: SiteTemplate; onC
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40" />
         <Dialog.Content className="fixed top-1/2 left-1/2 z-50 max-h-[90vh] w-[94%] max-w-[560px] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-[16px] bg-white p-7">
           <div className="flex items-center justify-between mb-5">
-            <Dialog.Title className="text-[18px] font-bold">Edit Template</Dialog.Title>
+            <Dialog.Title className="text-[18px] font-bold">{newVersion ? 'Create new version' : 'Edit Template'}</Dialog.Title>
             <Dialog.Close className="flex size-8 items-center justify-center rounded-full border border-[#ddd]"><X className="size-4" /></Dialog.Close>
           </div>
+          {newVersion && (
+            <p className="mb-4 text-[13px] text-brand-gray-500">
+              This is saved as a new draft. The current version does not change until the draft is published.
+            </p>
+          )}
           <form onSubmit={(e) => void handleSubmit(e)} className="flex flex-col gap-4">
+            {newVersion && (
+              <label className="flex flex-col gap-1.5">
+                <span className="text-[13px] font-medium">Version</span>
+                <input value={templateVersion} onChange={(e) => setTemplateVersion(e.target.value)} required pattern="[0-9]+\.[0-9]+(\.[0-9]+)?" title="Numbers separated by dots, such as 1.0.1" className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue" />
+              </label>
+            )}
             <div className="flex flex-col gap-1.5">
               <label className="text-[13px] font-medium">Name</label>
               <input value={form.name} onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))} className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue" />
@@ -132,8 +164,8 @@ function EditModal({ template, onClose, onSaved }: { template: SiteTemplate; onC
                 <option value="DARK">Dark</option>
               </select>
             </div>
-            {template.id && !isPublishedTemplate(template) && (
-              <DraftContent templateId={template.id} value={contentJson} onChange={setContentJson} />
+            {template.id && (
+              <DraftContent templateId={template.id} value={contentJson} onChange={setContentJson} onFile={fillFrom} />
             )}
             <div className="flex items-center justify-end gap-3 pt-1">
               <button type="button" onClick={onClose} className="text-[13px] text-brand-gray-500 hover:opacity-70">Cancel</button>
@@ -277,9 +309,10 @@ export default function MinistrySiteTemplatesPage() {
           <button
             type="button"
             onClick={reload}
-            className="flex items-center gap-1.5 rounded-[6px] border border-[#ddd] px-3 py-1.5 text-[12px] font-medium text-brand-gray-500 hover:bg-[#f5f5f5]"
+            disabled={templates.loading}
+            className="flex items-center gap-1.5 rounded-[6px] border border-[#ddd] px-3 py-1.5 text-[12px] font-medium text-brand-gray-500 hover:bg-[#f5f5f5] disabled:opacity-50"
           >
-            <RefreshCw className="size-3.5" />
+            <RefreshCw aria-hidden="true" className={cn('size-3.5', templates.loading && 'animate-spin')} />
             Refresh
           </button>
         </div>
@@ -312,7 +345,10 @@ export default function MinistrySiteTemplatesPage() {
                         <span className="block font-medium text-[#111]">{t.name ?? '—'}</span>
                         {t.description && <span className="block text-[11px] text-brand-gray-500 mt-0.5">{t.description}</span>}
                       </td>
-                      <td className="py-4 pr-4 text-[11px] text-brand-gray-500 font-mono">{t.code ?? t.templateType ?? '—'}</td>
+                      <td className="py-4 pr-4 text-[11px] text-brand-gray-500">
+                        <span className="block font-mono">{t.code ?? '—'}</span>
+                        {t.templateType && <span className="mt-0.5 block">{t.templateType}</span>}
+                      </td>
                       <td className="py-4 pr-4">
                         <span className={cn('rounded-full px-2.5 py-1 text-[11px] font-medium', isPublished ? 'bg-[#e7f7ee] text-[#34a853]' : 'bg-[#fff4e5] text-[#ff8d28]')}>
                           {isPublished ? 'PUBLISHED' : 'DRAFT'}
@@ -333,7 +369,7 @@ export default function MinistrySiteTemplatesPage() {
                           )}
                           {!t.system && t.id && (
                             <button type="button" onClick={() => setEditTemplate(t)} className="flex items-center gap-1 text-brand-blue hover:opacity-70">
-                              <Pencil className="size-3" /> Edit details
+                              <Pencil className="size-3" /> {needsNewVersion(t) ? 'Create new version' : 'Edit details'}
                             </button>
                           )}
                           <button type="button" onClick={() => setPreviewTemplate(t)} className="text-brand-gray-500 hover:text-brand-blue">
@@ -385,7 +421,14 @@ export default function MinistrySiteTemplatesPage() {
           onClose={() => setPreviewTemplate(null)}
         />
       )}
-      {editTemplate && <EditModal template={editTemplate} onClose={() => setEditTemplate(null)} onSaved={reload} />}
+      {editTemplate && (
+        <EditModal
+          template={editTemplate}
+          newVersion={needsNewVersion(editTemplate) ? newVersionNumber(editTemplate, templates.data ?? []) : undefined}
+          onClose={() => setEditTemplate(null)}
+          onSaved={reload}
+        />
+      )}
       {textTemplate?.id && (
         <TemplateTextEditor
           template={{ ...textTemplate, id: textTemplate.id }}

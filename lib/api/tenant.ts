@@ -740,28 +740,56 @@ export function siteTemplateForm(metadata: Record<string, unknown>, content: Sit
   return form;
 }
 
+type TemplateEdits = Pick<SiteTemplate, 'name' | 'description' | 'defaultThemeMode'>;
+
+/** The form for saving an existing template's details with `content`, at `templateVersion`. */
+function editedTemplateForm(
+  template: SiteTemplate,
+  edits: TemplateEdits,
+  content: SiteTemplateContent,
+  templateVersion: string | undefined,
+  defaultTemplate: boolean
+): FormData {
+  const schemaVersion = template.schemaVersion ?? content.schemaVersion;
+  return siteTemplateForm({
+    name: edits.name,
+    code: template.code,
+    templateType: template.templateType,
+    templateVersion,
+    schemaVersion,
+    defaultThemeMode: edits.defaultThemeMode || template.defaultThemeMode || 'LIGHT',
+    source: template.source ?? 'TENANT_CUSTOMIZED',
+    description: edits.description,
+    defaultTemplate,
+  }, { ...content, templateCode: template.code, templateType: template.templateType, schemaVersion });
+}
+
 /**
  * PUT /tenant/site-templates/{templateId} (multipart). The API replaces the whole
  * template, so without new content the stored content is sent back unchanged.
  */
 export async function updateSiteTemplate(
   template: SiteTemplate,
-  edits: Pick<SiteTemplate, 'name' | 'description' | 'defaultThemeMode'>,
+  edits: TemplateEdits,
   newContent?: SiteTemplateContent
 ): Promise<unknown> {
   const id = encodeURIComponent(template.id ?? '');
   const content = newContent ?? (await getSiteTemplateContent(template.id ?? ''));
-  return api.put<unknown>(`/tenant/site-templates/${id}`, siteTemplateForm({
-    name: edits.name,
-    code: template.code,
-    templateType: template.templateType,
-    templateVersion: template.templateVersion,
-    schemaVersion: template.schemaVersion ?? content.schemaVersion,
-    defaultThemeMode: edits.defaultThemeMode || template.defaultThemeMode || 'LIGHT',
-    source: template.source,
-    description: edits.description,
-    defaultTemplate: template.defaultTemplate ?? false,
-  }, content));
+  return api.put<unknown>(
+    `/tenant/site-templates/${id}`,
+    editedTemplateForm(template, edits, content, template.templateVersion, template.defaultTemplate ?? false)
+  );
+}
+
+/** POST /tenant/site-templates (multipart). A new draft version of a template that can no longer be changed. */
+export async function createSiteTemplateVersion(
+  template: SiteTemplate,
+  edits: TemplateEdits,
+  templateVersion: string,
+  newContent?: SiteTemplateContent
+): Promise<unknown> {
+  const content = newContent ?? (await getSiteTemplateContent(template.id ?? ''));
+  return api.post<unknown>('/tenant/site-templates', editedTemplateForm(template, edits, content, templateVersion, false));
 }
 
 /** POST /tenant/site-templates/{templateId}/unpublish */
@@ -916,12 +944,28 @@ export type TenantSubscription = {
 
 export type TenantInvoice = {
   id: string;
-  reference: string;
-  amount: string;
-  currency: string;
-  status: string;
-  createdAt: string;
-  paidAt: string;
+  invoiceNumber?: string;
+  status?: string;
+  subtotal?: number;
+  taxAmount?: number;
+  amount?: number;
+  currency?: string;
+  billingPeriodStart?: string;
+  billingPeriodEnd?: string;
+  issuedAt?: string;
+  dueAt?: string;
+  paidAt?: string;
+};
+
+export type InvoicePayment = {
+  id: string;
+  paymentReference?: string;
+  status?: string;
+  amount?: number;
+  currency?: string;
+  gatewayType?: string;
+  failureMessage?: string;
+  requestedAt?: string;
 };
 
 /** GET /tenant/billing/subscription */
@@ -941,23 +985,20 @@ export async function getTenantSubscription(): Promise<TenantSubscription> {
   };
 }
 
-/** GET /tenant/billing/invoices */
-export async function getTenantInvoices(): Promise<TenantInvoice[]> {
-  const data = await api.get<unknown>('/tenant/billing/invoices');
-  return (findTableRows(data, 'invoice') as R[]).map((row) => ({
-    id:        fieldOf(row, ['id', 'invoiceId']),
-    reference: fieldOf(row, ['reference', 'invoiceNumber', 'paymentReference']),
-    amount:    fieldOf(row, ['amount', 'total', 'totalAmount']),
-    currency:  fieldOf(row, ['currency']),
-    status:    fieldOf(row, ['status', 'paymentStatus']),
-    createdAt: fmtDate(fieldOf(row, ['issuedAt', 'createdAt', 'invoiceDate'])),
-    paidAt:    fmtDate(fieldOf(row, ['paidAt', 'paymentDate'])),
-  }));
-}
+/** GET /tenant/billing/invoices (paginated) */
+export const getTenantInvoices = (page = 0, size = 20) =>
+  api.get<PagedResponse<TenantInvoice>>(`/tenant/billing/invoices?page=${page}&size=${size}`);
 
-/** GET /tenant/billing/invoices/{invoiceId} */
-export const getTenantInvoice = (invoiceId: string) =>
-  api.get<TenantInvoice>(`/tenant/billing/invoices/${encodeURIComponent(invoiceId)}`);
+/** GET /tenant/billing/invoices/{invoiceId}/payments */
+export const getTenantInvoicePayments = (invoiceId: string) =>
+  api.get<InvoicePayment[]>(`/tenant/billing/invoices/${encodeURIComponent(invoiceId)}/payments`);
+
+/**
+ * POST /tenant/billing/invoices/{id}/email. Emails the invoice PDF to the billing
+ * address; `resend` sends it even when it has been emailed before.
+ */
+export const emailTenantInvoice = (invoiceId: string) =>
+  api.post<unknown>(`/tenant/billing/invoices/${encodeURIComponent(invoiceId)}/email?resend=true`);
 
 /** POST /tenant/billing/invoices/{invoiceId}/checkout. The caller sends the browser to redirectUrl. */
 export const checkoutTenantInvoice = (invoiceId: string) =>
@@ -1512,6 +1553,19 @@ export type MerchantAccount = {
 /** GET /tenant/payment-gateway/merchant-account */
 export const getTenantMerchantAccount = () =>
   api.get<MerchantAccount>('/tenant/payment-gateway/merchant-account');
+
+export type GatewayAccountMode = {
+  environment?: string;
+  accountStatus?: string;
+  testMode?: string;
+  environmentConsistent?: boolean;
+  checkedAt?: string;
+  source?: string;
+};
+
+/** GET /tenant/payment-gateway/merchant-account/mode */
+export const getTenantMerchantAccountMode = () =>
+  api.get<GatewayAccountMode>('/tenant/payment-gateway/merchant-account/mode');
 
 /** POST /tenant/payment-gateway/merchant-account/start */
 export const startTenantMerchantAccountOnboarding = () =>

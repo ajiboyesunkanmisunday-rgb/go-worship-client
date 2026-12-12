@@ -1,11 +1,11 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
-import { Search, Upload, X, Eye, Trash2, ChevronDown, BookOpen } from 'lucide-react';
+import { useState, useCallback } from 'react';
+import { Search, Upload, X, Eye, Trash2, ChevronDown, BookOpen, Braces } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import {
-  getSystemTemplateLibrary,
+  getTemplateCatalog,
   installSystemTemplateLibraryItem,
   removeSystemTemplateLibraryItem,
   uploadSystemTemplateLibraryItem,
@@ -26,23 +26,9 @@ import { parseTemplateContent } from '@/lib/template-content';
 import { TemplatePreviewDialog } from '@/components/landing/template-preview-dialog';
 import { JsonFileInput } from '@/components/landing/json-file-input';
 import { TemplateSiteViewer } from '@/components/landing/template-site-viewer';
-
-const COLLECTIONS = [
-  { value: 'all', label: 'All collections' },
-  { value: 'mosaic', label: 'Mosaic' },
-  { value: 'stacked', label: 'Stacked' },
-  { value: 'magazine', label: 'Magazine' },
-  { value: 'journey', label: 'Journey' },
-  { value: 'studio', label: 'Studio' },
-  { value: 'platform', label: 'Platform provider' },
-];
-
-const SORT_OPTIONS = [
-  { value: 'newest', label: 'Newest first' },
-  { value: 'oldest', label: 'Oldest first' },
-  { value: 'name_asc', label: 'Name A–Z' },
-  { value: 'name_desc', label: 'Name Z–A' },
-];
+import { NewDesignBadge, TemplateDesignDetails } from '@/components/landing/template-design-details';
+import { useLoad } from '@/lib/api/use-load';
+import { browseCatalog, catalogCollections, CATALOG_SORTS, libraryCopyJson } from '@/lib/template-catalog';
 
 function TemplateCard({
   item,
@@ -59,6 +45,7 @@ function TemplateCard({
         className="relative h-[160px] bg-[#f0f4f8] flex items-center justify-center cursor-pointer group"
         onClick={() => onPreview(item)}
       >
+        <NewDesignBadge addedAt={item.createdAt} />
         {item.previewImageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -107,6 +94,8 @@ function TemplateCard({
           </div>
         )}
 
+        <TemplateDesignDetails design={item} />
+
         <div className="flex items-center gap-2 pt-1">
           <button
             type="button"
@@ -129,9 +118,16 @@ function TemplateCard({
   );
 }
 
-function UploadModal({ onClose, onUploaded }: { onClose: () => void; onUploaded: (response: unknown) => void }) {
-  const [form, setForm] = useState({ name: '', description: '', templateJson: '' });
-  const [audience, setAudience] = useState<'TENANT' | 'SYSTEM_OWNER'>('TENANT');
+type Audience = 'TENANT' | 'SYSTEM_OWNER';
+
+/** `source` is a library design to edit and save as a new one. */
+function UploadModal({ source, onClose, onUploaded }: { source?: TemplateLibraryItem; onClose: () => void; onUploaded: (response: unknown) => void }) {
+  const [form, setForm] = useState(() => ({
+    name: source?.name ?? '',
+    description: source?.description ?? '',
+    templateJson: source ? libraryCopyJson(source) : '',
+  }));
+  const [audience, setAudience] = useState<Audience>(source?.providerType === 'system' ? 'SYSTEM_OWNER' : 'TENANT');
   const [saving, setSaving] = useState(false);
   const [preview, setPreview] = useState<Record<string, unknown> | null>(null);
   const loadPreview = useCallback(async () => preview, [preview]);
@@ -165,11 +161,16 @@ function UploadModal({ onClose, onUploaded }: { onClose: () => void; onUploaded:
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40" />
         <Dialog.Content className="fixed top-1/2 left-1/2 z-50 w-[94%] max-w-[520px] max-h-[90vh] overflow-y-auto -translate-x-1/2 -translate-y-1/2 rounded-[16px] bg-white p-7">
           <div className="flex items-center justify-between mb-5">
-            <Dialog.Title className="text-[18px] font-bold">Upload template</Dialog.Title>
+            <Dialog.Title className="text-[18px] font-bold">{source ? 'Edit a copy of this design' : 'Upload template'}</Dialog.Title>
             <Dialog.Close className="flex size-8 items-center justify-center rounded-full border border-[#ddd]">
               <X className="size-4" />
             </Dialog.Close>
           </div>
+          {source && (
+            <p className="mb-4 text-[13px] text-[#666]">
+              Saving adds a new design to the shared library. The original is not changed.
+            </p>
+          )}
           <form onSubmit={(e) => void handleSubmit(e)} className="flex flex-col gap-4">
             <div className="flex flex-col gap-1.5">
               <label className="text-[13px] font-medium">Template name *</label>
@@ -177,6 +178,7 @@ function UploadModal({ onClose, onUploaded }: { onClose: () => void; onUploaded:
                 value={form.name}
                 onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
                 required
+                maxLength={120}
                 className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-navy"
                 placeholder="e.g. Modern Church Landing"
               />
@@ -187,6 +189,7 @@ function UploadModal({ onClose, onUploaded }: { onClose: () => void; onUploaded:
                 value={form.description}
                 onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
                 rows={2}
+                maxLength={500}
                 className="rounded-[8px] border border-[#ddd] px-3 py-2.5 text-[13px] outline-none focus:border-brand-navy resize-none"
               />
             </div>
@@ -194,7 +197,7 @@ function UploadModal({ onClose, onUploaded }: { onClose: () => void; onUploaded:
               <span className="text-[13px] font-medium">Suitable for</span>
               <select
                 value={audience}
-                onChange={(e) => setAudience(e.target.value as 'TENANT' | 'SYSTEM_OWNER')}
+                onChange={(e) => setAudience(e.target.value as Audience)}
                 className="h-[42px] rounded-[8px] border border-[#ddd] bg-white px-3 text-[13px]"
               >
                 <option value="TENANT">Churches and the platform</option>
@@ -203,7 +206,17 @@ function UploadModal({ onClose, onUploaded }: { onClose: () => void; onUploaded:
             </label>
             <div className="flex flex-col gap-1.5">
               <label className="text-[13px] font-medium">Template JSON *</label>
-              <JsonFileInput onText={(templateJson) => setForm((p) => ({ ...p, templateJson }))} />
+              <JsonFileInput
+                onFile={(file) => {
+                  if (file.templateType !== 'WEB') throw new Error('The shared library takes website (WEB) templates only.');
+                  setForm((p) => ({
+                    name: file.name ?? p.name,
+                    description: file.description ?? p.description,
+                    templateJson: file.text,
+                  }));
+                  setAudience(file.audience ?? 'TENANT');
+                }}
+              />
               <textarea
                 required
                 value={form.templateJson}
@@ -228,7 +241,9 @@ function UploadModal({ onClose, onUploaded }: { onClose: () => void; onUploaded:
                 disabled={saving || !form.name || !form.templateJson.trim()}
                 className="flex h-[42px] items-center gap-2 rounded-[8px] bg-brand-navy px-5 text-[13px] font-medium text-white disabled:opacity-50"
               >
-                {saving ? 'Uploading…' : 'Upload template'}
+                {source
+                  ? saving ? 'Saving…' : 'Save to library'
+                  : saving ? 'Uploading…' : 'Upload template'}
               </button>
             </div>
           </form>
@@ -246,7 +261,12 @@ function UploadModal({ onClose, onUploaded }: { onClose: () => void; onUploaded:
   );
 }
 
-function PreviewModal({ item, onInstall, onClose }: { item: TemplateLibraryItem; onInstall: (item: TemplateLibraryItem) => Promise<void>; onClose: () => void }) {
+function PreviewModal({ item, onInstall, onEdit, onClose }: {
+  item: TemplateLibraryItem;
+  onInstall: (item: TemplateLibraryItem) => Promise<void>;
+  onEdit: (item: TemplateLibraryItem) => void;
+  onClose: () => void;
+}) {
   const [installing, setInstalling] = useState(false);
 
   const handleInstall = async () => {
@@ -280,7 +300,16 @@ function PreviewModal({ item, onInstall, onClose }: { item: TemplateLibraryItem;
             <p className="flex-1 p-5 text-[13px] text-[#666]">This template has no content to install.</p>
           )}
 
-          <div className="flex items-center justify-end gap-3 border-t border-[#eee] px-5 py-4">
+          <div className="flex flex-wrap items-center justify-end gap-3 border-t border-[#eee] px-5 py-4">
+            {item.content && (
+              <button
+                type="button"
+                onClick={() => onEdit(item)}
+                className="mr-auto flex h-[42px] items-center gap-2 rounded-[8px] border border-[#ddd] px-4 text-[13px] font-medium"
+              >
+                <Braces aria-hidden="true" className="size-4" /> View or edit JSON
+              </button>
+            )}
             <button type="button" onClick={onClose} className="text-[13px] text-[#666] hover:opacity-70">Close</button>
             <button
               type="button"
@@ -297,35 +326,30 @@ function PreviewModal({ item, onInstall, onClose }: { item: TemplateLibraryItem;
   );
 }
 
+/** The catalog, or `unavailable` when this server does not offer it to the account. */
+async function loadLibrary(): Promise<{ entries: TemplateLibraryItem[]; unavailable: boolean }> {
+  try {
+    return { entries: await getTemplateCatalog(), unavailable: false };
+  } catch (err) {
+    if (!isUnavailableError(err)) throw err;
+    return { entries: [], unavailable: true };
+  }
+}
+
 export default function SystemTemplateLibraryPage() {
-  const [items, setItems] = useState<TemplateLibraryItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const library = useLoad(loadLibrary);
   const [search, setSearch] = useState('');
   const [collection, setCollection] = useState('all');
   const [sort, setSort] = useState('newest');
-  const [uploadOpen, setUploadOpen] = useState(false);
+  const [upload, setUpload] = useState<{ source?: TemplateLibraryItem } | null>(null);
   const [previewItem, setPreviewItem] = useState<TemplateLibraryItem | null>(null);
 
-  const [loadFailure, setLoadFailure] = useState<'unavailable' | 'failed' | null>(null);
   const [removing, setRemoving] = useState<TemplateLibraryItem | null>(null);
   const [pending, setPending] = useState<{ challenge: StepUpMfaChallengeResponse; message: string } | null>(null);
 
-  const reload = useCallback(async () => {
-    setLoading(true);
-    setLoadFailure(null);
-    try {
-      setItems(await getSystemTemplateLibrary({ search, collection, sort }));
-    } catch (err) {
-      setLoadFailure(isUnavailableError(err) ? 'unavailable' : 'failed');
-      setItems([]);
-    } finally {
-      setLoading(false);
-    }
-  }, [search, collection, sort]);
-
-  useEffect(() => {
-    void reload();
-  }, [reload]);
+  const entries = library.data?.entries ?? [];
+  const items = browseCatalog(entries, { search, collection, sort });
+  const reload = library.reload;
 
   const finish = (response: unknown, message: string) => {
     if (isStepUpChallenge(response)) {
@@ -333,7 +357,7 @@ export default function SystemTemplateLibraryPage() {
       return;
     }
     toast.success(message);
-    void reload();
+    reload();
   };
 
   const handleInstall = async (item: TemplateLibraryItem) => {
@@ -354,12 +378,8 @@ export default function SystemTemplateLibraryPage() {
     }
   };
 
-  const systemOwnerTemplates = items.filter(
-    (t) => !t.providerType || /system|platform|owner/i.test(String(t.providerType))
-  );
-  const churchTemplates = items.filter(
-    (t) => t.providerType && /church|community|tenant/i.test(String(t.providerType))
-  );
+  const systemOwnerTemplates = items.filter((t) => t.providerType === 'system');
+  const churchTemplates = items.filter((t) => t.providerType !== 'system');
 
   return (
     <div className="flex flex-col gap-6">
@@ -381,7 +401,7 @@ export default function SystemTemplateLibraryPage() {
             </Link>
             <button
               type="button"
-              onClick={() => setUploadOpen(true)}
+              onClick={() => setUpload({})}
               className="flex h-[38px] items-center gap-2 rounded-[8px] bg-brand-navy px-4 text-[13px] font-medium text-white hover:opacity-90"
             >
               <Upload className="size-3.5" /> Upload or paste template
@@ -404,12 +424,14 @@ export default function SystemTemplateLibraryPage() {
 
         <div className="relative">
           <select
+            aria-label="Collection"
             value={collection}
             onChange={(e) => setCollection(e.target.value)}
             className="h-[40px] appearance-none rounded-[8px] border border-[#EDEDED] bg-white pl-3 pr-8 text-[13px] outline-none focus:border-brand-navy cursor-pointer"
           >
-            {COLLECTIONS.map((c) => (
-              <option key={c.value} value={c.value}>{c.label}</option>
+            <option value="all">All collections</option>
+            {catalogCollections(entries).map((c) => (
+              <option key={c} value={c}>{c}</option>
             ))}
           </select>
           <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 size-4 text-[#9AA4B2]" />
@@ -417,11 +439,12 @@ export default function SystemTemplateLibraryPage() {
 
         <div className="relative">
           <select
+            aria-label="Sort designs"
             value={sort}
             onChange={(e) => setSort(e.target.value)}
             className="h-[40px] appearance-none rounded-[8px] border border-[#EDEDED] bg-white pl-3 pr-8 text-[13px] outline-none focus:border-brand-navy cursor-pointer"
           >
-            {SORT_OPTIONS.map((s) => (
+            {CATALOG_SORTS.map((s) => (
               <option key={s.value} value={s.value}>{s.label}</option>
             ))}
           </select>
@@ -435,14 +458,14 @@ export default function SystemTemplateLibraryPage() {
         )}
       </div>
 
-      {loading ? (
-        <div className="py-16 text-center text-[13px] text-[#9AA4B2]">Loading template library…</div>
-      ) : loadFailure === 'unavailable' ? (
+      {library.failed ? (
+        <LoadError message="The template library could not be loaded." onRetry={reload} />
+      ) : !library.data ? (
+        <div role="status" className="py-16 text-center text-[13px] text-[#9AA4B2]">Loading template library…</div>
+      ) : library.data.unavailable ? (
         <UnavailableNotice title="Template library is not available">
           Your account cannot view the template library on this server.
         </UnavailableNotice>
-      ) : loadFailure === 'failed' ? (
-        <LoadError message="The template library could not be loaded." onRetry={() => void reload()} />
       ) : items.length === 0 ? (
         <div className="rounded-[14px] bg-white border border-[#EDEDED] py-16 text-center">
           <BookOpen className="mx-auto mb-3 size-10 text-[#9AA4B2]" />
@@ -482,25 +505,13 @@ export default function SystemTemplateLibraryPage() {
               </div>
             </section>
           )}
-
-          {systemOwnerTemplates.length === 0 && churchTemplates.length === 0 && (
-            <div className={cn('grid gap-5', 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4')}>
-              {items.map((item) => (
-                <TemplateCard
-                  key={String(item.id ?? item.templateId ?? item.name)}
-                  item={item}
-                  onRemove={setRemoving}
-                  onPreview={setPreviewItem}
-                />
-              ))}
-            </div>
-          )}
         </>
       )}
 
-      {uploadOpen && (
+      {upload && (
         <UploadModal
-          onClose={() => setUploadOpen(false)}
+          source={upload.source}
+          onClose={() => setUpload(null)}
           onUploaded={(response) => finish(response, 'Template uploaded.')}
         />
       )}
@@ -509,6 +520,10 @@ export default function SystemTemplateLibraryPage() {
         <PreviewModal
           item={previewItem}
           onInstall={handleInstall}
+          onEdit={(item) => {
+            setPreviewItem(null);
+            setUpload({ source: item });
+          }}
           onClose={() => setPreviewItem(null)}
         />
       )}
@@ -528,7 +543,7 @@ export default function SystemTemplateLibraryPage() {
           onSuccess={() => {
             toast.success(pending.message);
             setPending(null);
-            void reload();
+            reload();
           }}
           onClose={() => setPending(null)}
         />

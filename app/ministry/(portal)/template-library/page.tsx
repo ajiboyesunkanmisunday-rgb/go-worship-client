@@ -1,7 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
-import { ChevronDown, ChevronRight, Eye, Library, X } from 'lucide-react';
+import { useState } from 'react';
+import { ChevronDown, Eye, Library, X } from 'lucide-react';
 import { getTemplateCatalog, type TemplateLibraryItem } from '@/lib/api/system';
 import { installSiteTemplate, type SiteTemplateContent } from '@/lib/api/tenant';
 import { useStepUp } from '@/components/ministry/use-step-up';
@@ -11,57 +11,13 @@ import * as Dialog from '@radix-ui/react-dialog';
 import Link from 'next/link';
 import { TemplateThumbnail } from '@/components/landing/template-thumbnail';
 import { TemplateSiteViewer } from '@/components/landing/template-site-viewer';
+import { NewDesignBadge, TemplateDesignDetails } from '@/components/landing/template-design-details';
+import { useLoad } from '@/lib/api/use-load';
+import { browseCatalog, catalogCollections, CATALOG_SORTS } from '@/lib/template-catalog';
 
-const SORT_OPTIONS = [
-  { value: 'newest', label: 'Sort designs' },
-  { value: 'name_asc', label: 'Name A–Z' },
-  { value: 'name_desc', label: 'Name Z–A' },
-];
-
-function DesignDetailsPanel({ tpl }: { tpl: TemplateLibraryItem }) {
-  const [open, setOpen] = useState(false);
-  const schemaVersion = String(tpl.content?.schemaVersion ?? '');
-
-  return (
-    <div className="border-t border-[#f0f0f0] pt-2.5">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center justify-between text-[12px] font-medium text-brand-blue"
-      >
-        Design details
-        {open ? <ChevronDown className="size-3.5" /> : <ChevronRight className="size-3.5" />}
-      </button>
-      {open && (
-        <div className="mt-2.5 flex flex-col gap-1.5 text-[11px] text-brand-gray-500">
-          {tpl.version && (
-            <div className="flex items-center justify-between">
-              <span>Version</span>
-              <span className="font-medium text-[#333]">{tpl.version}</span>
-            </div>
-          )}
-          {schemaVersion && (
-            <div className="flex items-center justify-between">
-              <span>Schema</span>
-              <span className="font-medium text-[#333]">{schemaVersion}</span>
-            </div>
-          )}
-          <div className="flex items-center justify-between">
-            <span>Platform</span>
-            <span className="font-medium text-[#333]">Go Worship</span>
-          </div>
-          {tpl.createdAt && (
-            <div className="flex items-center justify-between">
-              <span>Added</span>
-              <span className="font-medium text-[#333]">
-                {new Date(tpl.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
-              </span>
-            </div>
-          )}
-        </div>
-      )}
-    </div>
-  );
+/** Designs for the platform's own website are not offered to churches. */
+async function loadChurchDesigns(): Promise<TemplateLibraryItem[]> {
+  return (await getTemplateCatalog()).filter((design) => design.providerType !== 'system');
 }
 
 function TemplateCard({ tpl, onPreview }: { tpl: TemplateLibraryItem; onPreview: (t: TemplateLibraryItem) => void }) {
@@ -73,6 +29,7 @@ function TemplateCard({ tpl, onPreview }: { tpl: TemplateLibraryItem; onPreview:
         className="relative h-[150px] cursor-pointer bg-brand-blue/5"
         onClick={() => onPreview(tpl)}
       >
+        <NewDesignBadge addedAt={tpl.createdAt} />
         {tpl.previewImageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -112,7 +69,7 @@ function TemplateCard({ tpl, onPreview }: { tpl: TemplateLibraryItem; onPreview:
           <span className="ml-auto">Go Worship</span>
         </div>
 
-        <DesignDetailsPanel tpl={tpl} />
+        <TemplateDesignDetails design={tpl} />
 
         <button
           type="button"
@@ -217,40 +174,14 @@ function PreviewModal({ tpl, onClose }: { tpl: TemplateLibraryItem; onClose: () 
 }
 
 export default function TemplateLibraryPage() {
-  const [templates, setTemplates] = useState<TemplateLibraryItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [failed, setFailed] = useState(false);
+  const library = useLoad(loadChurchDesigns);
   const [search, setSearch] = useState('');
   const [collection, setCollection] = useState('all');
   const [sort, setSort] = useState('newest');
   const [previewTpl, setPreviewTpl] = useState<TemplateLibraryItem | null>(null);
 
-  const load = useCallback(() => {
-    getTemplateCatalog()
-      .then((data) => {
-        setTemplates(data);
-        setFailed(false);
-      })
-      .catch(() => setFailed(true))
-      .finally(() => setLoading(false));
-  }, []);
-
-  useEffect(() => { load(); }, [load]);
-
-  const collections = [...new Set(templates.map((t) => t.collection ?? '').filter(Boolean))].sort();
-
-  const q = search.toLowerCase();
-  const filtered = templates.filter(
-    (t) =>
-      (!q || `${t.name} ${t.description} ${t.collection}`.toLowerCase().includes(q)) &&
-      (collection === 'all' || t.collection === collection)
-  );
-
-  const sorted = [...filtered].sort((a, b) => {
-    if (sort === 'name_asc') return (a.name ?? '').localeCompare(b.name ?? '');
-    if (sort === 'name_desc') return (b.name ?? '').localeCompare(a.name ?? '');
-    return (b.createdAt ?? '').localeCompare(a.createdAt ?? '');
-  });
+  const templates = library.data ?? [];
+  const sorted = browseCatalog(templates, { search, collection, sort });
 
   return (
     <div className="flex flex-col gap-5">
@@ -288,12 +219,13 @@ export default function TemplateLibraryPage() {
         />
         <div className="relative">
           <select
+            aria-label="Collection"
             value={collection}
             onChange={(e) => setCollection(e.target.value)}
             className="h-[38px] appearance-none rounded-[8px] border border-[#e5e5e5] bg-white pl-3 pr-7 text-[13px] outline-none focus:border-brand-blue"
           >
             <option value="all">All collections</option>
-            {collections.map((c) => (
+            {catalogCollections(templates).map((c) => (
               <option key={c} value={c}>{c}</option>
             ))}
           </select>
@@ -301,17 +233,18 @@ export default function TemplateLibraryPage() {
         </div>
         <div className="relative">
           <select
+            aria-label="Sort designs"
             value={sort}
             onChange={(e) => setSort(e.target.value)}
             className="h-[38px] appearance-none rounded-[8px] border border-[#e5e5e5] bg-white pl-3 pr-7 text-[13px] outline-none focus:border-brand-blue"
           >
-            {SORT_OPTIONS.map((s) => (
+            {CATALOG_SORTS.map((s) => (
               <option key={s.value} value={s.value}>{s.label}</option>
             ))}
           </select>
           <ChevronDown className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 size-3.5 text-brand-gray-400" />
         </div>
-        {!loading && !failed && (
+        {library.data && (
           <p className="ml-auto text-[13px] text-brand-gray-400">
             {sorted.length} design{sorted.length !== 1 ? 's' : ''}
           </p>
@@ -319,10 +252,10 @@ export default function TemplateLibraryPage() {
       </div>
 
       {/* Template grid */}
-      {loading ? (
-        <p className="py-10 text-center text-[13px] text-brand-gray-400">Loading templates…</p>
-      ) : failed ? (
-        <LoadError message="Templates could not be loaded." onRetry={load} />
+      {library.failed ? (
+        <LoadError message="Templates could not be loaded." onRetry={library.reload} />
+      ) : !library.data ? (
+        <p role="status" className="py-10 text-center text-[13px] text-brand-gray-400">Loading templates…</p>
       ) : sorted.length === 0 ? (
         <div className="rounded-[14px] bg-white py-16 text-center">
           <Library className="mx-auto mb-3 size-10 text-brand-gray-300" />
