@@ -1,12 +1,10 @@
 'use client';
 
 import { StatCard } from '@/components/ministry/shared';
-import { ChartContainer, type ChartConfig } from '@/components/ui/chart';
 import { cn } from '@/lib/utils';
 import { ArrowUpRight } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
-import { Bar, BarChart, Cell, Pie, PieChart, XAxis, YAxis } from 'recharts';
-import { ResponsiveContainer } from 'recharts';
+import { Cell, Pie, PieChart, ResponsiveContainer } from 'recharts';
 import { getSystemAuditSensitiveActions, getSystemSubscriptions, getSystemTenantCount } from '@/lib/api/system';
 import { metricChart } from '@/lib/api/metric-chart';
 import { getUnifiedDashboard, givingTrend, type DashboardAlert, type DashboardSection } from '@/lib/api/dashboard';
@@ -14,7 +12,9 @@ import { useLoad } from '@/lib/api/use-load';
 import { DashboardAlerts, SectionExtras } from '@/components/shared/dashboard-extras';
 import { getProfile } from '@/lib/api/auth';
 import { LoadError } from '@/components/shared/load-error';
-import { GivingTrendChart } from '@/components/system/giving-trend-chart';
+import { ChartCard, SectionCharts } from '@/components/shared/dashboard-charts';
+import { RefreshButton } from '@/components/shared/refresh-button';
+import { metricNotes, type ChartData } from '@/lib/api/dashboard-display';
 
 /* Family codes from the API map to human-readable tab labels. */
 const FAMILY_LABELS: Record<string, string> = {
@@ -52,11 +52,6 @@ const SECTION_SUBTITLES: Record<string, string> = {
   ENGAGEMENT_OVERVIEW: 'Member engagement summary.',
 };
 
-const barConfig = {
-  value: { label: 'Count', color: 'var(--brand-blue)' },
-} satisfies ChartConfig;
-
-
 function fmt(n: number | string): string {
   if (typeof n === 'string' && n) return n;
   if (!n) return '0';
@@ -67,15 +62,8 @@ function fmt(n: number | string): string {
 function SectionBlock({ section }: { section: DashboardSection }) {
   const subtitle = SECTION_SUBTITLES[section.type] ?? '';
   const hasMetrics = section.metrics.length > 0;
-  const chartPoints = section.series.flatMap((s) =>
-    s.points.map((pt) => {
-      const label = pt.timestamp
-        ? new Date(pt.timestamp).toLocaleDateString('en-US', { month: 'short' })
-        : (pt.label ?? '');
-      return { month: label, value: pt.value };
-    })
-  );
-  const hasChart = chartPoints.length > 0;
+  const history = section.series.flatMap((s) => s.points.map((pt) => pt.value));
+  const hasChart = history.length > 0;
 
   const hasExtras = section.breakdowns.length > 0 || section.tables.length > 0 || section.actions.length > 0;
 
@@ -98,24 +86,15 @@ function SectionBlock({ section }: { section: DashboardSection }) {
                 value={isUnavailable ? 'NOT AVAILABLE' : (m.formattedValue || fmt(m.value))}
                 variant={i === 0 ? 'blue' : 'white'}
                 trend={m.trend}
-                chart={isUnavailable ? null : metricChart(m, section.metrics, chartPoints.map((p) => p.value))}
+                subtitle={isUnavailable ? undefined : metricNotes(m)}
+                chart={isUnavailable ? null : metricChart(m, section.metrics, history)}
               />
             );
           })}
         </div>
       )}
-      {hasChart && (
-        <div className="rounded-[14px] bg-white p-6">
-          <ChartContainer config={barConfig} className="h-[200px] w-full">
-            <BarChart data={chartPoints} margin={{ top: 8, right: 8, bottom: 4, left: 4 }}>
-              <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={8} tick={{ fontSize: 11 }} interval={0} />
-              <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 11 }} width={40} />
-              <Bar dataKey="value" fill="var(--brand-blue)" radius={[4, 4, 0, 0]} barSize={20} isAnimationActive={false} />
-            </BarChart>
-          </ChartContainer>
-        </div>
-      )}
-      <SectionExtras section={section} portal="system" />
+      <SectionCharts section={section} />
+      <SectionExtras section={{ ...section, breakdowns: [] }} portal="system" />
     </div>
   );
 }
@@ -204,6 +183,7 @@ export function SystemDashboard() {
   const profile = useLoad(getProfile);
   const [dashFamily, setDashFamily] = useState('PLATFORM');
   const [families, setFamilies] = useState<string[]>(DEFAULT_FAMILIES);
+  const [access, setAccess] = useState<string>();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const activity = useLoad(loadActivity);
@@ -224,9 +204,11 @@ export function SystemDashboard() {
 
       setRawSections(u.rawSections);
       setAlerts(u.alerts);
+      setAccess(u.access);
     } catch {
       setError('Dashboard data could not be loaded.');
       setRawSections([]);
+      setAccess(undefined);
     } finally {
       setLoading(false);
     }
@@ -239,6 +221,21 @@ export function SystemDashboard() {
   const handleTabChange = (familyCode: string) => {
     setDashFamily(familyCode);
     loadFamily(familyCode);
+  };
+
+  const refresh = () => {
+    void loadFamily(dashFamily);
+    tenantCounts.reload();
+    subscriptions.reload();
+    activity.reload();
+  };
+
+  const giving: ChartData = {
+    id: 'giving-trend',
+    title: 'Giving Volume Trend',
+    source: 'time',
+    preferred: 'area',
+    points: givingTrend(rawSections).map((point) => ({ label: point.month, value: point.value })),
   };
 
   const dateRangeLabel = (() => {
@@ -258,10 +255,16 @@ export function SystemDashboard() {
             Hello{greetingName ? `, ${greetingName}` : ''} 👋
           </h1>
           <p className="mt-1 text-[14px] text-brand-gray-500">
-            Go Worship
+            Go Worship{access ? ` · ${access}` : ''}
           </p>
         </div>
-        <span className="text-[13px] text-brand-gray-500">{dateRangeLabel}</span>
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="text-[13px] text-brand-gray-500">{dateRangeLabel}</span>
+          <RefreshButton
+            onClick={refresh}
+            busy={loading || tenantCounts.loading || subscriptions.loading || activity.loading}
+          />
+        </div>
       </div>
 
       <div className="flex flex-wrap gap-2 text-[13px]">
@@ -309,18 +312,20 @@ export function SystemDashboard() {
       )}
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.7fr_1fr]">
-        <div className="rounded-[14px] bg-white p-6">
-          <h2 className="text-[18px] font-bold">Giving Volume Trend</h2>
-          {loading ? (
-            <p className="flex h-[260px] items-center justify-center text-[13px] text-brand-gray-500">Loading…</p>
-          ) : error ? (
+        {!loading && !error && giving.points.length > 0 ? (
+          <ChartCard chart={giving} color="#5a4fe0" headingClassName="text-[18px] font-bold" heightClassName="h-[260px]" />
+        ) : (
+          <div className="rounded-[14px] bg-white p-6">
+            <h2 className="text-[18px] font-bold">Giving Volume Trend</h2>
             <p className="flex h-[260px] items-center justify-center text-[13px] text-brand-gray-500">
-              The giving trend could not be loaded.
+              {loading
+                ? 'Loading…'
+                : error
+                  ? 'The giving trend could not be loaded.'
+                  : 'No giving trend is available for this view.'}
             </p>
-          ) : (
-            <GivingTrendChart data={givingTrend(rawSections)} />
-          )}
-        </div>
+          </div>
+        )}
 
         <div className="rounded-[14px] bg-white p-6">
           <h2 className="text-[18px] font-bold">Recent Activity</h2>

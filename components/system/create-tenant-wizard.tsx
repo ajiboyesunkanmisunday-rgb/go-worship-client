@@ -18,6 +18,8 @@ import { DnsRecordsTable } from '@/components/shared/dns-records-table';
 import { provisionedDnsRecords } from '@/lib/dns-records';
 import type { CustomDomainDnsRecord } from '@/lib/api/tenant';
 import { ApiError } from '@/lib/api/client';
+import { workspaceSlug } from '@/lib/workspace-slug';
+import { provisionOutcome } from '@/lib/provision-outcome';
 
 /**
  * "Create New Tenant" — the wizard from the System board (778:38441, "Add
@@ -27,8 +29,8 @@ import { ApiError } from '@/lib/api/client';
  *
  * Domain toggle (2026-08-30 fix): the form now has a Hosted subdomain / Custom
  * domain toggle. Subdomain → bare label in `subDomain`, customDomain=null.
- * Custom → full domain in `customDomain`, subDomain=null. The backend derives
- * the slug.
+ * Custom → full domain in `customDomain`, subDomain=null. Both may be left
+ * blank. The backend derives the slug.
  */
 
 type DomainType = 'subdomain' | 'custom';
@@ -140,6 +142,7 @@ export function CreateTenantWizard() {
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<'success' | null>(null);
   const [dnsRecords, setDnsRecords] = useState<CustomDomainDnsRecord[]>([]);
+  const [outcome, setOutcome] = useState<string[]>([]);
   const [challenge, setChallenge] = useState<StepUpMfaChallengeResponse | null>(null);
   const [enrollError, setEnrollError] = useState<string | null>(null);
 
@@ -155,14 +158,14 @@ export function CreateTenantWizard() {
     }));
   };
 
-  const domainDisplay =
-    basic.domainType === 'subdomain'
-      ? basic.subdomainLabel
-        ? `${basic.subdomainLabel}.go-worship.com`
-        : '—'
-      : basic.customDomain || '—';
+  const domain = (basic.domainType === 'subdomain' ? basic.subdomainLabel : basic.customDomain).trim();
+  const domainDisplay = !domain
+    ? 'Not set'
+    : basic.domainType === 'subdomain' ? `${domain}.go-worship.com` : domain;
+  const slug = workspaceSlug(basic.legalName.trim() || basic.churchName);
 
   const created = (response: unknown) => {
+    setOutcome(provisionOutcome(response, basic.adminEmail));
     setDnsRecords(provisionedDnsRecords(response));
     setResult('success');
   };
@@ -177,14 +180,14 @@ export function CreateTenantWizard() {
           legalName: basic.legalName.trim() || basic.churchName,
           shortName: basic.shortName.trim() || basic.churchName.substring(0, 20),
           billingEmail: basic.churchEmail,
-          subDomain: basic.domainType === 'subdomain' ? basic.subdomainLabel || undefined : undefined,
-          customDomain: basic.domainType === 'custom' ? basic.customDomain || undefined : undefined,
+          subDomain: basic.domainType === 'subdomain' ? domain || undefined : undefined,
+          customDomain: basic.domainType === 'custom' ? domain || undefined : undefined,
           countryCode: basic.countryCode,
           currency: basic.currency,
         },
         adminEmail: basic.adminEmail,
         adminDisplayName: basic.adminName,
-        phone: basic.phone || undefined,
+        phone: basic.phone.trim() || undefined,
       });
 
       if (isStepUpChallenge(data)) {
@@ -216,6 +219,7 @@ export function CreateTenantWizard() {
           Send these DNS records to {basic.adminName}. {basic.customDomain} starts working once they are added at its
           DNS provider and verified under Custom domain in the church portal.
         </p>
+        {outcome.length > 0 && <p className="text-[14px]">{outcome.join(' ')}</p>}
         <DnsRecordsTable records={dnsRecords} />
         <Button size="lg" className="h-[48px] w-full max-w-[280px] self-center" onClick={() => router.push(back)}>
           Back to tenants
@@ -286,10 +290,17 @@ export function CreateTenantWizard() {
               <Input className="h-[48px] bg-white" maxLength={150} value={basic.shortName} onChange={set('shortName')} />
             </Field>
 
+            <Field label="Workspace ID">
+              <Input className="h-[48px] bg-[#f2f2f2] text-brand-gray-500" value={slug} readOnly aria-describedby="workspace-id-help" />
+              <span id="workspace-id-help" className="text-[11px] text-brand-gray-500">
+                Made from the legal name. An ending may be added if it is already taken.
+              </span>
+            </Field>
+
             {/* Domain toggle + conditional input */}
             <div className="flex flex-col gap-1.5">
               <span className="text-[13px] font-medium text-[#333]">
-                Domain<Req />
+                Domain (optional)
               </span>
               <div className="flex rounded-[8px] bg-white border border-[#e5e7eb] p-0.5 text-[12px]">
                 {(['subdomain', 'custom'] as DomainType[]).map((dt) => (
@@ -315,7 +326,6 @@ export function CreateTenantWizard() {
                     placeholder="yourchurch"
                     value={basic.subdomainLabel}
                     onChange={set('subdomainLabel')}
-                    required
                   />
                   <span className="flex h-[48px] items-center rounded-r-[8px] border border-l-0 border-[#e5e7eb] bg-[#f7f9fc] px-3 text-[13px] text-brand-gray-500 whitespace-nowrap">
                     .go-worship.com
@@ -327,7 +337,6 @@ export function CreateTenantWizard() {
                   placeholder="worship.yourchurch.org"
                   value={basic.customDomain}
                   onChange={set('customDomain')}
-                  required
                 />
               )}
             </div>
@@ -342,13 +351,14 @@ export function CreateTenantWizard() {
                 required
               />
             </Field>
-            <Field label={<>Phone Number<Req /></>}>
+            <Field label="Phone Number (optional)">
               <Input
+                type="tel"
                 className="h-[48px] bg-white"
                 placeholder="+1234567890"
+                maxLength={30}
                 value={basic.phone}
                 onChange={set('phone')}
-                required
               />
             </Field>
             <Field label={<>Country<Req /></>}>
@@ -422,12 +432,14 @@ export function CreateTenantWizard() {
             <Review label="Church name" value={basic.churchName || '—'} />
             <Review label="Legal name" value={basic.legalName || basic.churchName || '—'} />
             <Review label="Short name" value={basic.shortName || basic.churchName.substring(0, 20) || '—'} />
+            <Review label="Workspace ID" value={slug || '—'} />
             <Review label="Domain" value={domainDisplay} />
             <Review
               label="Domain type"
-              value={basic.domainType === 'subdomain' ? 'Hosted subdomain' : 'Custom domain'}
+              value={!domain ? '—' : basic.domainType === 'subdomain' ? 'Hosted subdomain' : 'Custom domain'}
             />
             <Review label="Church Email" value={basic.churchEmail || '—'} />
+            <Review label="Phone number" value={basic.phone.trim() || '—'} />
             <Review label="Country" value={countries.find((c) => c.code === basic.countryCode)?.name ?? basic.countryCode} />
             <Review label="Currency" value={basic.currency} />
             <Review label="Primary Admin" value={basic.adminName || '—'} />
@@ -461,7 +473,7 @@ export function CreateTenantWizard() {
         variant="success"
         open={result === 'success'}
         onOpenChange={(v) => !v && router.push(back)}
-        message="Your tenant was successfully created on the platform."
+        message={['Your tenant was successfully created on the platform.', ...outcome].join(' ')}
         actionLabel="Back to tenants"
         onAction={() => router.push(back)}
       />

@@ -1,11 +1,10 @@
 'use client';
 
 import { DashboardAlerts, SectionExtras } from '@/components/shared/dashboard-extras';
-import { cn } from '@/lib/utils';
-import { ChartContainer, type ChartConfig } from '@/components/ui/chart';
 import { useCallback, useEffect, useState } from 'react';
-import { Bar, BarChart, Line, LineChart, XAxis, YAxis } from 'recharts';
-import { RefreshCw } from 'lucide-react';
+import { SectionCharts } from '@/components/shared/dashboard-charts';
+import { RefreshButton } from '@/components/shared/refresh-button';
+import { metricNotes } from '@/lib/api/dashboard-display';
 import { metricChart } from '@/lib/api/metric-chart';
 import { getUnifiedDashboard, type DashboardAlert, type DashboardSection } from '@/lib/api/dashboard';
 import { getTenantBranding } from '@/lib/api/tenant';
@@ -48,13 +47,6 @@ const SECTION_SUBTITLES: Record<string, string> = {
   ENGAGEMENT_OVERVIEW: 'Member engagement summary.',
 };
 
-const CHART_STYLES = ['bar', 'line'] as const;
-type ChartStyle = typeof CHART_STYLES[number];
-
-const barConfig = {
-  value: { label: 'Count', color: 'var(--brand-blue)' },
-} satisfies ChartConfig;
-
 function fmt(n: number | string): string {
   if (typeof n === 'string' && n) return n;
   if (!n) return '0';
@@ -69,18 +61,11 @@ function formatDateRange() {
   return `${start.toLocaleDateString('en-US', opts)} – ${end.toLocaleDateString('en-US', opts)}`;
 }
 
-function SectionBlock({ section, chartStyle }: { section: DashboardSection; chartStyle: ChartStyle }) {
+function SectionBlock({ section, lines }: { section: DashboardSection; lines: boolean }) {
   const subtitle = SECTION_SUBTITLES[section.type] ?? '';
   const hasMetrics = section.metrics.length > 0;
-  const chartPoints = section.series.flatMap((s) =>
-    s.points.map((pt) => {
-      const label = pt.timestamp
-        ? new Date(pt.timestamp).toLocaleDateString('en-US', { month: 'short' })
-        : (pt.label ?? '');
-      return { month: label, value: pt.value };
-    })
-  );
-  const hasChart = chartPoints.length > 0;
+  const history = section.series.flatMap((s) => s.points.map((pt) => pt.value));
+  const hasChart = history.length > 0;
 
   const hasExtras = section.breakdowns.length > 0 || section.tables.length > 0 || section.actions.length > 0;
 
@@ -100,31 +85,14 @@ function SectionBlock({ section, chartStyle }: { section: DashboardSection; char
               title={m.label}
               value={m.formattedValue || fmt(m.value)}
               variant={i === 0 ? 'blue' : 'white'}
-              chart={metricChart(m, section.metrics, chartPoints.map((p) => p.value))}
+              subtitle={metricNotes(m)}
+              chart={metricChart(m, section.metrics, history)}
             />
           ))}
         </div>
       )}
-      {hasChart && (
-        <div className="rounded-[14px] bg-white p-6">
-          <ChartContainer config={barConfig} className="h-[200px] w-full">
-            {chartStyle === 'line' ? (
-              <LineChart data={chartPoints} margin={{ top: 8, right: 8, bottom: 4, left: 4 }}>
-                <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={8} tick={{ fontSize: 11 }} interval={0} />
-                <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 11 }} width={40} />
-                <Line dataKey="value" stroke="var(--brand-blue)" strokeWidth={2} dot={false} isAnimationActive={false} />
-              </LineChart>
-            ) : (
-              <BarChart data={chartPoints} margin={{ top: 8, right: 8, bottom: 4, left: 4 }}>
-                <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={8} tick={{ fontSize: 11 }} interval={0} />
-                <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 11 }} width={40} />
-                <Bar dataKey="value" fill="var(--brand-blue)" radius={[4, 4, 0, 0]} barSize={20} isAnimationActive={false} />
-              </BarChart>
-            )}
-          </ChartContainer>
-        </div>
-      )}
-      <SectionExtras section={section} portal="ministry" />
+      <SectionCharts section={section} lines={lines} />
+      <SectionExtras section={{ ...section, breakdowns: [] }} portal="ministry" />
     </div>
   );
 }
@@ -138,7 +106,8 @@ export function MinistryDashboard() {
   const [families, setFamilies] = useState<string[]>(DEFAULT_FAMILIES);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [chartStyle, setChartStyle] = useState<ChartStyle>('bar');
+  const [lines, setLines] = useState(false);
+  const [access, setAccess] = useState<string>();
   const dateRange = formatDateRange();
 
   const loadFamily = useCallback(async (family: string) => {
@@ -151,9 +120,11 @@ export function MinistryDashboard() {
       if (u.availableFamilies.length > 0) setFamilies(u.availableFamilies);
       setRawSections(u.rawSections);
       setAlerts(u.alerts);
+      setAccess(u.access);
     } catch {
       setError('Dashboard data could not be loaded. Please try again.');
       setRawSections([]);
+      setAccess(undefined);
     } finally {
       setLoading(false);
     }
@@ -177,13 +148,6 @@ export function MinistryDashboard() {
     loadFamily(familyCode);
   };
 
-  const handleRestyle = () => {
-    setChartStyle((prev) => {
-      const idx = CHART_STYLES.indexOf(prev);
-      return CHART_STYLES[(idx + 1) % CHART_STYLES.length];
-    });
-  };
-
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -194,6 +158,7 @@ export function MinistryDashboard() {
           {userName && (
             <p className="mt-1 text-[14px] text-brand-gray-500">Hello, {userName}</p>
           )}
+          {access && <p className="mt-0.5 text-[13px] text-brand-gray-500">{access}</p>}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -223,16 +188,7 @@ export function MinistryDashboard() {
             </span>
           </div>
 
-          {/* Refresh */}
-          <button
-            type="button"
-            onClick={() => loadFamily(dashFamily)}
-            disabled={loading}
-            className="mt-auto flex h-[36px] items-center gap-1.5 rounded-[8px] border border-[#e2e8f0] bg-white px-3 text-[13px] font-medium text-brand-gray-500 hover:text-brand-blue disabled:opacity-50"
-          >
-            <RefreshCw className={cn('size-3.5', loading && 'animate-spin')} />
-            Refresh
-          </button>
+          <RefreshButton onClick={() => void loadFamily(dashFamily)} busy={loading} className="mt-auto" />
         </div>
       </div>
 
@@ -246,7 +202,7 @@ export function MinistryDashboard() {
         </div>
         <button
           type="button"
-          onClick={handleRestyle}
+          onClick={() => setLines((on) => !on)}
           className="flex h-[34px] items-center gap-1.5 rounded-[8px] border border-[#e2e8f0] px-3 text-[13px] font-medium text-brand-gray-500 hover:text-brand-blue"
         >
           Restyle charts
@@ -268,7 +224,7 @@ export function MinistryDashboard() {
       ) : rawSections.length > 0 ? (
         <div className="flex flex-col gap-6">
           {rawSections.map((section) => (
-            <SectionBlock key={section.type} section={section} chartStyle={chartStyle} />
+            <SectionBlock key={section.type} section={section} lines={lines} />
           ))}
         </div>
       ) : (

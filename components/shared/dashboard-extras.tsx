@@ -41,6 +41,32 @@ export function DashboardAlerts({ alerts, portal }: { alerts: DashboardAlert[]; 
   );
 }
 
+/** Labelled horizontal bars, scaled to the largest figure. */
+export function BarList({
+  items,
+  format = (value) => value.toLocaleString(),
+}: {
+  items: { key: string; label: string; value: number }[];
+  format?: (value: number) => string;
+}) {
+  const largest = Math.max(...items.map((item) => Math.abs(item.value)), 1);
+  return (
+    <ul className="mt-3 flex flex-col gap-2.5">
+      {items.map((item) => (
+        <li key={item.key} className="text-[13px]">
+          <div className="flex justify-between gap-3">
+            <span className="min-w-0 break-words">{item.label}</span>
+            <span className="font-medium">{format(item.value)}</span>
+          </div>
+          <div aria-hidden="true" className="mt-1 h-1.5 rounded-full bg-[#eef1f8]">
+            <div className="h-full rounded-full bg-brand-blue" style={{ width: `${(Math.abs(item.value) / largest) * 100}%` }} />
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** A section's breakdowns, tables and shortcuts, below its figures and charts. */
 export function SectionExtras({ section, portal }: { section: DashboardSection; portal: DashboardPortal }) {
   const actions = section.actions
@@ -49,27 +75,12 @@ export function SectionExtras({ section, portal }: { section: DashboardSection; 
 
   return (
     <>
-      {section.breakdowns.map((breakdown) => {
-        const largest = Math.max(...breakdown.items.map((item) => item.value), 1);
-        return (
-          <div key={breakdown.code} className="rounded-[14px] bg-white p-6">
-            <p className="text-[14px] font-semibold">{breakdown.label}</p>
-            <ul className="mt-3 flex flex-col gap-2.5">
-              {breakdown.items.map((item) => (
-                <li key={item.key} className="text-[13px]">
-                  <div className="flex justify-between gap-3">
-                    <span className="min-w-0 break-words">{item.label}</span>
-                    <span className="font-medium">{item.value.toLocaleString()}</span>
-                  </div>
-                  <div aria-hidden="true" className="mt-1 h-1.5 rounded-full bg-[#eef1f8]">
-                    <div className="h-full rounded-full bg-brand-blue" style={{ width: `${(item.value / largest) * 100}%` }} />
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
-        );
-      })}
+      {section.breakdowns.map((breakdown) => (
+        <div key={breakdown.code} className="rounded-[14px] bg-white p-6">
+          <p className="text-[14px] font-semibold">{breakdown.label}</p>
+          <BarList items={breakdown.items} />
+        </div>
+      ))}
 
       {section.tables.map((table) => (
         <div key={table.code} className="rounded-[14px] bg-white p-6">

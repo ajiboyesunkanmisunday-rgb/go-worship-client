@@ -10,6 +10,7 @@
  */
 
 import { api } from './client';
+import { accessLabel } from './dashboard-display';
 
 type R = Record<string, unknown>;
 
@@ -28,9 +29,38 @@ function str(v: unknown, fallback = ''): string {
 export type DashboardSection = {
   type: string;
   title: string;
-  metrics: Array<{ code: string; label: string; value: number; formattedValue: string; status?: string; trend?: number[] }>;
-  series: Array<{ code: string; label: string; points: Array<{ timestamp?: string; label?: string; value: number }> }>;
-  breakdowns: Array<{ code: string; label: string; items: Array<{ key: string; label: string; value: number }> }>;
+  metrics: Array<{
+    code: string;
+    label: string;
+    value: number;
+    formattedValue: string;
+    status?: string;
+    trend?: number[];
+    unit?: string;
+    currency?: string;
+    previousValue?: number;
+    percentageChange?: number;
+    supportingText?: string;
+    /** The server sent no number, so `value` is not a measurement. */
+    missing?: boolean;
+  }>;
+  series: Array<{
+    code: string;
+    label: string;
+    chartType?: string;
+    unit?: string;
+    currency?: string;
+    granularity?: string;
+    dimension?: string;
+    points: Array<{ timestamp?: string; label?: string; value: number }>;
+  }>;
+  breakdowns: Array<{
+    code: string;
+    label: string;
+    unit?: string;
+    currency?: string;
+    items: Array<{ key: string; label: string; value: number }>;
+  }>;
   tables: Array<{
     code: string;
     title: string;
@@ -82,9 +112,14 @@ export type UnifiedDashboardStats = {
   trend: { label: string; value: number }[];
   availableFamilies: string[];
   adminDisplayName?: string;
+  /** "Full access", "Read only" and the like. */
+  access?: string;
 };
 
 const list = <T>(value: unknown): T[] => (Array.isArray(value) ? (value as T[]) : []);
+
+const optionalNum = (value: unknown): number | undefined =>
+  value === null || value === undefined || value === '' || !Number.isFinite(Number(value)) ? undefined : Number(value);
 
 /** The giving amounts over time, or an empty list when the dashboard has no such series. */
 export function givingTrend(sections: DashboardSection[]): { month: string; value: number }[] {
@@ -159,6 +194,11 @@ export async function getUnifiedDashboard(
       const series = (Array.isArray(sec['series']) ? (sec['series'] as R[]) : []).map((s) => ({
         code: str(s['code']),
         label: str(s['label']),
+        chartType: str(s['chartType']) || undefined,
+        unit: str(s['unit']) || undefined,
+        currency: str(s['currency']) || undefined,
+        granularity: str(s['granularity']) || undefined,
+        dimension: str(s['dimension']) || undefined,
         points: (Array.isArray(s['points']) ? (s['points'] as R[]) : []).map((pt) => ({
           timestamp: str(pt['timestamp'] ?? pt['date'] ?? pt['label'], '') || undefined,
           label: str(pt['label'] ?? pt['timestamp'], '') || undefined,
@@ -190,6 +230,12 @@ export async function getUnifiedDashboard(
             formattedValue: formatted,
             status: str(m['status'] as unknown) || undefined,
             trend: own && own.points.length > 1 ? own.points.map((pt) => pt.value) : undefined,
+            unit: unit || undefined,
+            currency: str(m['currency']) || undefined,
+            previousValue: optionalNum(m['previousValue']),
+            percentageChange: optionalNum(m['percentageChange']),
+            supportingText: str(m['supportingText']) || undefined,
+            missing: optionalNum(v) === undefined,
           };
         }),
         series,
@@ -284,5 +330,6 @@ export async function getUnifiedDashboard(
     trend,
     availableFamilies,
     adminDisplayName,
+    access: accessLabel(context),
   };
 }
