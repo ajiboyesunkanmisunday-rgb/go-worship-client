@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { ResultModal } from '@/components/system/result-modal';
 import { StepUpMfaDialog, isStepUpChallenge } from '@/components/shared/step-up-mfa-dialog';
 import type { StepUpMfaChallengeResponse } from '@/components/shared/step-up-mfa-dialog';
-import { provisionTenant } from '@/lib/api/system';
+import { getAllSystemTenants, provisionTenant } from '@/lib/api/system';
 import { getPublicCountries, getPublicCurrencies } from '@/lib/api/public';
 import { useLoad } from '@/lib/api/use-load';
 import { LoadError } from '@/components/shared/load-error';
@@ -19,6 +19,7 @@ import { provisionedDnsRecords } from '@/lib/dns-records';
 import type { CustomDomainDnsRecord } from '@/lib/api/tenant';
 import { ApiError } from '@/lib/api/client';
 import { workspaceSlug } from '@/lib/workspace-slug';
+import { webAddressError, webAddressHost, type WebAddressType } from '@/lib/web-address';
 import { provisionOutcome } from '@/lib/provision-outcome';
 
 /**
@@ -27,19 +28,16 @@ import { provisionOutcome } from '@/lib/provision-outcome';
  * inside the System portal shell. The design's plan step is left out because
  * provisioning does not accept a plan.
  *
- * Domain toggle (2026-08-30 fix): the form now has a Hosted subdomain / Custom
- * domain toggle. Subdomain → bare label in `subDomain`, customDomain=null.
- * Custom → full domain in `customDomain`, subDomain=null. Both may be left
- * blank. The backend derives the slug.
+ * Each church needs a web address: a go-worship.com subdomain or its own domain,
+ * sent as `subDomain` or `customDomain`. The API accepts a church with neither,
+ * so the form is what requires one.
  */
-
-type DomainType = 'subdomain' | 'custom';
 
 type Basic = {
   churchName: string;
   legalName: string;
   shortName: string;
-  domainType: DomainType;
+  domainType: WebAddressType;
   subdomainLabel: string;
   customDomain: string;
   churchEmail: string;
@@ -123,6 +121,9 @@ export function CreateTenantWizard() {
 
   const reference = useLoad(loadReference);
   const [countries, currencies] = reference.data ?? [[], []];
+  // Only used to report a taken address early; without it the server decides.
+  const churches = useLoad(getAllSystemTenants).data ?? [];
+  const [addressChecked, setAddressChecked] = useState(false);
   const [step, setStep] = useState(1);
   const [basic, setBasic] = useState<Basic>({
     churchName: '',
@@ -158,10 +159,10 @@ export function CreateTenantWizard() {
     }));
   };
 
-  const domain = (basic.domainType === 'subdomain' ? basic.subdomainLabel : basic.customDomain).trim();
-  const domainDisplay = !domain
-    ? 'Not set'
-    : basic.domainType === 'subdomain' ? `${domain}.go-worship.com` : domain;
+  const domain = (basic.domainType === 'subdomain' ? basic.subdomainLabel : basic.customDomain).trim().toLowerCase();
+  const host = webAddressHost(basic.domainType, domain);
+  const addressError = webAddressError(basic.domainType, domain, churches);
+  const shownAddressError = addressChecked ? addressError : null;
   const slug = workspaceSlug(basic.legalName.trim() || basic.churchName);
 
   const created = (response: unknown) => {
@@ -171,6 +172,11 @@ export function CreateTenantWizard() {
   };
 
   const handleCreate = async () => {
+    if (addressError) {
+      setAddressChecked(true);
+      setStep(1);
+      return;
+    }
     setEnrollError(null);
     setSubmitting(true);
     try {
@@ -180,8 +186,8 @@ export function CreateTenantWizard() {
           legalName: basic.legalName.trim() || basic.churchName,
           shortName: basic.shortName.trim() || basic.churchName.substring(0, 20),
           billingEmail: basic.churchEmail,
-          subDomain: basic.domainType === 'subdomain' ? domain || undefined : undefined,
-          customDomain: basic.domainType === 'custom' ? domain || undefined : undefined,
+          subDomain: basic.domainType === 'subdomain' ? domain : undefined,
+          customDomain: basic.domainType === 'custom' ? domain : undefined,
           countryCode: basic.countryCode,
           currency: basic.currency,
         },
@@ -267,7 +273,8 @@ export function CreateTenantWizard() {
           className="mt-10 rounded-[14px] bg-[#f7f9fc] p-6"
           onSubmit={(e) => {
             e.preventDefault();
-            setStep(2);
+            setAddressChecked(true);
+            if (!addressError) setStep(2);
           }}
         >
           <h2 className="text-[18px] font-bold">Basic Information</h2>
@@ -300,13 +307,14 @@ export function CreateTenantWizard() {
             {/* Domain toggle + conditional input */}
             <div className="flex flex-col gap-1.5">
               <span className="text-[13px] font-medium text-[#333]">
-                Domain (optional)
+                Web address<Req />
               </span>
               <div className="flex rounded-[8px] bg-white border border-[#e5e7eb] p-0.5 text-[12px]">
-                {(['subdomain', 'custom'] as DomainType[]).map((dt) => (
+                {(['subdomain', 'custom'] as WebAddressType[]).map((dt) => (
                   <button
                     key={dt}
                     type="button"
+                    aria-pressed={basic.domainType === dt}
                     onClick={() => setBasic((b) => ({ ...b, domainType: dt }))}
                     className={cn(
                       'flex-1 rounded-[6px] px-3 py-1.5 transition-colors',
@@ -324,6 +332,10 @@ export function CreateTenantWizard() {
                   <Input
                     className="h-[48px] bg-white rounded-r-none border-r-0"
                     placeholder="yourchurch"
+                    aria-label="Subdomain"
+                    aria-invalid={!!shownAddressError}
+                    aria-describedby="web-address-help"
+                    autoCapitalize="none"
                     value={basic.subdomainLabel}
                     onChange={set('subdomainLabel')}
                   />
@@ -335,10 +347,24 @@ export function CreateTenantWizard() {
                 <Input
                   className="h-[48px] bg-white"
                   placeholder="worship.yourchurch.org"
+                  aria-label="Custom domain"
+                  aria-invalid={!!shownAddressError}
+                  aria-describedby="web-address-help"
+                  autoCapitalize="none"
                   value={basic.customDomain}
                   onChange={set('customDomain')}
                 />
               )}
+              <span
+                id="web-address-help"
+                role={shownAddressError ? 'alert' : undefined}
+                className={cn('text-[11px]', shownAddressError ? 'text-destructive' : 'text-brand-gray-500')}
+              >
+                {shownAddressError ??
+                  (basic.domainType === 'subdomain'
+                    ? 'The church is reached at this go-worship.com address.'
+                    : 'The church’s own domain. You will be given the DNS records to add.')}
+              </span>
             </div>
 
             <Field label={<>Church Email<Req /></>}>
@@ -433,11 +459,8 @@ export function CreateTenantWizard() {
             <Review label="Legal name" value={basic.legalName || basic.churchName || '—'} />
             <Review label="Short name" value={basic.shortName || basic.churchName.substring(0, 20) || '—'} />
             <Review label="Workspace ID" value={slug || '—'} />
-            <Review label="Domain" value={domainDisplay} />
-            <Review
-              label="Domain type"
-              value={!domain ? '—' : basic.domainType === 'subdomain' ? 'Hosted subdomain' : 'Custom domain'}
-            />
+            <Review label="Web address" value={host} />
+            <Review label="Address type" value={basic.domainType === 'subdomain' ? 'Hosted subdomain' : 'Custom domain'} />
             <Review label="Church Email" value={basic.churchEmail || '—'} />
             <Review label="Phone number" value={basic.phone.trim() || '—'} />
             <Review label="Country" value={countries.find((c) => c.code === basic.countryCode)?.name ?? basic.countryCode} />
