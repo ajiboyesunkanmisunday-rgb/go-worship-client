@@ -16,6 +16,8 @@ import { keepSignInChurch, readSignInChurch } from '@/lib/api/church-sign-in';
  *
  * TN-028 OTP_EMAIL verify: {mfaSessionId, method, tokenId, code}
  * TN-030 TOTP verify:      {mfaSessionId, method, code}  (no tokenId)
+ * Passkey:                 {mfaSessionId, method, passkeyJson}
+ * Push:                    {mfaSessionId, method, challengeId}
  *
  * On success the upstream returns access + refresh tokens, which this
  * route stores in httpOnly cookies (same as the normal login route).
@@ -27,15 +29,16 @@ export async function POST(req: NextRequest) {
     })
   );
 
-  const { mfaSessionId, method, code, tokenId, rememberMe } = body ?? {};
-  if (!mfaSessionId || !method || !code) {
-    return NextResponse.json(
-      { message: 'mfaSessionId, method, and code are required' },
-      { status: 400 }
-    );
+  const { mfaSessionId, method, code, tokenId, passkeyJson, challengeId, rememberMe } = body ?? {};
+  const proof = method === 'PASSKEY' ? passkeyJson : method === 'PUSH_FCM' ? challengeId : code;
+  if (!mfaSessionId || !method || !proof) {
+    return NextResponse.json({ message: 'The verification is incomplete.' }, { status: 400 });
   }
 
-  const payload: Record<string, unknown> = { mfaSessionId, method, code };
+  const payload: Record<string, unknown> = { mfaSessionId, method };
+  if (code) payload.code = code;
+  if (passkeyJson) payload.passkeyJson = passkeyJson;
+  if (challengeId) payload.challengeId = challengeId;
   // OTP_EMAIL and OTP_SMS need the tokenId from the begin response.
   // TOTP does NOT send tokenId (TN-030).
   if (tokenId && method !== 'TOTP') {

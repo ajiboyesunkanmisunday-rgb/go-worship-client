@@ -6,6 +6,7 @@ import {
   ArrowDown,
   ArrowUp,
   Check,
+  KeyRound,
   Loader2,
   Mail,
   MessageSquare,
@@ -24,17 +25,20 @@ import {
   beginMfaEnrollment,
   completeOtpEnrollment,
   completeTotpMfaEnrollment,
+  completePasskeyEnrollment,
   updateMfaPreferences,
   disableMfaEnrollment,
   type MfaSettings,
 } from '@/lib/api/auth';
 import { ApiError } from '@/lib/api/client';
 import { rememberDefaultMethod } from '@/lib/sign-in-method';
+import { createPasskey, passkeyError, passkeyOptions, passkeysSupported } from '@/lib/passkey';
 
-type MfaMethod = 'OTP_EMAIL' | 'TOTP' | 'OTP_SMS';
+type MfaMethod = 'OTP_EMAIL' | 'TOTP' | 'OTP_SMS' | 'PASSKEY';
 
+/** A method that is finished by typing a code; a passkey is finished by the browser. */
 type Enrolling = {
-  method: MfaMethod;
+  method: Exclude<MfaMethod, 'PASSKEY'>;
   tokenId?: string;
   secret?: string;
   otpauth?: string;
@@ -87,6 +91,13 @@ const METHOD_DEFS: {
     icon: MessageSquare,
     defaultPriority: 3,
   },
+  {
+    key: 'PASSKEY',
+    title: 'Passkey or security key',
+    desc: 'Use your fingerprint, face, screen lock or a security key. Nothing to type.',
+    icon: KeyRound,
+    defaultPriority: 4,
+  },
 ];
 
 export function MfaManager() {
@@ -137,13 +148,27 @@ export function MfaManager() {
 
   const enrolledOrdered = orderedMethods.filter((m) => enrolled.has(m.key));
 
+  async function enrolPasskey(started: Record<string, unknown>) {
+    await completePasskeyEnrollment({
+      method: 'PASSKEY',
+      credentialJson: await createPasskey(passkeyOptions(started)),
+      deviceDisplayName: `Passkey added ${new Date().toLocaleDateString()}`,
+      makePreferred: true,
+    });
+    toast.success('Passkey added');
+    setSelected(null);
+    await refresh();
+  }
+
   async function startEnrol(method: MfaMethod) {
     setBusy(`begin:${method}`);
     setCode('');
     try {
       const raw = await beginMfaEnrollment({ method });
       const r = ((raw as Record<string, unknown>).data as Record<string, unknown> | undefined) ?? (raw as Record<string, unknown>);
-      if (method !== 'TOTP') {
+      if (method === 'PASSKEY') {
+        await enrolPasskey(r);
+      } else if (method !== 'TOTP') {
         const tokenId = r.tokenId ? String(r.tokenId) : undefined;
         setEnrolling({ method, tokenId });
         toast.success(method === 'OTP_SMS' ? 'Code sent to your phone' : 'Code sent to your email');
@@ -156,7 +181,8 @@ export function MfaManager() {
         setEnrolling({ method, secret, otpauth, qrCodeUrl });
       }
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Could not start setup');
+      if (method === 'PASSKEY') toast.error(passkeyError(e));
+      else toast.error(e instanceof Error ? e.message : 'Could not start setup');
     } finally {
       setBusy(null);
     }
@@ -394,6 +420,8 @@ export function MfaManager() {
             <div className="flex flex-col gap-2">
               {orderedMethods
                 .filter((m) => !enrolled.has(m.key))
+                // Offered only where both the account and the browser can use one.
+                .filter((m) => m.key !== 'PASSKEY' || (passkeysSupported() && !!settings?.eligibleMethods?.includes('PASSKEY')))
                 .map((m) => {
                   const isSelected = selected === m.key;
                   const needsPhone = m.key === 'OTP_SMS' && !settings?.otpSmsAvailable;

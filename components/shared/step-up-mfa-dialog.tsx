@@ -26,6 +26,7 @@ import {
   type StepUpVerifyResponse,
 } from '@/lib/api/auth';
 import { sentCodeId } from '@/lib/sign-in-method';
+import { getPasskey, passkeyError, passkeyOptions } from '@/lib/passkey';
 import { ApiError } from '@/lib/api/client';
 
 type Props = {
@@ -40,6 +41,7 @@ const METHOD_LABELS: Record<string, string> = {
   TOTP: 'Authenticator app',
   OTP_EMAIL: 'Email code',
   OTP_SMS: 'SMS code',
+  PASSKEY: 'Passkey',
 };
 
 export function StepUpMfaDialog({ challenge, onSuccess, onClose, onError }: Props) {
@@ -60,6 +62,8 @@ export function StepUpMfaDialog({ challenge, onSuccess, onClose, onError }: Prop
     setError(null);
     setCode('');
     setTokenId('');
+    // A passkey is asked for when the button is pressed; nothing is sent ahead.
+    if (selected === 'PASSKEY') return;
     try {
       const response = await stepUpBeginMfa({ mfaSessionId: challenge.mfaSessionId, method: selected });
       const nextToken = sentCodeId(response);
@@ -92,16 +96,22 @@ export function StepUpMfaDialog({ challenge, onSuccess, onClose, onError }: Prop
     void begin(next);
   };
 
+  const passkey = method === 'PASSKEY';
+
+  const passkeyProof = async () => {
+    const started = await stepUpBeginMfa({ mfaSessionId: challenge.mfaSessionId, method });
+    return { passkeyJson: await getPasskey(passkeyOptions(started)) };
+  };
+
   const handleVerify = async () => {
-    if (code.length < 6) return;
+    if (!passkey && code.length < 6) return;
     setError(null);
     setBusy(true);
     try {
       const outcome = await stepUpVerifyMfa({
         mfaSessionId: challenge.mfaSessionId,
         method,
-        ...(tokenId ? { tokenId } : {}),
-        code,
+        ...(passkey ? await passkeyProof() : { code, ...(tokenId ? { tokenId } : {}) }),
       });
       if (outcome?.ok === false || outcome?.verified === false) {
         setError(outcome.message ?? 'Verification failed.');
@@ -111,7 +121,7 @@ export function StepUpMfaDialog({ challenge, onSuccess, onClose, onError }: Prop
       onSuccess(outcome);
     } catch (e) {
       if (!(e instanceof ApiError)) {
-        setError(e instanceof Error ? e.message : 'Invalid code');
+        setError(passkey ? passkeyError(e) : e instanceof Error ? e.message : 'Invalid code');
       } else if (isWrongCode(e.status, e.body)) {
         setError('That code is not correct. Enter the newest code, or request a new one.');
       } else if (e.status === 409) {
@@ -170,22 +180,24 @@ export function StepUpMfaDialog({ challenge, onSuccess, onClose, onError }: Prop
               </select>
             </div>
 
-            <div className="flex flex-col gap-1.5">
-              <label className="text-[13px] font-medium text-[#333]">
-                {method === 'TOTP' ? 'Enter the code from your authenticator.' : 'Enter the code sent to you.'}
-              </label>
-              <input
-                type="text"
-                inputMode="numeric"
-                data-large-text
-                maxLength={6}
-                value={code}
-                onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
-                placeholder="Verification code"
-                className="h-[52px] rounded-[8px] border border-[#d0d0d0] px-4 text-[22px] font-bold tracking-[0.3em] text-center outline-none focus:border-brand-blue"
-                ref={codeInput}
-              />
-            </div>
+            {!passkey && (
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[13px] font-medium text-[#333]">
+                  {method === 'TOTP' ? 'Enter the code from your authenticator.' : 'Enter the code sent to you.'}
+                </label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  data-large-text
+                  maxLength={6}
+                  value={code}
+                  onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+                  placeholder="Verification code"
+                  className="h-[52px] rounded-[8px] border border-[#d0d0d0] px-4 text-[22px] font-bold tracking-[0.3em] text-center outline-none focus:border-brand-blue"
+                  ref={codeInput}
+                />
+              </div>
+            )}
           </div>
 
           {error && <FormAlert variant="error">{error}</FormAlert>}
@@ -193,19 +205,21 @@ export function StepUpMfaDialog({ challenge, onSuccess, onClose, onError }: Prop
           <div className="flex flex-col gap-2">
             <Button
               className="w-full"
-              disabled={busy || sessionSpent || code.length < 6}
+              disabled={busy || sessionSpent || (!passkey && code.length < 6)}
               onClick={handleVerify}
             >
-              {busy ? 'Verifying…' : 'Verify and continue'}
+              {busy ? 'Verifying…' : passkey ? 'Use your passkey' : 'Verify and continue'}
             </Button>
-            <Button
-              variant="outline"
-              className="w-full"
-              disabled={busy || requesting || sessionSpent}
-              onClick={() => void handleRequestNew()}
-            >
-              {requesting ? 'Requesting…' : 'Request a new code'}
-            </Button>
+            {!passkey && (
+              <Button
+                variant="outline"
+                className="w-full"
+                disabled={busy || requesting || sessionSpent}
+                onClick={() => void handleRequestNew()}
+              >
+                {requesting ? 'Requesting…' : 'Request a new code'}
+              </Button>
+            )}
             <button
               type="button"
               onClick={onClose}

@@ -138,9 +138,14 @@ export type MfaBeginResponse = {
 export type MfaVerifyRequest = {
   mfaSessionId: string;
   method: string;
+  /** Empty for passkeys and push approvals, which prove themselves. */
   code: string;
   /** OTP_EMAIL/SMS only — from the begin response. */
   tokenId?: string | null;
+  /** The signed answer from a passkey. */
+  passkeyJson?: string;
+  /** The push request that was approved. */
+  challengeId?: string;
   rememberMe?: boolean;
 };
 
@@ -281,7 +286,7 @@ export const getMfaSettings = () =>
 /* ---- Enrollment ---- */
 
 export type EnrollBeginRequest = {
-  method: 'OTP_EMAIL' | 'OTP_SMS' | 'TOTP';
+  method: 'OTP_EMAIL' | 'OTP_SMS' | 'TOTP' | 'PASSKEY';
 };
 
 export type OtpEmailEnrollBeginResponse = {
@@ -321,6 +326,13 @@ export const completeOtpEnrollment = (
 export const completeTotpMfaEnrollment = (
   payload: TotpEnrollCompleteRequest
 ) => api.post('/self/security/mfa/enrollment/complete', payload);
+
+export const completePasskeyEnrollment = (payload: {
+  method: 'PASSKEY';
+  credentialJson: string;
+  deviceDisplayName: string;
+  makePreferred: boolean;
+}) => api.post('/self/security/mfa/enrollment/complete', payload);
 
 /* ---- Preferences ---- */
 
@@ -382,7 +394,9 @@ export type StepUpVerifyRequest = {
   method: string;
   /** OTP_EMAIL / OTP_SMS only: the tokenId returned by begin. */
   tokenId?: string;
-  code: string;
+  code?: string;
+  /** The signed answer from a passkey. */
+  passkeyJson?: string;
 };
 
 export type StepUpVerifyResponse = {

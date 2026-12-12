@@ -8,6 +8,8 @@ import { CODE_METHODS, openingMethod, rememberDefaultMethod, sentCodeId } from '
 import { toast } from 'sonner';
 import { portalForRoles } from '@/lib/portal';
 import { FormAlert } from '@/components/ui/form-alert';
+import { Button } from '@/components/ui/button';
+import { getPasskey, passkeyError, passkeyOptions } from '@/lib/passkey';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useState } from 'react';
@@ -31,6 +33,10 @@ function methodDescription(m: string) {
       return 'Enter the verification code sent to your email address.';
     case 'OTP_SMS':
       return 'Enter the verification code sent to your phone number.';
+    case 'PASSKEY':
+      return 'Use the passkey saved on this device, on your phone or on a security key.';
+    case 'PUSH_FCM':
+      return 'Approve the request on your registered device.';
     default:
       return `Enter the code for ${methodLabel(m)}.`;
   }
@@ -67,7 +73,8 @@ function LoginMfaPage({
 
   const [selectedMethod, setSelectedMethod] = useState(() => openingMethod(allowedMethods, primaryFactor));
   const [tokenId, setTokenId] = useState<string | null>(null);
-  const [phase, setPhase] = useState<'waiting' | 'enter_code' | 'push_polling'>('waiting');
+  const [phase, setPhase] = useState<'waiting' | 'enter_code' | 'push_polling' | 'passkey'>('waiting');
+  const [passkeyBusy, setPasskeyBusy] = useState(false);
   const [pushChallengeId, setPushChallengeId] = useState<string | null>(null);
   const [beginError, setBeginError] = useState<string | null>(null);
 
@@ -93,6 +100,10 @@ function LoginMfaPage({
   const begin = useCallback(
     async (method: string) => {
       setBeginError(null);
+      if (method === 'PASSKEY') {
+        setPhase('passkey');
+        return;
+      }
       setPhase('waiting');
       try {
         const res = await beginLoginMfa({ mfaSessionId, method });
@@ -107,7 +118,7 @@ function LoginMfaPage({
               try {
                 const status = await getMfaPushStatus(challengeId);
                 if (status.status === 'APPROVED') {
-                  const verifyRes = await verifyLoginMfa({ mfaSessionId, method, code: '', tokenId: challengeId, rememberMe });
+                  const verifyRes = await verifyLoginMfa({ mfaSessionId, method, code: '', challengeId, rememberMe });
                   finishSignIn(verifyRes.roles);
                 } else if (status.status === 'DENIED' || status.status === 'EXPIRED') {
                   setBeginError('Push notification was denied. Try another method.');
@@ -159,6 +170,20 @@ function LoginMfaPage({
     finishSignIn(res.roles);
   };
 
+  const handlePasskey = async () => {
+    setBeginError(null);
+    setPasskeyBusy(true);
+    try {
+      const started = await beginLoginMfa({ mfaSessionId, method: 'PASSKEY' });
+      const passkeyJson = await getPasskey(passkeyOptions(started));
+      const res = await verifyLoginMfa({ mfaSessionId, method: 'PASSKEY', code: '', passkeyJson, rememberMe });
+      finishSignIn(res.roles);
+    } catch (e) {
+      setBeginError(passkeyError(e));
+      setPasskeyBusy(false);
+    }
+  };
+
   const methodTabsHeader = (
     <div className="flex flex-col gap-3">
       <p className="text-[13px] font-medium text-brand-gray-500">Verify with</p>
@@ -201,7 +226,17 @@ function LoginMfaPage({
       logoSrc={shellProps?.logoSrc}
       flat={shellProps?.flat}
     >
-      {phase === 'push_polling' ? (
+      {phase === 'passkey' ? (
+        <div className="mx-auto flex w-full max-w-[460px] flex-col gap-6">
+          {methodTabsHeader}
+          <Button className="w-full" disabled={passkeyBusy} onClick={() => void handlePasskey()}>
+            {passkeyBusy ? 'Waiting for your passkey…' : 'Use your passkey'}
+          </Button>
+          <Link href={loginHref} className="text-center text-[14px] font-medium text-brand-blue">
+            Back to sign in
+          </Link>
+        </div>
+      ) : phase === 'push_polling' ? (
         <div className="mx-auto flex w-full max-w-[460px] flex-col gap-6">
           {methodTabsHeader}
           <div className="flex items-center gap-3 rounded-[10px] border border-[#e0e0e0] px-4 py-4">
