@@ -46,6 +46,7 @@ export function SiteFooter({ context }: { context: SiteContext | null }) {
   const footer = context?.footer;
   const { primary, accent } = themeColours(context?.design, branding);
   const name = branding?.organizationName ?? context?.displayName ?? 'Go Worship';
+  const logo = branding?.darkLogoUrl ?? branding?.logoUrl;
   const headline = footer?.headline ?? `Stay connected with ${name}.`;
   const about = footer?.description ?? branding?.tagline;
   const links = (footer?.links?.length ? footer.links : DEFAULT_LINKS).filter(
@@ -105,13 +106,17 @@ export function SiteFooter({ context }: { context: SiteContext | null }) {
         <div className="grid gap-12 py-14 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1.4fr]">
           <div>
             <div className="flex items-center gap-3">
-              {branding?.logoUrl ? (
+              {logo ? (
                 <Image
-                  src={branding.logoUrl}
+                  src={logo}
                   alt=""
                   width={44}
                   height={44}
-                  className="size-11 rounded-xl bg-white object-contain p-1"
+                  className={
+                    branding?.darkLogoUrl
+                      ? 'size-11 object-contain'
+                      : 'size-11 rounded-xl bg-white object-contain p-1'
+                  }
                 />
               ) : (
                 <span

@@ -27,13 +27,14 @@ export function PublicNav({
   }, []);
 
   const { primary } = themeColours(context?.design, context?.branding);
-  const logoUrl = context?.branding?.logoUrl;
   const platformName = context?.branding?.organizationName ?? 'Go Worship';
   const links = headerLinks(context?.navigation ?? []);
   const account = accountLink(context);
 
   const primaryStyle = { background: primary };
   const light = overBanner && !scrolled;
+  const branding = context?.branding;
+  const logoUrl = (light ? branding?.darkLogoUrl : undefined) ?? branding?.markUrl;
 
   return (
     <nav

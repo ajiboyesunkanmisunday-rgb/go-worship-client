@@ -1,5 +1,6 @@
 import './globals.css';
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import { NuqsAdapter } from 'nuqs/adapters/next/app';
 import { poppins, plusJakartaSans } from '@/providers/font';
 import { cn } from '@/lib/utils';
@@ -9,14 +10,21 @@ import { RefreshOnSiteChange } from '@/components/shared/refresh-on-site-change'
 import { fetchRequestBranding } from '@/lib/api/bootstrap';
 import { brandColourVars } from '@/lib/api/template-design';
 
-/** The tab title and icon belong to whichever church owns the address. */
+/** The tab title, icons and share picture belong to whichever church owns the address. */
 export async function generateMetadata(): Promise<Metadata> {
   const branding = await fetchRequestBranding();
   const name = branding?.pageTitle ?? 'Go Worship';
+  const host = (await headers()).get('x-forwarded-host') ?? (await headers()).get('host');
+  const description = branding?.description ?? name;
   return {
+    // Share pictures must be full addresses, on the address being visited.
+    metadataBase: host ? new URL(`https://${host.split(',')[0].trim()}`) : undefined,
     title: { default: name, template: `%s — ${name}` },
-    description: branding?.description ?? name,
-    icons: { icon: branding?.faviconUrl ?? '/icon.svg' },
+    description,
+    icons: { icon: branding?.faviconUrl ?? '/icon.svg', apple: branding?.touchIconUrl },
+    openGraph: branding?.shareImageUrl
+      ? { title: name, description, images: [branding.shareImageUrl] }
+      : undefined,
   };
 }
 

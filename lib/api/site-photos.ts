@@ -32,6 +32,22 @@ export function uploadedImage(brand: unknown, categories: string[]): string | un
 }
 
 /**
+ * The account's logos. The dark one is drawn for dark backgrounds and the mark
+ * for small squares; each falls back to the main logo.
+ */
+export function brandLogos(brand: unknown) {
+  const { logoUrl, logo } = object(brand);
+  const main =
+    uploadedImage(brand, ['LOGO']) ?? (typeof logoUrl === 'string' && logoUrl ? logoUrl : undefined) ??
+    (typeof logo === 'string' && logo ? logo : undefined) ?? uploadedImage(brand, ['LOGO_MARK']);
+  return {
+    logoUrl: main,
+    darkLogoUrl: uploadedImage(brand, ['LOGO_DARK']),
+    markUrl: uploadedImage(brand, ['LOGO_MARK']) ?? main,
+  };
+}
+
+/**
  * From the public site response: a photo the account uploaded, else the one its
  * template came with. The template's are linked to rather than repeated in every
  * page, unless `inline` asks for the pictures themselves.

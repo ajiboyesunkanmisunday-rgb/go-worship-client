@@ -10,11 +10,19 @@ import {
   type TemplateDesign,
   type TemplateText,
 } from './template-design';
-import { sitePhotos, uploadedImage, type SitePhotos } from './site-photos';
+import { brandLogos, sitePhotos, uploadedImage, type SitePhotos } from './site-photos';
 
 export type SiteBranding = {
   logoUrl?: string;
+  /** For dark backgrounds, where the account uploaded one. */
+  darkLogoUrl?: string;
+  /** For small squares. */
+  markUrl?: string;
   faviconUrl?: string;
+  /** The icon a phone shows when the site is saved to its home screen. */
+  touchIconUrl?: string;
+  /** The picture shown when a link to the site is shared. */
+  shareImageUrl?: string;
   /** What the browser tab is called on this address. */
   pageTitle?: string;
   description?: string;
@@ -201,8 +209,10 @@ export function siteContextFrom(json: R, { inlinePhotos = false } = {}): SiteCon
     displayName: str(d.displayName ?? d.name ?? d.tenantDisplayName),
     subscriptionAccess,
     branding: {
-      logoUrl: str(raw.logoUrl ?? raw.logo),
+      ...brandLogos(raw),
       faviconUrl: uploadedImage(raw, ['FAVICON']),
+      touchIconUrl: uploadedImage(raw, ['APPLE_TOUCH_ICON']),
+      shareImageUrl: uploadedImage(raw, ['OG_IMAGE']),
       pageTitle: str(raw.windowTitle) ?? str(raw.title) ?? orgName,
       description: str(raw.description),
       primaryColor: str(raw.primaryColor ?? raw.primary),
