@@ -1,5 +1,6 @@
 import { siteLinks } from './site-links';
 import { siteContextType } from './site-context-type';
+import { publicContactDetails } from './public-contact';
 import {
   landingContent,
   templateDesign,
@@ -215,9 +216,7 @@ export function siteContextFrom(json: R, { inlinePhotos = false } = {}): SiteCon
       fontFamily: str(raw.primaryFont ?? raw.fontFamily ?? raw.font),
       organizationName: orgName,
       tagline: str(raw.tagline),
-      publicEmail: str(account.email) ?? str(raw.supportEmail ?? raw.publicEmail ?? raw.email),
-      publicPhone: str(account.phone) ?? str(raw.phone ?? raw.publicPhone),
-      publicAddress: str(account.address) ?? str(raw.address ?? raw.publicAddress),
+      ...publicContactDetails(account, raw, contextType),
       homeUrl: str(raw.homeUrl),
       supportUrl: str(raw.supportUrl),
       termsUrl: str(raw.termsUrl),
