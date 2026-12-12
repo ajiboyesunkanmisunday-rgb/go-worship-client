@@ -328,9 +328,9 @@ export function CreateTenantWizard() {
                 ))}
               </div>
               {basic.domainType === 'subdomain' ? (
-                <div className="flex items-center gap-0">
+                <div className="flex flex-col sm:flex-row">
                   <Input
-                    className="h-[48px] bg-white rounded-r-none border-r-0"
+                    className="h-[48px] bg-white rounded-b-none sm:rounded-r-none sm:rounded-bl-[5.87px]"
                     placeholder="yourchurch"
                     aria-label="Subdomain"
                     aria-invalid={!!shownAddressError}
@@ -339,7 +339,7 @@ export function CreateTenantWizard() {
                     value={basic.subdomainLabel}
                     onChange={set('subdomainLabel')}
                   />
-                  <span className="flex h-[48px] items-center rounded-r-[8px] border border-l-0 border-[#e5e7eb] bg-[#f7f9fc] px-3 text-[13px] text-brand-gray-500 whitespace-nowrap">
+                  <span className="flex h-[32px] items-center whitespace-nowrap rounded-b-[8px] border border-t-0 border-[#e5e7eb] bg-[#f7f9fc] px-3 text-[13px] text-brand-gray-500 sm:h-[48px] sm:rounded-bl-none sm:rounded-tr-[8px] sm:border-l-0 sm:border-t">
                     .go-worship.com
                   </span>
                 </div>
