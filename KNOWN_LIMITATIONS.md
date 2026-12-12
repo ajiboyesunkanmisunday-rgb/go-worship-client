@@ -17,6 +17,10 @@ These ask for a verification code, but the API has nothing registered to apply t
 
 The API does not include a person's default method in the sign-in response. The code screen applies it on a browser where that account has signed in before; elsewhere it opens on the authenticator app, and the person can switch.
 
+## Passkeys
+
+The option is offered on every address, but the API accepts passkeys only from the web addresses listed in its `PASSKEY_ORIGINS` setting. On any other address, saving or using a passkey is expected to fail. Passkeys have not been tried with a physical authenticator.
+
 ## Sermon recordings
 
 The API's file storage refuses every audio and video file, so a sermon cannot be given a recording and therefore cannot be published. Sermon details, series, cover images and PDF notes save.
