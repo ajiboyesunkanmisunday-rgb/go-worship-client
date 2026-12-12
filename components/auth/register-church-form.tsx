@@ -32,6 +32,7 @@ import { provisionedDnsRecords } from '@/lib/dns-records';
 import type { CustomDomainDnsRecord } from '@/lib/api/tenant';
 import { getPublicCountries, getPublicCurrencies, type CountryOption, type CurrencyOption } from '@/lib/api/public';
 import { executeRecaptcha } from '@/lib/recaptcha';
+import { typedSubdomain, webAddressError } from '@/lib/web-address';
 
 type Step = 1 | 2;
 
@@ -131,6 +132,11 @@ export function RegisterChurchForm() {
       setError('Please fill in all required fields.');
       return;
     }
+    const addressError = webAddressError(ownDomain ? 'custom' : 'subdomain', address);
+    if (addressError) {
+      setError(addressError);
+      return;
+    }
     setStep(2);
   };
 
@@ -159,7 +165,7 @@ export function RegisterChurchForm() {
           name: churchName,
           legalName: legalName.trim() || churchName,
           shortName: shortName.trim() || undefined,
-          slug: slug || slugify(churchName),
+          slug: slugify(slug) || slugify(churchName),
           billingEmail: billingEmail,
           subDomain: ownDomain ? undefined : slug,
           customDomain: ownDomain ? customDomain.trim().toLowerCase() : undefined,
@@ -264,8 +270,7 @@ export function RegisterChurchForm() {
                 <Input
                   required
                   placeholder="e.g. yourchurch.org"
-                  pattern="\s*([A-Za-z0-9\-]+\.)+[A-Za-z]{2,}\s*"
-                  title="A domain name such as yourchurch.org"
+                  autoCapitalize="none"
                   value={customDomain}
                   onChange={(e) => setCustomDomain(e.target.value)}
                   className="h-[46px]"
@@ -280,8 +285,9 @@ export function RegisterChurchForm() {
                 <Input
                   required
                   placeholder="e.g. rccg-city-of-david"
+                  autoCapitalize="none"
                   value={slug}
-                  onChange={(e) => setSlug(slugify(e.target.value))}
+                  onChange={(e) => setSlug(typedSubdomain(e.target.value))}
                   className="h-[46px]"
                 />
               </Field>

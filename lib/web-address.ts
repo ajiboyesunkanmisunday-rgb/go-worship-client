@@ -7,6 +7,14 @@ const RESERVED = ['admin', 'api', 'app', 'auth', 'cac', 'www'];
 const LABEL = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
 const DOMAIN = /^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
 
+/**
+ * What a subdomain box keeps as someone types. A trailing hyphen stays, so that
+ * the next word can follow it; `webAddressError` refuses one that is left there.
+ */
+export function typedSubdomain(value: string): string {
+  return value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-/, '');
+}
+
 /** The host the church would be reached on, or '' when nothing has been entered. */
 export function webAddressHost(type: WebAddressType, value: string): string {
   const name = value.trim().toLowerCase();

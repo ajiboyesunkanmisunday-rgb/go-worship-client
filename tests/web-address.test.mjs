@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { webAddressError, webAddressHost } from '../lib/web-address.ts';
+import { typedSubdomain, webAddressError, webAddressHost } from '../lib/web-address.ts';
 
 const churches = [
   { name: 'Grace Chapel', domain: 'grace.go-worship.com' },
@@ -56,4 +56,15 @@ test('gives the host a church would be reached on', () => {
   assert.equal(webAddressHost('subdomain', ' Grace '), 'grace.go-worship.com');
   assert.equal(webAddressHost('custom', 'HopeCentre.org'), 'hopecentre.org');
   assert.equal(webAddressHost('subdomain', ''), '');
+});
+
+test('keeps a hyphen while a subdomain is being typed', () => {
+  let box = '';
+  for (const key of 'City of-David') box = typedSubdomain(box + key);
+  assert.equal(box, 'city-of-david');
+});
+
+test('refuses a subdomain left ending in a hyphen', () => {
+  assert.equal(typedSubdomain('  grace '), 'grace-');
+  assert.match(webAddressError('subdomain', typedSubdomain('grace ')), /ending with a hyphen/);
 });
