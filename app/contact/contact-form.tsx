@@ -4,10 +4,10 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { api } from '@/lib/api/client';
 import { ApiError } from '@/lib/api/client';
 import { getContactMessageConfig, sendContactMessage } from '@/lib/api/public';
 import { isUnavailableError } from '@/components/shared/unavailable-notice';
+import { useLoad } from '@/lib/api/use-load';
 import { CheckCircle } from 'lucide-react';
 
 type SubmitResult = {
@@ -17,7 +17,13 @@ type SubmitResult = {
   [key: string]: unknown;
 };
 
+const CAPTCHA_POLICIES = [
+  { label: 'Privacy', href: 'https://policies.google.com/privacy' },
+  { label: 'Terms', href: 'https://policies.google.com/terms' },
+];
+
 export function ContactForm() {
+  const captcha = useLoad(getContactMessageConfig);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [subject, setSubject] = useState('');
@@ -47,9 +53,11 @@ export function ContactForm() {
       } catch (configError) {
         if (!isUnavailableError(configError)) throw configError;
       }
-      const result: SubmitResult = siteKey
-        ? await sendContactMessage(siteKey, { ...fields, consent: true })
-        : await api.post<SubmitResult>('/public/pages/enquiries', { ...fields, consentGiven: true });
+      if (!siteKey) {
+        setError('This form is not available right now. Please use the contact details on this page.');
+        return;
+      }
+      const result: SubmitResult = await sendContactMessage(siteKey, { ...fields, consent: true });
       type R = Record<string, unknown>;
       const inner = ((result as R)?.data as R | undefined) ?? (result as R);
       const ref =
@@ -188,9 +196,19 @@ export function ContactForm() {
         {busy ? 'Sending…' : 'Send message'}
       </Button>
 
-      <p className="text-center text-[11px] text-brand-gray-400">
-        Protected by reCAPTCHA &middot; Privacy &middot; Terms
-      </p>
+      {captcha.data?.siteKey?.trim() && (
+        <p className="text-center text-[11px] text-brand-gray-400">
+          Protected by reCAPTCHA
+          {CAPTCHA_POLICIES.map(({ label, href }) => (
+            <span key={label}>
+              {' '}&middot;{' '}
+              <a href={href} target="_blank" rel="noopener noreferrer" className="underline hover:text-[#333]">
+                {label}
+              </a>
+            </span>
+          ))}
+        </p>
+      )}
     </form>
   );
 }

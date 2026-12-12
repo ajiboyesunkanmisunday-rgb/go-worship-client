@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import {
   archiveInAppReceipt,
@@ -11,6 +11,7 @@ import {
 } from '@/lib/api/auth';
 import { useCommunications } from '@/components/shared/communications-provider';
 import { LoadError } from '@/components/shared/load-error';
+import { NotificationLink } from '@/components/shared/notification-link';
 import { useLoad } from '@/lib/api/use-load';
 import { cn } from '@/lib/utils';
 
@@ -21,6 +22,7 @@ const loadDirectMessages = () =>
 export function DirectMessages() {
   const { refresh } = useCommunications();
   const { data: items, failed, reload } = useLoad(loadDirectMessages);
+  const [unreadOnly, setUnreadOnly] = useState(false);
 
   useEffect(() => {
     window.addEventListener('gw:communication', reload);
@@ -41,11 +43,34 @@ export function DirectMessages() {
   if (failed) return <LoadError message="Some messages could not be loaded." onRetry={reload} />;
   if (!items?.length) return null;
 
+  const shown = unreadOnly ? items.filter((item) => !item.read) : items;
+
   return (
     <section className="rounded-[16px] border border-[#ebebeb] bg-white p-5">
-      <h2 className="text-[16px] font-bold text-[#111]">Other messages</h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-[16px] font-bold text-[#111]">Other messages</h2>
+        <div role="group" aria-label="Show messages" className="flex gap-1 rounded-[8px] border border-[#e5e5e5] p-0.5">
+          {[false, true].map((unread) => (
+            <button
+              key={String(unread)}
+              type="button"
+              aria-pressed={unreadOnly === unread}
+              onClick={() => setUnreadOnly(unread)}
+              className={cn(
+                'rounded-[6px] px-3 py-1 text-[13px] font-medium transition-colors',
+                unreadOnly === unread ? 'bg-brand-blue text-white' : 'text-brand-gray-500 hover:text-black'
+              )}
+            >
+              {unread ? 'Unread' : 'All'}
+            </button>
+          ))}
+        </div>
+      </div>
+      {!shown.length && (
+        <p className="py-6 text-center text-[13px] text-brand-gray-400">You&apos;re all caught up.</p>
+      )}
       <ul className="mt-2 divide-y divide-[#f5f5f5]">
-        {items.map((item) => (
+        {shown.map((item) => (
           <li key={item.id} className="flex items-start justify-between gap-4 py-3">
             <div className="min-w-0">
               <p className={cn('text-[14px] text-[#111]', item.read ? 'font-medium' : 'font-bold')}>
@@ -55,6 +80,7 @@ export function DirectMessages() {
               <p className="mt-1 text-[11px] text-brand-gray-400">
                 {item.senderDisplayName} · {new Date(item.createdAt).toLocaleDateString()}
               </p>
+              <NotificationLink url={item.actionUrl} />
             </div>
             {item.receiptId && (
               <div className="flex shrink-0 flex-col items-end gap-1 text-[12px]">

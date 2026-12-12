@@ -25,6 +25,11 @@ export function formatCurrency(
   }).format(amount);
 }
 
+/** An API code such as PAST_DUE as words: "Past due". */
+export function codeLabel(code: string): string {
+  return code.charAt(0) + code.slice(1).toLowerCase().replaceAll('_', ' ');
+}
+
 /** An amount in its own currency; an unknown currency code is shown as written. */
 export function formatMoney(amount: number, currency: string): string {
   try {

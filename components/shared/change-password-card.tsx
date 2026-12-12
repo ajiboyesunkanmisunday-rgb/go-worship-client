@@ -9,8 +9,11 @@ import { useStepUp } from '@/components/ministry/use-step-up';
 import { Button } from '@/components/ui/button';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { PasswordInput } from '@/components/ui/password-input';
-import { changePassword, getSelfPasswordStatus } from '@/lib/api/auth';
+import { LoadError } from '@/components/shared/load-error';
+import { changePassword, getSelfPasswordStatus, getSelfSecuritySummary } from '@/lib/api/auth';
 import { useLoad } from '@/lib/api/use-load';
+import { securitySummary } from '@/lib/security-summary';
+import { codeLabel } from '@/lib/utils';
 
 const schema = z
   .object({
@@ -31,11 +34,17 @@ const FIELDS = [
   { name: 'confirmPassword', label: 'Confirm new password', autoComplete: 'new-password' },
 ] as const;
 
+const loadSecuritySummary = () => getSelfSecuritySummary().then(securitySummary);
+
+const longDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { dateStyle: 'long' });
+
 /** Lets the signed-in person change their own password. */
 export function ChangePasswordCard() {
   const { runWithStepUp, stepUpDialog } = useStepUp();
   const status = useLoad(getSelfPasswordStatus);
   const changedAt = status.data?.passwordChangedAt;
+  const security = useLoad(loadSecuritySummary);
+  const { riskLevel, passwordExpiresAt, notices = [] } = security.data ?? {};
   const form = useForm<PasswordForm>({
     resolver: zodResolver(schema),
     defaultValues: { currentPassword: '', newPassword: '', confirmPassword: '' },
@@ -49,6 +58,7 @@ export function ChangePasswordCard() {
           toast.success('Password changed');
           form.reset();
           status.reload();
+          security.reload();
         }
       );
     } catch (e) {
@@ -65,8 +75,29 @@ export function ChangePasswordCard() {
       <p className="mt-1 text-[13px] text-brand-gray-500">Use a strong password you don&apos;t reuse anywhere else.</p>
       {changedAt && (
         <p className="mt-1 text-[13px] text-brand-gray-500">
-          Last changed {new Date(changedAt).toLocaleDateString(undefined, { dateStyle: 'long' })}.
+          Last changed {longDate(changedAt)}.
         </p>
+      )}
+      {passwordExpiresAt && (
+        <p className="mt-1 text-[13px] text-brand-gray-500">
+          {new Date(passwordExpiresAt) > new Date() ? 'Expires' : 'Expired'} on {longDate(passwordExpiresAt)}.
+        </p>
+      )}
+      {riskLevel && (
+        <p className="mt-1 text-[13px] text-brand-gray-500">Account risk level: {codeLabel(riskLevel)}.</p>
+      )}
+      {security.failed && (
+        <LoadError message="Your security notices could not be loaded." onRetry={security.reload} className="mt-3" />
+      )}
+      {notices.length > 0 && (
+        <ul aria-label="Security notices" className="mt-3 flex flex-col gap-2">
+          {notices.map((notice) => (
+            <li key={notice.id} className="rounded-[8px] bg-[#fff4e5] px-3 py-2 text-[13px] text-[#8a4b00]">
+              {notice.title && <p className="font-semibold">{notice.title}</p>}
+              {notice.message && <p>{notice.message}</p>}
+            </li>
+          ))}
+        </ul>
       )}
 
       <Form {...form}>

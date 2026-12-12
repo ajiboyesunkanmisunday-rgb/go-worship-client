@@ -1,3 +1,4 @@
+import { ChangePasswordCard } from '@/components/shared/change-password-card';
 import { UnavailableNotice } from '@/components/shared/unavailable-notice';
 
 export default function MinistryPasswordPolicyPage() {
@@ -19,6 +20,8 @@ export default function MinistryPasswordPolicyPage() {
           changed by a church.
         </UnavailableNotice>
       </div>
+
+      <ChangePasswordCard />
     </div>
   );
 }

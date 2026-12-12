@@ -1,6 +1,6 @@
 import { headers } from 'next/headers';
 import Link from 'next/link';
-import { MapPin, Phone, Mail, ExternalLink } from 'lucide-react';
+import { MapPin, Phone, Mail, ExternalLink, Clock } from 'lucide-react';
 import { fetchSiteContext } from '@/lib/api/bootstrap';
 import { resolveUpstreamFromHeaders } from '@/lib/api/server';
 import { PublicPageFrame } from '@/components/landing/public-page-frame';
@@ -20,6 +20,8 @@ export default async function ContactPage() {
   const phone = branding?.publicPhone;
   const publicEmail = branding?.publicEmail;
   const hasContactDetails = Boolean(address || phone || publicEmail);
+  // Without a site context it is unknown whether any details were published.
+  const detailsPending = Boolean(context) && !hasContactDetails;
 
   return (
     <PublicPageFrame
@@ -44,7 +46,21 @@ export default async function ContactPage() {
           </div>
         )}
 
-        <div className={hasContactDetails ? 'grid gap-10 lg:grid-cols-[320px_1fr]' : 'max-w-2xl'}>
+        <div className={hasContactDetails || detailsPending ? 'grid gap-10 lg:grid-cols-[320px_1fr]' : 'max-w-2xl'}>
+          {detailsPending && (
+            <div>
+              <ContactCard
+                icon={<Clock className="size-5 text-brand-blue" />}
+                title="Contact details coming soon"
+                content="No address, phone number or email has been published yet."
+                action={
+                  <Link href="/support" className="text-[13px] font-medium text-brand-blue hover:underline">
+                    Visit support
+                  </Link>
+                }
+              />
+            </div>
+          )}
           {hasContactDetails && (
             <div className="flex flex-col gap-5">
               {address && (

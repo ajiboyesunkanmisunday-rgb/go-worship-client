@@ -1,12 +1,12 @@
 'use client';
 
-import { cn } from '@/lib/utils';
+import { cn, codeLabel, formatMoney } from '@/lib/utils';
 import { COLOUR_GROUPS } from '@/lib/api/template-design';
 import * as Dialog from '@radix-ui/react-dialog';
 import { MfaManager } from '@/components/shared/mfa-manager';
 import { ChangePasswordCard } from '@/components/shared/change-password-card';
 import { PencilLine, Upload, Trash2, CheckCircle2, Loader2, Plus, X } from 'lucide-react';
-import { Fragment, useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -19,7 +19,6 @@ import {
   deleteBrandingAsset,
   getTenantSubscription,
   getTenantInvoices,
-  getTenantInvoice,
   getTenantNotificationSettings,
   updateTenantNotificationSettings,
   getTenantSecuritySettings,
@@ -64,6 +63,8 @@ import { ApiError } from '@/lib/api/client';
 import { useLoad } from '@/lib/api/use-load';
 import { CustomDomainPanel } from '@/components/ministry/custom-domain-panel';
 import { offerDocument } from '@/components/ministry/offer-document';
+import { InvoiceDetails } from '@/components/ministry/invoice-details';
+import { Pager } from '@/components/shared/pager';
 import { MerchantAccountStatus } from '@/components/ministry/merchant-account-status';
 import { useStepUp } from '@/components/ministry/use-step-up';
 import { ConfirmModal } from '@/components/shared/confirm-modal';
@@ -696,10 +697,12 @@ function OrganizationTab() {
 
 function SubscriptionTab() {
   const subscription = useLoad(getTenantSubscription);
-  const invoices = useLoad(getTenantInvoices);
+  const [invoicePage, setInvoicePage] = useState(0);
+  const [invoiceSize, setInvoiceSize] = useState(10);
+  const loadInvoices = useCallback(() => getTenantInvoices(invoicePage, invoiceSize), [invoicePage, invoiceSize]);
+  const invoices = useLoad(loadInvoices);
   const plans = useLoad(getTenantSubscriptionPlans);
-  const [expandedInvId, setExpandedInvId] = useState<string | null>(null);
-  const [expandedInvDetail, setExpandedInvDetail] = useState<TenantInvoice | null>(null);
+  const [openInvoice, setOpenInvoice] = useState<TenantInvoice | null>(null);
   const [lifecycle, setLifecycle] = useState<SubscriptionLifecycle | null>(null);
   const [checkingOut, setCheckingOut] = useState<string | null>(null);
   const { runWithStepUp, stepUpDialog } = useStepUp();
@@ -711,7 +714,7 @@ function SubscriptionTab() {
   const sub = subscription.data;
 
   const statusColor = (s: string) =>
-    s.toLowerCase() === 'active' ? 'text-[#34a853]' :
+    ['active', 'paid'].includes(s.toLowerCase()) ? 'text-[#34a853]' :
     s.toLowerCase() === 'pending' ? 'text-[#ff8d28]' : 'text-[#eb0000]';
 
   const openPayment = async (start: () => Promise<CheckoutSessionResponse>) => {
@@ -740,19 +743,6 @@ function SubscriptionTab() {
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Could not get the invoice.');
     }
-  };
-
-  const toggleInvoice = (invoiceId: string) => {
-    setExpandedInvDetail(null);
-    if (expandedInvId === invoiceId) {
-      setExpandedInvId(null);
-      return;
-    }
-    setExpandedInvId(invoiceId);
-    getTenantInvoice(invoiceId).then(setExpandedInvDetail).catch(() => {
-      setExpandedInvId(null);
-      toast.error('Could not load the invoice.');
-    });
   };
 
   return (
@@ -845,73 +835,65 @@ function SubscriptionTab() {
           <LoadError message="Invoices could not be loaded." onRetry={invoices.reload} />
         ) : !invoices.data ? (
           <p role="status" className="text-[14px] text-brand-gray-500">Loading invoices…</p>
-        ) : invoices.data.length === 0 ? (
+        ) : !invoices.data.totalElements ? (
           <p className="text-[14px] text-brand-gray-500">No invoices yet.</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[540px] border-collapse text-[12px]">
-              <thead>
-                <tr className="border-b border-[#f2f2f2] text-left text-brand-gray-500">
-                  {['Reference', 'Amount', 'Status', 'Date', 'Paid', 'Actions'].map((h) => (
-                    <th key={h} className="pb-2 font-medium">{h}</th>
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[540px] border-collapse text-[12px]">
+                <thead>
+                  <tr className="border-b border-[#f2f2f2] text-left text-brand-gray-500">
+                    {['Reference', 'Amount', 'Status', 'Date', 'Paid', 'Actions'].map((h) => (
+                      <th key={h} className="pb-2 font-medium">{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {(invoices.data.content ?? []).map((inv) => (
+                    <tr key={inv.id} className="border-b border-[#f2f2f2]">
+                      <td className="py-3 font-mono">{inv.invoiceNumber || inv.id}</td>
+                      <td className="py-3">{inv.amount != null ? formatMoney(inv.amount, inv.currency ?? '') : '—'}</td>
+                      <td className={cn('py-3 font-medium', statusColor(inv.status ?? ''))}>{inv.status ? codeLabel(inv.status) : '—'}</td>
+                      <td className="py-3">{inv.issuedAt ? new Date(inv.issuedAt).toLocaleDateString(undefined, { dateStyle: 'medium' }) : '—'}</td>
+                      <td className="py-3">{inv.paidAt ? new Date(inv.paidAt).toLocaleDateString(undefined, { dateStyle: 'medium' }) : '—'}</td>
+                      <td className="py-3">
+                        <span className="flex items-center gap-2">
+                          {(inv.status === 'OPEN' || inv.status === 'PAST_DUE') && (
+                            <button
+                              type="button"
+                              className="text-[11px] font-medium text-brand-blue hover:underline"
+                              onClick={() => void openPayment(() => checkoutTenantInvoice(inv.id))}
+                            >Pay</button>
+                          )}
+                          <button
+                            type="button"
+                            className="text-[11px] font-medium text-brand-gray-500 hover:underline"
+                            onClick={() => void openInvoiceDocument(inv.id)}
+                          >Download</button>
+                          <button
+                            type="button"
+                            className="text-[11px] font-medium text-brand-gray-500 hover:underline"
+                            onClick={() => setOpenInvoice(inv)}
+                          >View</button>
+                        </span>
+                      </td>
+                    </tr>
                   ))}
-                </tr>
-              </thead>
-              <tbody>
-                {invoices.data.map((inv) => {
-                  const isPaid = /paid|success/i.test(inv.status ?? '');
-                  const isExpanded = expandedInvId === inv.id;
-                  return (
-                    <Fragment key={inv.id}>
-                      <tr className="border-b border-[#f2f2f2]">
-                        <td className="py-3 font-mono">{inv.reference || inv.id}</td>
-                        <td className="py-3">{inv.currency} {inv.amount}</td>
-                        <td className={cn('py-3 font-medium', statusColor(inv.status))}>{inv.status}</td>
-                        <td className="py-3">{inv.createdAt}</td>
-                        <td className="py-3">{inv.paidAt || '—'}</td>
-                        <td className="py-3">
-                          <span className="flex items-center gap-2">
-                            {!isPaid && inv.id && (
-                              <button
-                                type="button"
-                                className="text-[11px] font-medium text-brand-blue hover:underline"
-                                onClick={() => void openPayment(() => checkoutTenantInvoice(inv.id!))}
-                              >Pay</button>
-                            )}
-                            {inv.id && (
-                              <button
-                                type="button"
-                                className="text-[11px] font-medium text-brand-gray-500 hover:underline"
-                                onClick={() => void openInvoiceDocument(inv.id!)}
-                              >Download</button>
-                            )}
-                            {inv.id && (
-                              <button
-                                type="button"
-                                className="text-[11px] font-medium text-brand-gray-500 hover:underline"
-                                onClick={() => toggleInvoice(inv.id!)}
-                              >{isExpanded ? 'Hide' : 'View'}</button>
-                            )}
-                          </span>
-                        </td>
-                      </tr>
-                      {isExpanded && (
-                        <tr className="bg-[#f9fafb]">
-                          <td colSpan={6} className="px-2 py-2 text-[11px] text-brand-gray-500">
-                            {expandedInvDetail === null
-                              ? 'Loading…'
-                              : `Ref: ${expandedInvDetail.reference || '—'} | ${expandedInvDetail.currency} ${expandedInvDetail.amount} | Status: ${expandedInvDetail.status || '—'} | Created: ${expandedInvDetail.createdAt || '—'} | Paid: ${expandedInvDetail.paidAt || '—'}`}
-                          </td>
-                        </tr>
-                      )}
-                    </Fragment>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                </tbody>
+              </table>
+            </div>
+            <Pager
+              page={invoicePage}
+              size={invoiceSize}
+              totalPages={invoices.data.totalPages ?? 1}
+              totalElements={invoices.data.totalElements}
+              onPage={setInvoicePage}
+              onSize={setInvoiceSize}
+            />
+          </>
         )}
       </div>
+      {openInvoice && <InvoiceDetails invoice={openInvoice} onClose={() => setOpenInvoice(null)} />}
       {stepUpDialog}
     </div>
   );
