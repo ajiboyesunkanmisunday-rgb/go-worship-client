@@ -10,6 +10,8 @@ import {
 } from '@/lib/api/system';
 import { UnavailableNotice, isUnavailableError } from '@/components/shared/unavailable-notice';
 import { LoadError } from '@/components/shared/load-error';
+import { FinancialHistory, type TenantFocus } from '@/components/shared/financial-history';
+import { HISTORY_BUTTON, HistoryExport } from '@/components/shared/history-export';
 
 type SubRow = {
   id: string;
@@ -58,6 +60,7 @@ export default function TenantSubscriptionsPage() {
   const [filter, setFilter] = useState('All');
   const [page, setPage] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
+  const [opened, setOpened] = useState<TenantFocus | null>(null);
 
   const load = (p: number, f: string) => {
     const status = f === 'All' ? undefined : f;
@@ -109,18 +112,34 @@ export default function TenantSubscriptionsPage() {
     reload(next, filter);
   };
 
+  if (opened) {
+    return (
+      <div className="flex flex-col gap-5">
+        <div>
+          <button type="button" className={HISTORY_BUTTON} onClick={() => setOpened(null)}>
+            Back to tenant subscriptions
+          </button>
+        </div>
+        <FinancialHistory key={opened.id} scope="system" tenant={opened} />
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex items-start gap-4">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-[10px] bg-brand-blue/10">
-          <Layers className="size-5 text-brand-blue" />
-        </span>
-        <div>
-          <h1 className="text-[26px] font-bold lg:text-[32px]">Tenant subscriptions</h1>
-          <p className="mt-1 text-[14px] text-brand-gray-500">
-            Manage subscription plans and billing cycles for each tenant.
-          </p>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex items-start gap-4">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-[10px] bg-brand-blue/10">
+            <Layers className="size-5 text-brand-blue" />
+          </span>
+          <div>
+            <h1 className="text-[26px] font-bold lg:text-[32px]">Tenant subscriptions</h1>
+            <p className="mt-1 text-[14px] text-brand-gray-500">
+              Review current billing periods and open a tenant’s subscription history.
+            </p>
+          </div>
         </div>
+        <HistoryExport path="/system/subscriptions/history" title="Tenant subscriptions" />
       </div>
 
       <div className="rounded-[14px] bg-white p-6">
@@ -164,7 +183,7 @@ export default function TenantSubscriptionsPage() {
           <p className="py-10 text-center text-[13px] text-brand-gray-400">No subscriptions found.</p>
         ) : (
           <>
-            <div className="overflow-x-auto">
+            <div className="relative overflow-x-auto">
               <table className="w-full text-left text-[13px]">
                 <thead>
                   <tr className="border-b border-[#f0f0f0] text-[11px] font-semibold uppercase tracking-wide text-brand-gray-400">
@@ -173,7 +192,8 @@ export default function TenantSubscriptionsPage() {
                     <th className="pb-3 pr-4">Trial</th>
                     <th className="pb-3 pr-4">Auto-renew</th>
                     <th className="pb-3 pr-4">Period ends</th>
-                    <th className="pb-3">Next billing</th>
+                    <th className="pb-3 pr-4">Next billing</th>
+                    <th className="pb-3"><span className="sr-only">Actions</span></th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#f5f5f5]">
@@ -184,7 +204,19 @@ export default function TenantSubscriptionsPage() {
                       <td className="py-3 pr-4 text-brand-gray-500">{row.inTrial ? 'Yes' : 'No'}</td>
                       <td className="py-3 pr-4 text-brand-gray-500">{row.autoRenew ? 'Yes' : 'No'}</td>
                       <td className="py-3 pr-4 text-brand-gray-500">{fmtDate(row.currentPeriodEnd)}</td>
-                      <td className="py-3 text-brand-gray-500">{fmtDate(row.nextBillingAt)}</td>
+                      <td className="py-3 pr-4 text-brand-gray-500">{fmtDate(row.nextBillingAt)}</td>
+                      <td className="py-3">
+                        {row.tenantId && (
+                          <button
+                            type="button"
+                            aria-label={`View history for ${row.tenantName}`}
+                            className="whitespace-nowrap font-medium text-brand-blue"
+                            onClick={() => setOpened({ id: row.tenantId, name: row.tenantName })}
+                          >
+                            View history
+                          </button>
+                        )}
+                      </td>
                     </tr>
                   ))}
                 </tbody>

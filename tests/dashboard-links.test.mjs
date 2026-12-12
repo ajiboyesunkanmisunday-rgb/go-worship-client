@@ -35,3 +35,10 @@ test('offers no link for something there is no page for', () => {
   assert.equal(dashboardLink('system', 'DONATE'), null);
   assert.equal(dashboardLink('ministry', undefined, '/unknown'), null);
 });
+
+test('the platform menu lists tenant subscriptions once', async () => {
+  const { readFileSync } = await import('node:fs');
+  const menu = readFileSync('components/system/portal-shell.tsx', 'utf8');
+  assert.match(menu, /\/system\/tenant-subscriptions/);
+  assert.doesNotMatch(menu, /\/system\/subscription-history/);
+});

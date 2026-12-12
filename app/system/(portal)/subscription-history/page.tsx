@@ -1,7 +1,5 @@
-'use client';
-
-import { FinancialHistory } from '@/components/shared/financial-history';
+import { redirect } from 'next/navigation';
 
 export default function SystemSubscriptionHistoryPage() {
-  return <FinancialHistory scope="system" />;
+  redirect('/system/tenant-subscriptions');
 }
