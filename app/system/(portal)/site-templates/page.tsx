@@ -425,12 +425,12 @@ export default function SystemSiteTemplatesPage() {
             <div className="flex items-center gap-3">
               <div>
                 <p className="text-[15px] font-semibold">{activeName || '—'}</p>
-                <div className="mt-0.5 flex items-center gap-2">
+                <div className="mt-0.5 flex flex-wrap items-center gap-2">
                   {activeVersion && (
                     <span className="text-[12px] text-brand-gray-500">Version {activeVersion}</span>
                   )}
                   {activeCode && (
-                    <span className="text-[12px] text-brand-gray-500">· {activeCode}</span>
+                    <span className="min-w-0 break-all text-[12px] text-brand-gray-500">· {activeCode}</span>
                   )}
                   <span className="rounded-full bg-[#e7f7ee] px-2.5 py-0.5 text-[11px] font-medium text-[#34a853]">
                     Platform template
