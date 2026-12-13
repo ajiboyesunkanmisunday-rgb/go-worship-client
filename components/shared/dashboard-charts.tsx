@@ -110,13 +110,12 @@ function Plot({
   const summary = chart.points
     .map((point) => `${point.label}: ${formatAmount(point.value, chart.unit, chart.currency)}`)
     .join(', ');
-  const axes = (
-    <>
-      <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} tick={{ fontSize: 11 }} interval="preserveStartEnd" />
-      <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 11 }} width={44} tickFormatter={compact} />
-      <ChartTooltip content={<ChartTooltipContent />} />
-    </>
-  );
+  // An array, because recharts 2 does not see elements inside a fragment under React 19.
+  const axes = [
+    <XAxis key="x" dataKey="label" tickLine={false} axisLine={false} tickMargin={8} tick={{ fontSize: 11 }} interval="preserveStartEnd" />,
+    <YAxis key="y" tickLine={false} axisLine={false} tick={{ fontSize: 11 }} width={44} tickFormatter={compact} />,
+    <ChartTooltip key="tooltip" content={<ChartTooltipContent />} />,
+  ];
   const margin = { top: 8, right: 8, bottom: 4, left: 4 };
   const fillId = useId();
 
