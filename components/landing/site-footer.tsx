@@ -4,6 +4,7 @@ import { ArrowRight, Mail, MapPin, Phone } from 'lucide-react';
 import type { SiteContext, SiteNavItem } from '@/lib/api/bootstrap';
 import { themeColours } from '@/lib/api/template-design';
 import { informationLinks, socialHandleLink } from '@/lib/footer-links';
+import { brandInitials } from '@/lib/brand-asset';
 
 const DEFAULT_LINKS = [{ label: 'Contact', route: '/contact' }];
 
@@ -123,7 +124,7 @@ export function SiteFooter({ context }: { context: SiteContext | null }) {
                   aria-hidden="true"
                   className="flex size-11 items-center justify-center rounded-xl bg-white text-[18px] font-extrabold text-[#111]"
                 >
-                  {name.charAt(0)}
+                  {brandInitials(name)}
                 </span>
               )}
               <span className="text-[18px] font-bold">{name}</span>

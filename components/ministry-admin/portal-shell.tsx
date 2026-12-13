@@ -12,10 +12,8 @@ import { NotificationsBell } from '@/components/shared/notifications-bell';
 import { AdminProfileMenu } from '@/components/shared/admin-profile-menu';
 import { CommunicationProvider } from '@/components/shared/communications-provider';
 import { FloatingChatDock } from '@/components/shared/floating-chat-dock';
-import Image from 'next/image';
 import { RoleSwitcher } from '@/components/shared/role-switcher';
-import { useState, useEffect } from 'react';
-import { getTenantBranding } from '@/lib/api/tenant';
+import { ChurchIdentity } from '@/components/shared/brand-identity';
 import { TopbarSearch } from '@/components/shared/topbar-search';
 import { MobileNav, NavLinks } from './portal-nav';
 
@@ -47,10 +45,6 @@ function Sidebar() {
 }
 
 function Topbar() {
-  const [orgName, setOrgName] = useState('');
-  useEffect(() => {
-    getTenantBranding().then((b) => { if (b.organizationName) setOrgName(b.organizationName); }).catch(() => {});
-  }, []);
   return (
     <header className="flex h-[64px] items-center justify-between gap-4 rounded-[10px] bg-[#f8fbff] px-4">
       <div className="flex min-w-0 flex-1 items-center gap-2">
@@ -61,17 +55,7 @@ function Topbar() {
       <div className="flex items-center gap-4">
         <NotificationsBell viewAllHref={null} />
 
-        <div className="flex items-center gap-3">
-          <Image
-            src="/Group 1000007662.svg"
-            alt="Go Worship"
-            width={39}
-            height={39}
-          />
-          <div className="hidden flex-col md:flex">
-            <p className="text-[12px] font-bold">{orgName}</p>
-          </div>
-        </div>
+        <ChurchIdentity nameClassName="text-[12px]" />
 
         <AdminProfileMenu
           profileHref="/ministry-admin/profile"

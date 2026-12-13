@@ -41,12 +41,11 @@ import { NeedHelpPill } from '@/components/shared/need-help';
 import { AdminProfileMenu } from '@/components/shared/admin-profile-menu';
 import { CommunicationProvider } from '@/components/shared/communications-provider';
 import { FloatingChatDock } from '@/components/shared/floating-chat-dock';
-import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { RoleSwitcher } from '@/components/shared/role-switcher';
 import { useState, useEffect } from 'react';
-import { getTenantBranding } from '@/lib/api/tenant';
+import { ChurchIdentity } from '@/components/shared/brand-identity';
 import { getSessionRoles } from '@/lib/api/auth';
 import { isChurchStaff, isMemberOnly, staffMayOpen, staffPages } from '@/lib/church-access';
 import { currentHref } from '@/lib/current-page';
@@ -272,16 +271,6 @@ function MobileDrawer({ groups, open, onClose }: { groups: NavGroup[]; open: boo
 }
 
 function Topbar({ staff, onMenuClick }: { staff: boolean; onMenuClick: () => void }) {
-  const [orgName, setOrgName] = useState('');
-
-  useEffect(() => {
-    getTenantBranding()
-      .then((b) => {
-        if (b.organizationName) setOrgName(b.organizationName);
-      })
-      .catch(() => {});
-  }, []);
-
   return (
     <header className="flex h-[64px] items-center justify-between gap-4 border-b border-[#ededed] bg-white px-4 lg:px-6">
       <div className="flex items-center gap-3">
@@ -299,17 +288,7 @@ function Topbar({ staff, onMenuClick }: { staff: boolean; onMenuClick: () => voi
       <div className="flex items-center gap-5">
         <NotificationsBell viewAllHref="/ministry/notifications" />
 
-        <div className="flex items-center gap-3">
-          <Image
-            src="/Group 1000007662.svg"
-            alt="Go Worship"
-            width={39}
-            height={39}
-          />
-          <div className="hidden flex-col md:flex">
-            <p className="text-[13px] font-bold">{orgName}</p>
-          </div>
-        </div>
+        <ChurchIdentity />
 
         <AdminProfileMenu
           profileHref={staff ? '/ministry/my-account' : '/ministry/settings'}

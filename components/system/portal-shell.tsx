@@ -2,6 +2,7 @@
 
 import { cn } from '@/lib/utils';
 import { NoAccessNotice } from '@/components/shared/no-access-notice';
+import { PlatformLogo } from '@/components/shared/brand-identity';
 import {
   ArrowLeftRight,
   Building2,
@@ -199,8 +200,7 @@ function Sidebar() {
   return (
     <aside className="sticky top-0 hidden h-screen w-[220px] shrink-0 flex-col bg-brand-navy lg:flex">
       <div className="flex items-center gap-2 px-5 py-5">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/leadremit-logo-white.svg" alt="Leadremit" className="h-[26px] w-auto" />
+        <PlatformLogo />
       </div>
       <NavContent pathname={pathname} openGroups={openGroups} toggle={toggle} />
     </aside>
@@ -272,8 +272,7 @@ function MobileDrawer({
       {/* Drawer */}
       <div className="fixed inset-y-0 left-0 z-50 flex w-[260px] flex-col bg-brand-navy lg:hidden">
         <div className="flex items-center justify-between px-5 py-5">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/leadremit-logo-white.svg" alt="Leadremit" className="h-[26px] w-auto" />
+          <PlatformLogo />
           <button
             type="button"
             onClick={onClose}

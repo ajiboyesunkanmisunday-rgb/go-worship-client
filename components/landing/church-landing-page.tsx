@@ -16,6 +16,7 @@ import { ClosingInvitation } from './page-design';
 import { PhoneMenu } from './phone-menu';
 import { SiteFooter } from './site-footer';
 import { designVars, TemplateFeatures, TemplateHero } from './template-sections';
+import { brandInitials } from '@/lib/brand-asset';
 
 function formatEventDate(startAt: string): string {
   const date = new Date(startAt);
@@ -126,7 +127,7 @@ export function ChurchLandingPage({ context }: { context: SiteContext }) {
                 className="flex size-10 items-center justify-center rounded-lg text-[16px] font-bold text-white"
                 style={ctaStyle}
               >
-                {orgName.charAt(0)}
+                {brandInitials(orgName)}
               </div>
             )}
             <span

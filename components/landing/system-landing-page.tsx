@@ -14,6 +14,7 @@ import { PhoneMenu } from './phone-menu';
 import { cn } from '@/lib/utils';
 import { SiteFooter } from './site-footer';
 import { designVars, TemplateFeatures, TemplateHero } from './template-sections';
+import { brandInitials } from '@/lib/brand-asset';
 
 export function SystemLandingPage({ context }: { context: SiteContext }) {
   const [scrolled, setScrolled] = useState(false);
@@ -94,7 +95,7 @@ export function SystemLandingPage({ context }: { context: SiteContext }) {
                 className="flex size-9 items-center justify-center rounded-lg text-[15px] font-bold text-white"
                 style={primaryStyle}
               >
-                {platformName.charAt(0)}
+                {brandInitials(platformName)}
               </div>
             )}
             <span

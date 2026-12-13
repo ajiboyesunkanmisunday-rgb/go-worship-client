@@ -9,6 +9,7 @@ import { themeColours } from '@/lib/api/template-design';
 import { accountLink, headerLinks } from '@/lib/header-links';
 import { NavLinks } from './nav-links';
 import { PhoneMenu } from './phone-menu';
+import { brandInitials } from '@/lib/brand-asset';
 
 export function PublicNav({
   context,
@@ -58,7 +59,7 @@ export function PublicNav({
               className="flex size-9 items-center justify-center rounded-lg text-[15px] font-bold text-white"
               style={primaryStyle}
             >
-              {platformName.charAt(0)}
+              {brandInitials(platformName)}
             </div>
           )}
           <span className={cn('text-[15px] font-bold tracking-tight sm:text-[17px]', light ? 'text-white' : 'text-[#111]')}>

@@ -6,7 +6,6 @@ import { NotificationsBell } from '@/components/shared/notifications-bell';
 import { RoleSwitcher } from '@/components/shared/role-switcher';
 import { SidebarMobile } from '@/components/shared/sidebar';
 import { ProfileMenu } from '@/components/shared/profile-menu';
-import Image from 'next/image';
 import Link from 'next/link';
 import { useSiteContext } from '@/lib/site-context';
 
@@ -16,11 +15,11 @@ function CompanyInfo() {
 
   return (
     <div className="flex flex-row items-center justify-start gap-3">
-      <Image
-        src="/Group 1000007662.svg"
-        alt="Go Worship"
-        width={40}
-        height={40}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={church?.branding?.markUrl ?? '/Group 1000007662.svg'}
+        alt={church?.branding?.markUrl ? (church.branding.organizationName ?? church.displayName ?? '') : 'Go Worship'}
+        className="size-10 object-contain"
       />
       <p className="hidden text-[14px] leading-[100%] font-bold tracking-[0%] md:block md:text-[16px]">
         {church?.branding?.organizationName ?? church?.displayName}
