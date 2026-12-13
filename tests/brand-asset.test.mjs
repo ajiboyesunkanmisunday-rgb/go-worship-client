@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { brandImageProblem } from '../lib/brand-asset.ts';
+import { brandImageProblem, brandInitials } from '../lib/brand-asset.ts';
 
 const MB = 1024 * 1024;
 
@@ -20,4 +20,12 @@ test('rejects the wrong type, an empty file and an oversized file', () => {
 
 test('rejects an unknown image location', () => {
   assert.ok(brandImageProblem('BANNER', 'Banner', { size: MB, type: 'image/png' }));
+});
+
+test('takes initials from the first two words of the brand name', () => {
+  assert.equal(brandInitials('Go Worship'), 'GW');
+  assert.equal(brandInitials('qa-test church lagos'), 'QT');
+  assert.equal(brandInitials('  (The) Haven '), 'TH');
+  assert.equal(brandInitials('Ẹbenezer'), 'Ẹ');
+  assert.equal(brandInitials('&'), '');
 });

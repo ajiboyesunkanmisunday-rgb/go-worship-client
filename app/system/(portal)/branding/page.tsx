@@ -2,7 +2,6 @@
 
 import { UnavailableNotice } from '@/components/shared/unavailable-notice';
 import { useState, useEffect, useCallback } from 'react';
-import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { COLOUR_GROUPS, OTHER_COLOURS } from '@/lib/api/template-design';
 import {
@@ -10,50 +9,28 @@ import {
   updateSystemBranding,
   getSystemBrandingAssets,
   uploadSystemBrandingAsset,
+  getResolvedSystemSiteTemplate,
   deleteSystemBrandingAsset,
   toBrandingUpdate,
   type SystemBrandingFull,
   type SystemBrandingAsset,
 } from '@/lib/api/system';
-import { getSitePages, setSitePagePublished, type SitePageView } from '@/lib/api/site-pages';
+import { templatePhotos } from '@/lib/api/site-photos';
+import { useLoad } from '@/lib/api/use-load';
+import { BRAND_SLOTS } from '@/lib/brand-asset';
 import { toast } from 'sonner';
 import { StepUpMfaDialog, isStepUpChallenge, type StepUpMfaChallengeResponse } from '@/components/shared/step-up-mfa-dialog';
-import { LoadError } from '@/components/shared/load-error';
 import { PublicContactForm } from '@/components/shared/public-contact-form';
-import { BrandImageSlot } from '@/components/shared/brand-image-slot';
+import { BrandImages } from '@/components/shared/brand-images';
+import { BrandSummary } from '@/components/shared/brand-summary';
+import { ColorField } from '@/components/shared/color-field';
+import { SitePagesList } from '@/components/site-pages/site-pages-list';
 import { TextField } from '@/components/shared/text-field';
-
-const PAGE_DEFS = [
-  { slug: 'terms', label: 'Terms and Conditions', description: 'Legal terms governing use of the platform.' },
-  { slug: 'privacy', label: 'Privacy Notice', description: 'How personal data is collected and processed.' },
-  { slug: 'support', label: 'Support', description: 'Help resources and support contact information.' },
-  { slug: 'docs', publicPath: '/documentation', label: 'Documentation', description: 'Guides and reference documentation for users.' },
-  { slug: 'downloads', label: 'Downloads', description: 'Downloadable assets, apps, and materials.' },
-];
-
-const ASSET_SLOTS = [
-  { category: 'OG_IMAGE', label: 'Landing page image', hint: 'Photo on the home page' },
-  { category: 'LOGIN_BACKGROUND', label: 'Sign-in background', hint: 'Background image shown on the login and sign-in screen' },
-  { category: 'LOGO', label: 'Primary logo', hint: 'Main brand logo on light backgrounds' },
-  { category: 'LOGO_DARK', label: 'Logo on dark backgrounds', hint: 'Inverted or light logo variant' },
-  { category: 'LOGO_MARK', label: 'Logo mark', hint: 'Compact mark or symbol version of the logo' },
-  { category: 'FAVICON', label: 'Browser favicon', hint: 'Small icon shown in browser tabs (.ico, .png)' },
-  { category: 'APPLE_TOUCH_ICON', label: 'Apple touch icon (PNG)', hint: 'Home screen icon for iOS and Android devices' },
-];
 
 const BRANDING_STATUSES = ['ACTIVE', 'DRAFT', 'INACTIVE', 'ARCHIVED'];
 const BRANDING_THEMES = ['LIGHT', 'DARK', 'SYSTEM', 'CUSTOM'];
-
-const HEX_COLOR = /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
-
 const INPUT_CLASS =
   'h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue';
-
-function colorPickerValue(value: string | undefined): string {
-  const v = value ?? '';
-  if (/^#[0-9a-f]{3}$/i.test(v)) return `#${[...v.slice(1)].map((d) => d + d).join('')}`;
-  return /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(v) ? v.slice(0, 7) : '#000000';
-}
 
 function BrandingSection({
   title,
@@ -102,55 +79,12 @@ function SelectField({
   );
 }
 
-function ColorField({
-  label,
-  value,
-  onChange,
-}: {
-  label: string;
-  value: string | undefined;
-  onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
-}) {
-  const invalid = !!value && !HEX_COLOR.test(value);
-  return (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      <label className="text-[13px] font-medium">
-        {label}
-        <div
-          className={cn(
-            'mt-1.5 flex h-[42px] items-center gap-2 rounded-[8px] border px-3',
-            invalid ? 'border-[#eb0000]' : 'border-[#ddd]'
-          )}
-        >
-          <input
-            type="text"
-            value={value ?? ''}
-            onChange={onChange}
-            aria-invalid={invalid}
-            className="w-full min-w-0 flex-1 bg-transparent font-mono text-[13px] outline-none"
-            placeholder="#2D478F"
-          />
-        </div>
-      </label>
-      <input
-        type="color"
-        aria-label={`Pick ${label.toLowerCase()}`}
-        value={colorPickerValue(value)}
-        onChange={onChange}
-        className="h-7 w-full cursor-pointer rounded-[4px] border border-[#ddd] bg-transparent p-0.5"
-      />
-      {invalid && <p className="text-[11px] text-[#eb0000]">Use a hex colour such as #2D478F.</p>}
-    </div>
-  );
-}
-
 export default function SystemBrandingPage() {
   const [branding, setBranding] = useState<SystemBrandingFull>({});
   const [assets, setAssets] = useState<SystemBrandingAsset[]>([]);
-  const [sitePages, setSitePages] = useState<SitePageView[] | null>(null);
-  const [sitePagesFailed, setSitePagesFailed] = useState(false);
+  const template = useLoad(getResolvedSystemSiteTemplate);
+  const [saved, setSaved] = useState<SystemBrandingFull>({});
   const [saving, setSaving] = useState(false);
-  const [toggling, setToggling] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const [challenge, setChallenge] = useState<StepUpMfaChallengeResponse | null>(null);
@@ -159,36 +93,17 @@ export default function SystemBrandingPage() {
     getSystemBranding()
       .then((current) => {
         setBranding(current);
+        setSaved(current);
         setLoaded(true);
         setLoadFailed(false);
       })
       .catch(() => setLoadFailed(true));
     getSystemBrandingAssets().then(setAssets).catch(() => {});
-    getSitePages('system')
-      .then((rows) => {
-        setSitePages(rows);
-        setSitePagesFailed(false);
-      })
-      .catch(() => setSitePagesFailed(true));
   }, []);
 
   useEffect(() => {
     reload();
   }, [reload]);
-
-  const handleToggle = async (page: SitePageView, label: string) => {
-    setToggling(page.slug);
-    try {
-      const result = await setSitePagePublished('system', page, !page.published);
-      if (isStepUpChallenge(result)) { setChallenge(result); return; }
-      toast.success(page.published ? `${label} hidden from public.` : `${label} published.`);
-      reload();
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Action failed.');
-    } finally {
-      setToggling(null);
-    }
-  };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -197,6 +112,7 @@ export default function SystemBrandingPage() {
       const result = await updateSystemBranding(toBrandingUpdate(branding));
       if (isStepUpChallenge(result)) { setChallenge(result); return; }
       toast.success('Branding updated.');
+      reload();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Save failed.');
     } finally {
@@ -207,11 +123,13 @@ export default function SystemBrandingPage() {
   const handleUpload = async (category: string, file: File) => {
     try {
       const result = await uploadSystemBrandingAsset(category, file);
-      if (isStepUpChallenge(result)) { setChallenge(result); return; }
-      toast.success(`${ASSET_SLOTS.find((slot) => slot.category === category)?.label ?? 'Image'} uploaded.`);
+      if (isStepUpChallenge(result)) { setChallenge(result); return true; }
+      toast.success(`${BRAND_SLOTS.find((slot) => slot.category === category)?.label ?? 'Image'} uploaded.`);
       getSystemBrandingAssets().then(setAssets).catch(() => {});
+      return true;
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Upload failed.');
+      return false;
     }
   };
 
@@ -244,92 +162,32 @@ export default function SystemBrandingPage() {
         </UnavailableNotice>
       )}
 
-      {/* Policies section */}
+      <SitePagesList scope="system" embedded />
+
       <section className="flex flex-col gap-4">
-        <h2 className="text-[18px] font-bold">Policies, support and resources</h2>
-        {sitePagesFailed && (
-          <LoadError message="The publishing status of these pages could not be loaded." onRetry={reload} />
-        )}
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
-          {PAGE_DEFS.map((def) => {
-            const page = sitePages?.find((p) => p.slug === def.slug);
-            const pub = page?.published ?? false;
-            const disabled = !page?.ready || toggling === def.slug;
-
-            return (
-              <div
-                key={def.slug}
-                className="flex flex-col gap-3 rounded-[12px] border border-[#eee] bg-white p-4"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <p className="text-[13px] font-semibold leading-snug text-[#111]">{def.label}</p>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={pub}
-                    aria-label={`Publish ${def.label}`}
-                    disabled={disabled}
-                    onClick={() => { if (page) void handleToggle(page, def.label); }}
-                    className={cn(
-                      'relative mt-0.5 h-5 w-9 shrink-0 rounded-full transition-colors focus-visible:outline-none disabled:opacity-50',
-                      pub ? 'bg-[#34a853]' : 'bg-[#ddd]'
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        'absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-transform',
-                        pub ? 'translate-x-4' : 'translate-x-0.5'
-                      )}
-                    />
-                  </button>
-                </div>
-
-                <p className="text-[12px] leading-relaxed text-[#888]">{def.description}</p>
-
-                <div className="mt-auto flex items-center gap-4">
-                  <Link
-                    href={`/system/site-pages/edit/${def.slug}`}
-                    className="text-[12px] font-medium text-brand-blue hover:opacity-70"
-                  >
-                    Edit content
-                  </Link>
-                  <a
-                    href={def.publicPath ?? `/${def.slug}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-[12px] font-medium text-[#666] hover:text-brand-blue"
-                  >
-                    Show page
-                  </a>
-                </div>
-
-                <button
-                  type="button"
-                  disabled={disabled}
-                  onClick={() => { if (page) void handleToggle(page, def.label); }}
-                  className={cn(
-                    'flex h-[32px] w-full items-center justify-center rounded-[6px] border text-[11px] font-medium transition-colors disabled:opacity-50',
-                    pub
-                      ? 'border-[#34a853]/30 bg-[#e7f7ee] text-[#34a853] hover:bg-[#d4f1df]'
-                      : 'border-[#ddd] bg-[#f9f9f9] text-[#666] hover:bg-[#f0f0f0]'
-                  )}
-                >
-                  {!sitePages
-                    ? 'Status not loaded'
-                    : !page?.ready
-                      ? 'No content yet'
-                      : pub ? 'Published · switch off' : 'Turn public · switch on'}
-                </button>
-              </div>
-            );
-          })}
-        </div>
+        <h2 className="text-[18px] font-bold">Main account public contact details</h2>
+        <p className="text-[13px] text-brand-gray-500">
+          These details belong to the main account, not a campus. They appear on Contact Us and in the
+          website footer independently of the installed template.
+        </p>
+        <PublicContactForm />
       </section>
+
+      <BrandSummary
+        status={saved.status}
+        name={saved.name}
+        tagline={saved.tagline}
+        colours={[
+          { label: 'Primary colour', value: saved.primaryColor },
+          { label: 'Secondary colour', value: saved.secondaryColor },
+          { label: 'Accent colour', value: saved.accentColor },
+        ]}
+      />
 
       <form onSubmit={(e) => void handleSave(e)} className="flex flex-col gap-8">
         <BrandingSection title="Identity">
           <TextField label="Title" value={branding.title} onChange={set('title')} placeholder="e.g. Go Worship" />
-          <TextField label="Platform name" value={branding.name} onChange={set('name')} placeholder="e.g. Go Worship" />
+          <TextField label="Brand name" value={branding.name} onChange={set('name')} placeholder="e.g. Go Worship" />
           <TextField label="Short name" value={branding.shortName} onChange={set('shortName')} placeholder="e.g. GW" />
           <TextField label="Browser tab title" value={branding.windowTitle} onChange={set('windowTitle')} />
           <TextField label="Tagline" value={branding.tagline} onChange={set('tagline')} placeholder="Short tagline shown in the footer" />
@@ -386,35 +244,14 @@ export default function SystemBrandingPage() {
         </div>
       </form>
 
-      <section className="flex flex-col gap-4">
-        <h2 className="text-[18px] font-bold">Public contact details</h2>
-        <p className="text-[13px] text-brand-gray-500">
-          These details belong to the main account, not a campus. They appear on Contact Us and in the
-          website footer independently of the installed template.
-        </p>
-        <PublicContactForm />
-      </section>
-
-      {/* Brand assets */}
-      <section className="flex flex-col gap-4">
-        <h2 className="text-[18px] font-bold">Brand assets</h2>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {ASSET_SLOTS.map((slot) => {
-            const asset = assets.find(
-              (a) => String(a.category ?? '').toUpperCase() === slot.category
-            );
-            return (
-              <BrandImageSlot
-                key={slot.category}
-                slot={slot}
-                asset={asset}
-                onUpload={handleUpload}
-                onDelete={handleDeleteAsset}
-              />
-            );
-          })}
-        </div>
-      </section>
+      <BrandImages
+        scope="platform"
+        brandName={saved.name ?? ''}
+        assets={assets}
+        templatePhoto={templatePhotos(template.data?.content).hero}
+        onUpload={handleUpload}
+        onDelete={handleDeleteAsset}
+      />
       {challenge && (
         <StepUpMfaDialog
           challenge={challenge}

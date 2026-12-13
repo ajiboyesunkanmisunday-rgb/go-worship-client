@@ -15,6 +15,7 @@
  */
 
 import { api } from './client';
+import { announceSiteChange } from './site-changed';
 import { installedCopy } from './library-copy';
 import type { CheckoutSessionResponse } from './checkout';
 
@@ -382,6 +383,7 @@ export async function uploadBrandingAsset(category: string, file: File): Promise
     const body = await res.json().catch(() => null);
     throw new Error((body as R)?.message as string || `Upload failed (${res.status})`);
   }
+  announceSiteChange(res);
   return res.json() as Promise<BrandingAsset>;
 }
 

@@ -7,22 +7,30 @@ import { cn } from '@/lib/utils';
 import { getSitePages, setSitePagePublished, SITE_PAGES_ADMIN, type SitePageScope, type SitePageView } from '@/lib/api/site-pages';
 import { toast } from 'sonner';
 import { UnavailableNotice } from '@/components/shared/unavailable-notice';
+import { LoadError } from '@/components/shared/load-error';
 import { StepUpMfaDialog, isStepUpChallenge, type StepUpMfaChallengeResponse } from '@/components/shared/step-up-mfa-dialog';
 
-type PageKind = { slug: string; label: string; publicPath?: string };
+type PageKind = { slug: string; label: string; about: string; publicPath?: string };
 
 const PAGE_KINDS: PageKind[] = [
-  { slug: 'terms',    label: 'Terms and conditions' },
-  { slug: 'privacy',  label: 'Privacy notice' },
-  { slug: 'support',  label: 'Support' },
-  { slug: 'docs',     label: 'Documentation', publicPath: '/documentation' },
-  { slug: 'downloads', label: 'Downloads' },
+  { slug: 'terms',    label: 'Terms and conditions', about: 'Legal terms governing use of the website.' },
+  { slug: 'privacy',  label: 'Privacy notice', about: 'How personal data is collected and processed.' },
+  { slug: 'support',  label: 'Support', about: 'Help resources and support contact information.' },
+  { slug: 'docs',     label: 'Documentation', about: 'Guides and reference documentation for visitors.', publicPath: '/documentation' },
+  { slug: 'downloads', label: 'Downloads', about: 'Files, apps and materials to download.' },
 ];
 
-export function SitePagesList({ scope }: { scope: SitePageScope }) {
+export function SitePagesList({
+  scope,
+  embedded = false,
+}: {
+  scope: SitePageScope;
+  /** As a section of another page, with a link to the full screen. */
+  embedded?: boolean;
+}) {
   const [pages, setPages] = useState<SitePageView[]>([]);
   const [toggling, setToggling] = useState<string | null>(null);
-  const [error, setError] = useState('');
+  const [failed, setFailed] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
   const [challenge, setChallenge] = useState<StepUpMfaChallengeResponse | null>(null);
 
@@ -30,12 +38,13 @@ export function SitePagesList({ scope }: { scope: SitePageScope }) {
     try {
       const rows = await getSitePages(scope);
       setPages(Array.isArray(rows) ? rows : []);
+      setFailed(false);
     } catch (e) {
       const status = (e as { status?: number }).status;
       if (status === 404) {
         setUnavailable(true);
       } else {
-        setError(e instanceof Error ? e.message : 'Failed to load pages.');
+        setFailed(true);
       }
     }
   }, [scope]);
@@ -66,18 +75,31 @@ export function SitePagesList({ scope }: { scope: SitePageScope }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-[26px] font-bold lg:text-[32px]">Website Information</h1>
-        <p className="mt-1 text-[14px] text-[#666]">
-          Publish clear information for your visitors. Only{' '}
-          {scope === 'system' ? 'platform administrators' : 'your church’s administrators'} can update these pages.
-        </p>
-      </div>
-
-      {error && (
-        <div className="rounded-[10px] border border-red-200 bg-red-50 px-4 py-3 text-[13px] text-red-700">
-          {error}
+      {embedded ? (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-[18px] font-bold">Policies, support and resources</h2>
+            <p className="mt-1 text-[13px] text-brand-gray-500">The text and documents behind the public pages.</p>
+          </div>
+          <Link
+            href={SITE_PAGES_ADMIN[scope]}
+            className="flex h-[40px] items-center rounded-[8px] bg-brand-blue px-4 text-[13px] font-medium text-white hover:opacity-90"
+          >
+            Manage website pages
+          </Link>
         </div>
+      ) : (
+        <div>
+          <h1 className="text-[26px] font-bold lg:text-[32px]">Website Information</h1>
+          <p className="mt-1 text-[14px] text-[#666]">
+            Publish clear information for your visitors. Only{' '}
+            {scope === 'system' ? 'platform administrators' : 'your church’s administrators'} can update these pages.
+          </p>
+        </div>
+      )}
+
+      {failed && (
+        <LoadError message="The publishing status of these pages could not be loaded." onRetry={() => void reload()} />
       )}
 
       {unavailable && (
@@ -86,7 +108,7 @@ export function SitePagesList({ scope }: { scope: SitePageScope }) {
         </UnavailableNotice>
       )}
 
-      <div className={cn('grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3', unavailable && 'hidden')}>
+      <div className={cn('grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3', embedded && '2xl:grid-cols-5', unavailable && 'hidden')}>
         {PAGE_KINDS.map((kind) => {
           const page = pages.find((p) => p.slug === kind.slug);
           const pub = page?.published ?? false;
@@ -127,7 +149,8 @@ export function SitePagesList({ scope }: { scope: SitePageScope }) {
 
               <div>
                 <h3 className="text-[16px] font-bold text-[#111]">{kind.label}</h3>
-                <p className="mt-1 text-[12px] text-[#999]">
+                <p className="mt-1 text-[12px] leading-relaxed text-[#666]">{kind.about}</p>
+                <p className="mt-1 text-[12px] text-brand-gray-500">
                   {!page ? 'No content yet' : pub ? 'Public' : ready ? 'Draft / hidden' : 'No content yet'}
                 </p>
               </div>

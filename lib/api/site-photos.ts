@@ -20,15 +20,54 @@ export function templatePhotos(content: unknown): TemplatePhotos {
   return { hero: photo(images.hero), detail: photo(images.detail) };
 }
 
+export type SlotAsset = { id?: string; category?: string; url?: string; fileName?: string; active?: boolean };
+
+const usable = (assets: unknown, category: string) =>
+  (Array.isArray(assets) ? (assets as unknown[]) : [])
+    .map(object)
+    .find(
+      (a) => a.category === category && a.active !== false && typeof a.url === 'string' && /^(\/(?!\/)|https:\/\/)/.test(a.url)
+    ) as (SlotAsset & { url: string }) | undefined;
+
 /** The first image the account has uploaded for one of these places. */
 export function uploadedImage(brand: unknown, categories: string[]): string | undefined {
-  const assets = object(brand).assets;
-  if (!Array.isArray(assets)) return undefined;
+  const { assets } = object(brand);
   for (const category of categories) {
-    const asset = assets.map(object).find((a) => a.category === category && a.active !== false);
-    if (typeof asset?.url === 'string' && /^(\/(?!\/)|https:\/\/)/.test(asset.url)) return asset.url;
+    const asset = usable(assets, category);
+    if (asset) return asset.url;
   }
   return undefined;
+}
+
+/** What visitors see for one image place, and where it comes from. */
+export type SlotImage = {
+  state: 'saved' | 'template' | 'standin' | 'standard' | 'empty';
+  src?: string;
+  fileName?: string;
+  id?: string;
+  /** The place whose image is shown because this one has none. */
+  standIn?: string;
+};
+
+const STAND_INS: Record<string, string[]> = {
+  LOGO: ['LOGO_MARK'],
+  LOGO_DARK: ['LOGO', 'LOGO_MARK'],
+  LOGO_MARK: ['LOGO'],
+};
+
+export function slotImage(category: string, assets: unknown, templatePhoto?: string): SlotImage {
+  const own = usable(assets, category);
+  if (own) return { state: 'saved', src: own.url, fileName: own.fileName, id: own.id };
+  if ((category === 'OG_IMAGE' || category === 'LOGIN_BACKGROUND') && templatePhoto) {
+    return { state: 'template', src: templatePhoto };
+  }
+  // The same order as brandLogos and the dark footer.
+  for (const standIn of STAND_INS[category] ?? []) {
+    const other = usable(assets, standIn);
+    if (other) return { state: 'standin', src: other.url, standIn };
+  }
+  if (category === 'FAVICON') return { state: 'standard', src: '/icon.svg' };
+  return { state: 'empty' };
 }
 
 /**
@@ -63,8 +102,8 @@ export function sitePhotos(site: unknown, inline = false): SitePhotos {
   const brand = object(site).brand;
 
   return {
-    hero: uploadedImage(brand, ['OG_IMAGE', 'LOGIN_BACKGROUND']) ?? linked('hero'),
+    hero: uploadedImage(brand, ['OG_IMAGE']) ?? linked('hero'),
     detail: linked('detail'),
-    signIn: uploadedImage(brand, ['LOGIN_BACKGROUND', 'OG_IMAGE']) ?? linked('hero'),
+    signIn: uploadedImage(brand, ['LOGIN_BACKGROUND']) ?? linked('hero'),
   };
 }

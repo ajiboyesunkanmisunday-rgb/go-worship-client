@@ -89,7 +89,7 @@ export function PublicContactForm() {
           />
         </label>
         <label className="flex flex-col gap-1.5 text-[13px] font-medium md:col-span-2">
-          Description
+          Account description
           <textarea
             value={form.description ?? ''}
             onChange={(e) => set({ description: e.target.value })}
@@ -124,7 +124,7 @@ export function PublicContactForm() {
             disabled={saving}
             className="flex h-[42px] items-center rounded-[8px] bg-brand-blue px-6 text-[13px] font-medium text-white hover:opacity-90 disabled:opacity-50"
           >
-            {saving ? 'Saving…' : 'Save contact details'}
+            {saving ? 'Saving…' : 'Save public contact details'}
           </button>
         </div>
       </form>

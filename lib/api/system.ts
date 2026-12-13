@@ -17,6 +17,7 @@
  */
 
 import { api } from './client';
+import { announceSiteChange } from './site-changed';
 import { joinedPage } from './joined-page';
 import { installedCopy } from './library-copy';
 import { roleLabel, staffRoleLabel, staffStatusLabel, type StaffStatus } from './staff-labels';
@@ -493,6 +494,7 @@ export async function uploadSystemBrandingAsset(
     const body = await res.json().catch(() => null);
     throw new Error((body as Record<string, unknown>)?.message as string || `Upload failed (${res.status})`);
   }
+  announceSiteChange(res);
   return res.json() as Promise<SystemBrandingAsset | StepUpMfaChallengeResponse>;
 }
 
