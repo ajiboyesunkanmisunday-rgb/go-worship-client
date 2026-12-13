@@ -21,9 +21,8 @@ export function fitIssues(body: HTMLElement, fields: TextField[], check: Set<num
       ).size;
       const clipped = element.clientWidth > 0 && element.scrollWidth > element.clientWidth + 2;
       const { name, lines: limit } = fields[index];
-      if (lines > limit || (lines > 0 && clipped)) {
-        issues.push(`${name}: does not fit at ${width}px (${lines} lines; maximum ${limit}).`);
-      }
+      if (lines > limit) issues.push(`${name}: takes ${lines} lines at ${width}px; use ${limit} or fewer.`);
+      else if (lines > 0 && clipped) issues.push(`${name}: is cut off at ${width}px. Use shorter words.`);
     }
   }
   return issues;

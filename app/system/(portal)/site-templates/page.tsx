@@ -445,7 +445,7 @@ export default function SystemSiteTemplatesPage() {
                   onClick={() => setTextTemplate(activeTemplate)}
                   className="flex items-center gap-2 rounded-[8px] bg-brand-blue px-4 py-2 text-[13px] font-medium text-white hover:opacity-90"
                 >
-                  <Type aria-hidden="true" className="size-4" /> Edit website text
+                  <Type aria-hidden="true" className="size-4" /> Edit website content
                 </button>
               )}
               <a

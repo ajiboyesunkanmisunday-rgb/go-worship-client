@@ -210,23 +210,26 @@ export function TemplateEditor({
         >
           <div className="flex flex-wrap items-center gap-3 border-b border-[#eee] px-4 py-3">
             <Dialog.Title className="mr-auto text-[17px] font-bold">Edit template: {template.name}</Dialog.Title>
-            {content && (
-              <PreviewControls
-                pages={templatePageList(content)}
-                page={page}
-                onPage={showPage}
-                screen={screen}
-                onScreen={setScreen}
-              />
-            )}
             <button
               type="button"
               onClick={requestClose}
               aria-label="Close"
-              className="flex size-8 shrink-0 items-center justify-center rounded-full border border-[#ddd]"
+              className="flex size-8 shrink-0 items-center justify-center rounded-full border border-[#ddd] sm:order-last"
             >
               <X className="size-4" />
             </button>
+            {content && (
+              // On a phone the close button stays beside the title and these take the next row.
+              <div className="order-last w-full sm:order-none sm:w-auto">
+                <PreviewControls
+                  pages={templatePageList(content)}
+                  page={page}
+                  onPage={showPage}
+                  screen={screen}
+                  onScreen={setScreen}
+                />
+              </div>
+            )}
           </div>
 
           {stored.failed ? (

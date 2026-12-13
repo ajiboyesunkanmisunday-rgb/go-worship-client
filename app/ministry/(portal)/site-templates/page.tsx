@@ -288,7 +288,7 @@ export default function MinistrySiteTemplatesPage() {
                   onClick={() => setTextTemplate(activeOwn)}
                   className="flex items-center gap-1.5 text-[12px] font-medium text-brand-blue hover:opacity-70"
                 >
-                  <Type aria-hidden="true" className="size-3.5" /> Edit website text
+                  <Type aria-hidden="true" className="size-3.5" /> Edit website content
                 </button>
               )}
               <button
