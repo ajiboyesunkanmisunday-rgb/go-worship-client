@@ -16,7 +16,7 @@ function Eyebrow({ colour, children }: { colour: string; children: React.ReactNo
   );
 }
 
-const heading = 'mt-4 text-[28px] font-extrabold text-[#111] sm:text-[36px] lg:text-[44px]';
+const heading = 'mt-4 text-[28px] font-extrabold text-[color:var(--site-heading,#111)] sm:text-[36px] lg:text-[44px]';
 
 /** The template's sections of text and cards, then its questions and answers. */
 export function LandingSections({
@@ -41,7 +41,7 @@ export function LandingSections({
               {section.eyebrow && <Eyebrow colour={primary}>{section.eyebrow}</Eyebrow>}
               <h2 className={heading}>{section.title}</h2>
               {section.paragraphs.map((paragraph) => (
-                <p key={paragraph} className="mt-4 text-[16px] leading-relaxed text-[#666]">
+                <p key={paragraph} className="mt-4 text-[16px] leading-relaxed text-[color:var(--site-text,#666)]">
                   {paragraph}
                 </p>
               ))}
@@ -51,10 +51,10 @@ export function LandingSections({
                 {section.cards.map((card) => (
                   <li
                     key={card.title}
-                    className="flex w-full flex-col rounded-2xl border border-[#eee] bg-white p-7 shadow-sm md:w-[calc(33.333%-1rem)]"
+                    className="flex w-full flex-col rounded-2xl border border-[#eee] bg-[var(--site-surface,#fff)] p-7 shadow-sm md:w-[calc(33.333%-1rem)]"
                   >
-                    <h3 className="text-[17px] font-bold text-[#111]">{card.title}</h3>
-                    <p className="mt-2 flex-1 text-[14px] leading-relaxed text-[#666]">{card.description}</p>
+                    <h3 className="text-[17px] font-bold text-[color:var(--site-heading,#111)]">{card.title}</h3>
+                    <p className="mt-2 flex-1 text-[14px] leading-relaxed text-[color:var(--site-text,#666)]">{card.description}</p>
                     {card.link && (
                       <Link
                         href={card.link.route}
@@ -92,12 +92,12 @@ export function LandingSections({
           <div className="mx-auto max-w-3xl">
             {content.faqTitle && <h2 className={cn(heading, 'mb-10 mt-0 text-center')}>{content.faqTitle}</h2>}
             {content.faqs.map((faq) => (
-              <details key={faq.question} className="group mb-3 rounded-2xl border border-[#eee] bg-white px-6 py-5">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[16px] font-bold text-[#111]">
+              <details key={faq.question} className="group mb-3 rounded-2xl border border-[#eee] bg-[var(--site-surface,#fff)] px-6 py-5">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-[16px] font-bold text-[color:var(--site-heading,#111)]">
                   {faq.question}
                   <ChevronDown aria-hidden="true" className="size-5 shrink-0 transition-transform group-open:rotate-180" />
                 </summary>
-                <p className="mt-3 text-[14px] leading-relaxed text-[#666]">{faq.answer}</p>
+                <p className="mt-3 text-[14px] leading-relaxed text-[color:var(--site-text,#666)]">{faq.answer}</p>
               </details>
             ))}
           </div>
@@ -120,7 +120,7 @@ export function NextSteps({
   return (
     <section className="px-6 py-14 sm:py-24">
       <div
-        className="relative mx-auto max-w-4xl overflow-hidden rounded-3xl px-8 py-16 text-center lg:px-16"
+        className="site-on-colour relative mx-auto max-w-4xl overflow-hidden rounded-3xl px-8 py-16 text-center lg:px-16"
         style={{
           background: `linear-gradient(140deg, color-mix(in srgb, ${primary} 60%, black) 0%, ${primary} 100%)`,
         }}

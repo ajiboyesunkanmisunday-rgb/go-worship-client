@@ -15,14 +15,17 @@ function webAddress(value: string | undefined, fallback: string): string {
 }
 
 /** The footer's information links: a saved web address where there is one, else this site's own page. */
-export function informationLinks(addresses: BrandAddresses = {}) {
+export function informationLinks(
+  addresses: BrandAddresses = {},
+  labels: Partial<Record<'home' | 'support' | 'terms' | 'privacy' | 'documentation' | 'downloads', string>> = {}
+) {
   return [
-    { label: 'Home', route: webAddress(addresses.homeUrl, '/') },
-    { label: 'Support', route: webAddress(addresses.supportUrl, '/support') },
-    { label: 'Terms', route: webAddress(addresses.termsUrl, '/terms') },
-    { label: 'Privacy', route: webAddress(addresses.privacyUrl, '/privacy') },
-    { label: 'Documentation', route: webAddress(addresses.docsUrl, '/documentation') },
-    { label: 'Downloads', route: '/downloads' },
+    { label: labels.home ?? 'Home', route: webAddress(addresses.homeUrl, '/') },
+    { label: labels.support ?? 'Support', route: webAddress(addresses.supportUrl, '/support') },
+    { label: labels.terms ?? 'Terms', route: webAddress(addresses.termsUrl, '/terms') },
+    { label: labels.privacy ?? 'Privacy', route: webAddress(addresses.privacyUrl, '/privacy') },
+    { label: labels.documentation ?? 'Documentation', route: webAddress(addresses.docsUrl, '/documentation') },
+    { label: labels.downloads ?? 'Downloads', route: '/downloads' },
   ];
 }
 

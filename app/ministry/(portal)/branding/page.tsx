@@ -6,7 +6,7 @@ import { BrandImages } from '@/components/shared/brand-images';
 import { BrandSummary } from '@/components/shared/brand-summary';
 import { ColorField } from '@/components/shared/color-field';
 import { SitePagesList } from '@/components/site-pages/site-pages-list';
-import { templatePhotos } from '@/lib/api/site-photos';
+import { chosenPhotos, templatePhotos } from '@/lib/api/site-photos';
 import { TextField } from '@/components/shared/text-field';
 import { LoadError } from '@/components/shared/load-error';
 import { PublicContactForm } from '@/components/shared/public-contact-form';
@@ -255,6 +255,7 @@ export default function MinistryBrandingPage() {
           brandName={loaded.data.name ?? ''}
           assets={assets.data}
           templatePhoto={templatePhotos(template.data?.content).hero}
+          templatePictureChosen={Boolean(chosenPhotos(template.data?.content).hero)}
           onUpload={handleUpload}
           onDelete={(id) => change(() => deleteBrandingAsset(id), 'Image removed.', 'Delete failed.', assets.reload)}
         />

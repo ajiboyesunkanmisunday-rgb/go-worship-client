@@ -5,8 +5,7 @@ import type { SiteContext, SiteNavItem } from '@/lib/api/bootstrap';
 import { themeColours } from '@/lib/api/template-design';
 import { informationLinks, socialHandleLink } from '@/lib/footer-links';
 import { brandInitials } from '@/lib/brand-asset';
-
-const DEFAULT_LINKS = [{ label: 'Contact', route: '/contact' }];
+import { siteWords } from '@/lib/site-text';
 
 /** Pages the Help column already lists. */
 const HELP_ROUTES = ['/', '/support', '/terms', '/privacy', '/documentation', '/downloads'];
@@ -48,9 +47,10 @@ export function SiteFooter({ context }: { context: SiteContext | null }) {
   const { primary, accent } = themeColours(context?.design, branding);
   const name = branding?.organizationName ?? context?.displayName ?? 'Go Worship';
   const logo = branding?.darkLogoUrl ?? branding?.logoUrl;
-  const headline = footer?.headline ?? `Stay connected with ${name}.`;
+  const say = siteWords(context?.siteText, name);
+  const headline = footer?.headline ?? say('footer.headline');
   const about = footer?.description ?? branding?.tagline;
-  const links = (footer?.links?.length ? footer.links : DEFAULT_LINKS).filter(
+  const links = (footer?.links?.length ? footer.links : [{ label: say('footer.contactLabel'), route: '/contact' }]).filter(
     (link) => !HELP_ROUTES.includes(link.route)
   );
   const { publicEmail: email, publicPhone: phone, publicAddress: address } = branding ?? {};
@@ -60,11 +60,11 @@ export function SiteFooter({ context }: { context: SiteContext | null }) {
 
   return (
     <footer
-      className="relative overflow-hidden text-left text-white"
+      className="site-on-colour relative overflow-hidden text-left text-white"
       style={
         {
           '--footer-accent': `color-mix(in srgb, ${accent} 60%, white)`,
-          background: `linear-gradient(160deg, color-mix(in srgb, ${primary} 48%, black) 0%, color-mix(in srgb, ${primary} 24%, black) 100%)`,
+          background: `var(--site-dark, linear-gradient(160deg, color-mix(in srgb, ${primary} 48%, black) 0%, color-mix(in srgb, ${primary} 24%, black) 100%))`,
         } as React.CSSProperties
       }
     >
@@ -92,14 +92,14 @@ export function SiteFooter({ context }: { context: SiteContext | null }) {
               href="/contact"
               className="flex h-12 items-center gap-2 rounded-full bg-white px-6 text-[14px] font-bold text-[#111] transition-transform hover:-translate-y-0.5"
             >
-              Contact us
+              {say('footer.contactLabel')}
               <ArrowRight aria-hidden="true" className="size-4" />
             </Link>
             <Link
               href="/auth/login"
               className="flex h-12 items-center rounded-full border border-white/30 px-6 text-[14px] font-semibold transition-colors hover:bg-white/10"
             >
-              Sign in
+              {say('footer.signInLabel')}
             </Link>
           </div>
         </div>
@@ -149,13 +149,23 @@ export function SiteFooter({ context }: { context: SiteContext | null }) {
             )}
           </div>
 
-          <LinkColumn title="Explore" links={links} />
-          <LinkColumn title="Help" links={informationLinks(branding)} />
+          <LinkColumn title={say('footer.exploreTitle')} links={links} />
+          <LinkColumn
+            title={say('footer.helpTitle')}
+            links={informationLinks(branding, {
+              home: say('footer.homeLabel'),
+              support: say('footer.supportLabel'),
+              terms: say('footer.termsLabel'),
+              privacy: say('footer.privacyLabel'),
+              documentation: say('footer.documentationLabel'),
+              downloads: say('footer.downloadsLabel'),
+            })}
+          />
 
           {(email || phone || address) && (
             <div>
               <h2 className="text-[12px] font-bold uppercase tracking-[0.18em] text-[var(--footer-accent)]">
-                Get in touch
+                {say('footer.reachTitle')}
               </h2>
               <address className="mt-5 flex flex-col gap-4 text-[14px] not-italic text-white/75">
                 {email && (
@@ -183,7 +193,7 @@ export function SiteFooter({ context }: { context: SiteContext | null }) {
 
         <div className="flex flex-col gap-2 border-t border-white/10 pt-6 text-[12px] text-white/60 sm:flex-row sm:items-center sm:justify-between">
           <p>
-            © {new Date().getFullYear()} {name}. All rights reserved.
+            © {new Date().getFullYear()} {name}. {say('footer.rights')}
           </p>
           {footer?.poweredByText && <p>{footer.poweredByText}</p>}
         </div>

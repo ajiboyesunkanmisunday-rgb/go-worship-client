@@ -64,3 +64,19 @@ test('describes what visitors see for each image place', () => {
   assert.deepEqual(slotImage('APPLE_TOUCH_ICON', assets), { state: 'empty' });
   assert.deepEqual(slotImage('LOGO', [{ category: 'LOGO', url: '//elsewhere.test/x.png' }]), { state: 'empty' });
 });
+
+test('a picture chosen in the template comes before an upload and the one it came with', () => {
+  const picture = (letter) => `data:image/jpeg;base64,/9j/${letter.repeat(8)}`;
+  const content = { templateCode: 'A', metadata: { bundledImages: { hero: picture('A') }, siteImages: { hero: picture('B') } } };
+  const brand = { assets: [{ category: 'OG_IMAGE', url: '/uploads/og.jpg' }] };
+  assert.equal(templatePhotos(content).hero, picture('B'));
+  assert.equal(sitePhotos({ siteTemplate: { content }, brand }, true).hero, picture('B'));
+  const bundled = { ...content, metadata: { bundledImages: content.metadata.bundledImages } };
+  assert.equal(sitePhotos({ siteTemplate: { content: bundled }, brand }, true).hero, '/uploads/og.jpg');
+});
+
+test('replacing a chosen picture changes the address it is fetched from', () => {
+  const address = (letter) =>
+    sitePhotos({ siteTemplate: { content: { metadata: { siteImages: { hero: `data:image/jpeg;base64,/9j/${letter.repeat(8)}` } } } } }).hero;
+  assert.notEqual(address('A'), address('B'));
+});

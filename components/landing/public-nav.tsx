@@ -10,6 +10,7 @@ import { accountLink, headerLinks } from '@/lib/header-links';
 import { NavLinks } from './nav-links';
 import { PhoneMenu } from './phone-menu';
 import { brandInitials } from '@/lib/brand-asset';
+import { siteWords } from '@/lib/site-text';
 
 export function PublicNav({
   context,
@@ -29,8 +30,9 @@ export function PublicNav({
 
   const { primary } = themeColours(context?.design, context?.branding);
   const platformName = context?.branding?.organizationName ?? 'Go Worship';
-  const links = headerLinks(context?.navigation ?? []);
-  const account = accountLink(context);
+  const say = siteWords(context?.siteText, platformName);
+  const links = headerLinks(context?.navigation ?? [], say('header.contactLabel'));
+  const account = accountLink(context, { create: say('header.createLabel'), join: say('header.joinLabel') });
 
   const primaryStyle = { background: primary };
   const light = overBanner && !scrolled;
@@ -41,7 +43,7 @@ export function PublicNav({
     <nav
       className={cn(
         'fixed inset-x-0 top-0 z-50 transition-all duration-300',
-        light ? 'bg-transparent' : scrolled ? 'bg-white/95 shadow-sm backdrop-blur-md' : 'bg-white border-b border-[#f0f0f0]'
+        light ? 'site-on-colour bg-transparent' : scrolled ? 'bg-[color-mix(in_srgb,var(--site-background,#fff)_95%,transparent)] shadow-sm backdrop-blur-md' : 'bg-[var(--site-background,#fff)] border-b border-[#f0f0f0]'
       )}
     >
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-4 sm:px-6 lg:px-10">
@@ -63,7 +65,7 @@ export function PublicNav({
               {brandInitials(platformName)}
             </div>
           )}
-          <span className={cn('text-[15px] font-bold tracking-tight sm:text-[17px]', light ? 'text-white' : 'text-[#111]')}>
+          <span className={cn('text-[15px] font-bold tracking-tight sm:text-[17px]', light ? 'text-white' : 'text-[color:var(--site-heading,#111)]')}>
             {platformName}
           </span>
         </Link>
@@ -73,7 +75,7 @@ export function PublicNav({
           {account && (
             <Link
               href={account.href}
-              className={cn('hidden whitespace-nowrap text-[14px] font-semibold sm:block', light ? 'text-white' : 'text-[#111]')}
+              className={cn('hidden whitespace-nowrap text-[14px] font-semibold sm:block', light ? 'text-white' : 'text-[color:var(--site-heading,#111)]')}
             >
               {account.label}
             </Link>
@@ -86,9 +88,9 @@ export function PublicNav({
             )}
             style={light ? undefined : primaryStyle}
           >
-            Sign in
+            {say('header.signInLabel')}
           </Link>
-          <PhoneMenu links={account ? [...links, account] : links} className={light ? 'text-white' : 'text-[#111]'} />
+          <PhoneMenu links={account ? [...links, account] : links} className={light ? 'text-white' : 'text-[color:var(--site-heading,#111)]'} />
         </div>
       </div>
     </nav>

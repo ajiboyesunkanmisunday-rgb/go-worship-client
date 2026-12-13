@@ -15,6 +15,8 @@ import { cn } from '@/lib/utils';
 import { SiteFooter } from './site-footer';
 import { designVars, TemplateFeatures, TemplateHero } from './template-sections';
 import { brandInitials } from '@/lib/brand-asset';
+import { siteColourVars } from '@/lib/site-colours';
+import { siteWords } from '@/lib/site-text';
 
 export function SystemLandingPage({ context }: { context: SiteContext }) {
   const [scrolled, setScrolled] = useState(false);
@@ -27,8 +29,9 @@ export function SystemLandingPage({ context }: { context: SiteContext }) {
   const tagline = context.branding?.tagline;
 
   const landing = context.platformLanding;
-  const links = headerLinks(context.navigation ?? []);
-  const account = accountLink(context);
+  const say = siteWords(context.siteText, platformName);
+  const links = headerLinks(context.navigation ?? [], say('header.contactLabel'));
+  const account = accountLink(context, { create: say('header.createLabel') });
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 20);
@@ -39,9 +42,9 @@ export function SystemLandingPage({ context }: { context: SiteContext }) {
   const heroGradient = `linear-gradient(140deg, ${secondary} 0%, ${primary} 60%, ${primary}cc 100%)`;
   const primaryStyle = { background: primary };
 
-  const heroTitle = landing?.hero?.title ?? `The platform behind a more connected church.`;
-  const heroEyebrow = landing?.hero?.eyebrow ?? 'THE CONNECTED CHURCH PLATFORM';
-  const heroDescription = landing?.hero?.description ?? `Give your team a clearer way to coordinate people, events, communications and giving — while each church keeps its own identity.`;
+  const heroTitle = landing?.hero?.title ?? say('intro.platformTitle');
+  const heroEyebrow = landing?.hero?.eyebrow ?? say('intro.platformEyebrow');
+  const heroDescription = landing?.hero?.description ?? say('intro.platformText');
   const features = landing?.features ?? [];
   const heroActions = landing?.actions ?? [];
   const nextSteps = landing?.nextSteps;
@@ -52,7 +55,7 @@ export function SystemLandingPage({ context }: { context: SiteContext }) {
         className="flex h-[56px] items-center gap-2 rounded-full bg-white px-8 text-[16px] font-bold transition-opacity hover:opacity-90"
         style={{ color: primary }}
       >
-        Sign in to your account
+        {say('hero.signInLabel')}
         <ArrowRight className="size-5" />
       </Link>
       {heroActions.filter(a => !a.label.toLowerCase().includes('sign')).map((action) => (
@@ -69,15 +72,15 @@ export function SystemLandingPage({ context }: { context: SiteContext }) {
 
   return (
     <div
-      className="min-h-screen bg-white font-sans antialiased"
+      className="min-h-screen bg-[var(--site-background,#fff)] font-sans antialiased"
       data-template-layout={design?.layout}
-      style={design && designVars(design, primary, accent)}
+      style={{ ...(design && designVars(design, primary, accent)), ...siteColourVars(context.design?.colours) }}
     >
       {/* Nav */}
       <nav
         className={cn(
           'fixed inset-x-0 top-0 z-50 transition-all duration-300',
-          scrolled ? 'bg-white/95 shadow-sm backdrop-blur-md' : 'bg-transparent'
+          scrolled ? 'bg-[color-mix(in_srgb,var(--site-background,#fff)_95%,transparent)] shadow-sm backdrop-blur-md' : 'site-on-colour bg-transparent'
         )}
       >
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-4 sm:px-6 lg:px-10">
@@ -102,7 +105,7 @@ export function SystemLandingPage({ context }: { context: SiteContext }) {
             <span
               className={cn(
                 'text-[15px] font-bold tracking-tight transition-colors sm:text-[17px]',
-                scrolled ? 'text-[#111]' : 'text-white'
+                scrolled ? 'text-[color:var(--site-heading,#111)]' : 'text-white'
               )}
             >
               {platformName}
@@ -116,7 +119,7 @@ export function SystemLandingPage({ context }: { context: SiteContext }) {
                 href={account.href}
                 className={cn(
                   'hidden whitespace-nowrap text-[14px] font-semibold sm:block',
-                  scrolled ? 'text-[#111]' : 'text-white'
+                  scrolled ? 'text-[color:var(--site-heading,#111)]' : 'text-white'
                 )}
               >
                 {account.label}
@@ -132,11 +135,11 @@ export function SystemLandingPage({ context }: { context: SiteContext }) {
               )}
               style={scrolled ? primaryStyle : undefined}
             >
-              Sign in
+              {say('header.signInLabel')}
             </Link>
             <PhoneMenu
               links={account ? [...links, account] : links}
-              className={scrolled ? 'text-[#111]' : 'text-white'}
+              className={scrolled ? 'text-[color:var(--site-heading,#111)]' : 'text-white'}
             />
           </div>
         </div>
@@ -167,7 +170,7 @@ export function SystemLandingPage({ context }: { context: SiteContext }) {
         />
       ) : (
         <section
-          className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-6 pb-28 pt-32 text-center"
+          className="site-on-colour relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-6 pb-28 pt-32 text-center"
           style={{ background: heroGradient }}
         >
           <div className="pointer-events-none absolute inset-0 overflow-hidden">
@@ -243,9 +246,9 @@ export function SystemLandingPage({ context }: { context: SiteContext }) {
                   className="inline-block rounded-full px-4 py-1.5 text-[13px] font-semibold"
                   style={{ background: `${primary}12`, color: primary }}
                 >
-                  Platform capabilities
+                  {say('features.eyebrow')}
                 </span>
-                <h2 className="mt-4 text-[28px] font-extrabold text-[#111] sm:text-[36px] lg:text-[44px]">
+                <h2 className="mt-4 text-[28px] font-extrabold text-[color:var(--site-heading,#111)] sm:text-[36px] lg:text-[44px]">
                   {landing.detailsTitle}
                 </h2>
               </div>
@@ -258,14 +261,14 @@ export function SystemLandingPage({ context }: { context: SiteContext }) {
                 {features.map(({ title, description }) => (
                   <div
                     key={title}
-                    className="group rounded-2xl border border-[#eee] bg-white p-7 shadow-sm transition-shadow hover:shadow-md"
+                    className="group rounded-2xl border border-[#eee] bg-[var(--site-surface,#fff)] p-7 shadow-sm transition-shadow hover:shadow-md"
                   >
                     <div
                       className="mb-4 inline-block size-2 rounded-full"
                       style={{ background: accent }}
                     />
-                    <h3 className="text-[17px] font-bold text-[#111]">{title}</h3>
-                    <p className="mt-2 text-[14px] leading-relaxed text-[#666]">{description}</p>
+                    <h3 className="text-[17px] font-bold text-[color:var(--site-heading,#111)]">{title}</h3>
+                    <p className="mt-2 text-[14px] leading-relaxed text-[color:var(--site-text,#666)]">{description}</p>
                   </div>
                 ))}
               </div>

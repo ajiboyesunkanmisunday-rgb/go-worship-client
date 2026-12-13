@@ -9,22 +9,25 @@ export function routeToHref(route: string): string {
  * A header's menu: each page once, with a way to get in touch. Home is left to
  * the logo and sign-in to its button.
  */
-export function headerLinks(items: { route: string; label: string }[]) {
+export function headerLinks(items: { route: string; label: string }[], contactLabel = 'Contact us') {
   const links = items
     .filter(({ label }) => !label.toLowerCase().includes('sign') && label.toLowerCase() !== 'login')
     .map(({ route, label }) => ({ href: routeToHref(route), label }))
     .filter(({ href }, i, all) => href !== '/' && all.findIndex((other) => other.href === href) === i);
-  if (!links.some(({ href }) => href === '/contact')) links.push({ href: '/contact', label: 'Contact us' });
+  if (!links.some(({ href }) => href === '/contact')) links.push({ href: '/contact', label: contactLabel });
   return links;
 }
 
 /** The header's button for someone without an account, or null when the site takes no new ones. */
 export function accountLink(
-  site: { contextType?: string; registration?: { customerRegistration?: boolean } } | null
+  site: { contextType?: string; registration?: { customerRegistration?: boolean } } | null,
+  labels: { create?: string; join?: string } = {}
 ) {
-  if (site?.contextType === 'SYSTEM_OWNER') return { href: '/auth/register-church', label: 'Create account' };
+  if (site?.contextType === 'SYSTEM_OWNER') {
+    return { href: '/auth/register-church', label: labels.create ?? 'Create account' };
+  }
   if (site?.contextType === 'TENANT' && site.registration?.customerRegistration !== false) {
-    return { href: '/auth/signup', label: 'Join us' };
+    return { href: '/auth/signup', label: labels.join ?? 'Join us' };
   }
   return null;
 }

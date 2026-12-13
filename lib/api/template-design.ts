@@ -6,6 +6,8 @@ export type TemplateDesign = {
   accent?: string;
   font?: string;
   radius?: string;
+  /** Colours chosen for this template; they come before the brand's. */
+  colours?: SiteColours;
 };
 
 export type TemplateText = {
@@ -14,6 +16,8 @@ export type TemplateText = {
   description?: string;
   features: Array<{ title: string; description: string }>;
 };
+
+import { savedColours, type SiteColours } from '../site-colours.ts';
 
 type R = Record<string, unknown>;
 
@@ -39,7 +43,9 @@ const COLOUR = /^#[0-9a-f]{6}$/i;
 export function templateDesign(content: unknown): TemplateDesign {
   const tokens = object(object(content).designTokens);
   const palette = object(tokens.libraryPalette);
+  const colours = savedColours(content);
   return {
+    ...(Object.keys(colours).length > 0 && { colours }),
     layout: LAYOUTS[String(tokens.libraryLayout)] ?? 'classic',
     primary: matching(palette.primary, COLOUR),
     accent: matching(palette.accent, COLOUR),
@@ -83,14 +89,14 @@ export const OTHER_COLOURS = {
   ],
 } as const;
 
-/** The colors of the public pages: the brand's landing page colors, else the template's own. */
+/** The colors of the public pages: the template's chosen ones, else the brand's, else the template's own. */
 export function themeColours(
   design: TemplateDesign | undefined,
   brand: { secondaryColor?: string; accentColor?: string } | undefined
 ): { primary: string; accent: string } {
   return {
-    primary: matching(brand?.secondaryColor, COLOUR) ?? design?.primary ?? '#263C87',
-    accent: matching(brand?.accentColor, COLOUR) ?? design?.accent ?? '#FAA320',
+    primary: design?.colours?.primary ?? matching(brand?.secondaryColor, COLOUR) ?? design?.primary ?? '#263C87',
+    accent: design?.colours?.accent ?? matching(brand?.accentColor, COLOUR) ?? design?.accent ?? '#FAA320',
   };
 }
 

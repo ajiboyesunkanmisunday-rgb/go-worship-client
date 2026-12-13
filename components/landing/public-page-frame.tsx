@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import type { SiteContext } from '@/lib/api/site-context';
 import { themeColours } from '@/lib/api/template-design';
+import { siteColourVars } from '@/lib/site-colours';
 import { ClosingInvitation, PageHero, type PageHeading } from './page-design';
 import { PublicNav } from './public-nav';
 import { SiteFooter } from './site-footer';
@@ -24,7 +25,13 @@ export function PublicPageFrame({ context, heading, invite, children }: PublicPa
       className="flex min-h-screen flex-col bg-[var(--tpl-band,#fafbff)]"
       data-template-layout={design.layout}
       // Buttons and links inside the page take the site's color.
-      style={{ ...designVars(design, primary, accent), '--brand-blue': primary } as CSSProperties}
+      style={
+        {
+          ...designVars(design, primary, accent),
+          ...siteColourVars(context?.design?.colours),
+          '--brand-blue': primary,
+        } as CSSProperties
+      }
     >
       <PublicNav context={context} overBanner />
       <PageHero {...heading} photo={heading.photo ?? context?.photos?.hero} />

@@ -89,6 +89,7 @@ export function BrandImages({
   brandName,
   assets,
   templatePhoto,
+  templatePictureChosen,
   onUpload,
   onDelete,
 }: {
@@ -96,6 +97,8 @@ export function BrandImages({
   brandName: string;
   assets: SlotAsset[];
   templatePhoto?: string;
+  /** The template has a picture of its own for the home page, which covers an upload. */
+  templatePictureChosen?: boolean;
   /** Resolves true once the server has taken the file. */
   onUpload: (category: string, file: File) => Promise<boolean>;
   onDelete: (assetId: string) => Promise<unknown>;
@@ -173,6 +176,11 @@ export function BrandImages({
             </div>
             <h3 className="mt-2 text-[20px] font-semibold">{slot.label}</h3>
             <p className="mt-1 text-[12px] text-white/75">{brandSlotUse(category, scope)}</p>
+            {category === 'OG_IMAGE' && templatePictureChosen && (
+              <p className="mt-1 text-[12px] text-[#ffd27d]">
+                The home page shows the picture chosen in the website template instead. Change it under Site templates.
+              </p>
+            )}
             {'fileName' in current && current.fileName && (
               <p className="mt-1 break-all text-[12px] text-white/50">{current.fileName}</p>
             )}

@@ -11,6 +11,7 @@ import {
   type TemplateText,
 } from './template-design';
 import { brandLogos, sitePhotos, uploadedImage, type SitePhotos } from './site-photos';
+import { savedWords } from '../site-text';
 
 export type SiteBranding = {
   logoUrl?: string;
@@ -116,6 +117,8 @@ export type SiteContext = {
   photos?: SitePhotos;
   landing?: LandingContent;
   design?: TemplateDesign;
+  /** Words the template saved for the parts the pages write themselves. */
+  siteText?: Record<string, string>;
   templateText?: TemplateText;
   enquiriesEnabled?: boolean;
 };
@@ -252,8 +255,9 @@ export function siteContextFrom(json: R, { inlinePhotos = false } = {}): SiteCon
     ),
     enquiriesEnabled: account.enquiriesEnabled !== false,
     design: templateDesign(tmpl),
+    siteText: savedWords(tmpl, orgName),
     templateText: templateText(tmpl, orgName, contextType === 'SYSTEM_OWNER' ? 'platform' : 'church'),
-    platformLanding: platFeatures.length
+    platformLanding: platFeatures.length || str(platHero.title)
       ? {
           hero: {
             eyebrow: str(platHero.eyebrow),

@@ -6,23 +6,19 @@ export type TextField = {
   name: string;
   value: string;
   limit: number;
+  lines: number;
+  /** For a saved word: what shows while it is empty. */
+  standard?: string;
 };
 
-/** Keys of a template that hold wording a visitor reads. Routes, colors and images are left alone. */
-const WORDING = new Set([
-  'answer',
-  'description',
-  'detailsTitle',
-  'eyebrow',
-  'faqTitle',
-  'headline',
-  'label',
-  'paragraphs',
-  'question',
-  'railText',
-  'text',
-  'title',
-]);
+/** A word the pages write themselves, saved under `metadata.siteText`. */
+export type ExtraText = { key: string; name: string; kind: string; standard: string };
+
+/* Settings and addresses; every other string in a template is wording, whatever a later template calls it. */
+const SETTINGS = /^(route|href|url|src|image|icon|slug|id|key|code|type|identitySource|layout|variant|style|target|action|component|theme|colou?r)$/i;
+const ADDRESS = /^(https?:|data:|\/|#[0-9a-f]{3,8}$)/i;
+
+const isWording = (key: string, value: string) => !SETTINGS.test(key) && !ADDRESS.test(value);
 
 const NAMES: Record<string, string> = {
   answer: 'Answer',
@@ -56,13 +52,35 @@ const GROUPS: Record<string, string> = {
   nextSteps: 'Closing invitation',
 };
 
-function lengthLimit(path: string[], key: string): number {
+type Rule = { limit: number; lines: number };
+
+/* The limits the server holds a template's wording to, by the kind of field. */
+const RULES: Record<string, Rule> = {
+  label: { limit: 48, lines: 2 },
+  eyebrow: { limit: 100, lines: 3 },
+  heroTitle: { limit: 120, lines: 6 },
+  title: { limit: 160, lines: 6 },
+  long: { limit: 3000, lines: 80 },
+  heroText: { limit: 400, lines: 14 },
+  text: { limit: 600, lines: 14 },
+};
+
+function kindOf(path: string[], key: string): string {
   const inHero = path.includes('hero');
-  if (key === 'label') return 48;
-  if (key === 'eyebrow' || key === 'railText') return 100;
-  if (key === 'title' || key === 'headline' || key.endsWith('Title')) return inHero ? 120 : 160;
-  if (key === 'paragraphs' || key === 'answer') return 3000;
-  return inHero ? 400 : 600;
+  if (key === 'label') return 'label';
+  if (key === 'eyebrow' || key === 'railText') return 'eyebrow';
+  if (key === 'title' || key === 'headline' || key.endsWith('Title')) return inHero ? 'heroTitle' : 'title';
+  if (key === 'paragraphs' || key === 'answer') return 'long';
+  return inHero ? 'heroText' : 'text';
+}
+
+/** A template may tighten the limits of one of its fields, never widen them. */
+function rule(content: unknown, path: string[], kind: string): Rule {
+  const limits = (content as { metadata?: { visualTextLimits?: R } } | null)?.metadata?.visualTextLimits;
+  const own = limits?.[`/${path.join('/')}`] as { maxCharacters?: unknown; maxLines?: unknown } | undefined;
+  const narrow = (standard: number, value: unknown) =>
+    Number.isInteger(value) && (value as number) > 0 ? Math.min(standard, value as number) : standard;
+  return { limit: narrow(RULES[kind].limit, own?.maxCharacters), lines: narrow(RULES[kind].lines, own?.maxLines) };
 }
 
 function fieldName(path: string[]): string {
@@ -79,14 +97,14 @@ function fieldName(path: string[]): string {
 const isObject = (value: unknown): value is R => !!value && typeof value === 'object' && !Array.isArray(value);
 
 /**
- * Every piece of wording in a template's pages, menu and footer, in a stable
- * order. Editing a value does not move any field.
+ * Every piece of wording in a template's pages, menu and footer, then the
+ * `extras`, in a stable order. Editing a value does not move any field.
  */
-export function textFields(content: unknown): TextField[] {
+export function textFields(content: unknown, extras: ExtraText[] = []): TextField[] {
   const fields: TextField[] = [];
   const walk = (value: unknown, path: string[], key: string) => {
     if (typeof value === 'string') {
-      if (WORDING.has(key)) fields.push({ path, name: fieldName(path), value, limit: lengthLimit(path, key) });
+      if (isWording(key, value)) fields.push({ path, name: fieldName(path), value, ...rule(content, path, kindOf(path, key)) });
     } else if (Array.isArray(value)) {
       // The entries of a list of paragraphs take the list's key.
       value.forEach((entry, i) => walk(entry, [...path, String(i)], key));
@@ -99,12 +117,19 @@ export function textFields(content: unknown): TextField[] {
   walk(root.views, ['views'], 'views');
   walk(shell.navigation, ['applicationShell', 'navigation'], 'navigation');
   walk(shell.footer, ['applicationShell', 'footer'], 'footer');
+
+  const saved = isObject(root.metadata) && isObject(root.metadata.siteText) ? root.metadata.siteText : {};
+  for (const { key, name, kind, standard } of extras) {
+    const path = ['metadata', 'siteText', key];
+    const value = saved[key];
+    fields.push({ path, name, standard, value: typeof value === 'string' ? value : standard, ...rule(content, path, kind) });
+  }
   return fields;
 }
 
 function assign(content: unknown, path: string[], value: string): void {
   let target = content as R;
-  for (const key of path.slice(0, -1)) target = target[key] as R;
+  for (const key of path.slice(0, -1)) target = (target[key] ??= {}) as R;
   target[path[path.length - 1]] = value;
 }
 
@@ -132,12 +157,41 @@ const mark = (index: number) =>
  * The template with each non-empty field tagged with its position in `textFields`.
  * Field `keep` is tagged even when empty, so what is being typed stays on the page.
  */
-export function markText<T>(content: T, keep?: number): T {
+export function markText<T>(content: T, keep?: number, extras?: ExtraText[]): T {
   const copy = structuredClone(content);
-  textFields(content).forEach((field, i) => {
-    if (field.value || i === keep) assign(copy, field.path, field.value + mark(i));
+  textFields(content, extras).forEach((field, i) => {
+    const shown = field.value || field.standard || '';
+    if (shown || i === keep) assign(copy, field.path, shown + mark(i));
   });
   return copy;
+}
+
+/** Characters as the server counts them: an emoji is one. */
+export const textLength = (value: string): number => [...value].length;
+
+/**
+ * The fields the server would refuse. A template that declares the text policy
+ * is checked whole; on any other only what has `changed` is held to it.
+ */
+export function textProblems(content: unknown, fields: TextField[], changed: (index: number) => boolean): string[] {
+  const whole = (content as { metadata?: R } | null)?.metadata?.visualTextPolicyVersion === 1;
+  return fields.flatMap((field, i) =>
+    (whole || changed(i)) && textLength(field.value) > field.limit
+      ? [`${field.name}: use ${field.limit} characters or fewer.`]
+      : []
+  );
+}
+
+/** Drops saved words that only repeat the standard wording, or were left empty. */
+export function tidyWords<T>(content: T, extras: ExtraText[]): T {
+  const copy = structuredClone(content) as { metadata?: { siteText?: Record<string, unknown> } };
+  const saved = copy.metadata?.siteText;
+  if (!saved) return copy as T;
+  for (const { key, standard } of extras) {
+    if (saved[key] === '' || saved[key] === standard) delete saved[key];
+  }
+  if (Object.keys(saved).length === 0) delete copy.metadata!.siteText;
+  return copy as T;
 }
 
 /** The field numbers tagged in a piece of rendered text. */

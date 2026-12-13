@@ -17,6 +17,8 @@ import { PhoneMenu } from './phone-menu';
 import { SiteFooter } from './site-footer';
 import { designVars, TemplateFeatures, TemplateHero } from './template-sections';
 import { brandInitials } from '@/lib/brand-asset';
+import { siteColourVars } from '@/lib/site-colours';
+import { siteWords } from '@/lib/site-text';
 
 function formatEventDate(startAt: string): string {
   const date = new Date(startAt);
@@ -38,8 +40,9 @@ export function ChurchLandingPage({ context }: { context: SiteContext }) {
 
   const orgName = context.branding?.organizationName ?? context.displayName ?? 'Our Church';
   const logoUrl = context.branding?.logoUrl;
-  const links = headerLinks(context.navigation ?? []);
-  const account = accountLink(context);
+  const say = siteWords(context.siteText, orgName);
+  const links = headerLinks(context.navigation ?? [], say('header.contactLabel'));
+  const account = accountLink(context, { join: say('header.joinLabel') });
   const content = context.landing;
   const design = context.design && context.design.layout !== 'classic' ? context.design : undefined;
   const text = design && context.templateText?.title ? context.templateText : undefined;
@@ -74,7 +77,7 @@ export function ChurchLandingPage({ context }: { context: SiteContext }) {
         className="flex h-[56px] items-center gap-2 rounded-full bg-white px-8 text-[16px] font-semibold transition-opacity hover:opacity-90"
         style={{ color: primaryColor }}
       >
-        Sign in to your account
+        {say('hero.signInLabel')}
         <ArrowRight className="size-5" />
       </Link>
 
@@ -83,7 +86,7 @@ export function ChurchLandingPage({ context }: { context: SiteContext }) {
           href={account.href}
           className="flex h-[56px] items-center gap-2 rounded-full border-2 border-white/40 px-8 text-[16px] font-semibold text-white backdrop-blur-sm transition-colors hover:border-white hover:bg-white/10"
         >
-          New here? Join us
+          {say('hero.joinLabel')}
         </Link>
       )}
 
@@ -101,15 +104,15 @@ export function ChurchLandingPage({ context }: { context: SiteContext }) {
 
   return (
     <div
-      className="min-h-screen bg-white font-sans antialiased"
+      className="min-h-screen bg-[var(--site-background,#fff)] font-sans antialiased"
       data-template-layout={design?.layout}
-      style={design && designVars(design, primaryColor, accent)}
+      style={{ ...(design && designVars(design, primaryColor, accent)), ...siteColourVars(context.design?.colours) }}
     >
       {/* Nav */}
       <nav
         className={cn(
           'fixed inset-x-0 top-0 z-50 transition-all duration-300',
-          scrolled ? 'bg-white/95 shadow-sm backdrop-blur-md' : 'bg-transparent'
+          scrolled ? 'bg-[color-mix(in_srgb,var(--site-background,#fff)_95%,transparent)] shadow-sm backdrop-blur-md' : 'site-on-colour bg-transparent'
         )}
       >
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-4 sm:px-6 lg:px-10">
@@ -134,7 +137,7 @@ export function ChurchLandingPage({ context }: { context: SiteContext }) {
             <span
               className={cn(
                 'text-[15px] font-bold transition-colors sm:text-[17px]',
-                scrolled ? 'text-[#111]' : 'text-white'
+                scrolled ? 'text-[color:var(--site-heading,#111)]' : 'text-white'
               )}
             >
               {orgName}
@@ -148,11 +151,11 @@ export function ChurchLandingPage({ context }: { context: SiteContext }) {
               className={cn(
                 'hidden rounded-full px-5 py-2 text-[14px] font-medium transition-colors sm:block',
                 scrolled
-                  ? 'text-[#333] hover:bg-[#f5f5f5]'
+                  ? 'text-[color:var(--site-text,#333)] hover:bg-[#f5f5f5]'
                   : 'text-white/90 hover:bg-white/10'
               )}
             >
-              Sign in
+              {say('header.signInLabel')}
             </Link>
             {account && (
               <Link
@@ -164,8 +167,8 @@ export function ChurchLandingPage({ context }: { context: SiteContext }) {
               </Link>
             )}
             <PhoneMenu
-              links={[...links, { href: '/auth/login', label: 'Sign in' }]}
-              className={scrolled ? 'text-[#111]' : 'text-white'}
+              links={[...links, { href: '/auth/login', label: say('header.signInLabel') }]}
+              className={scrolled ? 'text-[color:var(--site-heading,#111)]' : 'text-white'}
             />
           </div>
         </div>
@@ -186,7 +189,7 @@ export function ChurchLandingPage({ context }: { context: SiteContext }) {
             <section className="bg-[var(--tpl-band,#fafbff)] px-6 py-14 sm:py-24">
               <div className="mx-auto max-w-6xl">
                 {content?.detailsTitle && (
-                  <h2 className="mb-12 text-center text-[28px] font-extrabold text-[#111] sm:text-[36px] lg:text-[44px]">
+                  <h2 className="mb-12 text-center text-[28px] font-extrabold text-[color:var(--site-heading,#111)] sm:text-[36px] lg:text-[44px]">
                     {content.detailsTitle}
                   </h2>
                 )}
@@ -198,7 +201,7 @@ export function ChurchLandingPage({ context }: { context: SiteContext }) {
       ) : (
         <>
           <section
-            className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-6 pb-24 pt-32 text-center"
+            className="site-on-colour relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-6 pb-24 pt-32 text-center"
             style={gradientStyle}
           >
             {context.photos?.hero && (
@@ -229,15 +232,14 @@ export function ChurchLandingPage({ context }: { context: SiteContext }) {
             <h1 className="relative mx-auto max-w-4xl text-[36px] font-extrabold leading-tight tracking-tight text-white sm:text-[48px] lg:text-[72px]">
               {context.templateText?.title ?? (
                 <>
-                  Welcome to<br />
+                  {say('intro.welcomeTitle')}<br />
                   <span className="text-white/90">{orgName}</span>
                 </>
               )}
             </h1>
 
             <p className="relative mt-6 max-w-xl text-[18px] leading-relaxed text-white/80 lg:text-[20px]">
-              {context.templateText?.description ??
-                'A community of faith, hope, and love. Join us as we worship together and grow in God\u2019s grace.'}
+              {context.templateText?.description ?? say('intro.welcomeText')}
             </p>
 
             <div className="relative mt-10 flex flex-wrap items-center justify-center gap-4">
@@ -253,28 +255,28 @@ export function ChurchLandingPage({ context }: { context: SiteContext }) {
           </section>
 
           {/* Stats strip */}
-          <section className="border-y border-[#f0f0f0] bg-white">
+          <section className="border-y border-[#f0f0f0] bg-[var(--site-background,#fff)]">
             <div className="mx-auto grid max-w-5xl grid-cols-2 divide-x divide-[#f0f0f0] lg:grid-cols-4">
               {[
-                { icon: Users, label: 'Community', value: 'Growing Together' },
-                { icon: Heart, label: 'Worship', value: 'Every Week' },
-                { icon: Calendar, label: 'Events', value: 'All Year Long' },
-                { icon: MapPin, label: 'Location', value: 'Near You' },
-              ].map(({ icon: Icon, label, value }) => (
-                <div key={label} className="flex flex-col items-center gap-1 px-6 py-8 text-center">
-                  <Icon className="size-6 text-[#999]" />
-                  <p className="mt-1 text-[15px] font-semibold text-[#111]">{value}</p>
-                  <p className="text-[12px] text-[#999]">{label}</p>
+                { icon: Users, id: 'community', label: say('highlights.communityLabel'), value: say('highlights.communityTitle') },
+                { icon: Heart, id: 'worship', label: say('highlights.worshipLabel'), value: say('highlights.worshipTitle') },
+                { icon: Calendar, id: 'events', label: say('highlights.eventsLabel'), value: say('highlights.eventsTitle') },
+                { icon: MapPin, id: 'location', label: say('highlights.locationLabel'), value: say('highlights.locationTitle') },
+              ].map(({ icon: Icon, id, label, value }) => (
+                <div key={id} className="flex flex-col items-center gap-1 px-6 py-8 text-center">
+                  <Icon className="size-6 text-[color:var(--site-text,#999)]" />
+                  <p className="mt-1 text-[15px] font-semibold text-[color:var(--site-heading,#111)]">{value}</p>
+                  <p className="text-[12px] text-[color:var(--site-text,#999)]">{label}</p>
                 </div>
               ))}
             </div>
           </section>
 
           {context.templateText && context.templateText.features.length > 0 && (
-            <section className="bg-[#fafbff] px-6 py-14 sm:py-24">
+            <section className="bg-[var(--tpl-band,#fafbff)] px-6 py-14 sm:py-24">
               <div className="mx-auto max-w-6xl">
                 {content?.detailsTitle && (
-                  <h2 className="mb-12 text-center text-[28px] font-extrabold text-[#111] sm:text-[36px] lg:text-[44px]">
+                  <h2 className="mb-12 text-center text-[28px] font-extrabold text-[color:var(--site-heading,#111)] sm:text-[36px] lg:text-[44px]">
                     {content.detailsTitle}
                   </h2>
                 )}
@@ -300,13 +302,13 @@ export function ChurchLandingPage({ context }: { context: SiteContext }) {
                 className="inline-block rounded-full px-4 py-1.5 text-[13px] font-semibold"
                 style={{ background: `${primaryColor}18`, color: primaryColor }}
               >
-                What&apos;s Coming Up
+                {say('events.eyebrow')}
               </span>
-              <h2 className="mt-4 text-[28px] font-extrabold text-[#111] sm:text-[36px] lg:text-[44px]">
-                Upcoming Events
+              <h2 className="mt-4 text-[28px] font-extrabold text-[color:var(--site-heading,#111)] sm:text-[36px] lg:text-[44px]">
+                {say('events.title')}
               </h2>
-              <p className="mt-3 text-[16px] text-[#666]">
-                Come gather with us. Everyone is welcome.
+              <p className="mt-3 text-[16px] text-[color:var(--site-text,#666)]">
+                {say('events.text')}
               </p>
             </div>
 
@@ -318,7 +320,7 @@ export function ChurchLandingPage({ context }: { context: SiteContext }) {
                 return (
                   <div
                     key={ev.id}
-                    className="group overflow-hidden rounded-2xl border border-[#eee] bg-white shadow-sm transition-shadow hover:shadow-md"
+                    className="group overflow-hidden rounded-2xl border border-[#eee] bg-[var(--site-surface,#fff)] shadow-sm transition-shadow hover:shadow-md"
                   >
                     <div
                       className="flex h-48 items-center justify-center"
@@ -328,23 +330,23 @@ export function ChurchLandingPage({ context }: { context: SiteContext }) {
                     </div>
 
                     <div className="p-5">
-                      <h3 className="line-clamp-2 text-[17px] font-bold text-[#111]">{ev.title}</h3>
+                      <h3 className="line-clamp-2 text-[17px] font-bold text-[color:var(--site-heading,#111)]">{ev.title}</h3>
 
                       <div className="mt-3 flex flex-col gap-1.5">
                         {date && (
-                          <div className="flex items-center gap-2 text-[13px] text-[#555]">
+                          <div className="flex items-center gap-2 text-[13px] text-[color:var(--site-text,#555)]">
                             <Calendar className="size-3.5 shrink-0" style={{ color: primaryColor }} />
                             {date}
                           </div>
                         )}
                         {time && (
-                          <div className="flex items-center gap-2 text-[13px] text-[#555]">
+                          <div className="flex items-center gap-2 text-[13px] text-[color:var(--site-text,#555)]">
                             <Clock className="size-3.5 shrink-0" style={{ color: primaryColor }} />
                             {time}
                           </div>
                         )}
                         {ev.location && (
-                          <div className="flex items-center gap-2 text-[13px] text-[#555]">
+                          <div className="flex items-center gap-2 text-[13px] text-[color:var(--site-text,#555)]">
                             <MapPin className="size-3.5 shrink-0" style={{ color: primaryColor }} />
                             <span className="line-clamp-1">{ev.location}</span>
                           </div>
@@ -357,7 +359,7 @@ export function ChurchLandingPage({ context }: { context: SiteContext }) {
                           className="mt-4 flex h-10 items-center justify-center rounded-[8px] text-[13px] font-semibold text-white transition-opacity hover:opacity-90"
                           style={ctaStyle}
                         >
-                          Sign in to register
+                          {say('events.registerLabel')}
                         </Link>
                       )}
                     </div>
@@ -377,11 +379,11 @@ export function ChurchLandingPage({ context }: { context: SiteContext }) {
         ))}
 
       {design?.layout === 'horizon' ? (
-        <HorizonGiving />
+        <HorizonGiving say={say} />
       ) : (
         <section className="px-6 py-14 sm:py-24">
           <div
-            className="relative mx-auto max-w-4xl overflow-hidden rounded-3xl px-8 py-16 text-center lg:px-16"
+            className="site-on-colour relative mx-auto max-w-4xl overflow-hidden rounded-3xl px-8 py-16 text-center lg:px-16"
             style={gradientStyle}
           >
             <div className="pointer-events-none absolute inset-0 overflow-hidden">
@@ -394,10 +396,10 @@ export function ChurchLandingPage({ context }: { context: SiteContext }) {
                 <Heart className="size-8 text-white" />
               </span>
               <h2 className="mt-5 text-[26px] font-extrabold text-white sm:text-[32px] lg:text-[40px]">
-                Give Online
+                {say('giving.title')}
               </h2>
               <p className="mt-4 text-[16px] text-white/80">
-                Support our ministry and help us grow God&apos;s kingdom together.
+                {say('giving.text')}
               </p>
               <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
                 <Link
@@ -405,7 +407,7 @@ export function ChurchLandingPage({ context }: { context: SiteContext }) {
                   className="flex h-[52px] items-center gap-2 rounded-full bg-white px-8 text-[15px] font-bold transition-opacity hover:opacity-90"
                   style={{ color: primaryColor }}
                 >
-                  Sign in to Give
+                  {say('giving.label')}
                   <ArrowRight className="size-4" />
                 </Link>
               </div>

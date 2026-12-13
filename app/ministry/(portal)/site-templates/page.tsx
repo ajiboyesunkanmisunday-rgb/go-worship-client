@@ -22,7 +22,7 @@ import { ConfirmModal } from '@/components/shared/confirm-modal';
 import { LoadError } from '@/components/shared/load-error';
 import { useLoad } from '@/lib/api/use-load';
 import { TemplatePreviewDialog } from '@/components/landing/template-preview-dialog';
-import { TemplateTextEditor } from '@/components/landing/template-text-editor';
+import { TemplateEditor } from '@/components/landing/template-editor';
 import { toast } from 'sonner';
 import { JsonFileInput } from '@/components/landing/json-file-input';
 import { parseTemplateContent, requireSameTemplate, type TemplateFile } from '@/lib/template-content';
@@ -364,7 +364,7 @@ export default function MinistrySiteTemplatesPage() {
                         <div className="flex flex-wrap items-center gap-2 text-[12px] font-medium">
                           {!t.system && t.id && (
                             <button type="button" onClick={() => setTextTemplate(t)} className="flex items-center gap-1 text-brand-blue hover:opacity-70">
-                              <Type className="size-3" /> Edit text
+                              <Type className="size-3" /> Edit content
                             </button>
                           )}
                           {!t.system && t.id && (
@@ -430,7 +430,7 @@ export default function MinistrySiteTemplatesPage() {
         />
       )}
       {textTemplate?.id && (
-        <TemplateTextEditor
+        <TemplateEditor
           template={{ ...textTemplate, id: textTemplate.id }}
           installed={templates.data ?? []}
           audience="church"

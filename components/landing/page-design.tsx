@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
  * corner radius from the --tpl-* values of the active template.
  */
 
-export const shade = 'color-mix(in srgb, var(--tpl-primary) 55%, black)';
+export const shade = 'var(--site-dark, color-mix(in srgb, var(--tpl-primary) 55%, black))';
 export const veil = (percent: number) => `color-mix(in srgb, ${shade} ${percent}%, transparent)`;
 export const accentInk = 'color-mix(in srgb, var(--tpl-accent) 55%, black)';
 /* A church may pick a dark accent, so it is lightened where it sits on a dark ground. */
@@ -57,7 +57,7 @@ export function PageHero({ eyebrow, title, description, photo }: PageHeading & {
   return (
     <header className="@container">
       <div
-        className="relative isolate overflow-hidden px-6 pb-24 pt-32 text-white @3xl:px-12 @3xl:pb-32 @3xl:pt-44"
+        className="site-on-colour relative isolate overflow-hidden px-6 pb-24 pt-32 text-white @3xl:px-12 @3xl:pb-32 @3xl:pt-44"
         style={{ background: shade }}
       >
         {photo && (
@@ -109,7 +109,7 @@ export function ClosingInvitation({
 }) {
   return (
     <section className="@container">
-      <div className="relative isolate overflow-hidden px-6 py-20 text-center text-white @3xl:py-32" style={{ background: shade }}>
+      <div className="site-on-colour relative isolate overflow-hidden px-6 py-20 text-center text-white @3xl:py-32" style={{ background: shade }}>
         {photo && <Image src={photo} alt="" fill unoptimized className="-z-20 object-cover" />}
         <div
           aria-hidden="true"

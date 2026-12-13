@@ -78,7 +78,7 @@ export function TemplateHero({
   return (
     <div className="@container">
       <section
-        className={cn('flex flex-col justify-center px-6 pb-14 pt-28 text-white @lg:pb-20 @lg:pt-32 @3xl:px-12', fullHeight && 'min-h-screen')}
+        className={cn('site-on-colour flex flex-col justify-center px-6 pb-14 pt-28 text-white @lg:pb-20 @lg:pt-32 @3xl:px-12', fullHeight && 'min-h-screen')}
         style={{
           background:
             'linear-gradient(140deg, color-mix(in srgb, var(--tpl-primary) 60%, black) 0%, var(--tpl-primary) 75%)',
@@ -145,7 +145,7 @@ export function TemplateHero({
             <div className="flex flex-col gap-4">
               {pictures.length > 0 && <Photos sources={pictures.slice(0, 1)} />}
               {highlights.length > 0 && (
-                <ul className="bg-white p-6 text-left text-[#111] shadow-2xl" style={rounded} aria-hidden="true">
+                <ul className="bg-[var(--site-surface,#fff)] p-6 text-left text-[color:var(--site-heading,#111)] shadow-2xl" style={rounded} aria-hidden="true">
                   {highlights.map((feature) => (
                     <li
                       key={feature.title}
@@ -212,7 +212,7 @@ export function TemplateFeatures({
             <div
               key={feature.title}
               className={cn(
-                layout === 'magazine' ? 'border-t-4 pt-5' : 'border border-[#eee] bg-white p-7 shadow-sm',
+                layout === 'magazine' ? 'border-t-4 pt-5' : 'border border-[#eee] bg-[var(--site-surface,#fff)] p-7 shadow-sm',
                 layout === 'journey' && 'flex gap-5',
                 lead && '@2xl:col-span-2'
               )}
@@ -233,10 +233,10 @@ export function TemplateFeatures({
                 layout !== 'magazine' && <span className="mb-4 block size-2 rounded-full" style={accentFill} />
               )}
               <div>
-                <h3 className="text-[18px] font-bold text-[#111]" style={headingFont}>
+                <h3 className="text-[18px] font-bold text-[color:var(--site-heading,#111)]" style={headingFont}>
                   {feature.title}
                 </h3>
-                <p className="mt-2 text-[14px] leading-relaxed text-[#555]">{feature.description}</p>
+                <p className="mt-2 text-[14px] leading-relaxed text-[color:var(--site-text,#555)]">{feature.description}</p>
               </div>
             </div>
           );

@@ -15,7 +15,7 @@ import {
   type SystemBrandingFull,
   type SystemBrandingAsset,
 } from '@/lib/api/system';
-import { templatePhotos } from '@/lib/api/site-photos';
+import { chosenPhotos, templatePhotos } from '@/lib/api/site-photos';
 import { useLoad } from '@/lib/api/use-load';
 import { BRAND_SLOTS } from '@/lib/brand-asset';
 import { toast } from 'sonner';
@@ -249,6 +249,7 @@ export default function SystemBrandingPage() {
         brandName={saved.name ?? ''}
         assets={assets}
         templatePhoto={templatePhotos(template.data?.content).hero}
+        templatePictureChosen={Boolean(chosenPhotos(template.data?.content).hero)}
         onUpload={handleUpload}
         onDelete={handleDeleteAsset}
       />

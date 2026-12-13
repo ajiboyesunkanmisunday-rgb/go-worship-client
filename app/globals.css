@@ -235,3 +235,8 @@
     transform: scale(1);
   }
 }
+
+/* Words on a coloured or dark section take the colour the template chose. */
+.site-on-colour {
+  --color-white: var(--site-on-dark, #fff);
+}

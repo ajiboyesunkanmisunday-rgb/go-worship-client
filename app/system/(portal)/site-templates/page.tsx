@@ -24,7 +24,7 @@ import type { StepUpMfaChallengeResponse } from '@/components/shared/step-up-mfa
 import { UnavailableNotice, isUnavailableError } from '@/components/shared/unavailable-notice';
 import { LoadError } from '@/components/shared/load-error';
 import { TemplatePreviewDialog } from '@/components/landing/template-preview-dialog';
-import { TemplateTextEditor } from '@/components/landing/template-text-editor';
+import { TemplateEditor } from '@/components/landing/template-editor';
 import { needsNewVersion, newVersionNumber, nextTemplateVersion } from '@/lib/template-text';
 import { requireSameTemplate, type TemplateFile } from '@/lib/template-content';
 
@@ -545,7 +545,7 @@ export default function SystemSiteTemplatesPage() {
                             onClick={() => setTextTemplate(t)}
                             className="flex items-center gap-1 text-brand-blue hover:opacity-70"
                           >
-                            <Type className="size-3" /> Edit text
+                            <Type className="size-3" /> Edit content
                           </button>
                           <button
                             type="button"
@@ -681,7 +681,7 @@ export default function SystemSiteTemplatesPage() {
 
       {viewContent && <ContentModal template={viewContent} onClose={() => setViewContent(null)} />}
       {textTemplate && textTemplateId && (
-        <TemplateTextEditor
+        <TemplateEditor
           template={{ ...textTemplate, id: textTemplateId }}
           installed={templates}
           audience="platform"

@@ -13,12 +13,30 @@ export type SitePhotos = TemplatePhotos & { signIn?: string };
 const BUNDLED = /^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]*={0,2}$/;
 const LARGEST_BUNDLED = 200_000;
 
-export function templatePhotos(content: unknown): TemplatePhotos {
-  const images = object(object(object(content).metadata).bundledImages);
-  const photo = (value: unknown) =>
-    typeof value === 'string' && value.length <= LARGEST_BUNDLED && BUNDLED.test(value) ? value : undefined;
+const photo = (value: unknown) =>
+  typeof value === 'string' && value.length <= LARGEST_BUNDLED && BUNDLED.test(value) ? value : undefined;
+
+const photosUnder = (content: unknown, key: 'bundledImages' | 'siteImages'): TemplatePhotos => {
+  const images = object(object(object(content).metadata)[key]);
   return { hero: photo(images.hero), detail: photo(images.detail) };
+};
+
+/** The pictures an administrator put into this template. */
+export const chosenPhotos = (content: unknown): TemplatePhotos => photosUnder(content, 'siteImages');
+
+/** A template's pictures: the chosen ones, else those it came with. */
+export function templatePhotos(content: unknown): TemplatePhotos {
+  const chosen = chosenPhotos(content);
+  const bundled = photosUnder(content, 'bundledImages');
+  return { hero: chosen.hero ?? bundled.hero, detail: chosen.detail ?? bundled.detail };
 }
+
+/** Changes when the picture does, so a replaced picture is fetched again. */
+const stamp = (text: string) => {
+  let hash = 5381;
+  for (let i = 0; i < text.length; i += 1) hash = (hash * 33 + text.charCodeAt(i)) >>> 0;
+  return hash.toString(36);
+};
 
 export type SlotAsset = { id?: string; category?: string; url?: string; fileName?: string; active?: boolean };
 
@@ -87,9 +105,10 @@ export function brandLogos(brand: unknown) {
 }
 
 /**
- * From the public site response: a photo the account uploaded, else the one its
- * template came with. The template's are linked to rather than repeated in every
- * page, unless `inline` asks for the pictures themselves.
+ * From the public site response: the picture chosen in the template, else one
+ * the account uploaded, else the one the template came with. The template's are
+ * linked to rather than repeated in every page, unless `inline` asks for the
+ * pictures themselves.
  */
 export function sitePhotos(site: unknown, inline = false): SitePhotos {
   const content = object(object(object(site).siteTemplate).content);
@@ -97,12 +116,12 @@ export function sitePhotos(site: unknown, inline = false): SitePhotos {
   const linked = (slot: PhotoSlot) => {
     const photo = own[slot];
     if (!photo || inline) return photo;
-    return `/bff/site-photo/${slot}?v=${encodeURIComponent(`${content.templateCode ?? ''}-${photo.length}`)}`;
+    return `/bff/site-photo/${slot}?v=${encodeURIComponent(`${content.templateCode ?? ''}-${stamp(photo)}`)}`;
   };
   const brand = object(site).brand;
 
   return {
-    hero: uploadedImage(brand, ['OG_IMAGE']) ?? linked('hero'),
+    hero: (chosenPhotos(content).hero ? undefined : uploadedImage(brand, ['OG_IMAGE'])) ?? linked('hero'),
     detail: linked('detail'),
     signIn: uploadedImage(brand, ['LOGIN_BACKGROUND']) ?? linked('hero'),
   };
