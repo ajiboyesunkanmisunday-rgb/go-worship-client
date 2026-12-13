@@ -11,10 +11,12 @@ import { SortToggle } from '@/components/shared/sort-toggle';
 import { getUnifiedDashboard, type DashboardSection } from '@/lib/api/dashboard';
 import {
   breakdownCharts,
-  comparisonCharts,
+  figureCharts,
+  sameFiguresTogether,
   metricCaption,
   seriesCharts,
   type ChartData,
+  readableValue,
 } from '@/lib/api/dashboard-display';
 import { useLoad } from '@/lib/api/use-load';
 import type { DashboardPortal } from '@/lib/dashboard-links';
@@ -71,7 +73,7 @@ export function formatCount(value: number | string): string {
 export function metricValue(metric: DashboardSection['metrics'][number]) {
   const unavailable = metric.status === 'NOT_AVAILABLE' || metric.status === 'UNAVAILABLE';
   return {
-    value: unavailable ? 'NOT AVAILABLE' : metric.formattedValue || formatCount(metric.value),
+    value: unavailable ? 'NOT AVAILABLE' : readableValue(metric.formattedValue || formatCount(metric.value)),
     unavailable,
   };
 }
@@ -305,22 +307,25 @@ export function MoreFigures({
   /** The series drawn at the top, so it is not drawn twice. */
   omitSeries?: string;
 }) {
-  return sections.map((section) => {
-    const metrics = section.metrics.filter((m) => !headline.includes(m.code));
+  return sameFiguresTogether(sections).map(({ section, titles }) => {
+    const figures = figureCharts(section);
     const charts = [
+      ...figures.charts,
       ...seriesCharts({ ...section, series: section.series.filter((s) => s.code !== omitSeries) }),
       ...breakdownCharts(section),
     ];
-    const comparisons = comparisonCharts(section);
+    // Only what no chart can show is left as a number.
+    const metrics = section.metrics.filter((m) => !figures.shown.has(m.code) && !headline.includes(m.code));
     const hasExtras = section.tables.length > 0 || section.actions.length > 0;
-    if (metrics.length === 0 && charts.length === 0 && comparisons.length === 0 && !hasExtras) return null;
+    if (metrics.length === 0 && charts.length === 0 && !hasExtras) return null;
 
     return (
       <section key={section.type} className="flex flex-col gap-4">
         <div>
-          <h2 className="text-[17px] font-semibold text-brand-blue">{section.title}</h2>
+          <h2 className="text-[17px] font-semibold text-brand-blue">{titles.join(' · ')}</h2>
           {subtitles[section.type] && <p className="mt-0.5 text-[13px] text-brand-gray-500">{subtitles[section.type]}</p>}
         </div>
+        {charts.length > 0 && <ChartGrid charts={charts} lines={lines} />}
         {metrics.length > 0 && (
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
             {metrics.map((metric) => {
@@ -340,15 +345,6 @@ export function MoreFigures({
           </div>
         )}
         <SectionExtras section={{ ...section, breakdowns: [] }} portal={portal} />
-        {charts.length > 0 && <ChartGrid charts={charts} lines={lines} />}
-        {comparisons.length > 0 && (
-          <details>
-            <summary className="w-fit cursor-pointer text-[13px] font-medium text-brand-blue">Compare figures</summary>
-            <div className="mt-3">
-              <ChartGrid charts={comparisons} lines={lines} />
-            </div>
-          </details>
-        )}
       </section>
     );
   });

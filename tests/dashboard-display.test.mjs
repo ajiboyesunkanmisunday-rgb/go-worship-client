@@ -6,8 +6,10 @@ import {
   chartViews,
   comparisonCharts,
   defaultView,
+  figureCharts,
+  sameFiguresTogether,
   headlineMetrics,
-  metricCaption,
+  metricCaption, readableValue,
   metricNotes,
   seriesCharts,
 } from '../lib/api/dashboard-display.ts';
@@ -127,4 +129,57 @@ test('heads a dashboard with the preferred figures, then the others as sent', ()
   const sections = [{ type: 'A', metrics: platform.slice(0, 3) }, { type: 'B', metrics: platform.slice(2) }];
   const codes = headlineMetrics(sections, ['ACTIVE_USERS', 'NOT_SENT', 'ACTIVE_TENANTS']).map((h) => h.metric.code);
   assert.deepEqual(codes, ['ACTIVE_USERS', 'ACTIVE_TENANTS', 'TOTAL_TENANTS', 'NEW_USERS']);
+});
+
+test('a figure sent as a code is read out in words, and other figures are left alone', () => {
+  assert.equal(readableValue('FULL_ACCESS'), 'Full access');
+  assert.equal(readableValue('1,224'), '1,224');
+  assert.equal(readableValue('USD 0.00'), 'USD 0.00');
+  assert.equal(readableValue('ACH'), 'ACH');
+});
+
+const counted = (code, label, value) => metric(label, value, 'COUNT', { code });
+
+test('draws the parts of a whole as a donut and the other counts as columns', () => {
+  const { charts, shown } = figureCharts(
+    section({
+      metrics: [
+        counted('SUCCESSFUL_AUTHENTICATIONS', 'Successful', 30),
+        counted('FAILED_AUTHENTICATIONS', 'Failed', 10),
+        counted('TOTAL_TENANTS', 'Total tenants', 7),
+        counted('ACTIVE_TENANTS', 'Active tenants', 5),
+        counted('LOCKED_ACCOUNTS', 'Locked', 0),
+        counted('AUDIT_FAILURES', 'Audit failures', 9),
+      ],
+    })
+  );
+  assert.deepEqual(charts.map((c) => [c.title, defaultView(c)]), [
+    ['Sign-in attempts', 'donut'],
+    ['Tenants by activity', 'donut'],
+    ['Overview: counts compared', 'columns'],
+  ]);
+  assert.deepEqual(charts[1].points.map((p) => [p.label, p.value]), [['Active tenants', 5], ['Not active', 2]]);
+  assert.equal(shown.size, 6);
+});
+
+test('leaves a split with nothing in it to the columns, and a lone figure as a number', () => {
+  const none = figureCharts(
+    section({ metrics: [counted('SUCCESSFUL_AUTHENTICATIONS', 'Successful', 0), counted('FAILED_AUTHENTICATIONS', 'Failed', 0)] })
+  );
+  assert.deepEqual(none.charts.map((c) => c.source), ['comparison']);
+
+  const lone = figureCharts(section({ metrics: [counted('AUDIT_FAILURES', 'Audit failures', 9)] }));
+  assert.equal(lone.charts.length, 0);
+  assert.equal(lone.shown.size, 0);
+});
+
+test('draws sections with the same figures once, keeping every name and shortcut', () => {
+  const metrics = [counted('AUDIT_FAILURES', 'Audit failures', 9)];
+  const groups = sameFiguresTogether([
+    section({ type: 'SECURITY', title: 'Security', metrics, actions: [{ type: 'VIEW_AUDIT' }] }),
+    section({ type: 'AUDIT', title: 'Audit', metrics, actions: [{ type: 'VIEW_AUDIT' }, { type: 'UNLOCK_USER' }] }),
+    section({ type: 'EVENTS', title: 'Events' }),
+  ]);
+  assert.deepEqual(groups.map((g) => g.titles), [['Security', 'Audit'], ['Events']]);
+  assert.deepEqual(groups[0].section.actions.map((a) => a.type), ['VIEW_AUDIT', 'UNLOCK_USER']);
 });

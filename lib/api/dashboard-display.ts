@@ -19,7 +19,9 @@ export type ChartData = {
   source: 'time' | 'category' | 'comparison';
   /** The view the server asked for. */
   preferred?: ChartView;
-  points: { label: string; value: number }[];
+  /** Slice and column colours, when they carry a meaning. */
+  colors?: string[];
+  points: { label: string; value: number; note?: string }[];
 };
 
 const TIME_DIMENSION = /^(TIME|HOUR|DAY|WEEK|MONTH|QUARTER|YEAR)$/;
@@ -116,6 +118,7 @@ export function breakdownCharts(section: DashboardSection): ChartData[] {
             unit: breakdown.unit,
             currency: breakdown.currency,
             source: 'category' as const,
+            preferred: 'donut' as const,
             points: breakdown.items.map((item) => ({ label: item.label, value: item.value })),
           },
         ]
@@ -146,9 +149,114 @@ export function comparisonCharts(section: DashboardSection): ChartData[] {
         unit,
         currency,
         source: 'comparison' as const,
-        points: metrics.map((metric) => ({ label: metric.label, value: metric.value })),
+        preferred: 'columns' as const,
+        points: metrics.map((metric) => ({ label: metric.label, value: metric.value, note: metricNotes(metric) })),
       };
     });
+}
+
+const GOOD = '#22a45d';
+const BAD = '#ef4444';
+const WAITING = '#f59e0b';
+const NEW = '#0ea5e9';
+const REST = '#94a3b8';
+
+/** Figures that are the parts of a whole. `whole` names the total; what the parts leave over is `rest`. */
+const SPLITS: { title: string; parts: [code: string, color: string][]; whole?: string; rest?: [string, string] }[] = [
+  { title: 'Sign-in attempts', parts: [['SUCCESSFUL_AUTHENTICATIONS', GOOD], ['FAILED_AUTHENTICATIONS', BAD]] },
+  { title: 'Tenants by activity', parts: [['ACTIVE_TENANTS', GOOD]], whole: 'TOTAL_TENANTS', rest: ['Not active', REST] },
+  { title: 'Sessions by risk', parts: [['RISKY_SESSIONS', BAD]], whole: 'ACTIVE_SESSIONS', rest: ['Not flagged', GOOD] },
+  {
+    title: 'Subscriptions by status',
+    parts: [
+      ['ACTIVE_SUBSCRIPTIONS', GOOD],
+      ['TRIALING_SUBSCRIPTIONS', NEW],
+      ['PAST_DUE_SUBSCRIPTIONS', WAITING],
+      ['SUSPENDED_SUBSCRIPTIONS', BAD],
+    ],
+    whole: 'TOTAL_SUBSCRIPTIONS',
+    rest: ['Other', REST],
+  },
+  {
+    title: 'Deliveries by outcome',
+    parts: [['SUCCESSFUL_DELIVERIES', GOOD], ['FAILED_DELIVERIES', BAD], ['PENDING_DELIVERIES', WAITING]],
+  },
+  { title: 'Registrations by check-in', parts: [['CHECKED_IN', GOOD]], whole: 'REGISTRATIONS', rest: ['Not checked in', REST] },
+];
+
+/** A section's figures as charts, with the codes of the figures the charts show. */
+export function figureCharts(section: DashboardSection): { charts: ChartData[]; shown: Set<string> } {
+  const shown = new Set<string>();
+  const drawable = (code: string) =>
+    section.metrics.find(
+      (m) => m.code === code && !m.missing && m.status !== 'NOT_AVAILABLE' && m.status !== 'UNAVAILABLE'
+    );
+  const charts: ChartData[] = [];
+
+  for (const split of SPLITS) {
+    // The server's own breakdown of the same thing is drawn instead.
+    if (section.breakdowns.some((b) => b.label.toLowerCase() === split.title.toLowerCase())) continue;
+    const parts = split.parts.flatMap(([code, color]) => {
+      const metric = drawable(code);
+      return metric ? [{ metric, color }] : [];
+    });
+    const whole = split.whole ? drawable(split.whole) : undefined;
+    if (parts.length < split.parts.length || (split.whole && !whole)) continue;
+
+    const counted = parts.reduce((sum, { metric }) => sum + metric.value, 0);
+    const rest = whole ? whole.value - counted : 0;
+    if (rest < 0 || counted + rest <= 0) continue;
+
+    const slices = parts.map(({ metric, color }) => ({
+      label: metric.label,
+      value: metric.value,
+      note: metricNotes(metric),
+      color,
+    }));
+    if (rest > 0 && split.rest) slices.push({ label: split.rest[0], value: rest, note: undefined, color: split.rest[1] });
+
+    for (const { metric } of parts) shown.add(metric.code);
+    if (whole) shown.add(whole.code);
+    charts.push({
+      id: `${section.type}-split-${split.title}`,
+      title: split.title,
+      unit: parts[0].metric.unit,
+      source: 'category',
+      preferred: 'donut',
+      colors: slices.map((slice) => slice.color),
+      points: slices.map(({ label, value, note }) => ({ label, value, note })),
+    });
+  }
+
+  const others = comparisonCharts({ ...section, metrics: section.metrics.filter((m) => !shown.has(m.code)) });
+  for (const chart of others) {
+    for (const metric of section.metrics) {
+      if (chart.points.some((point) => point.label === metric.label)) shown.add(metric.code);
+    }
+  }
+  return { charts: [...charts, ...others], shown };
+}
+
+/** Sections the server fills with the same figures are drawn once, under all their names. */
+export function sameFiguresTogether(sections: DashboardSection[]): { section: DashboardSection; titles: string[] }[] {
+  const groups = new Map<string, { section: DashboardSection; titles: string[] }>();
+  for (const section of sections) {
+    const key = section.metrics.length
+      ? JSON.stringify([section.metrics.map((m) => [m.code, m.value]), section.series, section.breakdowns, section.tables])
+      : section.type;
+    const group = groups.get(key);
+    if (!group) {
+      groups.set(key, { section, titles: [section.title] });
+      continue;
+    }
+    const known = new Set(group.section.actions.map((action) => action.type));
+    group.titles.push(section.title);
+    group.section = {
+      ...group.section,
+      actions: [...group.section.actions, ...section.actions.filter((action) => !known.has(action.type))],
+    };
+  }
+  return [...groups.values()];
 }
 
 /** The chart types that make sense for these figures. */
@@ -263,4 +371,11 @@ export function metricCaption(metric: Metric, section: Metric[]): string | undef
 
   const other = find(READ_AGAINST[metric.code]);
   return other ? `${other.label}: ${other.formattedValue}` : undefined;
+}
+
+/** A figure sent as a code, such as FULL_ACCESS, in words. */
+export function readableValue(value: string): string {
+  if (!/^[A-Z]+(_[A-Z]+)+$/.test(value)) return value;
+  const words = value.replaceAll('_', ' ').toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
 }
