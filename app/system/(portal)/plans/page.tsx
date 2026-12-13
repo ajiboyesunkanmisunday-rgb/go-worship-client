@@ -16,6 +16,7 @@ import {
   getSystemTenants,
   type SystemSubscription,
 } from '@/lib/api/system';
+import { readableValue } from '@/lib/api/dashboard-display';
 import { useLoad } from '@/lib/api/use-load';
 import { mostUsedPlan } from '@/lib/plan-view';
 import * as Dialog from '@radix-ui/react-dialog';
@@ -74,7 +75,7 @@ export default function SystemPlansPage() {
   const subscriptions = useLoad(loadSubscriptions);
   const [subSelected, setSubSelected] = useState<SubRow | null>(null);
   const [subDetail, setSubDetail] = useState<SystemSubscription | null>(null);
-  const [subLifecycle, setSubLifecycle] = useState<Record<string, unknown>[] | null>(null);
+  const [subState, setSubState] = useState<Record<string, unknown> | null>(null);
   const [subDetailLoading, setSubDetailLoading] = useState(false);
 
   const planList = plans.data ?? [];
@@ -115,19 +116,15 @@ export default function SystemPlansPage() {
   function openSubDetail(row: SubRow) {
     setSubSelected(row);
     setSubDetail(null);
-    setSubLifecycle(null);
+    setSubState(null);
     setSubDetailLoading(true);
     Promise.all([
       getSystemTenantSubscription(row.tenantId),
       getSystemTenantSubscriptionLifecycle(row.tenantId),
     ])
-      .then(([sub, lc]) => {
+      .then(([sub, state]) => {
         setSubDetail(sub);
-        const lcArr = Array.isArray(lc) ? (lc as Record<string, unknown>[])
-          : Array.isArray((lc as Record<string, unknown>)?.['content'])
-            ? ((lc as Record<string, unknown>)['content'] as Record<string, unknown>[])
-            : lc ? [lc as Record<string, unknown>] : [];
-        setSubLifecycle(lcArr);
+        setSubState(state);
       })
       .catch(() => { toast.error('Could not load subscription detail.'); })
       .finally(() => setSubDetailLoading(false));
@@ -294,6 +291,10 @@ export default function SystemPlansPage() {
                     ['Suspended at', fmtDate(subDetail.suspendedAt)],
                     ['Expired at', fmtDate(subDetail.expiredAt)],
                     ['Cancelled at', fmtDate(subDetail.canceledAt)],
+                    ...(subState?.accessMode ? [['Access', readableValue(String(subState.accessMode))]] : []),
+                    ...(subState?.previousStatus && subState.previousStatus !== subState.currentStatus
+                      ? [['Previous status', statusName(String(subState.previousStatus))]]
+                      : []),
                   ] as [string, React.ReactNode][]).map(([label, value]) => (
                     <div key={label} className="flex flex-col gap-0.5">
                       <span className="text-brand-gray-400">{label}</span>
@@ -302,19 +303,6 @@ export default function SystemPlansPage() {
                   ))}
                 </div>
 
-                {subLifecycle && subLifecycle.length > 0 && (
-                  <div>
-                    <p className="mb-2 text-[12px] font-semibold text-[#111]">Lifecycle events</p>
-                    <div className="max-h-48 overflow-y-auto rounded-[8px] border border-[#f0f0f0]">
-                      {subLifecycle.map((ev, i) => (
-                        <div key={i} className="flex items-center justify-between border-b border-[#f0f0f0] px-3 py-2 last:border-0 text-[12px]">
-                          <span className="font-medium text-[#333]">{String(ev['event'] ?? ev['type'] ?? ev['action'] ?? 'Event')}</span>
-                          <span className="text-brand-gray-400">{fmtDate(String(ev['occurredAt'] ?? ev['createdAt'] ?? ev['timestamp'] ?? ''))}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
               </div>
             ) : (
               <p className="py-6 text-center text-[13px] text-brand-gray-400">No subscription data.</p>
