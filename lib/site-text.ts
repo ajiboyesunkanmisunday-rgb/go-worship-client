@@ -22,7 +22,66 @@ const church = { audience: 'church' } as const;
 const platform = { audience: 'platform' } as const;
 const classic = { audience: 'church', layout: 'classic' } as const;
 
-export const WORDS = {
+type Heading = { name: string; eyebrow: string; title: string; text?: string; audience?: WordAudience };
+
+/** The banners of the public pages a template draws but does not word itself. */
+export const PAGE_HEADINGS = {
+  contact: { name: 'Contact page', eyebrow: 'Say hello', title: 'Contact us' },
+  sermons: {
+    name: 'Sermons page', eyebrow: 'Watch and listen', title: 'Sermons', audience: 'church',
+    text: 'Messages to return to, share and carry into your week.',
+  },
+  events: {
+    name: 'Events page', eyebrow: 'What’s on', title: 'Upcoming events', audience: 'church',
+    text: 'Find a gathering, save the date and plan your visit.',
+  },
+  live: {
+    name: 'Live worship page', eyebrow: 'Wherever you are', title: 'Join us online', audience: 'church',
+    text: 'Join a live service, find the next broadcast or revisit a replay.',
+  },
+  guest: {
+    name: 'Guest page', eyebrow: 'No account needed', title: 'Welcome, guest', audience: 'church',
+    text: 'You can look around without an account.',
+  },
+  plans: { name: 'Plans page', eyebrow: 'For churches', title: 'Subscription plans', audience: 'platform' },
+  support: { name: 'Support page', eyebrow: 'Help centre', title: 'How can we help?' },
+  documentation: { name: 'Documentation page', eyebrow: 'Help', title: 'Documentation' },
+  downloads: { name: 'Downloads page', eyebrow: 'Resources', title: 'Downloads' },
+  terms: { name: 'Terms page', eyebrow: 'Legal', title: 'Terms and Conditions' },
+  privacy: { name: 'Privacy page', eyebrow: 'Legal', title: 'Privacy Notice' },
+} satisfies Record<string, Heading>;
+
+export type PageKey = keyof typeof PAGE_HEADINGS;
+type PageWordKey = `page.${PageKey}.${'eyebrow' | 'title' | 'text'}` | 'page.contact.platformText';
+
+const PAGE_PARTS = [
+  ['eyebrow', 'Small heading', 'eyebrow'],
+  ['title', 'Title', 'heroTitle'],
+  ['text', 'Description', 'heroText'],
+] as const;
+
+const pageWords = Object.fromEntries(
+  Object.entries(PAGE_HEADINGS as Record<PageKey, Heading>).flatMap(([page, heading]) =>
+    PAGE_PARTS.flatMap(([part, label, kind]) => {
+      const standard = heading[part];
+      return standard
+        ? [[`page.${page}.${part}`, { name: `${heading.name} · ${label}`, kind, standard, audience: heading.audience }]]
+        : [];
+    })
+  )
+) as Record<PageWordKey, Word>;
+
+/* The contact page asks a church's visitor and the platform's visitor different things. */
+pageWords['page.contact.text'] = {
+  name: 'Contact page · Description', kind: 'heroText', audience: 'church',
+  standard: 'Ask a question, request prayer or tell us you are coming.',
+};
+pageWords['page.contact.platformText'] = {
+  name: 'Contact page · Description', kind: 'heroText', audience: 'platform',
+  standard: 'Ask us a question and we will get back to you.',
+};
+
+const PART_WORDS = {
   'header.signInLabel': { name: 'Header · Sign-in button', kind: 'label', standard: 'Sign in' },
   'header.joinLabel': { name: 'Header · Join button', kind: 'label', standard: 'Join us', ...church },
   'header.createLabel': { name: 'Header · Create account button', kind: 'label', standard: 'Create account', ...platform },
@@ -91,7 +150,9 @@ export const WORDS = {
   'footer.rights': { name: 'Footer · Rights notice', kind: 'text', standard: 'All rights reserved.' },
 } satisfies Record<string, Word>;
 
-export type WordKey = keyof typeof WORDS;
+export const WORDS: Record<WordKey, Word> = { ...PART_WORDS, ...pageWords };
+
+export type WordKey = keyof typeof PART_WORDS | PageWordKey;
 
 const fill = (text: string, name: string) => text.replace(/\{\{(tenantName|brandName)\}\}/g, name);
 
@@ -116,11 +177,30 @@ function has(content: unknown, path: string[]): boolean {
   return typeof value === 'string';
 }
 
+/** The banner of one of those pages, in the template's words where it saved them. */
+export function pageHeading(page: PageKey, saved: Record<string, string> | undefined, platform: boolean) {
+  const say = siteWords(saved, '');
+  const text: WordKey = page === 'contact' && platform ? 'page.contact.platformText' : `page.${page}.text`;
+  return {
+    eyebrow: say(`page.${page}.eyebrow`),
+    title: say(`page.${page}.title`),
+    description: WORDS[text] ? say(text) : undefined,
+  };
+}
+
+/** The pages above that an audience's website has. */
+export function headingPages(audience: WordAudience): PageKey[] {
+  return (Object.keys(PAGE_HEADINGS) as PageKey[]).filter((page) => {
+    const only = (PAGE_HEADINGS[page] as Heading).audience;
+    return !only || only === audience;
+  });
+}
+
 export type WordEntry = { key: string; name: string; kind: WordKind; standard: string };
 
 /** The words this template's pages can show, for its editor. */
 export function wordEntries(content: unknown, audience: WordAudience, layout: string): WordEntry[] {
-  return Object.entries(WORDS as Record<string, Word>)
+  return Object.entries(WORDS)
     .filter(
       ([, word]) =>
         (!word.audience || word.audience === audience) &&

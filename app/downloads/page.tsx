@@ -9,7 +9,7 @@ export const metadata = {
 
 export default function DownloadsPage() {
   return (
-    <PublicPageShell heading={{ eyebrow: 'Resources', title: 'Downloads' }}>
+    <PublicPageShell page="downloads">
       <div className="mx-auto max-w-3xl">
         <PublishedPage
           slug="downloads"

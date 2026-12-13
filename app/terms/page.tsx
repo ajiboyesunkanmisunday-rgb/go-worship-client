@@ -7,7 +7,7 @@ export const metadata = {
 
 export default function TermsPage() {
   return (
-    <PublicPageShell heading={{ eyebrow: 'Legal', title: 'Terms and Conditions' }}>
+    <PublicPageShell page="terms">
       <div className="mx-auto max-w-3xl">
         <PublishedPage
           slug="terms"

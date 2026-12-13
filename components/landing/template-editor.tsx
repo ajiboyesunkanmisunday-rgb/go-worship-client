@@ -31,7 +31,7 @@ import { PreviewControls, PreviewFrame, SCREENS, type Screen } from './preview-f
 import { TemplateColourPanel } from './template-colour-panel';
 import { TemplateFitCheck } from './template-fit-check';
 import { TemplatePicturePanel } from './template-picture-panel';
-import { getPublicSite, previewContext, templatePageList, TemplateSitePreview } from './template-site-preview';
+import { editablePageList, getPublicSite, previewContext, TemplateSitePreview } from './template-site-preview';
 
 type Content = Record<string, unknown>;
 
@@ -222,7 +222,7 @@ export function TemplateEditor({
               // On a phone the close button stays beside the title and these take the next row.
               <div className="order-last w-full sm:order-none sm:w-auto">
                 <PreviewControls
-                  pages={templatePageList(content)}
+                  pages={editablePageList(content, audience)}
                   page={page}
                   onPage={showPage}
                   screen={screen}
@@ -383,7 +383,7 @@ export function TemplateEditor({
 
           {checking && content && (
             <TemplateFitCheck
-              pages={['', ...templatePageList(content).map((p) => p.slug)]}
+              pages={['', ...editablePageList(content, audience).map((p) => p.slug)]}
               render={(slug) => (
                 <TemplateSitePreview
                   context={previewContext(site.data, markText(content, undefined, words), audience)}

@@ -8,7 +8,7 @@ export const metadata = {
 
 export default function DocumentationPage() {
   return (
-    <PublicPageShell heading={{ eyebrow: 'Help', title: 'Documentation' }}>
+    <PublicPageShell page="documentation">
       <div className="mx-auto max-w-3xl">
         <PublishedPage
           slug="docs"

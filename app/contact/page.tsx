@@ -26,14 +26,7 @@ export default async function ContactPage() {
   return (
     <PublicPageFrame
       context={context}
-      heading={{
-        eyebrow: 'Say hello',
-        title: 'Contact us',
-        description:
-          context?.contextType === 'TENANT'
-            ? 'Ask a question, request prayer or tell us you are coming.'
-            : 'Ask us a question and we will get back to you.',
-      }}
+      page="contact"
     >
         {context?.contextType === 'TENANT' && (
           <div className="mb-10 flex flex-wrap gap-3 text-[13px] font-semibold">

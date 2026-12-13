@@ -21,7 +21,7 @@ export default async function GuestPage() {
   if (context?.contextType !== 'TENANT') redirect('/auth/login');
 
   return (
-    <PublicPageShell heading={{ eyebrow: 'No account needed', title: 'Welcome, guest', description: 'You can look around without an account.' }}>
+    <PublicPageShell page="guest">
       <ul className="grid gap-4 sm:grid-cols-2">
         {PLACES.map((place) => (
           <li key={place.href}>

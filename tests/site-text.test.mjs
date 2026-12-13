@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { savedWords, siteWords, wordEntries } from '../lib/site-text.ts';
+import { headingPages, pageHeading, savedWords, siteWords, wordEntries } from '../lib/site-text.ts';
 import { textFields, textProblems, textLength, tidyWords, setText, markText, markedFields } from '../lib/template-text.ts';
 
 const hero = { views: { tenantLanding: { hero: { title: 'Welcome home' } } } };
@@ -71,4 +71,18 @@ test('too long a text is refused when it was changed, or when the template decla
   assert.equal(textProblems(content, textFields(content), () => true).length, 1);
   const declared = { ...content, metadata: { visualTextPolicyVersion: 1 } };
   assert.equal(textProblems(declared, textFields(declared), () => false).length, 1);
+});
+
+test('a page banner shows the saved words, and the contact page asks each audience its own question', () => {
+  assert.deepEqual(pageHeading('sermons', { 'page.sermons.title': 'Messages' }, false), {
+    eyebrow: 'Watch and listen',
+    title: 'Messages',
+    description: 'Messages to return to, share and carry into your week.',
+  });
+  assert.equal(pageHeading('terms', undefined, false).description, undefined);
+  assert.match(pageHeading('contact', undefined, false).description, /prayer/);
+  assert.match(pageHeading('contact', undefined, true).description, /get back to you/);
+  assert.ok(headingPages('church').includes('sermons') && !headingPages('platform').includes('sermons'));
+  assert.ok(keys(hero, 'platform', 'studio').includes('page.plans.title'));
+  assert.ok(!keys(hero, 'church', 'horizon').includes('page.contact.platformText'));
 });

@@ -5,7 +5,7 @@ export const metadata = { title: 'Sermons' };
 
 export default function PublicSermonsPage() {
   return (
-    <PublicPageShell heading={{ eyebrow: 'Watch and listen', title: 'Sermons', description: 'Messages to return to, share and carry into your week.' }} invite>
+    <PublicPageShell page="sermons" invite>
       <SermonLibrary audience="public" />
     </PublicPageShell>
   );

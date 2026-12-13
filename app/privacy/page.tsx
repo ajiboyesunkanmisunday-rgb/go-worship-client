@@ -7,7 +7,7 @@ export const metadata = {
 
 export default function PrivacyPage() {
   return (
-    <PublicPageShell heading={{ eyebrow: 'Legal', title: 'Privacy Notice' }}>
+    <PublicPageShell page="privacy">
       <div className="mx-auto max-w-3xl">
         <PublishedPage
           slug="privacy"

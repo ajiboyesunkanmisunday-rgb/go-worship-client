@@ -8,7 +8,7 @@ export const metadata = {
 
 export default function SupportPage() {
   return (
-    <PublicPageShell heading={{ eyebrow: 'Help centre', title: 'How can we help?' }}>
+    <PublicPageShell page="support">
       <div className="mx-auto max-w-3xl">
         <PublishedPage
           slug="support"
