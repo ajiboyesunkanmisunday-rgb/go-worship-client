@@ -110,6 +110,7 @@ export function SiteFooter({ context }: { context: SiteContext | null }) {
               {logo ? (
                 <Image
                   src={logo}
+                  unoptimized
                   alt=""
                   width={44}
                   height={44}

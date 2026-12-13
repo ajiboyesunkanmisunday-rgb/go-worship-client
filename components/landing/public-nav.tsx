@@ -49,6 +49,7 @@ export function PublicNav({
           {logoUrl ? (
             <Image
               src={logoUrl}
+              unoptimized
               alt={platformName}
               width={36}
               height={36}

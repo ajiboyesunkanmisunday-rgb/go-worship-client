@@ -85,6 +85,7 @@ export function SystemLandingPage({ context }: { context: SiteContext }) {
             {logoUrl ? (
               <Image
                 src={logoUrl}
+                unoptimized
                 alt={platformName}
                 width={36}
                 height={36}
@@ -153,6 +154,7 @@ export function SystemLandingPage({ context }: { context: SiteContext }) {
             logoUrl && (
               <Image
                 src={logoUrl}
+                unoptimized
                 alt=""
                 width={64}
                 height={64}
@@ -187,6 +189,7 @@ export function SystemLandingPage({ context }: { context: SiteContext }) {
               <div className="absolute inset-0 rounded-2xl bg-white/20 blur-xl" />
               <Image
                 src={logoUrl}
+                unoptimized
                 alt={platformName}
                 width={80}
                 height={80}

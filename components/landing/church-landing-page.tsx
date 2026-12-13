@@ -117,6 +117,7 @@ export function ChurchLandingPage({ context }: { context: SiteContext }) {
             {logoUrl ? (
               <Image
                 src={logoUrl}
+                unoptimized
                 alt={orgName}
                 width={40}
                 height={40}
@@ -216,6 +217,7 @@ export function ChurchLandingPage({ context }: { context: SiteContext }) {
                 <div className="absolute inset-0 rounded-full bg-white/20 blur-xl" />
                 <Image
                   src={logoUrl}
+                  unoptimized
                   alt={orgName}
                   width={96}
                   height={96}
