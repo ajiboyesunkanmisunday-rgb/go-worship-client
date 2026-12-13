@@ -121,11 +121,16 @@ const list = <T>(value: unknown): T[] => (Array.isArray(value) ? (value as T[]) 
 const optionalNum = (value: unknown): number | undefined =>
   value === null || value === undefined || value === '' || !Number.isFinite(Number(value)) ? undefined : Number(value);
 
-/** The giving amounts over time, or an empty list when the dashboard has no such series. */
-export function givingTrend(sections: DashboardSection[]): { month: string; value: number }[] {
-  const series = sections
+/** The dashboard's series of giving amounts over time, when it has one. */
+export function givingSeries(sections: DashboardSection[]) {
+  return sections
     .flatMap((section) => section.series)
     .find((s) => /GIVING|DONATION/i.test(s.code) && !/COUNT/i.test(s.code) && s.points.length > 0);
+}
+
+/** The giving amounts over time, or an empty list when the dashboard has no such series. */
+export function givingTrend(sections: DashboardSection[]): { month: string; value: number }[] {
+  const series = givingSeries(sections);
   return (series?.points ?? []).map((pt) => {
     const label = pt.label ?? '';
     return {

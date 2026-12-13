@@ -5,8 +5,6 @@ import { SmartTable, type SmartRow } from '@/components/shared/smart-table';
 import { ReceiptButton } from '@/components/ministry/receipt-button';
 import type { BillingPayment } from '@/lib/api/tenant';
 import { Area, AreaChart, ResponsiveContainer } from 'recharts';
-import { MetricChartView } from '@/components/shared/metric-chart';
-import type { MetricChart } from '@/lib/api/metric-chart';
 
 export function StatCard({
   title,
@@ -14,19 +12,16 @@ export function StatCard({
   variant,
   subtitle,
   trend,
-  chart,
 }: {
   title: string;
   value: string;
   variant: 'blue' | 'green' | 'white';
   subtitle?: string;
   trend?: number[];
-  chart?: MetricChart | null;
 }) {
   const blue = variant === 'blue';
-  const sparkData = (!chart && trend && trend.length > 1) ? trend.map((v) => ({ v })) : null;
+  const sparkData = (trend && trend.length > 1) ? trend.map((v) => ({ v })) : null;
   const sparkColor = blue ? 'rgba(255,255,255,0.8)' : 'var(--brand-blue)';
-  const sparkFill = blue ? 'rgba(255,255,255,0.15)' : 'rgba(36,63,132,0.1)';
 
   return (
     <div
@@ -84,7 +79,6 @@ export function StatCard({
         >
           {value}
         </p>
-        {chart && <MetricChartView chart={chart} onBlue={blue} />}
       </div>
       {subtitle && (
         <p
@@ -182,9 +176,14 @@ export function toTransaction(payment: BillingPayment): Transaction {
 export function TransactionsTable({
   rows = [],
   onViewDetail,
+  compact = false,
+  className,
 }: {
   rows?: Transaction[];
   onViewDetail?: (paymentId: string) => void;
+  /** The dashboard's panel: a Newest/Oldest switch in place of search and export. */
+  compact?: boolean;
+  className?: string;
 }) {
   const smartRows: SmartRow[] = rows.map((t, i) => ({
     group: t.status,
@@ -239,6 +238,12 @@ export function TransactionsTable({
   return (
     <SmartTable
       title="Transactions"
+      sortToggle={compact}
+      showSearch={!compact}
+      showExport={!compact}
+      pageSize={compact ? 6 : undefined}
+      className={className}
+      tableClassName={compact ? 'min-w-[620px]' : undefined}
       headers={['Name', 'Status', 'Date', 'Amount', 'Method', 'Type', 'Action']}
       rows={smartRows}
     />

@@ -6,6 +6,8 @@ import {
   chartViews,
   comparisonCharts,
   defaultView,
+  headlineMetrics,
+  metricCaption,
   metricNotes,
   seriesCharts,
 } from '../lib/api/dashboard-display.ts';
@@ -94,4 +96,35 @@ test('names the access level from the dashboard context', () => {
   assert.equal(accessLabel({ readOnly: false, accessMode: 'FULL_ACCESS' }), 'Full access');
   assert.equal(accessLabel({ readOnly: false, accessMode: 'MINIMAL_ACCESS' }), 'Limited access');
   assert.equal(accessLabel({}), undefined);
+});
+
+const count = (code, label, value, extra = {}) => ({ code, label, value, formattedValue: String(value), ...extra });
+const platform = [
+  count('TOTAL_TENANTS', 'Total tenants', 6),
+  count('ACTIVE_TENANTS', 'Active tenants', 5),
+  count('NEW_USERS', 'New users', 2),
+  count('ACTIVE_USERS', 'Active users', 9),
+  count('TOTAL_CAMPUSES', 'Total campuses', 2),
+];
+const captionFor = (code) => metricCaption(platform.find((m) => m.code === code), platform);
+
+test('captions a figure with the whole, the active part or the related figure', () => {
+  assert.equal(captionFor('ACTIVE_TENANTS'), 'of 6 tenants');
+  assert.equal(captionFor('TOTAL_TENANTS'), '5 active');
+  assert.equal(captionFor('ACTIVE_USERS'), 'New users: 2');
+});
+
+test('sets a figure against nothing unrelated', () => {
+  assert.equal(captionFor('TOTAL_CAMPUSES'), undefined);
+});
+
+test('prefers what the server says about a figure', () => {
+  const growing = count('ACTIVE_TENANTS', 'Active tenants', 5, { percentageChange: 40 });
+  assert.equal(metricCaption(growing, [platform[0], growing]), 'Up 40%');
+});
+
+test('heads a dashboard with the preferred figures, then the others as sent', () => {
+  const sections = [{ type: 'A', metrics: platform.slice(0, 3) }, { type: 'B', metrics: platform.slice(2) }];
+  const codes = headlineMetrics(sections, ['ACTIVE_USERS', 'NOT_SENT', 'ACTIVE_TENANTS']).map((h) => h.metric.code);
+  assert.deepEqual(codes, ['ACTIVE_USERS', 'ACTIVE_TENANTS', 'TOTAL_TENANTS', 'NEW_USERS']);
 });

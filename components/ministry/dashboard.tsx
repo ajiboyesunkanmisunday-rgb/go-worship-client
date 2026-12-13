@@ -1,33 +1,32 @@
 'use client';
 
-import { DashboardAlerts, SectionExtras } from '@/components/shared/dashboard-extras';
-import { useCallback, useEffect, useState } from 'react';
-import { SectionCharts } from '@/components/shared/dashboard-charts';
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import { Folder, FolderPlus, MessageSquarePlus } from 'lucide-react';
+import { TransactionsTable, toTransaction } from '@/components/ministry/shared';
+import { formatDate, publicationStatus } from '@/components/sermon-admin/content';
+import { DashboardAlerts } from '@/components/shared/dashboard-extras';
+import {
+  ActivityPanel,
+  CardSkeletons,
+  DashboardHeader,
+  HeadlineCard,
+  MoreFigures,
+  TrendPanel,
+  ViewSelect,
+  metricValue,
+  useDashboardView,
+  type ActivityItem,
+  type Tone,
+} from '@/components/shared/dashboard-layout';
+import { LoadError } from '@/components/shared/load-error';
 import { RefreshButton } from '@/components/shared/refresh-button';
-import { metricNotes } from '@/lib/api/dashboard-display';
-import { metricChart } from '@/lib/api/metric-chart';
-import { getUnifiedDashboard, type DashboardAlert, type DashboardSection } from '@/lib/api/dashboard';
-import { getTenantBranding } from '@/lib/api/tenant';
 import { getProfile } from '@/lib/api/auth';
-import { StatCard } from '@/components/ministry/shared';
+import { getUnifiedDashboard, givingSeries, givingTrend } from '@/lib/api/dashboard';
+import { headlineMetrics, metricCaption } from '@/lib/api/dashboard-display';
+import { getTenantBillingPayments, getTenantBranding, getTenantSermons } from '@/lib/api/tenant';
+import { useLoad } from '@/lib/api/use-load';
 
-/* Family codes → human-readable tab labels */
-const FAMILY_LABELS: Record<string, string> = {
-  ENGAGEMENT:            'Engagement',
-  FINANCE:               'Finance',
-  COMMUNICATIONS:        'Communications',
-  PLATFORM:              'Platform',
-  TENANT_OPERATIONS:     'Tenant Operations',
-  CONTENT:               'Content',
-  SECURITY:              'Security',
-  GUEST_SELF_SERVICE:    'Guest Self Service',
-  CUSTOMER_SELF_SERVICE: 'Customer Self Service',
-  CAMPUS_OPERATIONS:     'Campus Operations',
-};
-
-const DEFAULT_FAMILIES = Object.keys(FAMILY_LABELS);
-
-/* Section subtitles matched to DO */
 const SECTION_SUBTITLES: Record<string, string> = {
   OVERVIEW:            'Authorized tenant and campus operational summary.',
   USERS:               'Authorized tenant and campus operational summary.',
@@ -47,190 +46,192 @@ const SECTION_SUBTITLES: Record<string, string> = {
   ENGAGEMENT_OVERVIEW: 'Member engagement summary.',
 };
 
-function fmt(n: number | string): string {
-  if (typeof n === 'string' && n) return n;
-  if (!n) return '0';
-  return Number(n).toLocaleString();
-}
+const HEADLINE = [
+  'RECEIVED_DONATIONS',
+  'TOTAL_GIVING',
+  'DONATION_TOTAL',
+  'ACTIVE_USERS',
+  'UPCOMING_EVENTS',
+  'PUBLISHED_SERMONS',
+];
+const TONES: Tone[] = ['brand', 'mint', 'teal', 'ice'];
+
+const SHORTCUTS = [
+  { href: '/ministry/media/uploads', title: 'Uploaded Media', subtitle: 'Open the media library', icon: Folder, color: 'text-[#ff8d28]' },
+  { href: '/ministry/media/new', title: 'Add new Sermon', subtitle: 'Click here to add sermons', icon: FolderPlus, color: 'text-[#22a45d]' },
+  { href: '/ministry/media/series/new', title: 'Create new series', subtitle: 'Click here to create a series', icon: FolderPlus, color: 'text-[#22a45d]' },
+  { href: '/ministry/communication/new', title: 'New Message', subtitle: 'Click here to send messages', icon: MessageSquarePlus, color: 'text-[#22a45d]' },
+];
+
+const loadGiving = () =>
+  getUnifiedDashboard('LAST_30_DAYS', 'USD', 'FINANCE').then((dashboard) => ({
+    series: givingSeries(dashboard.rawSections),
+    points: givingTrend(dashboard.rawSections).map((point) => ({ label: point.month, value: point.value })),
+  }));
+
+const loadActivity = () =>
+  getTenantSermons().then((sermons) =>
+    sermons.map((sermon, i): ActivityItem => {
+      const status = publicationStatus(sermon);
+      return {
+        key: sermon.id ?? sermon.sermonId ?? String(i),
+        title: sermon.title ?? 'Untitled sermon',
+        detail: sermon.speakerName,
+        at: Date.parse(sermon.sermonDate ?? '') || 0,
+        when: formatDate(sermon.sermonDate),
+        status: { label: status, className: status === 'Published' ? 'text-[#34a853]' : 'text-[#eb0000]' },
+      };
+    })
+  );
+
+const paidAt = (payment: { paidAt?: string; requestedAt?: string }) =>
+  Date.parse(payment.paidAt ?? payment.requestedAt ?? '') || 0;
+
+const loadTransactions = () =>
+  getTenantBillingPayments(0, 50).then((page) =>
+    [...(page?.content ?? [])].sort((a, b) => paidAt(b) - paidAt(a)).map(toTransaction)
+  );
 
 function formatDateRange() {
   const end = new Date();
   const start = new Date(end);
   start.setDate(start.getDate() - 30);
-  const opts: Intl.DateTimeFormatOptions = { month: '2-digit', day: '2-digit', year: 'numeric' };
+  const opts: Intl.DateTimeFormatOptions = { month: 'short', day: '2-digit' };
   return `${start.toLocaleDateString('en-US', opts)} – ${end.toLocaleDateString('en-US', opts)}`;
 }
 
-function SectionBlock({ section, lines }: { section: DashboardSection; lines: boolean }) {
-  const subtitle = SECTION_SUBTITLES[section.type] ?? '';
-  const hasMetrics = section.metrics.length > 0;
-  const history = section.series.flatMap((s) => s.points.map((pt) => pt.value));
-  const hasChart = history.length > 0;
-
-  const hasExtras = section.breakdowns.length > 0 || section.tables.length > 0 || section.actions.length > 0;
-
-  if (!hasMetrics && !hasChart && !hasExtras) return null;
-
-  return (
-    <div className="flex flex-col gap-4">
-      <div>
-        <p className="text-[16px] font-bold">{section.title}</p>
-        {subtitle && <p className="mt-0.5 text-[13px] text-brand-gray-500">{subtitle}</p>}
-      </div>
-      {hasMetrics && (
-        <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-          {section.metrics.map((m, i) => (
-            <StatCard
-              key={m.code}
-              title={m.label}
-              value={m.formattedValue || fmt(m.value)}
-              variant={i === 0 ? 'blue' : 'white'}
-              subtitle={metricNotes(m)}
-              chart={metricChart(m, section.metrics, history)}
-            />
-          ))}
-        </div>
-      )}
-      <SectionCharts section={section} lines={lines} />
-      <SectionExtras section={{ ...section, breakdowns: [] }} portal="ministry" />
-    </div>
-  );
-}
-
 export function MinistryDashboard() {
-  const [rawSections, setRawSections] = useState<DashboardSection[]>([]);
-  const [alerts, setAlerts] = useState<DashboardAlert[]>([]);
-  const [userName, setUserName] = useState('');
+  const view = useDashboardView('TENANT_OPERATIONS', 'tenant');
   const [orgName, setOrgName] = useState('');
-  const [dashFamily, setDashFamily] = useState('TENANT_OPERATIONS');
-  const [families, setFamilies] = useState<string[]>(DEFAULT_FAMILIES);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [lines, setLines] = useState(false);
-  const [access, setAccess] = useState<string>();
-  const dateRange = formatDateRange();
-
-  const loadFamily = useCallback(async (family: string) => {
-    setLoading(true);
-    setError(null);
-    try {
-      const u = await getUnifiedDashboard('LAST_30_DAYS', 'USD', family.toUpperCase().replace(/ /g, '_'));
-      if (!u) throw new Error('Dashboard unavailable');
-      if (u.adminDisplayName && !userName) setUserName(u.adminDisplayName);
-      if (u.availableFamilies.length > 0) setFamilies(u.availableFamilies);
-      setRawSections(u.rawSections);
-      setAlerts(u.alerts);
-      setAccess(u.access);
-    } catch {
-      setError('Dashboard data could not be loaded. Please try again.');
-      setRawSections([]);
-      setAccess(undefined);
-    } finally {
-      setLoading(false);
-    }
-  }, [userName]);
+  const profile = useLoad(getProfile);
+  const giving = useLoad(loadGiving);
+  const activity = useLoad(loadActivity);
+  const transactions = useLoad(loadTransactions);
+  const userName = [profile.data?.firstName, profile.data?.lastName].filter(Boolean).join(' ');
 
   useEffect(() => {
-    getProfile().then((p) => {
-      const name = [p.firstName, p.lastName].filter(Boolean).join(' ');
-      if (name) setUserName(name);
-    }).catch(() => {});
-
     getTenantBranding().then((b) => {
       if (b.organizationName) setOrgName(b.organizationName);
     }).catch(() => {});
+  }, []);
 
-    loadFamily('TENANT_OPERATIONS');
-  }, [loadFamily]);
-
-  const handleFamilyChange = (familyCode: string) => {
-    setDashFamily(familyCode);
-    loadFamily(familyCode);
+  const refresh = () => {
+    view.reload();
+    giving.reload();
+    activity.reload();
+    transactions.reload();
   };
+
+  const headline = headlineMetrics(view.sections, HEADLINE);
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-[26px] font-bold lg:text-[32px]">
-            {orgName || 'Go Worship'}
-          </h1>
-          {userName && (
-            <p className="mt-1 text-[14px] text-brand-gray-500">Hello, {userName}</p>
-          )}
-          {access && <p className="mt-0.5 text-[13px] text-brand-gray-500">{access}</p>}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Dashboard view dropdown */}
-          <div className="flex flex-col gap-0.5">
-            <label className="text-[11px] font-medium uppercase tracking-wide text-brand-gray-400">
-              Dashboard view
-            </label>
-            <select
-              value={dashFamily}
-              onChange={(e) => handleFamilyChange(e.target.value)}
-              className="h-[36px] rounded-[8px] border border-[#e2e8f0] bg-white px-3 text-[13px] font-medium text-[#1a1a1a] focus:outline-none focus:ring-2 focus:ring-brand-blue/30"
-            >
-              {families.map((f) => (
-                <option key={f} value={f}>{FAMILY_LABELS[f] ?? f}</option>
-              ))}
-            </select>
-          </div>
-
-          {/* Date range */}
-          <div className="hidden flex-col gap-0.5 sm:flex">
-            <label className="text-[11px] font-medium uppercase tracking-wide text-brand-gray-400">
-              Period
-            </label>
-            <span className="flex h-[36px] items-center rounded-[8px] border border-[#e2e8f0] bg-white px-3 text-[13px] text-brand-gray-500">
-              {dateRange}
-            </span>
-          </div>
-
-          <RefreshButton onClick={() => void loadFamily(dashFamily)} busy={loading} className="mt-auto" />
-        </div>
-      </div>
-
-      {/* Performance overview header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="text-[15px] font-semibold">Performance overview</p>
-          <p className="text-[13px] text-brand-gray-500">
-            Explore the measurements in your current view. Chart styles adapt to the data.
-          </p>
-        </div>
+      <DashboardHeader
+        title={<>Welcome back{userName ? `, ${userName}` : ''}! <span aria-hidden="true">👋</span></>}
+        subtitle={`Welcome to the ${orgName || 'church'} dashboard${view.access ? ` · ${view.access}` : ''}`}
+      >
+        <ViewSelect families={view.families} value={view.family} onChange={view.choose} />
+        <span className="hidden text-[13px] text-brand-gray-500 sm:inline">{formatDateRange()}</span>
         <button
           type="button"
+          aria-pressed={lines}
           onClick={() => setLines((on) => !on)}
-          className="flex h-[34px] items-center gap-1.5 rounded-[8px] border border-[#e2e8f0] px-3 text-[13px] font-medium text-brand-gray-500 hover:text-brand-blue"
+          className="h-9 rounded-[6px] border border-[#cdcdcd] bg-white px-3 text-[13px] hover:text-brand-blue"
         >
           Restyle charts
         </button>
+        <RefreshButton
+          onClick={refresh}
+          busy={view.loading || giving.loading || activity.loading || transactions.loading}
+        />
+      </DashboardHeader>
+
+      <DashboardAlerts alerts={view.alerts} portal="ministry" />
+
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)_168px]">
+        {view.loading ? (
+          <CardSkeletons className="grid grid-cols-2 gap-3 sm:gap-4" />
+        ) : view.failed ? (
+          <LoadError message="Dashboard data could not be loaded." onRetry={view.reload} />
+        ) : headline.length > 0 ? (
+          <div className="grid grid-cols-2 content-start gap-3 sm:gap-4">
+            {headline.map(({ metric, section }, i) => {
+              const { value, unavailable } = metricValue(metric);
+              return (
+                <HeadlineCard
+                  key={metric.code}
+                  label={metric.label}
+                  value={value}
+                  caption={unavailable ? undefined : metricCaption(metric, section.metrics)}
+                  tone={TONES[i]}
+                  valueClassName="text-brand-blue"
+                />
+              );
+            })}
+          </div>
+        ) : (
+          <p className="rounded-[14px] bg-white px-5 py-8 text-center text-[13px] text-brand-gray-500">
+            No data available for this category.
+          </p>
+        )}
+
+        <TrendPanel
+          chart={{
+            id: 'finance-overview',
+            title: 'Finance overview',
+            unit: giving.data?.series?.unit,
+            currency: giving.data?.series?.currency,
+            source: 'time',
+            preferred: 'area',
+            points: giving.data?.points ?? [],
+          }}
+          loading={giving.loading}
+          failed={giving.failed}
+          onRetry={giving.reload}
+          lines={lines}
+          empty="There is no giving to chart for the last 30 days."
+        />
+
+        <nav aria-label="Shortcuts" className="grid grid-cols-2 content-start gap-2 rounded-[10px] bg-[#f8fbff] p-2 sm:grid-cols-4 xl:grid-cols-1">
+          {SHORTCUTS.map(({ href, title, subtitle, icon: Icon, color }) => (
+            <Link key={href} href={href} className="flex flex-col gap-1 rounded-[6px] bg-white p-3 no-underline hover:opacity-80">
+              <Icon aria-hidden="true" className={`size-6 ${color}`} />
+              <span className="font-poppins text-[12px] font-medium text-brand-blue">{title}</span>
+              <span className="font-poppins text-[10px] text-[#333]">{subtitle}</span>
+            </Link>
+          ))}
+        </nav>
       </div>
 
-      <DashboardAlerts alerts={alerts} portal="ministry" />
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+        <ActivityPanel
+          items={activity.data ?? []}
+          loading={activity.loading}
+          failed={activity.failed}
+          onRetry={activity.reload}
+          href="/ministry/media"
+        />
+        <div className="min-w-0">
+          {transactions.failed ? (
+            <LoadError message="Transactions could not be loaded." onRetry={transactions.reload} />
+          ) : !transactions.data ? (
+            <p role="status" className="text-[13px] text-brand-gray-500">Loading transactions…</p>
+          ) : (
+            <TransactionsTable rows={transactions.data} compact className="h-full bg-[#f8fbff]" />
+          )}
+        </div>
+      </div>
 
-      {loading ? (
-        <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-          {[...Array(4)].map((_, i) => (
-            <div key={i} className="h-[90px] animate-pulse rounded-[14px] bg-white" />
-          ))}
-        </div>
-      ) : error ? (
-        <div className="rounded-[14px] border border-red-100 bg-red-50 px-5 py-4 text-[13px] text-red-600">
-          {error}
-        </div>
-      ) : rawSections.length > 0 ? (
-        <div className="flex flex-col gap-6">
-          {rawSections.map((section) => (
-            <SectionBlock key={section.type} section={section} lines={lines} />
-          ))}
-        </div>
-      ) : (
-        <div className="rounded-[14px] bg-white px-5 py-8 text-center text-[13px] text-brand-gray-500">
-          No data available for this category.
-        </div>
+      {!view.loading && !view.failed && (
+        <MoreFigures
+          sections={view.sections}
+          headline={headline.map(({ metric }) => metric.code)}
+          subtitles={SECTION_SUBTITLES}
+          portal="ministry"
+          lines={lines}
+          omitSeries={giving.data?.series?.code}
+        />
       )}
     </div>
   );

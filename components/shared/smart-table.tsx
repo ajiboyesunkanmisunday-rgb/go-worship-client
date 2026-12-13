@@ -6,6 +6,7 @@ import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTopbarQuery } from './topbar-search';
 import { pageSummary, sortRows } from '@/lib/table-view';
+import { SortToggle } from './sort-toggle';
 
 export type SmartRow = {
   /** Rendered cells. */
@@ -66,6 +67,7 @@ export function SmartTable({
   sortOptions,
   headerRowClassName,
   className,
+  tableClassName = 'min-w-[760px]',
   emptyNode,
 }: {
   title?: string;
@@ -96,6 +98,8 @@ export function SmartTable({
   sortOptions?: string[];
   headerRowClassName?: string;
   className?: string;
+  /** The width below which the table scrolls sideways. */
+  tableClassName?: string;
 }) {
   const router = useRouter();
   const [query, setQuery] = useState('');
@@ -136,34 +140,13 @@ export function SmartTable({
 
         <div className="flex flex-wrap items-center gap-3">
           {sortToggle && (
-            <div className="flex items-center gap-1 rounded-full bg-[#f2f2f2] p-1 text-[11px]">
-              <button
-                type="button"
-                onClick={() => {
-                  setNewest(true);
-                  setPage(0);
-                }}
-                className={cn(
-                  'rounded-full px-3 py-1',
-                  newest ? 'bg-black text-white' : 'text-brand-gray-500'
-                )}
-              >
-                Newest
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setNewest(false);
-                  setPage(0);
-                }}
-                className={cn(
-                  'rounded-full px-3 py-1',
-                  !newest ? 'bg-black text-white' : 'text-brand-gray-500'
-                )}
-              >
-                Oldest
-              </button>
-            </div>
+            <SortToggle
+              newest={newest}
+              onChange={(next) => {
+                setNewest(next);
+                setPage(0);
+              }}
+            />
           )}
 
           {sortOptions && sortable && (
@@ -250,7 +233,7 @@ export function SmartTable({
       </div>
 
       <div className="mt-4 overflow-x-auto">
-        <table data-filters-own-rows className="w-full min-w-[760px] border-collapse">
+        <table data-filters-own-rows className={cn('w-full border-collapse', tableClassName)}>
           <thead>
             <tr
               className={cn(

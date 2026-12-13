@@ -203,3 +203,64 @@ export function accessLabel(context: { readOnly?: unknown; accessMode?: unknown 
   if (context.readOnly === false || /^FULL/.test(mode)) return 'Full access';
   return undefined;
 }
+
+type Metric = DashboardSection['metrics'][number];
+
+/** The figures that head a dashboard: those preferred, in that order, then the rest as sent. */
+export function headlineMetrics(sections: DashboardSection[], preferred: string[], count = 4) {
+  const rank = (code: string) => (preferred.includes(code) ? preferred.indexOf(code) : preferred.length);
+  const seen = new Set<string>();
+  return sections
+    .flatMap((section) => section.metrics.map((metric) => ({ metric, section })))
+    .filter(({ metric }) => !seen.has(metric.code) && seen.add(metric.code))
+    .sort((a, b) => rank(a.metric.code) - rank(b.metric.code))
+    .slice(0, count);
+}
+
+/** Metrics that count some of another metric: the code of the whole and what it counts. */
+const PART_OF: Record<string, [whole: string, noun: string]> = {
+  ACTIVE_TENANTS: ['TOTAL_TENANTS', 'tenants'],
+  NEW_TENANTS: ['TOTAL_TENANTS', 'tenants'],
+  ACTIVE_SUBSCRIPTIONS: ['TOTAL_SUBSCRIPTIONS', 'subscriptions'],
+  TRIALING_SUBSCRIPTIONS: ['TOTAL_SUBSCRIPTIONS', 'subscriptions'],
+  PAST_DUE_SUBSCRIPTIONS: ['TOTAL_SUBSCRIPTIONS', 'subscriptions'],
+  SUSPENDED_SUBSCRIPTIONS: ['TOTAL_SUBSCRIPTIONS', 'subscriptions'],
+  RISKY_SESSIONS: ['ACTIVE_SESSIONS', 'sessions'],
+  CHECKED_IN: ['REGISTRATIONS', 'registrations'],
+  SUCCESSFUL_DELIVERIES: ['TOTAL_RECIPIENTS', 'recipients'],
+  FAILED_DELIVERIES: ['TOTAL_RECIPIENTS', 'recipients'],
+  PENDING_DELIVERIES: ['TOTAL_RECIPIENTS', 'recipients'],
+  COMPLETED_CAMPAIGNS: ['CAMPAIGNS', 'campaigns'],
+};
+
+/** Totals captioned with how many of them are active. */
+const ACTIVE_PART: Record<string, string> = {
+  TOTAL_TENANTS: 'ACTIVE_TENANTS',
+  TOTAL_SUBSCRIPTIONS: 'ACTIVE_SUBSCRIPTIONS',
+};
+
+/** Metrics with no whole, and the metric each is read against. */
+const READ_AGAINST: Record<string, string> = {
+  ACTIVE_USERS: 'NEW_USERS',
+  NEW_USERS: 'ACTIVE_USERS',
+  UPCOMING_EVENTS: 'EVENTS_IN_PERIOD',
+  SUCCESSFUL_AUTHENTICATIONS: 'FAILED_AUTHENTICATIONS',
+  FAILED_AUTHENTICATIONS: 'SUCCESSFUL_AUTHENTICATIONS',
+};
+
+/** The line under a figure: what the server says about it, or else the related figure it sent. */
+export function metricCaption(metric: Metric, section: Metric[]): string | undefined {
+  const notes = metricNotes(metric);
+  if (notes) return notes;
+  const find = (code: string | undefined) => section.find((m) => m.code === code && !m.missing);
+
+  const [wholeCode, noun] = PART_OF[metric.code] ?? [];
+  const whole = find(wholeCode);
+  if (whole) return `of ${whole.value.toLocaleString('en-US')} ${noun}`;
+
+  const active = find(ACTIVE_PART[metric.code]);
+  if (active) return `${active.value.toLocaleString('en-US')} active`;
+
+  const other = find(READ_AGAINST[metric.code]);
+  return other ? `${other.label}: ${other.formattedValue}` : undefined;
+}

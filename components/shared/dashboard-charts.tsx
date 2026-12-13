@@ -1,18 +1,14 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Area, AreaChart, Bar, BarChart, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, XAxis, YAxis } from 'recharts';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import { BarList } from '@/components/shared/dashboard-extras';
-import type { DashboardSection } from '@/lib/api/dashboard';
 import {
   CHART_VIEW_LABELS,
-  breakdownCharts,
   chartViews,
-  comparisonCharts,
   defaultView,
   formatAmount,
-  seriesCharts,
   type ChartData,
   type ChartView,
 } from '@/lib/api/dashboard-display';
@@ -73,6 +69,7 @@ function Plot({
     </>
   );
   const margin = { top: 8, right: 8, bottom: 4, left: 4 };
+  const fillId = useId();
 
   return (
     <div role="img" aria-label={`${chart.title}. ${summary}`}>
@@ -84,8 +81,14 @@ function Plot({
           </LineChart>
         ) : view === 'area' ? (
           <AreaChart data={chart.points} margin={margin}>
+            <defs>
+              <linearGradient id={fillId} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor={color} stopOpacity={0.85} />
+                <stop offset="100%" stopColor={color} stopOpacity={0.1} />
+              </linearGradient>
+            </defs>
             {axes}
-            <Area dataKey="value" stroke={color} strokeWidth={2} fill={color} fillOpacity={0.18} isAnimationActive={false} />
+            <Area dataKey="value" stroke={color} strokeWidth={2} fill={`url(#${fillId})`} isAnimationActive={false} />
           </AreaChart>
         ) : (
           <BarChart data={chart.points} margin={margin}>
@@ -105,19 +108,21 @@ export function ChartCard({
   color = 'var(--brand-blue)',
   headingClassName = 'text-[14px] font-semibold',
   heightClassName = 'h-[220px]',
+  className,
 }: {
   chart: ChartData;
   lines?: boolean;
   color?: string;
   headingClassName?: string;
   heightClassName?: string;
+  className?: string;
 }) {
   const [choice, setChoice] = useState<ChartView>();
   const views = chartViews(chart);
   const view = choice && views.includes(choice) ? choice : defaultView(chart, lines);
 
   return (
-    <div className="min-w-0 rounded-[14px] bg-white p-6">
+    <div className={cn('min-w-0 rounded-[14px] bg-white p-6', className)}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className={cn('min-w-0 break-words', headingClassName)}>{chart.title}</h2>
         <select
@@ -147,15 +152,12 @@ export function ChartCard({
   );
 }
 
-/** A section's series, breakdowns and comparisons of metrics that share a unit. */
-export function SectionCharts({ section, lines = false }: { section: DashboardSection; lines?: boolean }) {
-  const charts = [...seriesCharts(section), ...breakdownCharts(section), ...comparisonCharts(section)];
-  if (charts.length === 0) return null;
+export function ChartGrid({ charts, lines = false }: { charts: ChartData[]; lines?: boolean }) {
   return (
     <div className={cn('grid gap-4', charts.length > 1 && 'xl:grid-cols-2')}>
       {charts.map((chart) => (
         // Restyling starts each chart again from its new default.
-        <ChartCard key={`${chart.id}-${lines}`} chart={chart} lines={lines} />
+        <ChartCard key={`${chart.id}-${lines}`} chart={chart} lines={lines} className="border border-[#e8e8e8]" />
       ))}
     </div>
   );
