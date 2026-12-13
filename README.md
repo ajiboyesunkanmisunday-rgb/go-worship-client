@@ -55,8 +55,14 @@ The DO server runs nginx inside a Docker container (`go-worship-nginx`) on the `
 **One-time setup on the DO server:**
 
 ```bash
+# The repository needs a read-only deploy key to be fetched: create one, then add
+# the printed public key under Settings > Deploy keys on GitHub.
+ssh-keygen -t ed25519 -N "" -f ~/.ssh/go_worship_client_deploy
+cat ~/.ssh/go_worship_client_deploy.pub
+
 # Clone the repo (deploy user has no write access to /var/www)
-git clone https://github.com/ajiboyesunkanmisunday-rgb/go-worship-client.git ~/go-worship-client
+git clone -c core.sshCommand="ssh -i ~/.ssh/go_worship_client_deploy -o IdentitiesOnly=yes" \
+  git@github.com:ajiboyesunkanmisunday-rgb/go-worship-client.git ~/go-worship-client
 cd ~/go-worship-client
 
 # Create .env.local with runtime secrets (injected into the container)
