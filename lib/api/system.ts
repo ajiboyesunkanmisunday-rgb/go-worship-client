@@ -588,6 +588,20 @@ export const getSystemSubscriptions = async (
   return joinedPage(lists, page, size);
 };
 
+/** Subscriptions of every status, up to `perStatus` of each, and how many there are of each. */
+export const getSystemSubscriptionOverview = async (perStatus = 200) => {
+  const pages = await Promise.all(SUBSCRIPTION_STATUSES.map((s) => getSubscriptionsWithStatus(0, perStatus, s)));
+  const byStatus: Record<string, number> = {};
+  SUBSCRIPTION_STATUSES.forEach((status, i) => {
+    byStatus[status] = pages[i].totalElements ?? 0;
+  });
+  return {
+    subscriptions: pages.flatMap((page) => page.content ?? []),
+    total: Object.values(byStatus).reduce((sum, n) => sum + n, 0),
+    byStatus,
+  };
+};
+
 /** GET /system/subscriptions/tenant/{tenantId} */
 export const getSystemTenantSubscription = (tenantId: string) =>
   api.get<SystemSubscription>(`/system/subscriptions/tenant/${encodeURIComponent(tenantId)}`);

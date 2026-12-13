@@ -1,62 +1,54 @@
 'use client';
 
-import { UnavailableNotice } from '@/components/shared/unavailable-notice';
+import { HeadlineCard, type Tone } from '@/components/shared/dashboard-layout';
 import { LoadError } from '@/components/shared/load-error';
+import { SmartTable, type SmartRow } from '@/components/shared/smart-table';
+import { PlanCard } from '@/components/system/plan-card';
 import { cn } from '@/lib/utils';
-import { Check, Download, Pencil, Plus, X } from 'lucide-react';
+import { Check, Plus, X } from 'lucide-react';
 import Link from 'next/link';
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   getSystemBillingPlans,
-  getSystemSubscriptions,
+  getSystemSubscriptionOverview,
   getSystemTenantSubscription,
   getSystemTenantSubscriptionLifecycle,
   getSystemTenants,
   type SystemSubscription,
 } from '@/lib/api/system';
+import { useLoad } from '@/lib/api/use-load';
+import { mostUsedPlan } from '@/lib/plan-view';
 import * as Dialog from '@radix-ui/react-dialog';
 import { toast } from 'sonner';
 
-type Plan = {
-  id: string;
-  name: string;
-  price: string;
-  cycle: string;
-  blurb: string;
-  features: string[];
-  active: boolean;
-  publicPlan: boolean;
-  highlight?: boolean;
+const TABS = ['Plans', 'Features', 'Subscriptions'];
+
+const COUNTS: { status: string; label: string; tone: Tone }[] = [
+  { status: 'ACTIVE', label: 'Active subscriptions', tone: 'grey' },
+  { status: 'TRIALING', label: 'On free trial', tone: 'mint' },
+  { status: 'PAST_DUE', label: 'Past due', tone: 'teal' },
+];
+
+type SubRow = { tenantId: string; tenantName: string };
+
+const STATUS_DOT: Record<string, string> = {
+  ACTIVE: 'text-[#1c7c46]',
+  TRIALING: 'text-brand-blue',
+  PAST_DUE: 'text-[#b45f00]',
+  SUSPENDED: 'text-[#c40000]',
 };
 
-
-const TABS = ['Plan', 'Feature', 'Subscriptions'];
-
-type SubRow = {
-  id: string;
-  tenantId: string;
-  tenantName: string;
-  status: string;
-  inTrial: boolean;
-  autoRenew: boolean;
-  currentPeriodEnd?: string;
-  nextBillingAt?: string;
+const statusName = (status: string) => {
+  const words = status.toLowerCase().replace(/_/g, ' ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
 };
 
-const SUB_STATUS_CLS: Record<string, string> = {
-  ACTIVE:    'bg-[#eafaf0] text-[#22a45d]',
-  TRIALING:  'bg-brand-blue/10 text-brand-blue',
-  PAST_DUE:  'bg-[#fff4e5] text-[#ff8d28]',
-  SUSPENDED: 'bg-[#fde8e8] text-[#eb0000]',
-  EXPIRED:   'bg-[#f2f2f2] text-brand-gray-500',
-  CANCELED:  'bg-[#f2f2f2] text-brand-gray-500',
-};
-
-function SubStatusBadge({ status }: { status: string }) {
-  const cls = SUB_STATUS_CLS[status.toUpperCase()] ?? 'bg-[#f2f2f2] text-brand-gray-500';
+function SubStatus({ status }: { status: string }) {
+  const code = status.toUpperCase();
   return (
-    <span className={cn('rounded-full px-2.5 py-1 text-[11px] font-medium capitalize', cls)}>
-      {status.toLowerCase().replace(/_/g, ' ')}
+    <span className={cn('flex items-center gap-1.5 whitespace-nowrap', STATUS_DOT[code] ?? 'text-brand-gray-500')}>
+      <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
+      {statusName(code)}
     </span>
   );
 }
@@ -67,92 +59,58 @@ function fmtDate(iso?: string) {
   catch { return iso; }
 }
 
+const loadPlans = () => getSystemBillingPlans().then((plans) => plans.filter((plan) => plan.name));
 
-function formatPrice(amount: number | undefined, currency: string | undefined) {
-  if (amount === undefined || amount === null) return '—';
-  if (!currency) return amount.toLocaleString('en-US');
-  return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(amount);
-}
+const loadSubscriptions = () =>
+  Promise.all([getSystemSubscriptionOverview(), getSystemTenants(0, 200)]).then(([overview, tenants]) => ({
+    ...overview,
+    tenantNames: Object.fromEntries(tenants.map((t) => [t.id, t.name ?? t.slug ?? t.id])) as Record<string, string>,
+  }));
 
-/** System → Plans & Billing (board 778:38441). */
+/** System → Plans & Billing (Figma 723:30814, 728:31433). */
 export default function SystemPlansPage() {
   const [tab, setTab] = useState(0);
-  const [plans, setPlans] = useState<Plan[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [plansFailed, setPlansFailed] = useState(false);
-
-  // Subscriptions tab state
-  const [subs, setSubs] = useState<SubRow[]>([]);
-  const [subsLoading, setSubsLoading] = useState(false);
-  const [subsFailed, setSubsFailed] = useState(false);
-  const [subPage, setSubPage] = useState(0);
-  const [subTotalPages, setSubTotalPages] = useState(1);
-  const [subFilter, setSubFilter] = useState('All');
+  const plans = useLoad(loadPlans);
+  const subscriptions = useLoad(loadSubscriptions);
   const [subSelected, setSubSelected] = useState<SubRow | null>(null);
   const [subDetail, setSubDetail] = useState<SystemSubscription | null>(null);
   const [subLifecycle, setSubLifecycle] = useState<Record<string, unknown>[] | null>(null);
   const [subDetailLoading, setSubDetailLoading] = useState(false);
 
-  useEffect(() => {
-    getSystemBillingPlans()
-      .then((arr) => {
-        const mapped: Plan[] = arr.map((p, i) => {
-          const featureRaw = p.features;
-          const features: string[] = Array.isArray(featureRaw) ? featureRaw : [];
-          const price = formatPrice(p.price, p.currency);
-          const cycleRaw = String(p.billingCycle ?? 'monthly').toLowerCase();
-          const cycle = cycleRaw.startsWith('/') ? cycleRaw : `/${cycleRaw}`;
-          return {
-            id: String(p.id ?? p.planId ?? p.code ?? i + 1),
-            name: String(p.name ?? ''),
-            price,
-            cycle,
-            blurb: String(p.description ?? ''),
-            features,
-            active: p.active !== false,
-            publicPlan: p.publicPlan === true,
-            highlight: i === 1,
-          };
-        }).filter((p) => p.name);
-        setPlans(mapped);
-      })
-      .catch(() => setPlansFailed(true))
-      .finally(() => setLoading(false));
-  }, []);
+  const planList = plans.data ?? [];
+  const mostUsed = mostUsedPlan(subscriptions.data?.subscriptions ?? []);
+  const subs = subscriptions.data?.subscriptions ?? [];
 
-  useEffect(() => {
-    if (tab !== 2) return;
-    const status = subFilter === 'All' ? undefined : subFilter;
-    void (async () => {
-      try {
-        const [page, tenants] = await Promise.all([
-          getSystemSubscriptions(subPage, 25, status),
-          getSystemTenants(0, 100),
-        ]);
-        const tenantMap: Record<string, string> = {};
-        for (const t of tenants) {
-          if (t.id) tenantMap[t.id] = t.name ?? t.slug ?? t.id;
-        }
-        setSubTotalPages(page.totalPages ?? 1);
-        const content = page.content ?? [];
-        setSubs(content.map((s) => ({
-          id:              String(s.id ?? s.tenantId ?? ''),
-          tenantId:        String(s.tenantId ?? ''),
-          tenantName:      s.tenantId ? (tenantMap[s.tenantId] ?? s.tenantId) : '—',
-          status:          String(s.status ?? 'UNKNOWN').toUpperCase(),
-          inTrial:         !!s.inTrial,
-          autoRenew:       !!s.autoRenewEnabled,
-          currentPeriodEnd: s.currentPeriodEnd,
-          nextBillingAt:   s.nextBillingAt,
-        })));
-        setSubsFailed(false);
-      } catch {
-        setSubsFailed(true);
-      } finally {
-        setSubsLoading(false);
-      }
-    })();
-  }, [tab, subPage, subFilter]);
+  const subRows: SmartRow[] = subs.map((s) => {
+    const tenantId = String(s.tenantId ?? '');
+    const tenantName = subscriptions.data?.tenantNames[tenantId] ?? (tenantId || '—');
+    const status = String(s.status ?? 'UNKNOWN').toUpperCase();
+    const plan = s.planName ?? s.planCode ?? '—';
+    const trial = s.inTrial ? 'Yes' : 'No';
+    const renews = s.autoRenewEnabled ? 'On' : 'Off';
+    return {
+      group: statusName(status),
+      text: [tenantName, plan, statusName(status), trial, renews, fmtDate(s.currentPeriodEnd), fmtDate(s.nextBillingAt)],
+      cells: [
+        <span key="church" className="font-medium">{tenantName}</span>,
+        plan,
+        <SubStatus key="status" status={status} />,
+        trial,
+        renews,
+        fmtDate(s.currentPeriodEnd),
+        fmtDate(s.nextBillingAt),
+        <button
+          key="view"
+          type="button"
+          aria-label={`View history for ${tenantName}`}
+          onClick={() => openSubDetail({ tenantId, tenantName })}
+          className="whitespace-nowrap font-medium text-brand-blue"
+        >
+          View
+        </button>,
+      ],
+    };
+  });
 
   function openSubDetail(row: SubRow) {
     setSubSelected(row);
@@ -178,27 +136,37 @@ export default function SystemPlansPage() {
   return (
     <div className="flex flex-col gap-5">
       <div>
-        <h1 className="text-[26px] font-bold lg:text-[32px]">Plans &amp; Billing</h1>
-        <p className="mt-1 text-[14px] text-brand-gray-500">
-          Manage subscription plans and billing
-        </p>
+        <h1 className="text-[28px] font-semibold lg:text-[32px]">Plans &amp; Billing</h1>
+        <p className="mt-1 text-[16px] font-light text-[#3e3e3e]">Manage subscription plans and billing</p>
       </div>
 
-      <UnavailableNotice title="Billing totals are not available">
-        Revenue, pending payments and overdue amounts are not reported for the platform.
-      </UnavailableNotice>
+      <div className="grid gap-4 sm:grid-cols-3 xl:max-w-[1000px]">
+        {COUNTS.map(({ status, label, tone }) => (
+          <HeadlineCard
+            key={status}
+            label={label}
+            value={subscriptions.data ? String(subscriptions.data.byStatus[status]) : '—'}
+            caption={subscriptions.data && `of ${subscriptions.data.total} subscriptions`}
+            tone={tone}
+          />
+        ))}
+      </div>
+      <p className="-mt-2 text-[12px] text-brand-gray-500">
+        Revenue and payment amounts are not reported for the platform.
+      </p>
 
-      <div className="rounded-[14px] bg-white p-6">
+      <div className="rounded-[14px] bg-white p-4 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-2 rounded-full bg-[#f2f2f2] p-1 text-[12px]">
+          <div className="flex items-center gap-1 rounded-[14px] bg-[#f5f5f5] p-1.5 text-[12px]">
             {TABS.map((t, i) => (
               <button
                 key={t}
                 type="button"
-                onClick={() => { setTab(i); if (i === 2) setSubsLoading(true); }}
+                aria-pressed={i === tab}
+                onClick={() => setTab(i)}
                 className={cn(
-                  'rounded-full px-5 py-1.5 transition-colors',
-                  i === tab ? 'bg-brand-blue text-white' : 'text-brand-gray-500'
+                  'rounded-[14px] px-4 py-2 sm:px-7',
+                  i === tab ? 'bg-white font-bold text-brand-blue' : 'text-[#525252]'
                 )}
               >
                 {t}
@@ -208,83 +176,64 @@ export default function SystemPlansPage() {
 
           <Link
             href="/system/plans/create"
-            className="flex h-10 items-center gap-2 rounded-[8px] bg-[#22a45d] px-4 text-[13px] font-medium text-white no-underline transition-colors hover:bg-[#1c8c4f]"
+            className="flex h-[51px] items-center gap-3 rounded-[12px] bg-[#34a853] px-4 text-[16px] font-semibold text-white no-underline transition-colors hover:bg-[#2c8f46]"
           >
-            <Plus className="size-4" />
+            <span aria-hidden="true" className="flex size-7 items-center justify-center rounded-full bg-white text-[#34a853]">
+              <Plus className="size-4" />
+            </span>
             Add Plan
           </Link>
         </div>
 
-        {tab === 0 ? (
-          <div className="mt-6 overflow-x-auto">
-            {loading ? (
-              <p className="py-8 text-center text-[13px] text-brand-gray-400">Loading plans…</p>
-            ) : plansFailed ? (
-              <LoadError message="Subscription plans could not be loaded. Reload the page to try again." />
-            ) : plans.length === 0 ? (
-              <p className="py-8 text-center text-[13px] text-brand-gray-400">No subscription plans found.</p>
+        {tab === 2 ? (
+          <div className="mt-6">
+            {subscriptions.loading ? (
+              <p role="status" className="py-10 text-center text-[13px] text-brand-gray-500">Loading subscriptions…</p>
+            ) : subscriptions.failed ? (
+              <LoadError message="Subscriptions could not be loaded." onRetry={subscriptions.reload} />
             ) : (
-              <table className="w-full min-w-[640px] border-collapse text-[13px]">
-                <thead>
-                  <tr className="bg-[#f7f9fc] text-left text-[12px] text-brand-gray-500">
-                    <th className="rounded-l-[8px] px-4 py-3 font-medium">Plan</th>
-                    <th className="px-4 py-3 font-medium">Price</th>
-                    <th className="px-4 py-3 font-medium">Billing cycle</th>
-                    <th className="px-4 py-3 font-medium">Status</th>
-                    <th className="px-4 py-3 font-medium">Visibility</th>
-                    <th className="rounded-r-[8px] px-4 py-3 font-medium">Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {plans.map((p) => (
-                    <tr key={p.id} className="border-t border-[#f2f2f2] hover:bg-[#fafafa]">
-                      <td className="px-4 py-3 font-medium text-[#1a1a1a]">{p.name}</td>
-                      <td className="px-4 py-3 text-[#333]">{p.price}</td>
-                      <td className="px-4 py-3 capitalize text-brand-gray-500">
-                        {p.cycle.replace(/^\//, '')}
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className={cn(
-                          'rounded-full px-2.5 py-1 text-[11px] font-medium',
-                          p.active
-                            ? 'bg-[#eafaf0] text-[#22a45d]'
-                            : 'bg-[#f2f2f2] text-brand-gray-500',
-                        )}>
-                          {p.active ? 'Active' : 'Inactive'}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className={cn(
-                          'rounded-full px-2.5 py-1 text-[11px] font-medium',
-                          p.publicPlan
-                            ? 'bg-brand-blue/10 text-brand-blue'
-                            : 'bg-[#f2f2f2] text-brand-gray-500',
-                        )}>
-                          {p.publicPlan ? 'Public' : 'Private'}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3">
-                        <Link
-                          href={`/system/plans/${p.id}/edit`}
-                          className="flex w-fit items-center gap-1.5 rounded-[6px] bg-[#f2f2f2] px-3 py-1.5 text-[11px] font-medium text-[#333] hover:bg-[#e6e6e6]"
-                        >
-                          <Pencil className="size-3" />
-                          Edit
-                        </Link>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <>
+                <SmartTable
+                  title="Subscriptions"
+                  headers={['Church', 'Plan', 'Status', 'Trial', 'Auto-renew', 'End date', 'Next billing', 'Action']}
+                  csvHeaders={['Church', 'Plan', 'Status', 'Trial', 'Auto-renew', 'End date', 'Next billing']}
+                  rows={subRows}
+                  filterOptions={[...new Set(subRows.map((row) => row.group!))]}
+                  filterAll="All statuses"
+                  itemName="subscription"
+                  className="bg-[#f8fbff] p-4 sm:p-6"
+                  headerRowClassName="bg-brand-blue text-white"
+                  tableClassName="min-w-[860px] border-separate border-spacing-y-2 [&_tbody_tr]:bg-white"
+                />
+                {subscriptions.data && subscriptions.data.total > subs.length && (
+                  <p className="mt-2 text-[12px] text-brand-gray-500">
+                    Showing {subs.length} of {subscriptions.data.total} subscriptions.
+                  </p>
+                )}
+              </>
             )}
           </div>
-        ) : tab === 1 ? (
+        ) : plans.loading ? (
+          <p role="status" className="py-8 text-center text-[13px] text-brand-gray-500">Loading plans…</p>
+        ) : plans.failed ? (
+          <LoadError className="mt-6" message="Subscription plans could not be loaded." onRetry={plans.reload} />
+        ) : planList.length === 0 ? (
+          <p className="py-8 text-center text-[13px] text-brand-gray-500">No subscription plans found.</p>
+        ) : tab === 0 ? (
+          <div className="mt-6 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+            {planList.map((plan) => (
+              <PlanCard key={plan.id ?? plan.code} plan={plan} mostUsed={plan.id === mostUsed} />
+            ))}
+          </div>
+        ) : planList.every((plan) => !plan.features?.length) ? (
+          <p className="py-8 text-center text-[13px] text-brand-gray-500">No plan lists any features yet.</p>
+        ) : (
           <div className="mt-6 overflow-x-auto">
             <table className="w-full min-w-[560px] border-collapse">
               <thead>
                 <tr className="bg-[#f7f9fc] text-left text-[13px] text-[#333]">
                   <th className="rounded-l-[8px] px-3 py-3 font-medium">Feature</th>
-                  {plans.map((p) => (
+                  {planList.map((p) => (
                     <th key={p.id} className="px-3 py-3 text-center font-medium last:rounded-r-[8px]">
                       {p.name}
                     </th>
@@ -292,12 +241,12 @@ export default function SystemPlansPage() {
                 </tr>
               </thead>
               <tbody>
-                {[...new Set(plans.flatMap((p) => p.features))].map((f) => (
+                {[...new Set(planList.flatMap((p) => p.features ?? []))].map((f) => (
                   <tr key={f} className="border-t border-[#f2f2f2] text-[12px]">
                     <td className="px-3 py-3">{f}</td>
-                    {plans.map((p) => (
+                    {planList.map((p) => (
                       <td key={p.id} className="px-3 py-3 text-center">
-                        {p.features.includes(f) ? (
+                        {p.features?.includes(f) ? (
                           <Check className="mx-auto size-4 text-[#34a853]" />
                         ) : (
                           <span className="text-brand-gray-400">—</span>
@@ -309,124 +258,6 @@ export default function SystemPlansPage() {
               </tbody>
             </table>
           </div>
-        ) : (
-          /* Subscriptions tab */
-          <div className="mt-6">
-            {/* Top bar: status filter + CSV download */}
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap gap-2">
-                {['All', 'ACTIVE', 'TRIALING', 'PAST_DUE', 'SUSPENDED', 'EXPIRED', 'CANCELED'].map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    onClick={() => { setSubFilter(s); setSubPage(0); }}
-                    className={cn(
-                      'rounded-full px-3 py-1 text-[11px] font-medium transition-colors',
-                      subFilter === s
-                        ? 'bg-brand-blue text-white'
-                        : 'bg-[#f2f2f2] text-brand-gray-500 hover:bg-[#e6e6e6]'
-                    )}
-                  >
-                    {s === 'All' ? 'All' : s.toLowerCase().replace(/_/g, ' ')}
-                  </button>
-                ))}
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  if (!subs.length) return;
-                  const headers = ['Church', 'Status', 'Trial', 'Auto-renew', 'Period ends', 'Next billing'];
-                  const rows = subs.map((r) => [
-                    r.tenantName,
-                    r.status,
-                    r.inTrial ? 'Yes' : 'No',
-                    r.autoRenew ? 'Yes' : 'No',
-                    r.currentPeriodEnd ?? '',
-                    r.nextBillingAt ?? '',
-                  ]);
-                  const csv = [headers, ...rows].map((row) => row.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
-                  const a = document.createElement('a');
-                  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
-                  a.download = 'subscriptions.csv';
-                  a.click();
-                }}
-                className="flex items-center gap-1.5 rounded-[8px] border border-[#e0e0e0] px-3 py-1.5 text-[12px] font-medium text-[#333] hover:bg-[#f5f5f5]"
-              >
-                <Download className="size-3.5" />
-                Download CSV
-              </button>
-            </div>
-
-            {subsLoading ? (
-              <p className="py-10 text-center text-[13px] text-brand-gray-400">Loading subscriptions…</p>
-            ) : subsFailed ? (
-              <LoadError message="Subscriptions could not be loaded. Reload the page to try again." />
-            ) : subs.length === 0 ? (
-              <p className="py-10 text-center text-[13px] text-brand-gray-400">No subscriptions found.</p>
-            ) : (
-              <div className="overflow-x-auto rounded-[10px] border border-[#f0f0f0]">
-                <table className="w-full min-w-[640px] border-collapse text-[13px]">
-                  <thead>
-                    <tr className="bg-[#f7f9fc] text-left text-[12px] text-brand-gray-500">
-                      <th className="px-4 py-3 font-medium">Church</th>
-                      <th className="px-4 py-3 font-medium">Status</th>
-                      <th className="px-4 py-3 font-medium">Trial</th>
-                      <th className="px-4 py-3 font-medium">Auto-renew</th>
-                      <th className="px-4 py-3 font-medium">Period ends</th>
-                      <th className="px-4 py-3 font-medium">Next billing</th>
-                      <th className="px-4 py-3 font-medium" />
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {subs.map((row) => (
-                      <tr key={row.id} className="border-t border-[#f0f0f0] hover:bg-[#fafafa]">
-                        <td className="px-4 py-3 font-medium text-[#333]">{row.tenantName}</td>
-                        <td className="px-4 py-3"><SubStatusBadge status={row.status} /></td>
-                        <td className="px-4 py-3 text-brand-gray-500">{row.inTrial ? 'Yes' : 'No'}</td>
-                        <td className="px-4 py-3 text-brand-gray-500">{row.autoRenew ? 'Yes' : 'No'}</td>
-                        <td className="px-4 py-3 text-brand-gray-500">{fmtDate(row.currentPeriodEnd)}</td>
-                        <td className="px-4 py-3 text-brand-gray-500">{fmtDate(row.nextBillingAt)}</td>
-                        <td className="px-4 py-3">
-                          <button
-                            type="button"
-                            onClick={() => openSubDetail(row)}
-                            className="rounded-[6px] bg-[#f2f2f2] px-3 py-1.5 text-[11px] font-medium text-[#333] hover:bg-[#e6e6e6]"
-                          >
-                            View History
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-
-            {/* Pagination */}
-            {subTotalPages > 1 && (
-              <div className="mt-4 flex items-center justify-end gap-2">
-                <button
-                  type="button"
-                  disabled={subPage === 0}
-                  onClick={() => setSubPage((p) => Math.max(0, p - 1))}
-                  className="rounded-[6px] border border-[#e0e0e0] px-3 py-1.5 text-[12px] disabled:opacity-40"
-                >
-                  Previous
-                </button>
-                <span className="text-[12px] text-brand-gray-500">
-                  Page {subPage + 1} of {subTotalPages}
-                </span>
-                <button
-                  type="button"
-                  disabled={subPage >= subTotalPages - 1}
-                  onClick={() => setSubPage((p) => p + 1)}
-                  className="rounded-[6px] border border-[#e0e0e0] px-3 py-1.5 text-[12px] disabled:opacity-40"
-                >
-                  Next
-                </button>
-              </div>
-            )}
-          </div>
         )}
       </div>
 
@@ -434,7 +265,7 @@ export default function SystemPlansPage() {
       <Dialog.Root open={!!subSelected} onOpenChange={(open) => { if (!open) setSubSelected(null); }}>
         <Dialog.Portal>
           <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm" />
-          <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-full max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-[16px] bg-white p-6 shadow-xl">
+          <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-[16px] bg-white p-6 shadow-xl">
             <div className="mb-4 flex items-start justify-between gap-4">
               <Dialog.Title className="text-[17px] font-semibold text-[#111]">
                 {subSelected?.tenantName ?? 'Subscription'}
@@ -450,7 +281,7 @@ export default function SystemPlansPage() {
               <div className="flex flex-col gap-4">
                 <div className="grid grid-cols-2 gap-3 text-[12px]">
                   {([
-                    ['Status', <SubStatusBadge key="s" status={subDetail.status ?? 'UNKNOWN'} />],
+                    ['Status', <SubStatus key="s" status={subDetail.status ?? 'UNKNOWN'} />],
                     ['Trial', subDetail.inTrial ? 'Yes' : 'No'],
                     ['Auto-renew', subDetail.autoRenewEnabled ? 'Yes' : 'No'],
                     ['Period start', fmtDate(subDetail.currentPeriodStart)],
