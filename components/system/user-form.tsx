@@ -93,7 +93,7 @@ export function UserForm() {
         const code = (e.body as Record<string, unknown>)?.code;
         if (code === 'MFA_ENROLLMENT_REQUIRED') {
           setEnrollError(
-            'Two-factor authentication is required to add platform users. Go to Settings → Security to enable 2FA first.'
+            'Two-factor authentication is required to add platform users. Go to MFA & security to enable 2FA first.'
           );
           return;
         }

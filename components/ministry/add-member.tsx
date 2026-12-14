@@ -67,7 +67,7 @@ export function AddMember() {
       if (err instanceof ApiError) {
         const code = (err.body as Record<string, string> | null)?.code ?? '';
         if (code === 'MFA_ENROLLMENT_REQUIRED') {
-          setEnrollError('You must enable two-factor authentication before adding members. Go to Settings → Security.');
+          setEnrollError('You must enable two-factor authentication before adding members. Go to MFA & security.');
         } else {
           setEnrollError(err.message);
         }

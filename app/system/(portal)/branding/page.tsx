@@ -24,7 +24,6 @@ import { PublicContactForm } from '@/components/shared/public-contact-form';
 import { BrandImages } from '@/components/shared/brand-images';
 import { BrandSummary } from '@/components/shared/brand-summary';
 import { ColorField } from '@/components/shared/color-field';
-import { SitePagesList } from '@/components/site-pages/site-pages-list';
 import { TextField } from '@/components/shared/text-field';
 
 const BRANDING_STATUSES = ['ACTIVE', 'DRAFT', 'INACTIVE', 'ARCHIVED'];
@@ -152,7 +151,7 @@ export default function SystemBrandingPage() {
       <div>
         <h1 className="text-[26px] font-bold lg:text-[32px]">Platform Branding</h1>
         <p className="mt-1 text-[14px] text-[#666]">
-          Manage public-facing brand identity, policy pages, and media assets.
+          Manage public-facing brand identity and media assets.
         </p>
       </div>
 
@@ -161,8 +160,6 @@ export default function SystemBrandingPage() {
           Saving is turned off so the current settings are not overwritten. Reload the page to try again.
         </UnavailableNotice>
       )}
-
-      <SitePagesList scope="system" embedded />
 
       <section className="flex flex-col gap-4">
         <h2 className="text-[18px] font-bold">Main account public contact details</h2>

@@ -20,14 +20,7 @@ const PAGE_KINDS: PageKind[] = [
   { slug: 'downloads', label: 'Downloads', about: 'Files, apps and materials to download.' },
 ];
 
-export function SitePagesList({
-  scope,
-  embedded = false,
-}: {
-  scope: SitePageScope;
-  /** As a section of another page, with a link to the full screen. */
-  embedded?: boolean;
-}) {
+export function SitePagesList({ scope }: { scope: SitePageScope }) {
   const [pages, setPages] = useState<SitePageView[]>([]);
   const [toggling, setToggling] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -75,29 +68,13 @@ export function SitePagesList({
 
   return (
     <div className="flex flex-col gap-6">
-      {embedded ? (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-[18px] font-bold">Policies, support and resources</h2>
-            <p className="mt-1 text-[13px] text-brand-gray-500">The text and documents behind the public pages.</p>
-          </div>
-          <Link
-            href={SITE_PAGES_ADMIN[scope]}
-            className="flex h-[40px] items-center rounded-[8px] bg-brand-blue px-4 text-[13px] font-medium text-white hover:opacity-90"
-          >
-            Manage website pages
-          </Link>
-        </div>
-      ) : (
-        <div>
-          <h1 className="text-[26px] font-bold lg:text-[32px]">Website Information</h1>
-          <p className="mt-1 text-[14px] text-[#666]">
-            Publish clear information for your visitors. Only{' '}
-            {scope === 'system' ? 'platform administrators' : 'your church’s administrators'} can update these pages.
-          </p>
-        </div>
-      )}
-
+      <div>
+        <h1 className="text-[26px] font-bold lg:text-[32px]">Website Information</h1>
+        <p className="mt-1 text-[14px] text-[#666]">
+          Publish clear information for your visitors. Only{' '}
+          {scope === 'system' ? 'platform administrators' : 'your church’s administrators'} can update these pages.
+        </p>
+      </div>
       {failed && (
         <LoadError message="The publishing status of these pages could not be loaded." onRetry={() => void reload()} />
       )}
@@ -108,7 +85,7 @@ export function SitePagesList({
         </UnavailableNotice>
       )}
 
-      <div className={cn('grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3', embedded && '2xl:grid-cols-5', unavailable && 'hidden')}>
+      <div className={cn('grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3', unavailable && 'hidden')}>
         {PAGE_KINDS.map((kind) => {
           const page = pages.find((p) => p.slug === kind.slug);
           const pub = page?.published ?? false;

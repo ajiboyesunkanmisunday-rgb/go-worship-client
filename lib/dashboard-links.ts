@@ -7,7 +7,7 @@ const PAGES: Record<DashboardPortal, Array<[RegExp, string]>> = {
     [/USER$/, '/system/platform-users'],
     [/AUDIT$/, '/system/audit-logs'],
     [/(SUBSCRIPTION|INVOICE|PAYMENT_METHOD)$|^RETRY_PAYMENT$/, '/system/tenant-subscriptions'],
-    [/(SECURITY|MFA)$/, '/system/settings'],
+    [/(SECURITY|MFA)$/, '/system/mfa-security'],
     [/(MESSAGE|CAMPAIGN)$/, '/system/communication'],
   ],
   ministry: [
@@ -20,7 +20,7 @@ const PAGES: Record<DashboardPortal, Array<[RegExp, string]>> = {
     [/EVENT$/, '/ministry/events'],
     [/CAMPAIGN$/, '/ministry/notification-campaigns'],
     [/MESSAGE$/, '/ministry/communication'],
-    [/(SECURITY|MFA)$/, '/ministry/settings'],
+    [/(SECURITY|MFA)$/, '/ministry/security/mfa'],
     [/AUDIT$/, '/ministry/audit-logs'],
     [/PROFILE$/, '/ministry/my-account'],
   ],

@@ -4,8 +4,8 @@ import { useState } from 'react';
 import { useStepUp } from '@/components/ministry/use-step-up';
 import { BrandImages } from '@/components/shared/brand-images';
 import { BrandSummary } from '@/components/shared/brand-summary';
+import { ConfirmModal } from '@/components/shared/confirm-modal';
 import { ColorField } from '@/components/shared/color-field';
-import { SitePagesList } from '@/components/site-pages/site-pages-list';
 import { chosenPhotos, templatePhotos } from '@/lib/api/site-photos';
 import { TextField } from '@/components/shared/text-field';
 import { LoadError } from '@/components/shared/load-error';
@@ -13,6 +13,8 @@ import { PublicContactForm } from '@/components/shared/public-contact-form';
 import { COLOUR_GROUPS, OTHER_COLOURS } from '@/lib/api/template-design';
 import { useLoad } from '@/lib/api/use-load';
 import {
+  deleteTenantBranding,
+  activateTenantBranding,
   getTenantBranding,
   updateTenantBranding,
   getTenantBrandingAssets,
@@ -29,6 +31,7 @@ export default function MinistryBrandingPage() {
   const template = useLoad(getResolvedSiteTemplate);
   const [edits, setEdits] = useState<TenantBrandingFull>({});
   const [saving, setSaving] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const { runWithStepUp, stepUpDialog } = useStepUp();
 
   const change = async (action: () => Promise<unknown>, done: string, failure: string, reload: () => void) => {
@@ -88,8 +91,6 @@ export default function MinistryBrandingPage() {
   return (
     <div className="flex flex-col gap-8">
       {title}
-
-      <SitePagesList scope="tenant" embedded />
 
       {/* Public contact details */}
       <section className="flex flex-col gap-4">
@@ -261,6 +262,50 @@ export default function MinistryBrandingPage() {
         />
       )}
 
+      <section className="flex flex-col gap-4">
+        <h2 className="text-[18px] font-bold">Publishing</h2>
+        <div className="flex flex-col divide-y divide-[#f0f0f0] rounded-[16px] border border-[#eee] bg-white px-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 py-5">
+            <div>
+              <p className="text-[14px] font-semibold">Activate branding</p>
+              <p className="mt-1 text-[13px] text-brand-gray-500">Use the saved branding on your public pages.</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => void change(activateTenantBranding, 'Branding activated.', 'Activation failed.', loaded.reload)}
+              className="h-[42px] rounded-[8px] border border-brand-blue px-5 text-[13px] font-medium text-brand-blue hover:bg-brand-blue/10"
+            >
+              Activate
+            </button>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-3 py-5">
+            <div>
+              <p className="text-[14px] font-semibold text-destructive">Delete branding</p>
+              <p className="mt-1 text-[13px] text-brand-gray-500">
+                Remove the branding settings and return to the default appearance.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setConfirmingDelete(true)}
+              className="h-[42px] rounded-[8px] border border-destructive px-5 text-[13px] font-medium text-destructive hover:bg-destructive/10"
+            >
+              Delete
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <ConfirmModal
+        open={confirmingDelete}
+        onOpenChange={setConfirmingDelete}
+        description="Delete branding? The public pages return to the default appearance."
+        onConfirm={() => {
+          setConfirmingDelete(false);
+          void change(deleteTenantBranding, 'Branding deleted.', 'Could not delete branding.', loaded.reload)
+            .then((done) => done && setEdits({}));
+        }}
+      />
       {stepUpDialog}
     </div>
   );

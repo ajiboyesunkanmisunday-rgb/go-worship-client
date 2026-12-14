@@ -1,28 +1,16 @@
 'use client';
 
 import { cn, codeLabel, formatMoney } from '@/lib/utils';
-import { COLOUR_GROUPS } from '@/lib/api/template-design';
 import * as Dialog from '@radix-ui/react-dialog';
-import { MfaManager } from '@/components/shared/mfa-manager';
-import { ChangePasswordCard } from '@/components/shared/change-password-card';
-import { PencilLine, Upload, Trash2, CheckCircle2, Loader2, Plus, X } from 'lucide-react';
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { PencilLine, Trash2, CheckCircle2, Loader2, Plus, X } from 'lucide-react';
+import { useState, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
-  getTenantBranding,
-  updateTenantBranding,
-  activateTenantBranding,
-  deleteTenantBranding,
-  getTenantBrandingAssets,
-  uploadBrandingAsset,
-  deleteBrandingAsset,
   getTenantSubscription,
   getTenantInvoices,
   getTenantNotificationSettings,
   updateTenantNotificationSettings,
-  getTenantSecuritySettings,
-  updateTenantSecuritySettings,
   getTenantCampuses,
   createTenantCampus,
   updateTenantCampus,
@@ -31,7 +19,6 @@ import {
   checkoutTenantInvoice,
   generateTenantInvoiceDocument,
   getTenantBillingPaymentReceipt,
-  getTenantSecurityPosture,
   getTenantOrganization,
   updateTenantOrganization,
   getTenantSubscriptionLifecycle,
@@ -44,15 +31,10 @@ import {
   getTenantNotificationMessages,
   getTenantNotificationMessage,
   submitPaymentToken,
-  getSharedAuthCapabilities,
-  getSharedLookups,
-  getSharedLookupRoles,
   type NotificationMessage,
-  type TenantBranding,
   type TenantInvoice,
   type TenantNotificationSettings,
   type GeneratedDocument,
-  type TenantSecuritySettings,
   type TenantOrganization,
   type TenantOrganizationUpdatePayload,
   type SubscriptionLifecycle,
@@ -61,7 +43,6 @@ import { getProfile, updateProfile } from '@/lib/api/auth';
 import type { CheckoutSessionResponse } from '@/lib/api/checkout';
 import { ApiError } from '@/lib/api/client';
 import { useLoad } from '@/lib/api/use-load';
-import { CustomDomainPanel } from '@/components/ministry/custom-domain-panel';
 import { offerDocument } from '@/components/ministry/offer-document';
 import { InvoiceDetails } from '@/components/ministry/invoice-details';
 import { Pager } from '@/components/shared/pager';
@@ -74,13 +55,10 @@ import { toast } from 'sonner';
 const TABS = [
   'Profile',
   'Organization',
-  'Church branding',
   'Payment & Billing',
   'Notifications',
   'Subscription',
-  'Security',
   'Campuses',
-  'Custom Domain',
 ];
 
 function Field({
@@ -185,395 +163,6 @@ function TabLoading() {
   return (
     <div role="status" aria-label="Loading" className="flex items-center justify-center py-16">
       <Loader2 className="size-6 animate-spin text-brand-blue" />
-    </div>
-  );
-}
-
-function SecurityTab() {
-  const security = useLoad(getTenantSecuritySettings);
-  const [edits, setEdits] = useState<Partial<TenantSecuritySettings>>({});
-  const { runWithStepUp, stepUpDialog } = useStepUp();
-  const [posture, setPosture] = useState<Record<string, unknown> | null>(null);
-  const [authCapabilities, setAuthCapabilities] = useState<Record<string, unknown> | null>(null);
-  const [lookups, setLookups] = useState<Record<string, unknown> | null>(null);
-  const [lookupRoles, setLookupRoles] = useState<Record<string, unknown> | null>(null);
-  const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    getTenantSecurityPosture().then(setPosture).catch(() => {});
-    getSharedAuthCapabilities().then((r) => setAuthCapabilities(r as Record<string, unknown>)).catch(() => {});
-    getSharedLookups().then((r) => setLookups(r as Record<string, unknown>)).catch(() => {});
-    getSharedLookupRoles().then((r) => setLookupRoles(r as Record<string, unknown>)).catch(() => {});
-  }, []);
-
-  const settings = security.data ? { ...security.data, ...edits } : null;
-
-  const toggle = (key: 'mfaRequired' | 'notifyAdminOnHighRiskLogin') => {
-    setEdits((prev) => ({ ...prev, [key]: !settings?.[key] }));
-  };
-
-  const save = async () => {
-    if (!settings) return;
-    setSaving(true);
-    try {
-      await runWithStepUp(
-        () => updateTenantSecuritySettings(settings),
-        () => {
-          toast.success('Security settings saved');
-          setEdits({});
-          security.reload();
-        }
-      );
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Failed to save security settings');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <div className="flex flex-col gap-5">
-      <MfaManager />
-      <ChangePasswordCard />
-      <div className="rounded-[14px] bg-white p-6">
-        {security.failed ? (
-          <LoadError message="Security settings could not be loaded." onRetry={security.reload} className="my-4" />
-        ) : !settings ? (
-          <TabLoading />
-        ) : (
-          <>
-            <Toggle
-              label="Require MFA for all members"
-              on={settings.mfaRequired ?? false}
-              onChange={() => toggle('mfaRequired')}
-            />
-            <Toggle
-              label="Login alerts"
-              on={settings.notifyAdminOnHighRiskLogin ?? false}
-              onChange={() => toggle('notifyAdminOnHighRiskLogin')}
-            />
-            <div className="mt-4 flex justify-end">
-              <Button size="sm" onClick={save} disabled={saving} className="gap-1.5">
-                {saving ? <Loader2 className="size-3.5 animate-spin" /> : null}
-                Save
-              </Button>
-            </div>
-          </>
-        )}
-        {stepUpDialog}
-
-        {authCapabilities && Object.keys(authCapabilities).length > 0 && (
-          <div className="mt-5 rounded-[12px] border border-[#f0f0f0] p-4">
-            <p className="mb-3 text-[13px] font-semibold">Auth Capabilities</p>
-            <div className="grid grid-cols-1 gap-2 text-[12px] sm:grid-cols-2">
-              {Object.entries(authCapabilities)
-                .filter(([, v]) => v != null && typeof v !== 'object')
-                .map(([k, v]) => (
-                  <div key={k} className="flex items-center justify-between gap-2 rounded-[8px] bg-[#f6f8fc] px-3 py-1.5">
-                    <span className="capitalize">{k.replace(/([A-Z])/g, ' $1')}</span>
-                    <span className="min-w-0 break-all font-medium">{String(v)}</span>
-                  </div>
-                ))}
-            </div>
-          </div>
-        )}
-
-        {(lookups || lookupRoles) && (
-          <div className="mt-5 rounded-[12px] border border-[#f0f0f0] p-4">
-            <p className="mb-3 text-[13px] font-semibold">System Lookups</p>
-            {lookups && Object.keys(lookups).length > 0 && (
-              <div className="mb-3">
-                <p className="text-[11px] font-medium text-brand-gray-500 mb-2">Lookups</p>
-                <div className="grid grid-cols-1 gap-2 text-[12px] sm:grid-cols-2">
-                  {Object.entries(lookups)
-                    .filter(([, v]) => v != null && !Array.isArray(v) && typeof v !== 'object')
-                    .slice(0, 6)
-                    .map(([k, v]) => (
-                      <div key={k} className="flex items-center justify-between gap-2 rounded-[8px] bg-[#f6f8fc] px-3 py-1.5">
-                        <span className="capitalize">{k.replace(/([A-Z])/g, ' $1')}</span>
-                        <span className="min-w-0 break-all font-medium">{String(v)}</span>
-                      </div>
-                    ))}
-                </div>
-              </div>
-            )}
-            {lookupRoles && Object.keys(lookupRoles).length > 0 && (
-              <div>
-                <p className="text-[11px] font-medium text-brand-gray-500 mb-2">Lookup Roles</p>
-                <div className="grid grid-cols-1 gap-2 text-[12px] sm:grid-cols-2">
-                  {Object.entries(lookupRoles)
-                    .filter(([, v]) => v != null && !Array.isArray(v) && typeof v !== 'object')
-                    .slice(0, 6)
-                    .map(([k, v]) => (
-                      <div key={k} className="flex items-center justify-between gap-2 rounded-[8px] bg-[#f6f8fc] px-3 py-1.5">
-                        <span className="capitalize">{k.replace(/([A-Z])/g, ' $1')}</span>
-                        <span className="min-w-0 break-all font-medium">{String(v)}</span>
-                      </div>
-                    ))}
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-
-        {posture && Object.keys(posture).length > 0 && (
-          <div className="mt-5 rounded-[12px] border border-[#f0f0f0] p-4">
-            <p className="mb-3 text-[13px] font-semibold">Security Posture</p>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 text-[12px]">
-              {Object.entries(posture).map(([k, v]) => {
-                if (v === null || v === undefined || typeof v === 'object') return null;
-                const label = k.replace(/([A-Z])/g, ' $1').replace(/^./, (s) => s.toUpperCase());
-                const isGood = v === true || String(v).toLowerCase() === 'good' || String(v).toLowerCase() === 'pass';
-                return (
-                  <div key={k} className="flex min-w-0 flex-col gap-0.5 rounded-[8px] border border-[#f0f0f0] p-3">
-                    <span className="text-[10px] text-brand-gray-500 uppercase tracking-wide">{label}</span>
-                    <span className={cn('break-all font-medium', isGood ? 'text-[#34a853]' : 'text-[#eb0000]')}>{String(v)}</span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
-/* ---- Church Branding Tab ---- */
-
-const loadBrandingWithAssets = () => Promise.all([getTenantBranding(), getTenantBrandingAssets()]);
-
-function BrandingTab() {
-  const loaded = useLoad(loadBrandingWithAssets);
-  const [edits, setEdits] = useState<TenantBranding>({});
-  const [saving, setSaving] = useState(false);
-  const [activating, setActivating] = useState(false);
-  const [deleting, setDeleting] = useState(false);
-  const [pendingDelete, setPendingDelete] = useState<{ assetId?: string } | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const [uploadCategory, setUploadCategory] = useState('LOGO');
-  const { runWithStepUp, stepUpDialog } = useStepUp();
-
-  const change = async (action: () => Promise<unknown>, done: string, failure: string) => {
-    try {
-      await runWithStepUp(action, () => {
-        toast.success(done);
-        loaded.reload();
-      });
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : failure);
-    }
-  };
-
-  if (loaded.failed) {
-    return (
-      <LoadError
-        message="Church branding could not be loaded, so it cannot be changed right now."
-        onRetry={loaded.reload}
-      />
-    );
-  }
-  if (!loaded.data) return <TabLoading />;
-
-  const [branding, assets] = loaded.data;
-  const data: TenantBranding = { ...branding, ...edits };
-
-  const handleSave = async () => {
-    setSaving(true);
-    await change(() => updateTenantBranding(data), 'Branding saved', 'Save failed');
-    setSaving(false);
-  };
-
-  const handleActivate = async () => {
-    setActivating(true);
-    await change(activateTenantBranding, 'Branding activated', 'Activation failed');
-    setActivating(false);
-  };
-
-  const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    await change(() => uploadBrandingAsset(uploadCategory, file), 'Asset uploaded', 'Upload failed');
-    if (fileInputRef.current) fileInputRef.current.value = '';
-  };
-
-  const handleConfirmedDelete = async () => {
-    const target = pendingDelete;
-    setPendingDelete(null);
-    if (!target) return;
-    const { assetId } = target;
-    if (assetId) {
-      await change(() => deleteBrandingAsset(assetId), 'Asset removed', 'Could not remove the asset.');
-      return;
-    }
-    setDeleting(true);
-    await change(
-      async () => {
-        const result = await deleteTenantBranding();
-        setEdits({});
-        return result;
-      },
-      'Branding deleted.',
-      'Could not delete branding.'
-    );
-    setDeleting(false);
-  };
-
-  return (
-    <div className="flex flex-col gap-6">
-      {/* Identity */}
-      <div className="rounded-[14px] bg-white p-6">
-        <h3 className="mb-4 text-[15px] font-semibold">Church Identity</h3>
-        <div className="grid gap-4 sm:grid-cols-2">
-          {[
-            { key: 'name', label: 'Church Name' },
-            { key: 'tagline', label: 'Tagline' },
-            { key: 'primaryFont', label: 'Font Family' },
-            { key: 'description', label: 'Description' },
-          ].map(({ key, label }) => (
-            <div key={key} className="flex flex-col gap-1.5">
-              <label className="text-[12px] font-medium text-brand-gray-500">{label}</label>
-              <Input
-                value={(data[key as keyof TenantBranding] as string) ?? ''}
-                onChange={(e) => setEdits((d) => ({ ...d, [key]: e.target.value }))}
-                className="h-[44px]"
-                placeholder={label}
-                aria-label={label}
-              />
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Colors */}
-      {COLOUR_GROUPS.map((group) => (
-        <div key={group.title} className="rounded-[14px] bg-white p-6">
-          <h3 className="text-[15px] font-semibold">{group.title}</h3>
-          <p className="mb-4 mt-1 text-[12px] text-brand-gray-500">{group.hint}</p>
-          <div className="grid gap-4 sm:grid-cols-3">
-            {group.fields.map(({ key, label }) => (
-              <div key={key} className="flex flex-col gap-1.5">
-                <label className="text-[12px] font-medium text-brand-gray-500">{label}</label>
-                <div className="flex h-[44px] items-center gap-3 rounded-[8px] border border-[#e2e2e2] bg-white px-3">
-                  <input
-                    type="color"
-                    value={data[key] || '#263C87'}
-                    onChange={(e) => setEdits((d) => ({ ...d, [key]: e.target.value }))}
-                    aria-label={label}
-                    className="size-6 cursor-pointer rounded border-0 p-0"
-                  />
-                  <span className="text-[13px] font-mono">{data[key] || '#263C87'}</span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      ))}
-
-      {/* Assets */}
-      <div className="rounded-[14px] bg-white p-6">
-        <h3 className="mb-4 text-[15px] font-semibold">Brand Assets</h3>
-        {assets.length > 0 && (
-          <div className="mb-4 flex flex-wrap gap-4">
-            {assets.map((a) => (
-              <div key={a.id} className="relative flex flex-col items-center gap-1 rounded-[8px] border border-[#f2f2f2] p-3">
-                {a.contentType.startsWith('image/') ? (
-                  <img src={a.url} alt={a.category} className="h-16 w-16 rounded-[4px] object-contain" />
-                ) : (
-                  <div className="flex h-16 w-16 items-center justify-center rounded-[4px] bg-[#f2f2f2]">
-                    <span className="text-[10px] text-brand-gray-500">{a.category}</span>
-                  </div>
-                )}
-                <span className="text-[11px] text-brand-gray-500">{a.category}</span>
-                <button
-                  type="button"
-                  onClick={() => setPendingDelete({ assetId: a.id })}
-                  aria-label={`Remove ${a.category} asset`}
-                  className="absolute right-1 top-1 rounded-full p-0.5 text-destructive hover:bg-destructive/10"
-                >
-                  <Trash2 className="size-3" />
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="flex flex-col gap-1.5">
-            <label className="text-[12px] font-medium text-brand-gray-500">Category</label>
-            <select
-              value={uploadCategory}
-              onChange={(e) => setUploadCategory(e.target.value)}
-              className="h-[44px] rounded-[8px] border border-[#e2e2e2] bg-white px-3 text-[13px] focus:outline-none focus:ring-1 focus:ring-brand-blue"
-            >
-              {['LOGO', 'FAVICON', 'BANNER', 'BACKGROUND'].map((c) => (
-                <option key={c} value={c}>{c}</option>
-              ))}
-            </select>
-          </div>
-          <Button
-            type="button"
-            variant="outline"
-            className="h-[44px] gap-2"
-            onClick={() => fileInputRef.current?.click()}
-          >
-            <Upload className="size-4" />
-            Upload Asset
-          </Button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={handleUpload}
-          />
-        </div>
-      </div>
-
-      {/* Actions */}
-      <div className="flex flex-col gap-4 border-t border-[#f0f0f0] pt-5">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            <p className="text-[13px] font-semibold text-[#1a1a1a]">Save changes</p>
-            <p className="mt-0.5 text-[12px] text-brand-gray-500">Save your branding colours and upload settings.</p>
-          </div>
-          <Button onClick={handleSave} disabled={saving} className="shrink-0 gap-2">
-            {saving ? <Loader2 className="size-4 animate-spin" /> : <CheckCircle2 className="size-4" />}
-            Save Branding
-          </Button>
-        </div>
-
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            <p className="text-[13px] font-semibold text-[#1a1a1a]">Activate branding</p>
-            <p className="mt-0.5 text-[12px] text-brand-gray-500">Apply your current branding as the live site appearance.</p>
-          </div>
-          <Button variant="outline" onClick={handleActivate} disabled={activating} className="shrink-0">
-            {activating ? 'Activating…' : 'Activate Branding'}
-          </Button>
-        </div>
-
-        <div className="flex flex-col gap-3 rounded-[10px] border border-[#fde8e8] bg-[#fff8f8] p-4 sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            <p className="text-[13px] font-semibold text-[#eb0000]">Delete branding</p>
-            <p className="mt-0.5 text-[12px] text-[#c0392b]">Remove all branding configuration and revert to the default appearance.</p>
-          </div>
-          <Button
-            variant="destructive"
-            size="sm"
-            className="shrink-0"
-            disabled={deleting}
-            onClick={() => setPendingDelete({})}
-          >
-            {deleting ? 'Deleting…' : 'Delete Branding'}
-          </Button>
-        </div>
-      </div>
-      <ConfirmModal
-        open={pendingDelete !== null}
-        onOpenChange={(open) => { if (!open) setPendingDelete(null); }}
-        onConfirm={() => void handleConfirmedDelete()}
-      />
-      {stepUpDialog}
     </div>
   );
 }
@@ -900,45 +489,32 @@ function SubscriptionTab() {
 }
 
 function ProfileTab() {
-  const branding = useLoad(getTenantBranding);
   const profile = useLoad(getProfile);
   const { runWithStepUp, stepUpDialog } = useStepUp();
 
-  const save = (change: () => Promise<unknown>, done: string, reload: () => void) =>
+  const save = (change: () => Promise<unknown>, done: string) =>
     runWithStepUp(change, () => {
       toast.success(done);
-      reload();
+      profile.reload();
     });
 
-  const church = branding.data;
   const account = profile.data;
 
   return (
     <div className="rounded-[14px] bg-white p-6">
-      {branding.failed ? (
-        <LoadError message="The church name could not be loaded." onRetry={branding.reload} />
-      ) : church ? (
-        <Field
-          label="Church Name"
-          value={church.name ?? ''}
-          onSave={(name) =>
-            save(() => updateTenantBranding({ ...church, name }), 'Church name saved', branding.reload)
-          }
-        />
-      ) : null}
       {profile.failed ? (
-        <LoadError message="Your contact details could not be loaded." onRetry={profile.reload} className="mt-3" />
+        <LoadError message="Your contact details could not be loaded." onRetry={profile.reload} />
       ) : account ? (
         <>
           <Field
             label="Email"
             value={account.email ?? ''}
-            onSave={(email) => save(() => updateProfile({ email }), 'Email saved', profile.reload)}
+            onSave={(email) => save(() => updateProfile({ email }), 'Email saved')}
           />
           <Field
             label="Phone number"
             value={account.mobilePhone ?? ''}
-            onSave={(mobilePhone) => save(() => updateProfile({ mobilePhone }), 'Phone number saved', profile.reload)}
+            onSave={(mobilePhone) => save(() => updateProfile({ mobilePhone }), 'Phone number saved')}
           />
         </>
       ) : (
@@ -1484,12 +1060,9 @@ function CampusesTab() {
 function TabContent({ tab }: { tab: string }) {
   if (tab === 'Profile') return <ProfileTab />;
   if (tab === 'Organization') return <OrganizationTab />;
-  if (tab === 'Church branding') return <BrandingTab />;
   if (tab === 'Subscription') return <SubscriptionTab />;
-  if (tab === 'Security') return <SecurityTab />;
   if (tab === 'Notifications') return <NotificationsTab />;
   if (tab === 'Payment & Billing') return <PaymentBillingTab />;
-  if (tab === 'Custom Domain') return <CustomDomainPanel />;
   return <CampusesTab />;
 }
 

@@ -618,20 +618,6 @@ export const getTenantSecurityPosture = () =>
 export const getTenantOrganizationReadiness = () =>
   api.get<Record<string, unknown>>('/tenant/admin/organization/readiness');
 
-/* -------- Shared Lookups (/shared/lookups) ---------------------------------- */
-
-/** GET /shared/auth-capabilities */
-export const getSharedAuthCapabilities = () =>
-  api.get<Record<string, unknown>>('/shared/auth-capabilities');
-
-/** GET /shared/lookups */
-export const getSharedLookups = () =>
-  api.get<Record<string, unknown>>('/shared/lookups');
-
-/** GET /shared/lookups/roles */
-export const getSharedLookupRoles = () =>
-  api.get<Record<string, unknown>>('/shared/lookups/roles');
-
 /* -------- Tenant Notifications Messages (/tenant/notifications/messages) ---- */
 
 export type NotificationMessage = {

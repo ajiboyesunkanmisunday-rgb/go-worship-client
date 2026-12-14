@@ -9,6 +9,7 @@ import {
   type TenantSecuritySettings,
 } from '@/lib/api/tenant';
 import { Button } from '@/components/ui/button';
+import { MfaManager } from '@/components/shared/mfa-manager';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { useStepUp } from '@/components/ministry/use-step-up';
@@ -104,10 +105,12 @@ export default function MfaSecurityPage() {
         <div>
           <h1 className="text-[26px] font-bold lg:text-[32px]">MFA &amp; security</h1>
           <p className="mt-1 text-[14px] text-brand-gray-500">
-            Configure authentication and security policies for your organisation.
+            Set up how you verify your own sign-in, and the sign-in policies for your organisation.
           </p>
         </div>
       </div>
+
+      <MfaManager />
 
       {security.loading ? (
         <div role="status" aria-label="Loading" className="flex justify-center py-10">
