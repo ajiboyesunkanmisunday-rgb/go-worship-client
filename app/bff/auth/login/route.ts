@@ -10,6 +10,7 @@ import {
 import { findChurchForDomainSetup, findVisitedChurch, keepSignInChurch } from '@/lib/api/church-sign-in';
 import { tenantHeaders } from '@/lib/api/tenant-headers';
 import { refusedOnPlatform } from '@/lib/api/platform-sign-in';
+import { churchForAccount, rememberChurchAdmin } from '@/lib/api/known-church';
 import { PLATFORM_SIGN_IN_REFUSAL } from '@/lib/church-access';
 
 /**
@@ -66,7 +67,8 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const churchTenantId = church?.tenantId ?? null;
+  const churchTenantId =
+    church?.tenantId ?? (tenantId ? null : await churchForAccount(req, String(identifier)));
   const upstreamBase = church ? UPSTREAM : resolveUpstreamFromHeaders(req.headers);
 
   // Captcha verification headers (separate ts/nonce from tenant signature).
@@ -209,5 +211,6 @@ export async function POST(req: NextRequest) {
     mfa: data?.mfa ?? null,
   });
   setSessionCookies(res, accessToken, data?.refreshToken, !!rememberMe);
+  rememberChurchAdmin(req, res, data?.claims);
   return keepSignInChurch(res, null);
 }

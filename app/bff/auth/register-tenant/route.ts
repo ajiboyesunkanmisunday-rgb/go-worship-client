@@ -1,6 +1,9 @@
 import { randomBytes } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
+import { findChurchTenantId } from '@/lib/api/church-sign-in';
+import { rememberChurch } from '@/lib/api/known-church';
 import { readJson, resolveUpstreamFromHeaders, upstreamFetch } from '@/lib/api/server';
+import { webAddressHost } from '@/lib/web-address';
 
 /**
  * Dedicated BFF route for church (tenant) self-registration.
@@ -79,5 +82,17 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  return NextResponse.json(data ?? { ok: true });
+  const res = NextResponse.json(data ?? { ok: true });
+  // So the new administrator can sign in here without first visiting the church's address.
+  const { tenant, adminEmail } = registrationPayload;
+  const domain = tenant?.customDomain
+    ? webAddressHost('custom', String(tenant.customDomain))
+    : webAddressHost('subdomain', String(tenant?.subDomain ?? ''));
+  try {
+    const tenantId = domain ? await findChurchTenantId(domain) : null;
+    if (tenantId) rememberChurch(req, res, [adminEmail], tenantId);
+  } catch (error) {
+    console.error('Could not look up the new church', error);
+  }
+  return res;
 }

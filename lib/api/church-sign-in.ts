@@ -20,7 +20,7 @@ const COOKIE = 'gw_signin_church';
  * from the public checkout settings, including the error for a church that has
  * no checkout.
  */
-async function findChurchTenantId(domain: string): Promise<string | null> {
+export async function findChurchTenantId(domain: string): Promise<string | null> {
   const res = await upstreamFetch('/public/checkout/config', { headers: { 'X-Tenant-Domain': domain } });
   if (res.status >= 500) throw new Error(`Church lookup failed with ${res.status}`);
   const body = await readJson(res);

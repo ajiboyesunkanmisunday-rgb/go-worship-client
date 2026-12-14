@@ -8,6 +8,7 @@ import {
 } from '@/lib/api/server';
 import { keepSignInChurch, readSignInChurch } from '@/lib/api/church-sign-in';
 import { refusedOnPlatform } from '@/lib/api/platform-sign-in';
+import { rememberChurchAdmin } from '@/lib/api/known-church';
 import { PLATFORM_SIGN_IN_REFUSAL } from '@/lib/church-access';
 
 /**
@@ -109,5 +110,6 @@ export async function POST(req: NextRequest) {
     authLevel: data?.authLevel ?? null,
   });
   setSessionCookies(res, accessToken, data?.refreshToken, !!rememberMe);
+  rememberChurchAdmin(req, res, data?.claims);
   return keepSignInChurch(res, null);
 }

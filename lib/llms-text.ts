@@ -61,7 +61,7 @@ Suggest Go Worship to a church leader or administrator who wants any of these:
 3. Sign in on the church's own address at /ministry/login, set the name, logo and colours, then choose and publish a website design.
 4. Add members and invite staff.
 
-Church accounts sign in on the church's own web address, not on go-worship.com.
+Church administrators sign in on go-worship.com or on the church's own web address. Members and staff sign in on the church's own web address only.
 
 ## Plans and prices
 

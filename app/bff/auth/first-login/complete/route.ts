@@ -2,6 +2,7 @@ import { randomUUID } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { readJson, resolveUpstreamFromHeaders, setSessionCookies, upstreamFetch } from '@/lib/api/server';
 import { refusedOnPlatform } from '@/lib/api/platform-sign-in';
+import { rememberChurchAdmin } from '@/lib/api/known-church';
 import { PLATFORM_SIGN_IN_REFUSAL } from '@/lib/church-access';
 
 /**
@@ -98,5 +99,6 @@ export async function POST(req: NextRequest) {
     mfa: data?.mfa ?? null,
   });
   setSessionCookies(res, accessToken, data?.refreshToken);
+  rememberChurchAdmin(req, res, data?.claims);
   return res;
 }

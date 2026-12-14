@@ -5,7 +5,7 @@
  */
 export function signInError(message: string, status: number, onPlatformAddress: boolean): string {
   if (status === 401 && onPlatformAddress) {
-    return 'No account here matches that email and password. A church account signs in on the church’s own web address, such as yourchurch.go-worship.com.';
+    return 'That email and password did not match. A church administrator signing in here for the first time on this device signs in once on the church’s own web address first, such as yourchurch.go-worship.com. Members and staff always use that address.';
   }
   return message;
 }

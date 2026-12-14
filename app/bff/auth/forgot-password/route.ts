@@ -1,6 +1,7 @@
 import { randomBytes } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { findVisitedChurch } from '@/lib/api/church-sign-in';
+import { churchForAccount } from '@/lib/api/known-church';
 import { readJson, resolveUpstreamFromHeaders, UPSTREAM, upstreamFetch } from '@/lib/api/server';
 
 const hex16 = () => randomBytes(16).toString('hex');
@@ -49,7 +50,8 @@ export async function POST(req: NextRequest) {
   };
 
   // The API only looks for the account in one church, or on the platform itself.
-  const resolvedTenant = tenantId ?? process.env.API_TENANT_ID;
+  const resolvedTenant =
+    tenantId ?? (domain ? null : await churchForAccount(req, String(email))) ?? process.env.API_TENANT_ID;
   if (domain) headers['X-Tenant-Domain'] = domain;
   else if (resolvedTenant) headers['X-Tenant-Id'] = resolvedTenant;
 

@@ -48,7 +48,11 @@ export function staffMayOpen(roles: string[], pathname: string): boolean {
 export const PLATFORM_SIGN_IN_REFUSAL =
   'Only administrators can sign in on go-worship.com. Sign in on your church’s own web address, such as yourchurch.go-worship.com.';
 
+export function isChurchAdmin(roles: string[]): boolean {
+  return holds(roles, ADMIN_ROLES);
+}
+
 /** The platform's address is for the platform's own people and church administrators. */
 export function maySignInOnPlatform(roles: string[]): boolean {
-  return roles.some((role) => /^(ROLE_)?(SUPER_)?SYSTEM_/i.test(role)) || holds(roles, ADMIN_ROLES);
+  return roles.some((role) => /^(ROLE_)?(SUPER_)?SYSTEM_/i.test(role)) || isChurchAdmin(roles);
 }
