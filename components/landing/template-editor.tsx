@@ -11,7 +11,7 @@ import { chosenPhotos, templatePhotos, uploadedImage, type PhotoSlot } from '@/l
 import { getTemplateContent, saveTemplateDraft } from '@/lib/api/template-draft';
 import { templateDesign, themeColours, type TemplateAudience } from '@/lib/api/template-design';
 import { useLoad } from '@/lib/api/use-load';
-import { savedColours, SITE_COLOURS, type ColourKey } from '@/lib/site-colours';
+import { pageColours, savedColours, SITE_COLOURS, type ColourKey } from '@/lib/site-colours';
 import { wordEntries } from '@/lib/site-text';
 import { fitIssues } from '@/lib/text-fit';
 import {
@@ -113,8 +113,12 @@ export function TemplateEditor({
   const preview = content && previewContext(site.data, markText(content, selected, words), audience);
   const brand = preview ? preview.branding : undefined;
   const unchosen = themeColours({ ...templateDesign(content), colours: undefined }, brand);
+  const fromBrand = pageColours(undefined, brand);
   const standardColours = Object.fromEntries(
-    SITE_COLOURS.map((colour) => [colour.key, 'standard' in colour ? colour.standard : unchosen[colour.key]])
+    SITE_COLOURS.map((colour) => [
+      colour.key,
+      'standard' in colour ? (fromBrand[colour.key] ?? colour.standard) : unchosen[colour.key],
+    ])
   ) as Record<ColourKey, string>;
   const reply = (site.data as { data?: unknown } | undefined)?.data ?? site.data;
   const uploadedHero = uploadedImage((reply as { brand?: unknown } | undefined)?.brand, ['OG_IMAGE']);

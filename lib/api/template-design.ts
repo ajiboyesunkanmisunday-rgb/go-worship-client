@@ -66,10 +66,14 @@ export const COLOUR_GROUPS = [
   },
   {
     title: 'Landing page colors',
-    hint: 'The public pages visitors see before signing in.',
+    hint: 'The public pages visitors see before signing in. A color chosen in the template is used first. Page background, card and text colors take effect once changed.',
     fields: [
       { key: 'secondaryColor', label: 'Landing page color' },
       { key: 'accentColor', label: 'Landing page accent' },
+      { key: 'backgroundColor', label: 'Page background' },
+      { key: 'surfaceColor', label: 'Cards' },
+      { key: 'textColor', label: 'Headings' },
+      { key: 'mutedTextColor', label: 'Body text' },
     ],
   },
 ] as const;
@@ -78,10 +82,6 @@ export const OTHER_COLOURS = {
   title: 'Other colors',
   hint: 'Saved with the brand. This website does not use them yet.',
   fields: [
-    { key: 'backgroundColor', label: 'Background' },
-    { key: 'surfaceColor', label: 'Surface' },
-    { key: 'textColor', label: 'Text' },
-    { key: 'mutedTextColor', label: 'Muted text' },
     { key: 'borderColor', label: 'Border' },
     { key: 'successColor', label: 'Success' },
     { key: 'warningColor', label: 'Warning' },

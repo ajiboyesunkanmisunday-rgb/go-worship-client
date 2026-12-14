@@ -6,6 +6,7 @@ import { BrandImages } from '@/components/shared/brand-images';
 import { BrandSummary } from '@/components/shared/brand-summary';
 import { ConfirmModal } from '@/components/shared/confirm-modal';
 import { ColorField } from '@/components/shared/color-field';
+import { ContrastWarning } from '@/components/shared/contrast-warning';
 import { chosenPhotos, templatePhotos } from '@/lib/api/site-photos';
 import { TextField } from '@/components/shared/text-field';
 import { LoadError } from '@/components/shared/load-error';
@@ -232,6 +233,7 @@ export default function MinistryBrandingPage() {
                   <ColorField key={key} label={label} value={branding[key]} onChange={set(key)} />
                 ))}
               </div>
+              {group.title === 'Landing page colors' && <ContrastWarning brand={branding} />}
             </fieldset>
           ))}
           <div className="mt-6 flex items-center gap-3">

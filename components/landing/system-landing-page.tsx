@@ -15,7 +15,7 @@ import { cn } from '@/lib/utils';
 import { SiteFooter } from './site-footer';
 import { designVars, TemplateFeatures, TemplateHero } from './template-sections';
 import { brandInitials } from '@/lib/brand-asset';
-import { siteColourVars } from '@/lib/site-colours';
+import { pageColours, siteColourVars } from '@/lib/site-colours';
 import { siteWords } from '@/lib/site-text';
 
 export function SystemLandingPage({ context }: { context: SiteContext }) {
@@ -74,7 +74,7 @@ export function SystemLandingPage({ context }: { context: SiteContext }) {
     <div
       className="min-h-screen bg-[var(--site-background,#fff)] font-sans antialiased"
       data-template-layout={design?.layout}
-      style={{ ...(design && designVars(design, primary, accent)), ...siteColourVars(context.design?.colours) }}
+      style={{ ...(design && designVars(design, primary, accent)), ...siteColourVars(pageColours(context.design?.colours, context.branding)) }}
     >
       {/* Nav */}
       <nav

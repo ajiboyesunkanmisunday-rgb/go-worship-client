@@ -43,6 +43,41 @@ export function siteColourVars(colours: SiteColours | undefined): Record<string,
   );
 }
 
+/*
+ * The brand record holds page colours too. Every account starts with the same
+ * server values, so one of them applies only once it has been changed.
+ */
+const BRAND_PAGE_COLOURS = [
+  { key: 'background', field: 'backgroundColor', unchanged: '#ffffff' },
+  { key: 'surface', field: 'surfaceColor', unchanged: '#f6f8fb' },
+  { key: 'heading', field: 'textColor', unchanged: '#1f2937' },
+  { key: 'text', field: 'mutedTextColor', unchanged: '#6b7280' },
+] as const;
+
+export type BrandPageColours = Partial<Record<(typeof BRAND_PAGE_COLOURS)[number]['field'], string>>;
+
+/** A page's colours: those chosen in the template, then those changed in the brand. */
+export function pageColours(chosen: SiteColours | undefined, brand: BrandPageColours | undefined): SiteColours {
+  const fromBrand = BRAND_PAGE_COLOURS.flatMap(({ key, field, unchanged }) => {
+    const value = brand?.[field];
+    return value && HEX.test(value) && value.toLowerCase() !== unchanged ? [[key, value]] : [];
+  });
+  return { ...Object.fromEntries(fromBrand), ...chosen };
+}
+
+/** Whether the brand's page colours leave text under the readable contrast of 4.5 to 1. */
+export function hardToRead(brand: BrandPageColours | undefined): boolean {
+  const colours = pageColours(undefined, brand);
+  if (Object.keys(colours).length === 0) return false;
+  const shown = (key: ColourKey) => {
+    const colour = SITE_COLOURS.find((item) => item.key === key)!;
+    return colours[key] ?? ('standard' in colour ? colour.standard : '');
+  };
+  return (['heading', 'text'] as const).some((text) =>
+    (['background', 'surface'] as const).some((behind) => contrast(shown(text), shown(behind)) < 4.5)
+  );
+}
+
 /** WCAG contrast between two hex colours, from 1 to 21. */
 export function contrast(one: string, other: string): number {
   const luminance = (hex: string) => {

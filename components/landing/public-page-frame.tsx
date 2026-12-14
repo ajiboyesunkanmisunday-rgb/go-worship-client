@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import type { SiteContext } from '@/lib/api/site-context';
 import { themeColours } from '@/lib/api/template-design';
-import { siteColourVars } from '@/lib/site-colours';
+import { pageColours, siteColourVars } from '@/lib/site-colours';
 import { pageHeading, type PageKey } from '@/lib/site-text';
 import { ClosingInvitation, PageHero, type PageHeading } from './page-design';
 import { PublicNav } from './public-nav';
@@ -32,7 +32,7 @@ export function PublicPageFrame({ context, page, heading, invite, children }: Pu
       style={
         {
           ...designVars(design, primary, accent),
-          ...siteColourVars(context?.design?.colours),
+          ...siteColourVars(pageColours(context?.design?.colours, context?.branding)),
           '--brand-blue': primary,
         } as CSSProperties
       }

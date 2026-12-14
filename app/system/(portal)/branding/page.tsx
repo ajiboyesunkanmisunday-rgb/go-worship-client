@@ -24,6 +24,7 @@ import { PublicContactForm } from '@/components/shared/public-contact-form';
 import { BrandImages } from '@/components/shared/brand-images';
 import { BrandSummary } from '@/components/shared/brand-summary';
 import { ColorField } from '@/components/shared/color-field';
+import { ContrastWarning } from '@/components/shared/contrast-warning';
 import { TextField } from '@/components/shared/text-field';
 
 const BRANDING_STATUSES = ['ACTIVE', 'DRAFT', 'INACTIVE', 'ARCHIVED'];
@@ -213,6 +214,7 @@ export default function SystemBrandingPage() {
             {group.fields.map(({ key, label }) => (
               <ColorField key={key} label={label} value={branding[key]} onChange={set(key)} />
             ))}
+            {group.title === 'Landing page colors' && <ContrastWarning brand={branding} />}
           </BrandingSection>
         ))}
 
