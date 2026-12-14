@@ -9,6 +9,8 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { SheetPage } from '@/components/ui/sheet-page';
 import { LoadError } from '@/components/shared/load-error';
+import { MessageExtras } from '@/components/shared/message-extras';
+import { messageExtras } from '@/lib/notification-link';
 import { useStepUp } from '@/components/ministry/use-step-up';
 import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
@@ -71,6 +73,8 @@ export function NewMessageForm() {
     if (!subject) errors.title = 'Title is required';
     if (!recipient) errors.recipients = 'Please select recipients';
     if (!body) errors.body = 'Message is required';
+    const extras = messageExtras(fd);
+    if (extras.error) errors.link = extras.error;
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) return;
 
@@ -79,7 +83,7 @@ export function NewMessageForm() {
     setSubmitting(true);
     try {
       await runWithStepUp(
-        () => sendTenantCommunication({ type: 'MESSAGE', subject, body, ...audience }),
+        () => sendTenantCommunication({ type: 'MESSAGE', subject, body, ...audience, ...extras }),
         () => {
           toast.success('Message sent.');
           router.push(back);
@@ -150,6 +154,8 @@ export function NewMessageForm() {
               placeholder="Write your message..."
             />
           </Field>
+
+          <MessageExtras error={fieldErrors.link} />
 
           <Button size="lg" type="submit" className="mt-1 h-[52px] w-full" disabled={submitting}>
             {submitting ? 'Sending…' : 'Send Message'}

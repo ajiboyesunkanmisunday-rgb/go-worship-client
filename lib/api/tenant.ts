@@ -1031,6 +1031,7 @@ export type CommunicationPayload = {
   audienceGroups?: ('CUSTOMER' | 'GUEST')[];
   subject?: string;
   body: string;
+  actionUrl?: string;
   announcement?: boolean;
 };
 

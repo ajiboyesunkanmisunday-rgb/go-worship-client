@@ -10,6 +10,9 @@ import {
 import { useLoad } from '@/lib/api/use-load';
 import { LoadError } from '@/components/shared/load-error';
 import { RecipientList } from '@/components/system/recipient-list';
+import { MessageExtras } from '@/components/shared/message-extras';
+import { platformAudience, PLATFORM_AUDIENCES, type PlatformAudience } from '@/lib/message-audience';
+import { messageExtras } from '@/lib/notification-link';
 import { toast } from 'sonner';
 import * as Dialog from '@radix-ui/react-dialog';
 import { StepUpMfaDialog, isStepUpChallenge, type StepUpMfaChallengeResponse } from '@/components/shared/step-up-mfa-dialog';
@@ -24,6 +27,8 @@ export default function SystemCommunicationPage() {
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
   const [tenantId, setTenantId] = useState('');
+  const [audience, setAudience] = useState<PlatformAudience>('');
+  const [linkError, setLinkError] = useState<string>();
   const [submitting, setSubmitting] = useState(false);
   const [recipientsModal, setRecipientsModal] = useState<{ batchId: string; subject: string } | null>(null);
   const [challenge, setChallenge] = useState<StepUpMfaChallengeResponse | null>(null);
@@ -34,18 +39,23 @@ export default function SystemCommunicationPage() {
       toast.error('Subject and message are required.');
       return;
     }
+    const form = e.currentTarget as HTMLFormElement;
+    const extras = messageExtras(new FormData(form));
+    setLinkError(extras.error);
+    if (extras.error) return;
     setSubmitting(true);
     try {
       const result = await sendSystemCommunication({
         type: commType,
-        audienceMode: tenantId ? 'INDIVIDUAL' : 'ALL',
-        tenantIds: tenantId ? [tenantId] : undefined,
+        ...platformAudience(audience, tenantId),
+        ...extras,
         subject: subject.trim(),
         body: body.trim(),
       });
       if (isStepUpChallenge(result)) { setChallenge(result); return; }
       toast.success('Communication sent.');
-      setSubject(''); setBody(''); setTenantId('');
+      setSubject(''); setBody(''); setTenantId(''); setAudience('');
+      form.reset();
       reloadSent();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Failed to send.');
@@ -96,9 +106,25 @@ export default function SystemCommunicationPage() {
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <label className="text-[13px] font-medium">Audience</label>
+              <label htmlFor="message-group" className="text-[13px] font-medium">Who receives it</label>
               <select
-                value={tenantId}
+                id="message-group"
+                value={audience}
+                onChange={(e) => setAudience(e.target.value as PlatformAudience)}
+                className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue bg-white"
+              >
+                {PLATFORM_AUDIENCES.map((item) => (
+                  <option key={item.value} value={item.value}>{item.label}</option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="message-tenant" className="text-[13px] font-medium">Tenant</label>
+              <select
+                id="message-tenant"
+                disabled={audience === 'platform-staff'}
+                value={audience === 'platform-staff' ? '' : tenantId}
                 onChange={(e) => setTenantId(e.target.value)}
                 className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue bg-white"
               >
@@ -128,6 +154,8 @@ export default function SystemCommunicationPage() {
                 placeholder="Write your message…"
               />
             </div>
+
+            <MessageExtras error={linkError} />
 
             <button
               type="submit"
