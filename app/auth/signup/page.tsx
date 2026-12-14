@@ -3,10 +3,13 @@
 import { AuthShell } from '@/components/auth/auth-shell';
 import { Button } from '@/components/ui/button';
 import { MessageIcon } from '@/icons/message';
+import { useSiteContext } from '@/lib/site-context';
+import { welcomeLine } from '@/lib/welcome-line';
 import Image from 'next/image';
 import Link from 'next/link';
 
 export default function SignupPage() {
+  const { context } = useSiteContext();
   return (
     <AuthShell>
       <div className="mx-auto flex w-full max-w-[460px] flex-col gap-6">
@@ -23,7 +26,7 @@ export default function SignupPage() {
             Create a free account
           </h1>
           <p className="max-w-[320px] font-poppins text-[16px] font-light lg:text-[17px]">
-            Go-Worship church administration and giving platform.
+            {welcomeLine(context)}
           </p>
         </div>
 

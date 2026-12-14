@@ -36,6 +36,7 @@ import { login, logout, googleLogin, getAuthStatus, getAuthRoutes, getPublicAuth
 import { GOOGLE_CLIENT_ID } from '@/lib/google-identity';
 import { GoogleSignInButton } from '@/components/auth/google-sign-in-button';
 import { useSiteContext } from '@/lib/site-context';
+import { welcomeLine } from '@/lib/welcome-line';
 import { noteSignIn } from '@/lib/sign-in-method';
 import { domainSetupReference } from '@/lib/domain-setup';
 import { rememberActivationAccount } from '@/lib/activation-account';
@@ -102,7 +103,7 @@ function SignInFormInner({
   portalKind,
 }: Props) {
   const { context } = useSiteContext();
-  const subtitleText = subtitle ?? 'Go-Worship church administration and giving platform.';
+  const subtitleText = subtitle ?? welcomeLine(context);
 
   const form = useForm<FormSchema>({
     resolver: zodResolver(formSchema),

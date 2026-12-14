@@ -7,6 +7,7 @@ import { formatGift, monthlyTotals, totalsByCurrency } from '@/components/giving
 import { useCompletedGifts } from '@/components/givings/use-completed-gifts';
 import { CurrencyCircleDollarIcon } from '@/icons/currency';
 import { useSiteContext } from '@/lib/site-context';
+import { churchName } from '@/lib/welcome-line';
 import { CalendarDays, Handshake } from 'lucide-react';
 import { ReactNode, SVGProps } from 'react';
 import { Area, AreaChart, ResponsiveContainer } from 'recharts';
@@ -115,7 +116,7 @@ export function Analytics() {
   const { state: giving } = useCompletedGifts();
   const { state: events } = useMemberEvents();
   const { context } = useSiteContext();
-  const church = context?.branding?.organizationName ?? context?.displayName;
+  const church = churchName(context);
 
   useEffect(() => {
     // The greeting simply omits the name when the profile cannot be read.

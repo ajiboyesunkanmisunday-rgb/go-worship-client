@@ -1,5 +1,9 @@
+'use client';
+
 import { WizardShell } from '@/components/auth/wizard-shell';
+import { useSiteContext } from '@/lib/site-context';
 import { cn } from '@/lib/utils';
+import { churchName } from '@/lib/welcome-line';
 import { BadgeCheck, Crown, ShieldCheck, User } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -52,6 +56,7 @@ const CARDS: AccountCard[] = [
 ];
 
 export default function ChooseAccountPage() {
+  const church = churchName(useSiteContext().context);
   return (
     <WizardShell backHref="/auth/signup">
       <div className="flex w-full flex-col gap-6">
@@ -68,7 +73,7 @@ export default function ChooseAccountPage() {
             Choose your account
           </h1>
           <p className="max-w-[520px] text-[16px] font-light lg:text-[20px]">
-            Select the type of account you want to create on Go-Worship.
+            Select the type of account you want to create {church ? `at ${church}` : 'on Go-Worship'}.
           </p>
         </div>
 
