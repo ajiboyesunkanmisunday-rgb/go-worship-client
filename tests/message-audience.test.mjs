@@ -10,21 +10,10 @@ const form = (fields) => {
   return data;
 };
 
-test('with no group, a message goes to everyone or to one church', () => {
-  assert.deepEqual(platformAudience('', ''), { audienceMode: 'ALL', tenantIds: undefined });
-  assert.deepEqual(platformAudience('', 't1'), { audienceMode: 'INDIVIDUAL', tenantIds: ['t1'] });
-});
-
-test('a group can be limited to one church', () => {
-  assert.deepEqual(platformAudience('members', 't1'), {
-    audienceMode: 'GROUP',
-    audienceGroups: ['CUSTOMER'],
-    tenantIds: ['t1'],
-  });
-});
-
-test('platform staff are never limited to a church', () => {
-  assert.equal(platformAudience('platform-staff', 't1').tenantIds, undefined);
+test('a platform message goes to every tenant, to one, or to several', () => {
+  assert.deepEqual(platformAudience('all', []), { audienceMode: 'ALL', tenantIds: undefined });
+  assert.deepEqual(platformAudience('one', ['t1']), { audienceMode: 'INDIVIDUAL', tenantIds: ['t1'] });
+  assert.deepEqual(platformAudience('several', ['t1', 't2']), { audienceMode: 'GROUP', tenantIds: ['t1', 't2'] });
 });
 
 test('the link must be a page on this site', () => {
