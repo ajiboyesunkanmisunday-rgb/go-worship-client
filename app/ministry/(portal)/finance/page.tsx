@@ -9,6 +9,8 @@ import {
 import { offerDocument } from '@/components/ministry/offer-document';
 import { useStepUp } from '@/components/ministry/use-step-up';
 import { ConfirmModal } from '@/components/shared/confirm-modal';
+import { FundFields } from '@/components/ministry/fund-fields';
+import { fundProblems, fundTypeLabel } from '@/lib/fund';
 import { LoadError } from '@/components/shared/load-error';
 import { getUnifiedDashboard } from '@/lib/api/dashboard';
 import { useLoad } from '@/lib/api/use-load';
@@ -175,8 +177,8 @@ export default function MinistryFinancePage() {
     setSavingFund(true);
     const payload: CreateDonationFundPayload = {
       name: fundForm.name,
-      code: fundForm.code || undefined,
-      fundType: fundForm.fundType || undefined,
+      code: fundForm.code,
+      fundType: fundForm.fundType,
       description: fundForm.description || undefined,
       defaultForOnline: fundForm.defaultForOnline,
     };
@@ -355,7 +357,7 @@ export default function MinistryFinancePage() {
                 <tr key={fund.id ?? i} className="border-b border-[#f2f2f2] text-[12px]">
                   <td className="px-4 py-3 font-medium">{fund.name}</td>
                   <td className="px-4 py-3 font-mono text-brand-gray-500">{fund.code ?? '—'}</td>
-                  <td className="px-4 py-3">{fund.fundType ?? '—'}</td>
+                  <td className="px-4 py-3">{fundTypeLabel(fund.fundType) ?? '—'}</td>
                   <td className="px-4 py-3">{fund.defaultForOnline ? 'Yes' : 'No'}</td>
                   <td className="px-4 py-3"><FundStatusBadge status={fund.status} /></td>
                   <td className="px-4 py-3">
@@ -463,22 +465,7 @@ export default function MinistryFinancePage() {
               </Dialog.Close>
             </div>
             <div className="mt-5 flex flex-col gap-4">
-              {([
-                { key: 'name', label: 'Fund Name *', placeholder: 'e.g. General Tithe' },
-                { key: 'code', label: 'Fund Code', placeholder: 'e.g. TITHE' },
-                { key: 'fundType', label: 'Fund Type', placeholder: 'e.g. TITHE, OFFERING' },
-                { key: 'description', label: 'Description', placeholder: 'Optional description' },
-              ] as const).map(({ key, label, placeholder }) => (
-                <div key={key} className="flex flex-col gap-1.5">
-                  <label className="text-[13px] font-medium text-[#333]">{label}</label>
-                  <input
-                    className="rounded-[6px] border border-[#e5e5e5] px-3 py-2.5 text-[13px] outline-none focus:border-brand-blue"
-                    placeholder={placeholder}
-                    value={fundForm[key]}
-                    onChange={(e) => setFundForm((f) => ({ ...f, [key]: e.target.value }))}
-                  />
-                </div>
-              ))}
+              <FundFields fund={fundForm} onChange={(changed) => setFundForm((f) => ({ ...f, ...changed }))} />
               <label className="flex items-center gap-2 text-[13px]">
                 <input
                   type="checkbox"
@@ -493,7 +480,7 @@ export default function MinistryFinancePage() {
               <button
                 type="button"
                 onClick={() => void saveFund()}
-                disabled={!fundForm.name || savingFund}
+                disabled={Object.keys(fundProblems(fundForm)).length > 0 || savingFund}
                 className="flex h-[44px] flex-1 items-center justify-center rounded-[8px] bg-brand-blue text-[14px] font-medium text-white disabled:opacity-50 hover:bg-brand-blue/90"
               >
                 {savingFund ? 'Saving…' : editingFund ? 'Save Changes' : 'Create Fund'}
