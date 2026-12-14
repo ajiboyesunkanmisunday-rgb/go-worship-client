@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils';
 import { getInAppInbox, type InAppCommunication } from '@/lib/api/auth';
 import { useCommunications } from '@/components/shared/communications-provider';
 import { LoadError } from '@/components/shared/load-error';
+import { NotificationLink } from '@/components/shared/notification-link';
 import { Bell } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -116,13 +117,14 @@ export function NotificationsBell({
                 <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-[#e7f7ee]">
                   <Bell className="size-[18px] text-[#34a853]" />
                 </span>
-                <div className="flex flex-col gap-0.5">
+                <div className="flex min-w-0 flex-col items-start gap-0.5">
                   <p className="text-[14px] font-bold text-[#1a1a1a]">
                     {n.subject || n.senderDisplayName}
                   </p>
                   <p className="text-[13px] leading-snug text-brand-gray-500">
                     {n.body}
                   </p>
+                  <NotificationLink url={n.actionUrl} />
                 </div>
               </li>
             ))}
