@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-const { platformAudience } = await import('../lib/message-audience.ts');
+const { platformAudience, churchMessageType } = await import('../lib/message-audience.ts');
 const { messageExtras } = await import('../lib/notification-link.ts');
 
 const form = (fields) => {
@@ -26,4 +26,9 @@ test('the link must be a page on this site', () => {
 test('an empty link and an unticked box send nothing extra', () => {
   assert.deepEqual(messageExtras(form({ link: '' })), { actionUrl: undefined, announcement: undefined });
   assert.equal(messageExtras(form({ announcement: 'on' })).announcement, true);
+});
+
+test('a church message bound for Announcements is sent as a notification', () => {
+  assert.equal(churchMessageType(true), 'NOTIFICATION');
+  assert.equal(churchMessageType(undefined), 'MESSAGE');
 });

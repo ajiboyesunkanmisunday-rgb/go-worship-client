@@ -14,3 +14,7 @@ export function platformAudience(reach: Reach, tenantIds: string[]) {
   if (reach === 'all') return { audienceMode: 'ALL' as const, tenantIds: undefined };
   return { audienceMode: reach === 'one' ? ('INDIVIDUAL' as const) : ('GROUP' as const), tenantIds };
 }
+
+/** The API shows only a notification on Announcements, never a message. */
+export const churchMessageType = (announcement: boolean | undefined) =>
+  announcement ? ('NOTIFICATION' as const) : ('MESSAGE' as const);

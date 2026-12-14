@@ -136,7 +136,7 @@ export default function SystemCommunicationPage() {
               />
             </div>
 
-            <MessageExtras error={linkError} />
+            <MessageExtras error={linkError} announcements={commType === 'NOTIFICATION'} />
 
             <button
               type="submit"

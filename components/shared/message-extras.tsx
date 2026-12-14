@@ -1,7 +1,16 @@
 import { useId } from 'react';
 
 /** The link and Announcements fields of a message form, read with `messageExtras` from the notification link rules. */
-export function MessageExtras({ error }: { error?: string }) {
+export function MessageExtras({
+  error,
+  announcements = true,
+  announcementNote,
+}: {
+  error?: string;
+  /** Whether this kind of message can also appear on Announcements. */
+  announcements?: boolean;
+  announcementNote?: string;
+}) {
   const hint = useId();
   return (
     <>
@@ -19,10 +28,15 @@ export function MessageExtras({ error }: { error?: string }) {
           {error ?? 'A page on this site that opens from the message, such as /dashboard/events.'}
         </span>
       </label>
-      <label className="flex items-center gap-2 text-[13px]">
-        <input type="checkbox" name="announcement" className="size-4" />
-        Also show on the recipients&apos; Announcements page
-      </label>
+      {announcements && (
+        <label className="flex items-start gap-2 text-[13px]">
+          <input type="checkbox" name="announcement" className="mt-0.5 size-4" />
+          <span>
+            Also show on the recipients&apos; Announcements page
+            {announcementNote && <span className="block text-[12px] text-brand-gray-500">{announcementNote}</span>}
+          </span>
+        </label>
+      )}
     </>
   );
 }

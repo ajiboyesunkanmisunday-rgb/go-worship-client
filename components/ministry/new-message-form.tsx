@@ -11,6 +11,7 @@ import { SheetPage } from '@/components/ui/sheet-page';
 import { LoadError } from '@/components/shared/load-error';
 import { MessageExtras } from '@/components/shared/message-extras';
 import { messageExtras } from '@/lib/notification-link';
+import { churchMessageType } from '@/lib/message-audience';
 import { useStepUp } from '@/components/ministry/use-step-up';
 import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
@@ -83,7 +84,7 @@ export function NewMessageForm() {
     setSubmitting(true);
     try {
       await runWithStepUp(
-        () => sendTenantCommunication({ type: 'MESSAGE', subject, body, ...audience, ...extras }),
+        () => sendTenantCommunication({ type: churchMessageType(extras.announcement), subject, body, ...audience, ...extras }),
         () => {
           toast.success('Message sent.');
           router.push(back);
@@ -155,7 +156,7 @@ export function NewMessageForm() {
             />
           </Field>
 
-          <MessageExtras error={fieldErrors.link} />
+          <MessageExtras error={fieldErrors.link} announcementNote="It is then sent as a notification instead of a message." />
 
           <Button size="lg" type="submit" className="mt-1 h-[52px] w-full" disabled={submitting}>
             {submitting ? 'Sending…' : 'Send Message'}
