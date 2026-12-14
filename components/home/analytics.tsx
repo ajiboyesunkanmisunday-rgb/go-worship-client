@@ -6,6 +6,7 @@ import { useMemberEvents } from '@/components/events/use-member-events';
 import { formatGift, monthlyTotals, totalsByCurrency } from '@/components/givings/giving-format';
 import { useCompletedGifts } from '@/components/givings/use-completed-gifts';
 import { CurrencyCircleDollarIcon } from '@/icons/currency';
+import { useSiteContext } from '@/lib/site-context';
 import { CalendarDays, Handshake } from 'lucide-react';
 import { ReactNode, SVGProps } from 'react';
 import { Area, AreaChart, ResponsiveContainer } from 'recharts';
@@ -113,6 +114,8 @@ export function Analytics() {
   const [userName, setUserName] = useState('');
   const { state: giving } = useCompletedGifts();
   const { state: events } = useMemberEvents();
+  const { context } = useSiteContext();
+  const church = context?.branding?.organizationName ?? context?.displayName;
 
   useEffect(() => {
     // The greeting simply omits the name when the profile cannot be read.
@@ -139,9 +142,11 @@ export function Analytics() {
         <h1 className="text-[24px] leading-[100%] font-bold md:text-[32px]">
           Hello{userName ? `, ${userName}` : ''} 👋
         </h1>
-        <p className="max-w-[356px] text-[16px] leading-[150%] font-light text-brand-gray-500">
-          Go-Worship church administration and giving platform.
-        </p>
+        {church && (
+          <p className="max-w-[356px] text-[16px] leading-[150%] font-light text-brand-gray-500">
+            Welcome to {church}.
+          </p>
+        )}
       </div>
 
       <div className="grid w-full grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
