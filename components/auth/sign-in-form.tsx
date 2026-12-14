@@ -38,6 +38,7 @@ import { GoogleSignInButton } from '@/components/auth/google-sign-in-button';
 import { useSiteContext } from '@/lib/site-context';
 import { noteSignIn } from '@/lib/sign-in-method';
 import { domainSetupReference } from '@/lib/domain-setup';
+import { rememberActivationAccount } from '@/lib/activation-account';
 
 const formSchema = z.object({
   // The API signs people in by email address or by username.
@@ -252,6 +253,7 @@ function SignInFormInner({
 
       // First login on a temporary password — must set a real one now.
       if (res.passwordChangeRequired && res.challengeToken) {
+        rememberActivationAccount(data.email);
         const qs = new URLSearchParams({ challenge: res.challengeToken });
         if (res.tenantId ?? tenantId) qs.set('tenant', (res.tenantId ?? tenantId)!);
         router.push(`/first-login/set-password?${qs.toString()}`);

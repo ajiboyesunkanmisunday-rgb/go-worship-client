@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useState } from 'react';
+import { Suspense, useState, useSyncExternalStore } from 'react';
 import { FormAlert } from '@/components/ui/form-alert';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Image from 'next/image';
@@ -20,6 +20,7 @@ import { PasswordInput } from '@/components/ui/password-input';
 import { Button } from '@/components/ui/button';
 import { AuthLayout } from '@/components/auth/layout';
 import { completeFirstLogin } from '@/lib/api/auth';
+import { activationAccount } from '@/lib/activation-account';
 import { portalForRoles } from '@/lib/portal';
 
 /**
@@ -50,6 +51,7 @@ function SetPasswordInner() {
   const router = useRouter();
   const challengeToken = params.get('challenge');
   const tenantId = params.get('tenant');
+  const account = useSyncExternalStore(() => () => {}, activationAccount, () => null);
 
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -106,6 +108,11 @@ function SetPasswordInner() {
             For your security, please replace the temporary password you were
             sent before continuing.
           </p>
+          {account && (
+            <p className="break-all text-[14px] text-brand-gray-500">
+              Account: {account}
+            </p>
+          )}
         </div>
 
         <Form {...form}>
