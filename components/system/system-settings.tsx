@@ -91,7 +91,7 @@ export function SystemSettings() {
           />
           <SettingsLink
             title="Password policy"
-            text="The password rules, and changing your password."
+            text="Change your own password."
             href="/system/password-policy"
             action="Open password policy"
           />
