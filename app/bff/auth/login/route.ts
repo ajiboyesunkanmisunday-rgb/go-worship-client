@@ -9,6 +9,8 @@ import {
 } from '@/lib/api/server';
 import { findChurchForDomainSetup, findVisitedChurch, keepSignInChurch } from '@/lib/api/church-sign-in';
 import { tenantHeaders } from '@/lib/api/tenant-headers';
+import { refusedOnPlatform } from '@/lib/api/platform-sign-in';
+import { PLATFORM_SIGN_IN_REFUSAL } from '@/lib/church-access';
 
 /**
  * Login BFF route.
@@ -188,6 +190,13 @@ export async function POST(req: NextRequest) {
       activationRequired: true,
       message: data?.message ?? 'Your account requires activation. Check your email.',
     });
+  }
+
+  if (await refusedOnPlatform(req, accessToken)) {
+    return keepSignInChurch(NextResponse.json(
+      { message: PLATFORM_SIGN_IN_REFUSAL, code: 'CHURCH_ADDRESS_REQUIRED' },
+      { status: 403 }
+    ), null);
   }
 
   // NONE / default — successful login, issue session.

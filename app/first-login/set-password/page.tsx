@@ -55,6 +55,7 @@ function SetPasswordInner() {
 
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [savedElsewhere, setSavedElsewhere] = useState<string | null>(null);
 
   const form = useForm<Schema>({
     resolver: zodResolver(schema),
@@ -77,6 +78,10 @@ function SetPasswordInner() {
         confirmPassword: data.confirmPassword,
         tenantId,
       });
+      if (res.churchAddressRequired) {
+        setSavedElsewhere(`Your password is saved. ${res.message}`);
+        return;
+      }
       // Completing the change issues a full session; route by role
       // (SUPER_SYSTEM_ADMIN → /system, otherwise the member dashboard).
       router.push(portalForRoles(res.roles));
@@ -115,62 +120,66 @@ function SetPasswordInner() {
           )}
         </div>
 
-        <Form {...form}>
-          <form
-            className="flex w-full flex-col gap-6"
-            onSubmit={form.handleSubmit(onSubmit)}
-          >
-            <FormField
-              control={form.control}
-              name="newPassword"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="lg:text-[17px] lg:font-bold">
-                    New Password
-                  </FormLabel>
-                  <FormControl>
-                    <PasswordInput placeholder="Password" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="confirmPassword"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="lg:text-[17px] lg:font-bold">
-                    Re-enter New Password
-                  </FormLabel>
-                  <FormControl>
-                    <PasswordInput placeholder="Repeat Password" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            {formError && (
-              <FormAlert variant="error">
-                {formError}{' '}
-                <Link href="/auth/login" className="font-bold underline">
-                  Sign in again
-                </Link>
-              </FormAlert>
-            )}
-
-            <Button
-              size="lg"
-              className="mt-2 h-[52px] w-full"
-              type="submit"
-              disabled={submitting}
+        {savedElsewhere ? (
+          <FormAlert variant="info" className="w-full">{savedElsewhere}</FormAlert>
+        ) : (
+          <Form {...form}>
+            <form
+              className="flex w-full flex-col gap-6"
+              onSubmit={form.handleSubmit(onSubmit)}
             >
-              {submitting ? 'Saving…' : 'Save password'}
-            </Button>
-          </form>
-        </Form>
+              <FormField
+                control={form.control}
+                name="newPassword"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="lg:text-[17px] lg:font-bold">
+                      New Password
+                    </FormLabel>
+                    <FormControl>
+                      <PasswordInput placeholder="Password" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="confirmPassword"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="lg:text-[17px] lg:font-bold">
+                      Re-enter New Password
+                    </FormLabel>
+                    <FormControl>
+                      <PasswordInput placeholder="Repeat Password" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              {formError && (
+                <FormAlert variant="error">
+                  {formError}{' '}
+                  <Link href="/auth/login" className="font-bold underline">
+                    Sign in again
+                  </Link>
+                </FormAlert>
+              )}
+
+              <Button
+                size="lg"
+                className="mt-2 h-[52px] w-full"
+                type="submit"
+                disabled={submitting}
+              >
+                {submitting ? 'Saving…' : 'Save password'}
+              </Button>
+            </form>
+          </Form>
+        )}
       </div>
     </AuthLayout>
   );

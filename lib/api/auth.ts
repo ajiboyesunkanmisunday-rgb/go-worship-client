@@ -103,7 +103,7 @@ export async function getSessionRoles(): Promise<string[]> {
 }
 
 export const completeFirstLogin = (payload: CompleteFirstLoginRequest) =>
-  authRoute<{ ok: true; roles: string[] }>(
+  authRoute<{ ok: true; roles?: string[]; churchAddressRequired?: boolean; message?: string }>(
     '/bff/auth/first-login/complete',
     payload
   );

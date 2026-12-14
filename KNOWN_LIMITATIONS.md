@@ -51,7 +51,7 @@ The screens say the feature is not available, or the control is not shown.
 
 ## Church web addresses
 
-The API finds an account only within the church or the platform it is asked about, and offers no way to look a church up from an email address. The client takes the church from the web address being visited, so church accounts sign in and reset passwords on their church's own address, not on the platform's.
+The API finds an account only within the church or the platform it is asked about, and offers no way to look a church up from an email address. The client takes the church from the web address being visited, so church accounts sign in and reset passwords on their church's own address, not on the platform's. On the platform's address the website gives a session only to platform accounts and church administrators, and refuses any other account there, including one arriving from an invitation link. The rule is applied by the website's sign-in; requests sent to the API directly are not covered by it.
 
 The HTTPS certificate for `*.go-worship.com` names each church rather than covering every subdomain, so a newly created church shows a certificate warning until the web server's certificate is extended to include its address.
 

@@ -7,6 +7,8 @@ import {
   upstreamFetch,
 } from '@/lib/api/server';
 import { keepSignInChurch, readSignInChurch } from '@/lib/api/church-sign-in';
+import { refusedOnPlatform } from '@/lib/api/platform-sign-in';
+import { PLATFORM_SIGN_IN_REFUSAL } from '@/lib/church-access';
 
 /**
  * Login-MFA: verify the submitted code and complete the login.
@@ -91,6 +93,13 @@ export async function POST(req: NextRequest) {
       { message: 'Unexpected response from server', code: 'NO_TOKEN' },
       { status: 502 }
     );
+  }
+
+  if (await refusedOnPlatform(req, accessToken)) {
+    return keepSignInChurch(NextResponse.json(
+      { message: PLATFORM_SIGN_IN_REFUSAL, code: 'CHURCH_ADDRESS_REQUIRED' },
+      { status: 403 }
+    ), null);
   }
 
   const res = NextResponse.json({

@@ -1,6 +1,8 @@
 import { randomUUID } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { readJson, resolveUpstreamFromHeaders, setSessionCookies, upstreamFetch } from '@/lib/api/server';
+import { refusedOnPlatform } from '@/lib/api/platform-sign-in';
+import { PLATFORM_SIGN_IN_REFUSAL } from '@/lib/church-access';
 
 /**
  * Final step of the first-login flow: exchange the challenge token from the
@@ -76,6 +78,15 @@ export async function POST(req: NextRequest) {
       { message: 'No session was returned. Please sign in.' },
       { status: 502 }
     );
+  }
+
+  // The new password is saved either way.
+  if (await refusedOnPlatform(req, accessToken)) {
+    return NextResponse.json({
+      ok: true,
+      churchAddressRequired: true,
+      message: PLATFORM_SIGN_IN_REFUSAL,
+    });
   }
 
   const res = NextResponse.json({

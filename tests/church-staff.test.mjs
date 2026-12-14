@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
-import { isChurchOrMemberOnly, isChurchStaff, isMemberOnly, staffMayOpen, staffPages } from '../lib/church-access.ts';
+import { isChurchOrMemberOnly, isChurchStaff, isMemberOnly, maySignInOnPlatform, staffMayOpen, staffPages } from '../lib/church-access.ts';
+import { tokenRoles } from '../lib/token-roles.ts';
 
 test('invited staff are told apart from church admins and members', () => {
   assert.equal(isChurchStaff(['TENANT_MANAGER']), true);
@@ -68,4 +69,31 @@ test('members and church accounts are turned away from the platform portal', () 
     assert.equal(isChurchOrMemberOnly(roles), false);
   }
   assert.match(read('components/system/portal-shell.tsx'), /isChurchOrMemberOnly\(roles\)\) return <WrongAccountNotice/);
+});
+
+test('only administrators may sign in on the platform address', () => {
+  for (const role of ['SUPER_SYSTEM_ADMIN', 'SYSTEM_ADMIN', 'SYSTEM_SUPPORT', 'SYSTEM_AUDITOR', 'TENANT_ADMIN', 'ROLE_TENANT_OWNER']) {
+    assert.equal(maySignInOnPlatform([role]), true, role);
+  }
+  for (const role of ['CUSTOMER', 'GUEST', 'MEMBER', 'GROUP_LEADER', 'MINISTRY_ADMIN', 'SERMON_ADMIN', 'TENANT_MANAGER', 'TENANT_SUPPORT', 'TENANT_AUDITOR', 'TENANT_STAFF']) {
+    assert.equal(maySignInOnPlatform([role]), false, role);
+  }
+  assert.equal(maySignInOnPlatform(['CUSTOMER', 'TENANT_ADMIN']), true);
+  assert.equal(maySignInOnPlatform([]), false);
+});
+
+test('a token that cannot be read names no role, so it is refused', () => {
+  const token = (claims) => `x.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.y`;
+  assert.deepEqual(tokenRoles(token({ roles: ['CUSTOMER'] })), ['CUSTOMER']);
+  assert.deepEqual(tokenRoles(token({})), []);
+  assert.deepEqual(tokenRoles('not-a-token'), []);
+  assert.deepEqual(tokenRoles(undefined), []);
+});
+
+test('every route that opens a session applies the platform address rule', () => {
+  for (const route of ['login', 'mfa/verify', 'first-login/complete']) {
+    const source = read(`app/bff/auth/${route}/route.ts`);
+    assert.ok(source.indexOf('refusedOnPlatform(req, accessToken)') > -1, route);
+    assert.ok(source.indexOf('refusedOnPlatform(req, accessToken)') < source.indexOf('setSessionCookies(res,'), route);
+  }
 });
