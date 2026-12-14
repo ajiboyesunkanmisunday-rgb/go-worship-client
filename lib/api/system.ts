@@ -320,6 +320,16 @@ export type TenantActionResponse = {
   data?: Record<string, unknown>;
 };
 
+/** PATCH /system/tenants/{tenantId}/suspend */
+export const suspendSystemTenant = (tenantId: string, reason?: string) =>
+  api.patch<TenantActionResponse>(
+    `/system/tenants/${encodeURIComponent(tenantId)}/suspend${reason ? `?reason=${encodeURIComponent(reason)}` : ''}`
+  );
+
+/** PATCH /system/tenants/{tenantId}/activate */
+export const activateSystemTenant = (tenantId: string) =>
+  api.patch<TenantActionResponse>(`/system/tenants/${encodeURIComponent(tenantId)}/activate`);
+
 /* -------- System Payment Gateways (/system/payment-gateways) --------------- */
 
 export type SystemPaymentGateway = {

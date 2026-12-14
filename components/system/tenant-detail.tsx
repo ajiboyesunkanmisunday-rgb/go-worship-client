@@ -32,6 +32,7 @@ import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { StepUpMfaDialog, isStepUpChallenge, type StepUpMfaChallengeResponse } from '@/components/shared/step-up-mfa-dialog';
 import { TenantMerchantPanel } from '@/components/system/tenant-merchant-panel';
+import { TenantLifecycle } from './tenant-lifecycle';
 
 /**
  * System → Tenant detail page (778:38441, "Edit Tenants" row). Header with
@@ -77,7 +78,15 @@ function noneWhenMissing<T>(request: Promise<T>): Promise<T | null> {
 
 const LOADING = <div className="mt-6 flex justify-center py-10 text-[13px] text-brand-gray-400">Loading…</div>;
 
-export function TenantDetail({ id, inDialog = false }: { id: string; inDialog?: boolean }) {
+export function TenantDetail({
+  id,
+  inDialog = false,
+  onChanged,
+}: {
+  id: string;
+  inDialog?: boolean;
+  onChanged?: () => void;
+}) {
   const router = useRouter();
   const back = '/system/tenants';
   const [tab, setTab] = useState<Tab>('Overview');
@@ -142,6 +151,13 @@ export function TenantDetail({ id, inDialog = false }: { id: string; inDialog?: 
             </p>
           </div>
         </div>
+        <TenantLifecycle
+          tenant={tenant}
+          onChanged={() => {
+            tenantLoad.reload();
+            onChanged?.();
+          }}
+        />
       </div>
 
       {/* Stat cards */}
@@ -239,7 +255,7 @@ export function TenantDetail({ id, inDialog = false }: { id: string; inDialog?: 
           </div>
         </div>
       ) : tab === 'Management' ? (
-        <ManagementTab id={id} />
+        <ManagementTab key={tenant.status} id={id} />
       ) : tab === 'Members' ? (
         <MembersTab id={id} />
       ) : tab === 'Giving' ? (

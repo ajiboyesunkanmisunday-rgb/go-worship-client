@@ -10,11 +10,13 @@ export function ConfirmModal({
   onOpenChange,
   onConfirm,
   description = 'This action cannot be Undone.',
+  children,
 }: {
   open: boolean;
   onOpenChange(open: boolean): void;
   onConfirm(): void;
   description?: string;
+  children?: React.ReactNode;
 }) {
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
@@ -32,6 +34,7 @@ export function ConfirmModal({
           <Dialog.Description className="text-[14px] text-brand-gray-500">
             {description}
           </Dialog.Description>
+          {children}
           <div className="flex items-center gap-4">
             <Button onClick={onConfirm} size="lg" className="min-w-[100px]">
               Yes

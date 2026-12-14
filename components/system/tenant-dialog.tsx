@@ -5,7 +5,15 @@ import { X } from 'lucide-react';
 import { TenantDetail } from './tenant-detail';
 
 /** One tenant's details, over the list of tenants. */
-export function TenantDialog({ id, onClose }: { id: string; onClose: () => void }) {
+export function TenantDialog({
+  id,
+  onClose,
+  onChanged,
+}: {
+  id: string;
+  onClose: () => void;
+  onChanged: () => void;
+}) {
   return (
     <Dialog.Root open onOpenChange={(open) => { if (!open) onClose(); }}>
       <Dialog.Portal>
@@ -23,7 +31,7 @@ export function TenantDialog({ id, onClose }: { id: string; onClose: () => void 
               <X className="size-4" />
             </Dialog.Close>
           </div>
-          <TenantDetail key={id} id={id} inDialog />
+          <TenantDetail key={id} id={id} inDialog onChanged={onChanged} />
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

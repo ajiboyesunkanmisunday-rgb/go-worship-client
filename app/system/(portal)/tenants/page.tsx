@@ -22,11 +22,12 @@ const STATUS: Record<string, string> = {
 const TABS = ['All Tenants', 'Active', 'Trial', 'Pending', 'Suspended'];
 
 /** The tenant in the address (?tenant=) opens over the list, so Back closes it. */
-function OpenTenant() {
+function OpenTenant({ onChanged }: { onChanged: () => void }) {
   const router = useRouter();
   const id = useSearchParams().get('tenant');
   if (!id) return null;
-  return <TenantDialog id={id} onClose={() => router.replace('/system/tenants', { scroll: false })} />;
+  const close = () => router.replace('/system/tenants', { scroll: false });
+  return <TenantDialog id={id} onClose={close} onChanged={onChanged} />;
 }
 
 export default function SystemTenantsPage() {
@@ -147,7 +148,7 @@ export default function SystemTenantsPage() {
       )}
 
       <Suspense>
-        <OpenTenant />
+        <OpenTenant onChanged={reload} />
       </Suspense>
     </div>
   );
