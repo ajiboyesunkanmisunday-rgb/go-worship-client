@@ -40,3 +40,8 @@ test('the tenant page keeps only tenant management tabs', () => {
     assert.doesNotMatch(source, new RegExp(`'${church}'`));
   }
 });
+
+test('the tenant list and page show no member or giving figures', () => {
+  assert.doesNotMatch(read('app/system/(portal)/tenants/page.tsx'), /'Members'|'Revenue'|totalGiving/);
+  assert.doesNotMatch(read('components/system/tenant-detail.tsx'), /Church Members|Total Giving/);
+});

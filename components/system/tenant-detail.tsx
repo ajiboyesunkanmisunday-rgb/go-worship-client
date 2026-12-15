@@ -34,7 +34,7 @@ import { TenantMerchantPanel } from '@/components/system/tenant-merchant-panel';
 import { TenantLifecycle } from './tenant-lifecycle';
 
 /**
- * System → Tenant detail page. Header with status badge and lifecycle actions, four
+ * System → Tenant detail page. Header with status badge and lifecycle actions, two
  * stat cards, and three tabs: Overview (contact, account and registration details,
  * administrator, payment gateways), Subscription and Domain. Church-side data such as
  * members, giving, groups, events and media belongs to the church admin portal.
@@ -46,8 +46,6 @@ type Tab = (typeof TABS)[number];
 function buildStats(t: SystemTenant, planName?: string) {
   return [
     { label: 'Admin Users', value: t.adminUsers != null ? String(t.adminUsers) : '—', bg: 'bg-[#f6f8fb]' },
-    { label: 'Church Members', value: t.members ? String(t.members) : '—', bg: 'bg-[#eafaf0]' },
-    { label: 'Total Giving', value: t.totalGiving || '—', bg: 'bg-[#e9f7f5]' },
     { label: 'Current Plan', value: planName || t.plan || '—', bg: 'bg-[#eef2fb]' },
   ];
 }
@@ -147,7 +145,7 @@ export function TenantDetail({
       </div>
 
       {/* Stat cards */}
-      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
         {stats.map((s) => (
           <div
             key={s.label}

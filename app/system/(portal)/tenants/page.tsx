@@ -43,7 +43,7 @@ export default function SystemTenantsPage() {
     group: t.status,
     href: `/system/tenants?tenant=${t.id}`,
     sortValues: [t.name, t.slug ?? '', t.status, t.createdAtIso ?? ''],
-    text: [t.name, t.domain, t.slug ?? '', t.email ?? '', t.status, t.plan, String(t.members), t.totalGiving ?? '', t.createdAt],
+    text: [t.name, t.domain, t.slug ?? '', t.email ?? '', t.status, t.plan, t.createdAt],
     cells: [
       <span key="n">
         <span className="block font-medium">{t.name}</span>
@@ -64,8 +64,6 @@ export default function SystemTenantsPage() {
       >
         {t.plan || '—'}
       </span>,
-      t.members || '—',
-      t.totalGiving || '—',
       t.createdAt || '—',
       <Link
         key="a"
@@ -109,8 +107,8 @@ export default function SystemTenantsPage() {
         <LoadError message="Tenants could not be loaded." onRetry={reload} />
       ) : (
         <SmartTable
-          headers={['Tenant', 'Status', 'Plan', 'Members', 'Revenue', 'Joined', 'Action']}
-          csvHeaders={['Tenant', 'Domain', 'Workspace ID', 'Email', 'Status', 'Plan', 'Members', 'Revenue', 'Joined']}
+          headers={['Tenant', 'Status', 'Plan', 'Joined', 'Action']}
+          csvHeaders={['Tenant', 'Domain', 'Workspace ID', 'Email', 'Status', 'Plan', 'Joined']}
           rows={rows}
           filterOptions={TABS.slice(1)}
           filterAll="Filter"
