@@ -307,6 +307,7 @@ function AdministratorCard({ management }: { management: Management }) {
       const result = await reissueSystemTenantInvitation(id);
       if (isStepUpChallenge(result)) { setChallenge(result); return; }
       toast.success('Invitation reissued.');
+      reload();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Could not reissue invitation.');
     } finally {
@@ -321,11 +322,6 @@ function AdministratorCard({ management }: { management: Management }) {
     <div className="rounded-[14px] border border-[#eee] p-6">
       <div className="mb-4 flex items-center justify-between">
         <SectionHeading>Administrator</SectionHeading>
-        {data.canReissueInvitation && (
-          <Button size="sm" variant="outline" onClick={() => setConfirmingReissue(true)} disabled={reissuing} className="gap-1.5">
-            {reissuing ? 'Sending…' : 'Reissue Invitation'}
-          </Button>
-        )}
       </div>
       {admin ? (
         <div className={FIELD_GRID}>
@@ -337,9 +333,31 @@ function AdministratorCard({ management }: { management: Management }) {
       ) : (
         <p className="text-[13px] text-brand-gray-400">No administrator assigned.</p>
       )}
-      {!data.canReissueInvitation && data.reissueUnavailableReason && (
-        <p className="mt-3 text-[12px] text-brand-gray-400">{data.reissueUnavailableReason}</p>
-      )}
+      <div className="mt-5 border-t border-[#f2f2f2] pt-5">
+        <h3 className="text-[15px] font-semibold">First-login invitation</h3>
+        <p className="mt-1 text-[13px] text-brand-gray-500">
+          Send a fresh invitation to the existing administrator. Previous links stay invalid. An established
+          password is never reset by this action.
+        </p>
+        <p className="mt-1 text-[13px] text-brand-gray-500">
+          Wait at least 60 seconds after the last invitation, then refresh these details.
+        </p>
+        {!data.canReissueInvitation && data.reissueUnavailableReason && (
+          <p className="mt-2 text-[12px] text-brand-gray-400">{data.reissueUnavailableReason}</p>
+        )}
+        <div className="mt-4 flex flex-wrap gap-3">
+          <Button
+            size="sm"
+            onClick={() => setConfirmingReissue(true)}
+            disabled={!data.canReissueInvitation || reissuing}
+          >
+            {reissuing ? 'Sending…' : 'Reissue invitation'}
+          </Button>
+          <Button size="sm" variant="outline" onClick={reload}>
+            Refresh details
+          </Button>
+        </div>
+      </div>
       <ConfirmModal
         open={confirmingReissue}
         onOpenChange={setConfirmingReissue}

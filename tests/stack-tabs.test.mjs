@@ -73,3 +73,11 @@ test('searchable lists filter the rows already loaded and say when nothing match
     assert.match(source, /match “\{query\.trim\(\)\}”/, file);
   }
 });
+
+test('the tenant first-login invitation is always shown and grayed out when it cannot be sent', () => {
+  const source = readFileSync('components/system/tenant-detail.tsx', 'utf8');
+  assert.match(source, /First-login invitation/);
+  assert.match(source, /disabled=\{!data\.canReissueInvitation \|\| reissuing\}/);
+  assert.match(source, /Refresh details/);
+  assert.doesNotMatch(source, /\{data\.canReissueInvitation && \(/);
+});
