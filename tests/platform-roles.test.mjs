@@ -41,6 +41,7 @@ test('an account with no platform role gives none, and the system account is nev
 test('the platform user screens use the rank rules', () => {
   const read = (file) => readFileSync(file, 'utf8');
   assert.match(read('components/system/user-form.tsx'), /grantablePlatformRoles\(list, held\)/);
-  assert.match(read('app/system/(portal)/platform-users/[id]/page.tsx'), /grantablePlatformRoles\(list, held\)/);
+  assert.doesNotMatch(read('app/system/(portal)/platform-users/[id]/page.tsx'), /assignSystemUserRole|Add a role/);
+  assert.match(read('components/system/user-row-menu.tsx'), /DropdownMenuContent/);
   assert.doesNotMatch(read('components/system/user-form.tsx'), /'SUPER_SYSTEM_ADMIN'/);
 });

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { assignablePermissions } from '../lib/api/role-permissions.ts';
+import { assignablePermissions, permissionIdsOf } from '../lib/api/role-permissions.ts';
 
 const permissions = [
   { id: 'platform', authorityScope: 'SYSTEM_OWNER', active: true },
@@ -14,4 +14,12 @@ test('offers only the active permissions of the role scope', () => {
 
 test('offers nothing when the role has no scope', () => {
   assert.deepEqual(assignablePermissions(permissions, undefined), []);
+});
+
+test('permission ids are read from a list or from an object holding one', () => {
+  assert.deepEqual([...permissionIdsOf(['a', { id: 'b' }, { code: 'c' }, ''])], ['a', 'b', 'c']);
+  assert.deepEqual([...permissionIdsOf({ permissionIds: ['a'] })], ['a']);
+  assert.deepEqual([...permissionIdsOf({ permissions: [{ id: 'b' }] })], ['b']);
+  assert.equal(permissionIdsOf(null).size, 0);
+  assert.equal(permissionIdsOf({}).size, 0);
 });

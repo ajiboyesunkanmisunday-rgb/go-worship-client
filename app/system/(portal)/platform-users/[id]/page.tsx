@@ -1,11 +1,10 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import { assignSystemUserRole, getSystemRoles, getSystemUser, statusLabel, type SystemRole, type SystemUser } from '@/lib/api/system';
-import { forgotPassword, getSessionRoles } from '@/lib/api/auth';
-import { useStepUp } from '@/components/ministry/use-step-up';
-import { grantablePlatformRoles, isSystemCreated } from '@/lib/platform-roles';
+import { getSystemPermissions, getSystemRolePermissions, getSystemRoles, getSystemUser, statusLabel, type SystemUser } from '@/lib/api/system';
+import { permissionIdsOf } from '@/lib/api/role-permissions';
+import { forgotPassword } from '@/lib/api/auth';
 import { executeRecaptcha } from '@/lib/recaptcha';
 import { ArrowLeft, Mail } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -36,47 +35,31 @@ export default function SystemPlatformUserDetailPage() {
   const [user, setUser] = useState<SystemUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [grantable, setGrantable] = useState<SystemRole[]>([]);
-  const [chosenRole, setChosenRole] = useState('');
-  const { runWithStepUp, stepUpDialog } = useStepUp();
+  const [permissions, setPermissions] = useState<string[] | null>(null);
 
-  const load = useCallback(() => {
-    if (!id) return Promise.resolve();
-    return getSystemUser(id)
+  useEffect(() => {
+    if (!id) return;
+    getSystemUser(id)
       .then(setUser)
       .catch(() => setUser(null))
       .finally(() => setLoading(false));
   }, [id]);
 
   useEffect(() => {
-    void load();
-  }, [load]);
-
-  useEffect(() => {
-    // Without the roles the page still shows the user, only without the option to add one.
-    Promise.all([getSystemRoles(), getSessionRoles()])
-      .then(([list, held]) => setGrantable(grantablePlatformRoles(list, held)))
-      .catch(() => setGrantable([]));
-  }, []);
-
-  const handleAssignRole = async () => {
-    if (!user || !chosenRole) return;
-    setBusy(true);
-    try {
-      await runWithStepUp(
-        () => assignSystemUserRole(user.id, chosenRole),
-        () => {
-          toast.success('The role has been added.');
-          setChosenRole('');
-          void load();
+    if (!user) return;
+    // The user record holds no permissions; they come from the user's roles.
+    Promise.all([getSystemRoles(), getSystemPermissions()])
+      .then(async ([roles, all]) => {
+        const held = roles.filter((role) => role.id && role.code && user.roleCodes.includes(role.code));
+        const ids = new Set<string>();
+        for (const role of held) {
+          permissionIdsOf(await getSystemRolePermissions(role.id!)).forEach((permissionId) => ids.add(permissionId));
         }
-      );
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Could not add the role.');
-    } finally {
-      setBusy(false);
-    }
-  };
+        const names = all.flatMap((p) => (ids.has(String(p.id ?? p.code)) ? [String(p.name ?? p.code)] : []));
+        setPermissions(names.sort((x, y) => x.localeCompare(y)));
+      })
+      .catch(() => setPermissions(null));
+  }, [user]);
 
   const handleResetPassword = async () => {
     if (!user?.email) return;
@@ -159,50 +142,23 @@ export default function SystemPlatformUserDetailPage() {
         </div>
       </div>
 
-      {(() => {
-        const addable = grantable.filter((role) => role.code && !user.roleCodes.includes(role.code));
-        if (isSystemCreated(user.roleCodes)) {
-          return (
-            <p className="rounded-[12px] bg-white p-4 text-[13px] text-brand-gray-500 shadow-sm">
-              This account is created by the system. Its roles cannot be changed here.
-            </p>
-          );
-        }
-        if (!addable.length) return null;
-        return (
-          <div className="flex flex-col gap-3 rounded-[16px] bg-white p-6 shadow-sm">
-            <div>
-              <h2 className="text-[15px] font-bold">Add a role</h2>
-              <p className="mt-1 text-[12px] text-brand-gray-500">
-                You can give only roles ranked below your own. A role can be added but not removed.
-              </p>
+      {permissions && (
+        <div className="rounded-[16px] bg-white p-6 shadow-sm">
+          <h2 className="text-[15px] font-bold">Permissions</h2>
+          <p className="mt-1 text-[12px] text-brand-gray-500">
+            Given by the user&apos;s roles. Roles cannot be changed here.
+          </p>
+          {permissions.length === 0 ? (
+            <p className="mt-3 text-[13px] text-brand-gray-500">No permissions.</p>
+          ) : (
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {permissions.map((name) => (
+                <span key={name} className="rounded-full bg-brand-blue/10 px-2 py-0.5 text-[11px] text-brand-blue">{name}</span>
+              ))}
             </div>
-            <div className="flex flex-wrap gap-3">
-              <select
-                aria-label="Role to add"
-                value={chosenRole}
-                onChange={(e) => setChosenRole(e.target.value)}
-                className="h-[42px] min-w-[220px] rounded-[8px] border border-[#ddd] bg-white px-3 text-[13px]"
-              >
-                <option value="">Choose a role</option>
-                {addable.map((role) => (
-                  <option key={role.id} value={role.id}>{role.name ?? role.code}</option>
-                ))}
-              </select>
-              <button
-                type="button"
-                disabled={busy || !chosenRole}
-                onClick={() => void handleAssignRole()}
-                className="h-[42px] rounded-[8px] bg-brand-blue px-5 text-[13px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50"
-              >
-                Add role
-              </button>
-            </div>
-          </div>
-        );
-      })()}
-
-      {stepUpDialog}
+          )}
+        </div>
+      )}
 
       <div className="flex flex-wrap gap-3">
         <button

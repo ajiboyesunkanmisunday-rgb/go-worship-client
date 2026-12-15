@@ -305,10 +305,6 @@ export type ProvisionSystemUserPayload = {
 export const provisionSystemUser = (payload: ProvisionSystemUserPayload) =>
   api.post<unknown>('/system/users/provision', payload);
 
-/** POST /system/users/{userId}/roles. Adds one role; the API has no route that removes one. */
-export const assignSystemUserRole = (userId: string, roleId: string) =>
-  api.post<unknown>(`/system/users/${encodeURIComponent(userId)}/roles`, { roleId });
-
 /** GET /system/users/{userId} */
 export async function getSystemUser(userId: string): Promise<SystemUser> {
   const row = await api.get<R>(`/system/users/${encodeURIComponent(userId)}`);
