@@ -166,7 +166,7 @@ export function PlanForm({ mode, id }: { mode: 'create' | 'edit'; id?: string })
           <Field label={<>Plan Name&#42;</>} error={fieldErrors.name}>
             <Input
               name="name"
-              className="h-[48px]"
+              className="h-10"
               placeholder="e.g Professional"
               defaultValue={isEdit ? plan.name : undefined}
             />
@@ -176,7 +176,7 @@ export function PlanForm({ mode, id }: { mode: 'create' | 'edit'; id?: string })
             <Field label="Plan Code" error={fieldErrors.code}>
               <Input
                 name="code"
-                className="h-[48px]"
+                className="h-10"
                 placeholder="e.g PROFESSIONAL"
                 defaultValue={plan.code}
                 readOnly
@@ -187,7 +187,7 @@ export function PlanForm({ mode, id }: { mode: 'create' | 'edit'; id?: string })
           <Field label="Description" error={fieldErrors.description}>
             <Input
               name="description"
-              className="h-[48px]"
+              className="h-10"
               placeholder="Short description of this plan"
               defaultValue={isEdit ? plan.description : undefined}
             />
@@ -197,7 +197,7 @@ export function PlanForm({ mode, id }: { mode: 'create' | 'edit'; id?: string })
             <Field label={<>Currency&#42;</>} error={fieldErrors.currency}>
               <select
                 name="currency"
-                className="h-[48px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                className="h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                 defaultValue={isEdit ? plan.currency : 'USD'}
               >
                 <option value="USD">USD — US Dollar</option>
@@ -209,7 +209,7 @@ export function PlanForm({ mode, id }: { mode: 'create' | 'edit'; id?: string })
             <Field label={<>Billing Cycle&#42;</>} error={fieldErrors.billingCycle}>
               <select
                 name="billingCycle"
-                className="h-[48px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                className="h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                 defaultValue={isEdit ? plan.billingCycle : 'MONTHLY'}
               >
                 <option value="WEEKLY">Weekly</option>
@@ -229,7 +229,7 @@ export function PlanForm({ mode, id }: { mode: 'create' | 'edit'; id?: string })
                 type="number"
                 min="0"
                 step="0.0001"
-                className="h-[48px]"
+                className="h-10"
                 placeholder="Enter Price"
                 defaultValue={isEdit ? plan.price : undefined}
               />
@@ -240,7 +240,7 @@ export function PlanForm({ mode, id }: { mode: 'create' | 'edit'; id?: string })
                 type="number"
                 min="0"
                 step="1"
-                className="h-[48px]"
+                className="h-10"
                 placeholder="0"
                 defaultValue={isEdit ? plan.trialPeriodDays : '0'}
               />
@@ -254,7 +254,7 @@ export function PlanForm({ mode, id }: { mode: 'create' | 'edit'; id?: string })
                 type="number"
                 min="0"
                 step="1"
-                className="h-[48px]"
+                className="h-10"
                 placeholder="Unlimited"
                 defaultValue={isEdit ? plan.users : undefined}
               />
@@ -265,7 +265,7 @@ export function PlanForm({ mode, id }: { mode: 'create' | 'edit'; id?: string })
                 type="number"
                 min="0"
                 step="1"
-                className="h-[48px]"
+                className="h-10"
                 placeholder="Unlimited"
                 defaultValue={isEdit ? plan.campuses : undefined}
               />
@@ -299,7 +299,7 @@ export function PlanForm({ mode, id }: { mode: 'create' | 'edit'; id?: string })
             </p>
           )}
 
-          <Button size="lg" type="submit" className="mt-1 h-[52px] w-full" disabled={loadState !== 'ready' || busy}>
+          <Button size="lg" type="submit" className="mt-1 h-10 w-full" disabled={loadState !== 'ready' || busy}>
             {busy ? 'Saving…' : isEdit ? 'Update plan' : 'Create plan'}
           </Button>
 

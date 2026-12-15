@@ -37,7 +37,7 @@ export function TagForm({
           Tags cannot be added or changed at the moment.
         </UnavailableNotice>
 
-        <Button size="lg" variant="outline" className="h-[52px] w-full" onClick={() => router.push(back)}>
+        <Button size="lg" variant="outline" className="h-10 w-full" onClick={() => router.push(back)}>
           Close
         </Button>
       </div>

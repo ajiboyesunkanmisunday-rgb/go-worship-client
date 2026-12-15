@@ -81,7 +81,7 @@ export function TenantLifecycle({ tenant, onChanged }: { tenant: SystemTenant; o
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               maxLength={200}
-              className="h-[42px] rounded-[8px] border border-[#ddd] px-3 font-normal outline-none focus:border-brand-blue"
+              className="h-10 rounded-[8px] border border-[#ddd] px-3 font-normal outline-none focus:border-brand-blue"
             />
           </label>
         )}

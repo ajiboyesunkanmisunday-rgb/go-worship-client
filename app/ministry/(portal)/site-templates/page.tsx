@@ -145,12 +145,12 @@ function EditModal({ template, newVersion, onClose, onSaved }: {
             {newVersion && (
               <label className="flex flex-col gap-1.5">
                 <span className="text-[13px] font-medium">Version</span>
-                <input value={templateVersion} onChange={(e) => setTemplateVersion(e.target.value)} required pattern="[0-9]+\.[0-9]+(\.[0-9]+)?" title="Numbers separated by dots, such as 1.0.1" className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue" />
+                <input value={templateVersion} onChange={(e) => setTemplateVersion(e.target.value)} required pattern="[0-9]+\.[0-9]+(\.[0-9]+)?" title="Numbers separated by dots, such as 1.0.1" className="h-10 rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue" />
               </label>
             )}
             <div className="flex flex-col gap-1.5">
               <label className="text-[13px] font-medium">Name</label>
-              <input value={form.name} onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))} className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue" />
+              <input value={form.name} onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))} className="h-10 rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue" />
             </div>
             <div className="flex flex-col gap-1.5">
               <label className="text-[13px] font-medium">Description</label>
@@ -158,7 +158,7 @@ function EditModal({ template, newVersion, onClose, onSaved }: {
             </div>
             <div className="flex flex-col gap-1.5">
               <label className="text-[13px] font-medium">Default Theme Mode</label>
-              <select value={form.defaultThemeMode} onChange={(e) => setForm((p) => ({ ...p, defaultThemeMode: e.target.value }))} className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue bg-white">
+              <select value={form.defaultThemeMode} onChange={(e) => setForm((p) => ({ ...p, defaultThemeMode: e.target.value }))} className="h-10 rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue bg-white">
                 <option value="">System default</option>
                 <option value="LIGHT">Light</option>
                 <option value="DARK">Dark</option>

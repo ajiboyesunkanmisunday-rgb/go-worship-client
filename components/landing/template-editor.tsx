@@ -314,7 +314,7 @@ export function TemplateEditor({
                       scrollToSelected.current = true;
                       setSelected(e.target.value === '' ? undefined : Number(e.target.value));
                     }}
-                    className="h-[42px] rounded-[8px] border border-[#ddd] bg-white px-2 text-[13px] font-normal outline-none focus:border-brand-blue"
+                    className="h-10 rounded-[8px] border border-[#ddd] bg-white px-2 text-[13px] font-normal outline-none focus:border-brand-blue"
                   >
                     <option value="">Choose text</option>
                     {listed.map((i) => (

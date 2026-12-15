@@ -30,7 +30,7 @@ export function ColorField({
           onChange={onChange}
           placeholder="#2D478F"
           className={cn(
-            'h-[42px] w-full min-w-0 rounded-[8px] border px-3 font-mono text-[13px] outline-none focus:border-brand-blue',
+            'h-10 w-full min-w-0 rounded-[8px] border px-3 font-mono text-[13px] outline-none focus:border-brand-blue',
             invalid ? 'border-[#eb0000]' : 'border-[#ddd]'
           )}
         />

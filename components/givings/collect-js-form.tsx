@@ -40,7 +40,7 @@ function loadCollectJs(publicKey: string): Promise<CollectJs> {
   return loading;
 }
 
-const FIELD_BOX = 'h-[44px] rounded-[8px] border border-[#ddd] bg-white px-2';
+const FIELD_BOX = 'h-10 rounded-[8px] border border-[#ddd] bg-white px-2';
 const LABEL = 'flex flex-col gap-1.5 text-[12px] font-medium text-[#333]';
 
 /**
@@ -189,7 +189,7 @@ export function CollectJsForm({
           <button
             type="submit"
             disabled={!ready || busy || !consent}
-            className="h-[44px] rounded-[8px] bg-brand-blue text-[13px] font-medium text-white hover:opacity-90 disabled:opacity-50"
+            className="h-10 rounded-[8px] bg-brand-blue text-[13px] font-medium text-white hover:opacity-90 disabled:opacity-50"
           >
             {busy ? 'Processing…' : label}
           </button>

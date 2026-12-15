@@ -22,7 +22,7 @@ export function MessageExtras({
           placeholder="/dashboard/events"
           aria-invalid={Boolean(error)}
           aria-describedby={hint}
-          className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] font-normal outline-none focus:border-brand-blue"
+          className="h-10 rounded-[8px] border border-[#ddd] px-3 text-[13px] font-normal outline-none focus:border-brand-blue"
         />
         <span id={hint} className={error ? 'text-[12px] font-normal text-destructive' : 'text-[12px] font-normal text-brand-gray-500'}>
           {error ?? 'A page on this site that opens from the message, such as /dashboard/events.'}

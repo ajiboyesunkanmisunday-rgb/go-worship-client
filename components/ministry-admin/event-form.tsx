@@ -88,28 +88,28 @@ function Fields({ event, back }: { event?: EventRecord; back: string }) {
     <>
       <form className="flex flex-col gap-5" onSubmit={onSubmit} noValidate>
         <Field label="Event name*" error={errors.name}>
-          <Input className="h-[48px]" maxLength={150} value={draft.name} onChange={(e) => set('name', e.target.value)} />
+          <Input className="h-10" maxLength={150} value={draft.name} onChange={(e) => set('name', e.target.value)} />
         </Field>
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           <Field label="Starts*" error={errors.startAt}>
-            <Input type="datetime-local" className="h-[48px]" value={draft.startAt} onChange={(e) => set('startAt', e.target.value)} />
+            <Input type="datetime-local" className="h-10" value={draft.startAt} onChange={(e) => set('startAt', e.target.value)} />
           </Field>
           <Field label="Ends" error={errors.endAt}>
-            <Input type="datetime-local" className="h-[48px]" value={draft.endAt} onChange={(e) => set('endAt', e.target.value)} />
+            <Input type="datetime-local" className="h-10" value={draft.endAt} onChange={(e) => set('endAt', e.target.value)} />
           </Field>
         </div>
         <Field label="Event type">
-          <NativeSelect className="h-[48px]" value={draft.eventType} onChange={(e) => set('eventType', e.target.value as EventType)}>
+          <NativeSelect className="h-10" value={draft.eventType} onChange={(e) => set('eventType', e.target.value as EventType)}>
             {EVENT_TYPES.map(([value, label]) => (
               <NativeSelectOption key={value} value={value}>{label}</NativeSelectOption>
             ))}
           </NativeSelect>
         </Field>
         <Field label="Location*" error={errors.location}>
-          <Input className="h-[48px]" maxLength={255} value={draft.location} onChange={(e) => set('location', e.target.value)} />
+          <Input className="h-10" maxLength={255} value={draft.location} onChange={(e) => set('location', e.target.value)} />
         </Field>
         <Field label="Campus">
-          <NativeSelect className="h-[48px]" value={draft.campusId} onChange={(e) => set('campusId', e.target.value)}>
+          <NativeSelect className="h-10" value={draft.campusId} onChange={(e) => set('campusId', e.target.value)}>
             <NativeSelectOption value="">Whole church</NativeSelectOption>
             {campusOptions.map((campus) => (
               <NativeSelectOption key={campus.id} value={campus.id}>{campus.name}</NativeSelectOption>
@@ -118,10 +118,10 @@ function Fields({ event, back }: { event?: EventRecord; back: string }) {
         </Field>
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           <Field label="Capacity (empty for no limit)" error={errors.maxCapacity}>
-            <Input type="number" min={1} className="h-[48px]" value={draft.maxCapacity} onChange={(e) => set('maxCapacity', e.target.value)} />
+            <Input type="number" min={1} className="h-10" value={draft.maxCapacity} onChange={(e) => set('maxCapacity', e.target.value)} />
           </Field>
           <Field label="Send reminder (hours before)" error={errors.reminderHours}>
-            <Input type="number" min={1} max={720} className="h-[48px]" value={draft.reminderHours} onChange={(e) => set('reminderHours', e.target.value)} />
+            <Input type="number" min={1} max={720} className="h-10" value={draft.reminderHours} onChange={(e) => set('reminderHours', e.target.value)} />
           </Field>
         </div>
         <Field label="Description">
@@ -139,10 +139,10 @@ function Fields({ event, back }: { event?: EventRecord; back: string }) {
 
         {submitError && <p role="alert" className="text-[13px] text-destructive">{submitError}</p>}
 
-        <Button size="lg" type="submit" className="mt-1 h-[52px] w-full" disabled={submitting}>
+        <Button size="lg" type="submit" className="mt-1 h-10 w-full" disabled={submitting}>
           {submitting ? 'Saving…' : event ? 'Save changes' : 'Create event'}
         </Button>
-        <Button type="button" size="lg" variant="outline" className="h-[52px] w-full" onClick={() => router.push(back)}>
+        <Button type="button" size="lg" variant="outline" className="h-10 w-full" onClick={() => router.push(back)}>
           Cancel
         </Button>
       </form>

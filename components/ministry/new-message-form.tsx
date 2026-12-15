@@ -127,11 +127,11 @@ export function NewMessageForm() {
 
         <form className="flex flex-col gap-5" onSubmit={onSubmit}>
           <Field label={<>Title&#42;</>} error={fieldErrors.title}>
-            <Input name="title" maxLength={200} className="h-[48px]" placeholder="Enter message title" />
+            <Input name="title" maxLength={200} className="h-10" placeholder="Enter message title" />
           </Field>
 
           <Field label={<>Recipients&#42;</>} error={fieldErrors.recipients}>
-            <NativeSelect name="recipients" className="h-[48px]" defaultValue="">
+            <NativeSelect name="recipients" className="h-10" defaultValue="">
               <NativeSelectOption value="">Select recipients</NativeSelectOption>
               <NativeSelectOption value="everyone">Everyone</NativeSelectOption>
               <NativeSelectOption value="members">All members</NativeSelectOption>
@@ -158,10 +158,10 @@ export function NewMessageForm() {
 
           <MessageExtras error={fieldErrors.link} announcementNote="It is then sent as a notification instead of a message." />
 
-          <Button size="lg" type="submit" className="mt-1 h-[52px] w-full" disabled={submitting}>
+          <Button size="lg" type="submit" className="mt-1 h-10 w-full" disabled={submitting}>
             {submitting ? 'Sending…' : 'Send Message'}
           </Button>
-          <Button asChild size="lg" variant="outline" className="h-[52px] w-full">
+          <Button asChild size="lg" variant="outline" className="h-10 w-full">
             <button type="button" onClick={() => router.push(back)}>
               Cancel
             </button>

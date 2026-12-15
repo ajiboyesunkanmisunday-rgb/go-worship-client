@@ -9,6 +9,7 @@ import {
 } from '@/lib/api/system';
 import { useLoad } from '@/lib/api/use-load';
 import { LoadError } from '@/components/shared/load-error';
+import { SectionHeading } from '@/components/shared/section-heading';
 import { RecipientList } from '@/components/system/recipient-list';
 import { MessageExtras } from '@/components/shared/message-extras';
 import { AudienceFields } from '@/components/system/audience-fields';
@@ -84,30 +85,33 @@ export default function SystemCommunicationPage() {
       <div className="grid gap-5 lg:grid-cols-[1fr_380px]">
         {/* Compose */}
         <div className="rounded-[14px] bg-white p-6">
-          <p className="text-[16px] font-bold">New Message</p>
+          <SectionHeading>New message</SectionHeading>
           <form onSubmit={(e) => void handleSend(e)} className="mt-5 flex flex-col gap-4">
-            <div className="flex flex-col gap-1.5">
-              <label className="text-[13px] font-medium">Subject <span className="text-[#eb0000]">*</span></label>
-              <input
-                value={subject}
-                onChange={(e) => setSubject(e.target.value)}
-                required
-                className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
-                placeholder="Message subject"
-              />
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              <label className="text-[13px] font-medium">Type</label>
-              <select
-                value={commType}
-                onChange={(e) => setCommType(e.target.value as typeof commType)}
-                className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue bg-white"
-              >
-                <option value="NOTIFICATION">Notification</option>
-                <option value="MESSAGE">Message</option>
-                <option value="CHAT">Chat</option>
-              </select>
+            <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-[1fr_200px]">
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="comm-subject" className="text-[13px] font-medium">Subject <span className="text-[#eb0000]">*</span></label>
+                <input
+                  id="comm-subject"
+                  value={subject}
+                  onChange={(e) => setSubject(e.target.value)}
+                  required
+                  className="h-10 rounded-[10px] border border-[#d9dce5] px-3 text-[14px] outline-none focus:border-brand-blue focus:ring-[3px] focus:ring-brand-blue/20"
+                  placeholder="Message subject"
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="comm-type" className="text-[13px] font-medium">Type</label>
+                <select
+                  id="comm-type"
+                  value={commType}
+                  onChange={(e) => setCommType(e.target.value as typeof commType)}
+                  className="h-10 rounded-[10px] border border-[#d9dce5] bg-white px-3 text-[14px] outline-none focus:border-brand-blue focus:ring-[3px] focus:ring-brand-blue/20"
+                >
+                  <option value="NOTIFICATION">Notification</option>
+                  <option value="MESSAGE">Message</option>
+                  <option value="CHAT">Chat</option>
+                </select>
+              </div>
             </div>
 
             <AudienceFields
@@ -131,27 +135,29 @@ export default function SystemCommunicationPage() {
                 onChange={(e) => setBody(e.target.value)}
                 required
                 rows={5}
-                className="rounded-[8px] border border-[#ddd] px-3 py-2.5 text-[13px] outline-none focus:border-brand-blue resize-none"
+                className="resize-none rounded-[10px] border border-[#d9dce5] px-3 py-2.5 text-[14px] outline-none focus:border-brand-blue focus:ring-[3px] focus:ring-brand-blue/20"
                 placeholder="Write your message…"
               />
             </div>
 
             <MessageExtras error={linkError} announcements={commType === 'NOTIFICATION'} />
 
+            <div className="mt-1 border-t border-[#f2f2f2] pt-4 flex justify-end">
             <button
               type="submit"
               disabled={submitting || !subject.trim() || !body.trim()}
-              className="flex h-[44px] items-center justify-center gap-2 rounded-[8px] bg-brand-blue text-[13px] font-medium text-white disabled:opacity-50"
+              className="flex h-10 items-center justify-center gap-2 rounded-[8px] bg-brand-blue px-5 text-[13px] font-medium text-white disabled:opacity-50"
             >
               <Send className="size-4" />
-              {submitting ? 'Sending…' : 'Send Message'}
+              {submitting ? 'Sending…' : 'Send message'}
             </button>
+            </div>
           </form>
         </div>
 
         {/* Sent history */}
         <div className="rounded-[14px] bg-white p-6">
-          <p className="text-[16px] font-bold">Sent Messages</p>
+          <SectionHeading>Sent messages</SectionHeading>
           <div className="mt-4 flex flex-col gap-3">
             {sentFailed ? (
               <LoadError message="Sent messages could not be loaded." onRetry={reloadSent} />

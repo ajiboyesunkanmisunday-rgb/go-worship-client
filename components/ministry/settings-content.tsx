@@ -237,7 +237,7 @@ function OrganizationTab() {
               aria-label={label}
               value={(org[key] as string) ?? ''}
               onChange={(e) => setEdits((o) => ({ ...o, [key]: e.target.value }))}
-              className="h-[44px]"
+              className="h-10"
               placeholder={placeholder}
             />
           </div>
@@ -245,13 +245,13 @@ function OrganizationTab() {
         {org.slug && (
           <div className="flex flex-col gap-1.5">
             <label className="text-[12px] font-medium text-brand-gray-500">Slug</label>
-            <div className="flex h-[44px] items-center rounded-[8px] border border-[#e2e2e2] px-3 text-[13px] text-brand-gray-500">{org.slug}</div>
+            <div className="flex h-10 items-center rounded-[8px] border border-[#e2e2e2] px-3 text-[13px] text-brand-gray-500">{org.slug}</div>
           </div>
         )}
         {org.status && (
           <div className="flex flex-col gap-1.5">
             <label className="text-[12px] font-medium text-brand-gray-500">Status</label>
-            <div className="flex h-[44px] items-center rounded-[8px] border border-[#e2e2e2] px-3 text-[13px] text-brand-gray-500">{org.status}</div>
+            <div className="flex h-10 items-center rounded-[8px] border border-[#e2e2e2] px-3 text-[13px] text-brand-gray-500">{org.status}</div>
           </div>
         )}
       </div>

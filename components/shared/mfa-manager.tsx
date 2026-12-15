@@ -549,7 +549,7 @@ export function MfaManager() {
                                   onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 8))}
                                   placeholder="123456"
                                   inputMode="numeric"
-                                  className="h-[44px] w-[140px] text-center tracking-[0.3em]"
+                                  className="h-10 w-[140px] text-center tracking-[0.3em]"
                                   aria-label="Verification code"
                                 />
                                 <Button

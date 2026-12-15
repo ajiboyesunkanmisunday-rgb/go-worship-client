@@ -339,7 +339,7 @@ export function RecurringContent() {
                           type="number"
                           min={1}
                           placeholder="0"
-                          className="h-[44px]"
+                          className="h-10"
                           {...field}
                         />
                       </FormControl>
@@ -354,7 +354,7 @@ export function RecurringContent() {
                     <FormItem>
                       <FormLabel>Currency</FormLabel>
                       <FormControl>
-                        <NativeSelect className="h-[44px]" {...field}>
+                        <NativeSelect className="h-10" {...field}>
                           {options.currencies?.length
                             ? options.currencies.map((c) => (
                                 <NativeSelectOption key={c.code} value={c.code}>{c.code}</NativeSelectOption>
@@ -376,7 +376,7 @@ export function RecurringContent() {
                   <FormItem>
                     <FormLabel>Frequency</FormLabel>
                     <FormControl>
-                      <NativeSelect className="h-[44px]" {...field}>
+                      <NativeSelect className="h-10" {...field}>
                         {FREQUENCIES.map((f) => (
                           <NativeSelectOption key={f} value={f}>
                             {frequencyLabel(f)}
@@ -396,7 +396,7 @@ export function RecurringContent() {
                   <FormItem>
                     <FormLabel>Fund / Purpose</FormLabel>
                     <FormControl>
-                      <NativeSelect className="h-[44px]" {...field}>
+                      <NativeSelect className="h-10" {...field}>
                         <NativeSelectOption value="">Select a fund</NativeSelectOption>
                         {options.funds!.map((fund) => (
                           <NativeSelectOption key={fund.id} value={fund.id}>{fund.name}</NativeSelectOption>
@@ -415,7 +415,7 @@ export function RecurringContent() {
                   <FormItem>
                     <FormLabel>Payment method</FormLabel>
                     <FormControl>
-                      <NativeSelect className="h-[44px]" {...field}>
+                      <NativeSelect className="h-10" {...field}>
                         <NativeSelectOption value="">
                           Select a card
                         </NativeSelectOption>

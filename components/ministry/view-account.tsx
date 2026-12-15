@@ -84,7 +84,7 @@ export function ViewAccount({ id }: { id: string }) {
           </>
         )}
 
-        <Button size="lg" variant="outline" className="h-[52px] w-full" onClick={() => router.push(back)}>
+        <Button size="lg" variant="outline" className="h-10 w-full" onClick={() => router.push(back)}>
           Close
         </Button>
       </div>

@@ -31,7 +31,7 @@ import { TextField } from '@/components/shared/text-field';
 const BRANDING_STATUSES = ['ACTIVE', 'DRAFT', 'INACTIVE', 'ARCHIVED'];
 const BRANDING_THEMES = ['LIGHT', 'DARK', 'SYSTEM', 'CUSTOM'];
 const INPUT_CLASS =
-  'h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue';
+  'h-10 rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue';
 
 function BrandingSection({
   title,
@@ -228,7 +228,7 @@ export default function SystemBrandingPage() {
           <button
             type="submit"
             disabled={saving || !loaded}
-            className="flex h-[42px] items-center rounded-[8px] bg-brand-blue px-6 text-[13px] font-medium text-white hover:opacity-90 disabled:opacity-50"
+            className="flex h-10 items-center rounded-[8px] bg-brand-blue px-6 text-[13px] font-medium text-white hover:opacity-90 disabled:opacity-50"
           >
             {saving ? 'Saving…' : 'Save branding'}
           </button>

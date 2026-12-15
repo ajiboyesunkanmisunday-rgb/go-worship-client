@@ -112,7 +112,7 @@ export function ChangePasswordCard() {
                   <FormItem>
                     <FormLabel>{label}</FormLabel>
                     <FormControl>
-                      <PasswordInput containerProps={{ className: 'h-[48px]' }} autoComplete={autoComplete} {...field} />
+                      <PasswordInput containerProps={{ className: 'h-10' }} autoComplete={autoComplete} {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -120,7 +120,7 @@ export function ChangePasswordCard() {
               />
             ))}
           </div>
-          <Button type="submit" className="h-[44px] px-6" disabled={form.formState.isSubmitting}>
+          <Button type="submit" className="h-10 px-6" disabled={form.formState.isSubmitting}>
             {form.formState.isSubmitting ? 'Updating…' : 'Update password'}
           </Button>
         </form>

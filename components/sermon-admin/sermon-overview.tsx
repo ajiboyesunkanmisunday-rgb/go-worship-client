@@ -134,7 +134,7 @@ export function SermonOverview({ backTo, id }: { backTo?: string; id?: string } 
             <div className="flex flex-col gap-3">
               <Button
                 size="lg"
-                className="h-[52px] w-full"
+                className="h-10 w-full"
                 onClick={() => router.push(`${back}/${id}/edit`)}
               >
                 Edit Sermon
@@ -143,7 +143,7 @@ export function SermonOverview({ backTo, id }: { backTo?: string; id?: string } 
                 <Button
                   size="lg"
                   variant="outline"
-                  className="h-[52px] w-full"
+                  className="h-10 w-full"
                   disabled={busy}
                   onClick={async () => {
                     setBusy(true);
@@ -157,7 +157,7 @@ export function SermonOverview({ backTo, id }: { backTo?: string; id?: string } 
               <Button
                 size="lg"
                 variant="outline"
-                className="h-[52px] w-full border-[#eb0000] text-[#eb0000] hover:bg-[#fff5f5]"
+                className="h-10 w-full border-[#eb0000] text-[#eb0000] hover:bg-[#fff5f5]"
                 disabled={busy}
                 onClick={() => setConfirmingDelete(true)}
               >

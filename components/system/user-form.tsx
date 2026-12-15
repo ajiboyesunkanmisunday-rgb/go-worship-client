@@ -139,7 +139,7 @@ export function UserForm() {
         <form className="flex flex-col gap-5" onSubmit={handleSubmit}>
           <Field label={<>Full Name&#42;</>}>
             <Input
-              className="h-[48px]"
+              className="h-10"
               placeholder="Enter user full name"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
@@ -150,7 +150,7 @@ export function UserForm() {
           <Field label={<>Email Address&#42;</>}>
             <Input
               type="email"
-              className="h-[48px]"
+              className="h-10"
               placeholder="Enter user email address"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -159,7 +159,7 @@ export function UserForm() {
           </Field>
 
           <Field label="Username (if not the email address)">
-            <Input className="h-[48px]" autoComplete="off" value={username} onChange={(e) => setUsername(e.target.value)} />
+            <Input className="h-10" autoComplete="off" value={username} onChange={(e) => setUsername(e.target.value)} />
           </Field>
 
           <fieldset className="flex flex-col gap-2">
@@ -192,7 +192,7 @@ export function UserForm() {
             size="lg"
             type="submit"
             disabled={submitting}
-            className="mt-1 h-[52px] w-full"
+            className="mt-1 h-10 w-full"
           >
             {submitting ? 'Sending invite…' : 'Send Invite'}
           </Button>

@@ -22,7 +22,7 @@ export function TextField({
         onChange={onChange}
         placeholder={placeholder}
         maxLength={maxLength}
-        className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] font-normal outline-none focus:border-brand-blue"
+        className="h-10 rounded-[8px] border border-[#ddd] px-3 text-[13px] font-normal outline-none focus:border-brand-blue"
       />
     </label>
   );

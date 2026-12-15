@@ -211,7 +211,7 @@ export function BrandImages({
                     selected ? 'border-brand-blue ring-2 ring-brand-blue' : 'border-[#eee]'
                   )}
                 >
-                  <span className="flex h-[52px] w-full items-center justify-center">
+                  <span className="flex h-10 w-full items-center justify-center">
                     <Picture category={item.category} image={image} initials={initials} />
                   </span>
                   <span className="text-[12px] font-medium">{item.label}</span>
@@ -231,7 +231,7 @@ export function BrandImages({
           <select
             value={category}
             onChange={(e) => select(e.target.value)}
-            className="h-[42px] rounded-[8px] border border-[#ddd] bg-white px-3 text-[13px] font-normal"
+            className="h-10 rounded-[8px] border border-[#ddd] bg-white px-3 text-[13px] font-normal"
           >
             {BRAND_SLOTS.map((item) => (
               <option key={item.category} value={item.category}>{item.label}</option>
@@ -245,12 +245,12 @@ export function BrandImages({
             type="file"
             accept={BRAND_IMAGE_RULES[category]?.types.join(',')}
             onChange={choose}
-            className="h-[42px] w-full min-w-0 rounded-[8px] border border-[#ddd] px-2 py-2 text-[12px] font-normal"
+            className="h-10 w-full min-w-0 rounded-[8px] border border-[#ddd] px-2 py-2 text-[12px] font-normal"
           />
         </label>
         <div className="flex flex-wrap gap-2">
           {chosen && (
-            <button type="button" onClick={discard} className="h-[42px] rounded-[8px] border border-[#ddd] px-4 text-[13px]">
+            <button type="button" onClick={discard} className="h-10 rounded-[8px] border border-[#ddd] px-4 text-[13px]">
               Use saved image
             </button>
           )}
@@ -258,7 +258,7 @@ export function BrandImages({
             type="button"
             onClick={() => void upload()}
             disabled={!chosen || busy}
-            className="h-[42px] rounded-[8px] bg-brand-blue px-4 text-[13px] font-medium text-white disabled:opacity-50"
+            className="h-10 rounded-[8px] bg-brand-blue px-4 text-[13px] font-medium text-white disabled:opacity-50"
           >
             {busy ? 'Uploading…' : 'Upload brand image'}
           </button>
@@ -267,7 +267,7 @@ export function BrandImages({
               type="button"
               onClick={() => setConfirmingDelete(true)}
               disabled={busy}
-              className="h-[42px] rounded-[8px] border border-[#eb0000]/40 px-4 text-[13px] text-[#c40000] disabled:opacity-50"
+              className="h-10 rounded-[8px] border border-[#eb0000]/40 px-4 text-[13px] text-[#c40000] disabled:opacity-50"
             >
               Remove image
             </button>

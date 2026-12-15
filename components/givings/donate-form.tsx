@@ -186,7 +186,7 @@ export function DonateForm() {
                     Full Name
                   </FormLabel>
                   <FormControl>
-                    <Input className="h-[52px]" placeholder="Enter full name" {...field} />
+                    <Input className="h-10" placeholder="Enter full name" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -202,7 +202,7 @@ export function DonateForm() {
                     Email Address*
                   </FormLabel>
                   <FormControl>
-                    <Input type="email" className="h-[52px]" placeholder="Enter email address" {...field} />
+                    <Input type="email" className="h-10" placeholder="Enter email address" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -216,7 +216,7 @@ export function DonateForm() {
                 <FormItem>
                   <FormLabel className="text-[15px] font-medium">Campus*</FormLabel>
                   <FormControl>
-                    <NativeSelect className="h-[52px]" {...field}>
+                    <NativeSelect className="h-10" {...field}>
                       <NativeSelectOption value="">Select a campus</NativeSelectOption>
                       {(options?.campuses ?? []).map((c) => (
                         <NativeSelectOption key={c.id} value={c.id}>{c.name}</NativeSelectOption>
@@ -237,7 +237,7 @@ export function DonateForm() {
                     Choose Currency
                   </FormLabel>
                   <FormControl>
-                    <NativeSelect className="h-[52px]" {...field}>
+                    <NativeSelect className="h-10" {...field}>
                       {(options?.currencies ?? []).map((c) => (
                         <NativeSelectOption key={c.code} value={c.code}>{c.code}</NativeSelectOption>
                       ))}
@@ -255,7 +255,7 @@ export function DonateForm() {
                 <FormItem>
                   <FormLabel className="text-[15px] font-medium">Amount*</FormLabel>
                   <FormControl>
-                    <Input type="number" inputMode="decimal" className="h-[52px]" placeholder="Enter amount" {...field} />
+                    <Input type="number" inputMode="decimal" className="h-10" placeholder="Enter amount" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -271,7 +271,7 @@ export function DonateForm() {
                     Purpose for giving*
                   </FormLabel>
                   <FormControl>
-                    <NativeSelect className="h-[52px]" {...field}>
+                    <NativeSelect className="h-10" {...field}>
                       <NativeSelectOption value="">Select a purpose</NativeSelectOption>
                       {(options?.funds ?? []).map((f) => (
                         <NativeSelectOption key={f.id} value={f.id}>{f.name}</NativeSelectOption>
@@ -290,7 +290,7 @@ export function DonateForm() {
                 <FormItem>
                   <FormLabel className="text-[15px] font-medium">Note (optional)</FormLabel>
                   <FormControl>
-                    <Input className="h-[52px]" placeholder="Add a short note" {...field} />
+                    <Input className="h-10" placeholder="Add a short note" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

@@ -61,7 +61,7 @@ function ActionsMenu({ items }: { items: ActionItem[] }) {
       <Button
         variant="outline"
         size="lg"
-        className="h-[52px] w-full"
+        className="h-10 w-full"
         onClick={() => setOpen((v) => !v)}
         type="button"
       >
@@ -225,7 +225,7 @@ export function MemberOverview({ id }: { id?: string }) {
             <>
               <Button
                 size="lg"
-                className="h-[52px] w-full"
+                className="h-10 w-full"
                 onClick={() => router.push(`${back}/${record.id}/edit`)}
               >
                 Edit Member
@@ -233,7 +233,7 @@ export function MemberOverview({ id }: { id?: string }) {
               <Button
                 size="lg"
                 variant="outline"
-                className="h-[52px] w-full"
+                className="h-10 w-full"
                 onClick={() => router.push(`${back}/${record.id}/contributions`)}
               >
                 Contributions
@@ -250,7 +250,7 @@ export function MemberOverview({ id }: { id?: string }) {
               />
             </>
           )}
-          <Button asChild size="lg" variant="outline" className="h-[52px] w-full">
+          <Button asChild size="lg" variant="outline" className="h-10 w-full">
             <button type="button" onClick={() => router.push(back)}>
               Close
             </button>

@@ -126,7 +126,7 @@ export default function MinistryEditMemberPage({
                 Full Name&#42;
               </label>
               <div className="relative">
-                <Input id="name" name="name" defaultValue={member.name} className="h-[48px] pr-9" required />
+                <Input id="name" name="name" defaultValue={member.name} className="h-10 pr-9" required />
                 <Pencil className="pointer-events-none absolute right-3 top-1/2 size-3.5 -translate-y-1/2 text-brand-gray-400" />
               </div>
             </div>
@@ -135,14 +135,14 @@ export default function MinistryEditMemberPage({
               <label htmlFor="email" className="text-[13px] font-medium text-[#333]">
                 Email Address
               </label>
-              <Input id="email" type="email" value={member.email} className="h-[48px]" disabled readOnly />
+              <Input id="email" type="email" value={member.email} className="h-10" disabled readOnly />
               <p className="text-[12px] text-brand-gray-500">The email address cannot be changed.</p>
             </div>
 
-            <Button size="lg" type="submit" className="mt-1 h-[52px] w-full" disabled={submitting}>
+            <Button size="lg" type="submit" className="mt-1 h-10 w-full" disabled={submitting}>
               {submitting ? 'Saving…' : 'Save Changes'}
             </Button>
-            <Button asChild size="lg" variant="outline" className="h-[52px] w-full">
+            <Button asChild size="lg" variant="outline" className="h-10 w-full">
               <button type="button" onClick={() => router.push(`${back}/${id}`)}>
                 Cancel
               </button>

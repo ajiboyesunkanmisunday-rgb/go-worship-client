@@ -25,18 +25,9 @@ const buttonVariants = cva(
         link: 'text-brand-blue underline-offset-4 hover:underline',
       },
       size: {
-        default: cn(
-          'min-h-[42px] rounded-[8px] px-5',
-          'font-semibold text-[16px] leading-[150%] tracking-[0%]'
-        ),
-        sm: cn(
-          'min-h-[36px] rounded-[8px] gap-1.5 px-4',
-          'font-medium text-[14px] leading-[150%] tracking-[0%]'
-        ),
-        lg: cn(
-          'min-h-[48px] rounded-[3.75px] lg:rounded-[5.87px] px-6',
-          'font-semibold lg:text-[17px] lg:leading-[130%] tracking-[0%]'
-        ),
+        default: cn('min-h-[40px] rounded-[10px] px-4', 'font-semibold text-[14px] leading-[150%]'),
+        sm: cn('min-h-[32px] rounded-[8px] gap-1.5 px-4', 'font-medium text-[13px] leading-[150%]'),
+        lg: cn('min-h-[44px] rounded-[10px] px-6', 'font-semibold text-[15px] leading-[130%]'),
         icon: cn('size-[40px] rounded-[5px] p-[10px]'),
         'icon-sm': 'size-[34px] rounded-[5px] p-[8px]',
         'icon-lg': 'size-10',

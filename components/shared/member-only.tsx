@@ -15,7 +15,7 @@ export async function MemberOnly({ title, children }: { title: string; children:
       </p>
       <Link
         href={portalForRoles(roles)}
-        className="mt-3 inline-flex min-h-[44px] items-center rounded-[8px] bg-brand-blue px-6 text-[14px] font-medium text-white"
+        className="mt-3 inline-flex min-h-10 items-center rounded-[8px] bg-brand-blue px-6 text-[14px] font-medium text-white"
       >
         Go to the admin dashboard
       </Link>

@@ -93,7 +93,7 @@ export default function SermonAdminSeriesDetailPage() {
             <div className="flex flex-col gap-3">
               <Button
                 size="lg"
-                className="h-[52px] w-full"
+                className="h-10 w-full"
                 onClick={() => router.push(`${back}/${id}/edit`)}
               >
                 Edit Series
@@ -102,7 +102,7 @@ export default function SermonAdminSeriesDetailPage() {
                 <Button
                   size="lg"
                   variant="outline"
-                  className="h-[52px] w-full"
+                  className="h-10 w-full"
                   disabled={busy}
                   onClick={async () => {
                     setBusy(true);

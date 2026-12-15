@@ -74,7 +74,7 @@ export function PublicContactForm() {
               value={form[field] ?? ''}
               onChange={(e) => set({ [field]: e.target.value })}
               placeholder={placeholder}
-              className={`h-[42px] ${FIELD}`}
+              className={`h-10 ${FIELD}`}
             />
           </label>
         ))}
@@ -122,7 +122,7 @@ export function PublicContactForm() {
           <button
             type="submit"
             disabled={saving}
-            className="flex h-[42px] items-center rounded-[8px] bg-brand-blue px-6 text-[13px] font-medium text-white hover:opacity-90 disabled:opacity-50"
+            className="flex h-10 items-center rounded-[8px] bg-brand-blue px-6 text-[13px] font-medium text-white hover:opacity-90 disabled:opacity-50"
           >
             {saving ? 'Saving…' : 'Save public contact details'}
           </button>

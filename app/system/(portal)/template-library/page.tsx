@@ -179,7 +179,7 @@ function UploadModal({ source, onClose, onUploaded }: { source?: TemplateLibrary
                 onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
                 required
                 maxLength={120}
-                className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-navy"
+                className="h-10 rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-navy"
                 placeholder="e.g. Modern Church Landing"
               />
             </div>
@@ -198,7 +198,7 @@ function UploadModal({ source, onClose, onUploaded }: { source?: TemplateLibrary
               <select
                 value={audience}
                 onChange={(e) => setAudience(e.target.value as Audience)}
-                className="h-[42px] rounded-[8px] border border-[#ddd] bg-white px-3 text-[13px]"
+                className="h-10 rounded-[8px] border border-[#ddd] bg-white px-3 text-[13px]"
               >
                 <option value="TENANT">Churches and the platform</option>
                 <option value="SYSTEM_OWNER">The platform only</option>
@@ -232,14 +232,14 @@ function UploadModal({ source, onClose, onUploaded }: { source?: TemplateLibrary
                 type="button"
                 onClick={showPreview}
                 disabled={!form.templateJson.trim()}
-                className="h-[42px] rounded-[8px] border border-[#ddd] px-4 text-[13px] font-medium disabled:opacity-50"
+                className="h-10 rounded-[8px] border border-[#ddd] px-4 text-[13px] font-medium disabled:opacity-50"
               >
                 Preview
               </button>
               <button
                 type="submit"
                 disabled={saving || !form.name || !form.templateJson.trim()}
-                className="flex h-[42px] items-center gap-2 rounded-[8px] bg-brand-navy px-5 text-[13px] font-medium text-white disabled:opacity-50"
+                className="flex h-10 items-center gap-2 rounded-[8px] bg-brand-navy px-5 text-[13px] font-medium text-white disabled:opacity-50"
               >
                 {source
                   ? saving ? 'Saving…' : 'Save to library'
@@ -305,7 +305,7 @@ function PreviewModal({ item, onInstall, onEdit, onClose }: {
               <button
                 type="button"
                 onClick={() => onEdit(item)}
-                className="mr-auto flex h-[42px] items-center gap-2 rounded-[8px] border border-[#ddd] px-4 text-[13px] font-medium"
+                className="mr-auto flex h-10 items-center gap-2 rounded-[8px] border border-[#ddd] px-4 text-[13px] font-medium"
               >
                 <Braces aria-hidden="true" className="size-4" /> View or edit JSON
               </button>
@@ -315,7 +315,7 @@ function PreviewModal({ item, onInstall, onEdit, onClose }: {
               type="button"
               disabled={installing || !item.content}
               onClick={() => void handleInstall()}
-              className="flex h-[42px] items-center gap-2 rounded-[8px] bg-brand-navy px-5 text-[13px] font-medium text-white disabled:opacity-50"
+              className="flex h-10 items-center gap-2 rounded-[8px] bg-brand-navy px-5 text-[13px] font-medium text-white disabled:opacity-50"
             >
               {installing ? 'Installing…' : 'Install template'}
             </button>

@@ -481,12 +481,12 @@ export default function MinistryFinancePage() {
                 type="button"
                 onClick={() => void saveFund()}
                 disabled={Object.keys(fundProblems(fundForm)).length > 0 || savingFund}
-                className="flex h-[44px] flex-1 items-center justify-center rounded-[8px] bg-brand-blue text-[14px] font-medium text-white disabled:opacity-50 hover:bg-brand-blue/90"
+                className="flex h-10 flex-1 items-center justify-center rounded-[8px] bg-brand-blue text-[14px] font-medium text-white disabled:opacity-50 hover:bg-brand-blue/90"
               >
                 {savingFund ? 'Saving…' : editingFund ? 'Save Changes' : 'Create Fund'}
               </button>
               <Dialog.Close asChild>
-                <button type="button" className="flex h-[44px] flex-1 items-center justify-center rounded-[8px] border border-[#ddd] text-[14px] text-[#333] hover:bg-[#f5f5f5]">
+                <button type="button" className="flex h-10 flex-1 items-center justify-center rounded-[8px] border border-[#ddd] text-[14px] text-[#333] hover:bg-[#f5f5f5]">
                   Cancel
                 </button>
               </Dialog.Close>

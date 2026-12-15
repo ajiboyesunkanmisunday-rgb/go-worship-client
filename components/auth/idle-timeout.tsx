@@ -234,14 +234,14 @@ export function IdleTimeout({ loginPath = '/auth/login' }: { loginPath?: string 
           <Button
             size="lg"
             variant="outline"
-            className="h-[48px] flex-1 border-[#ddd] text-[#333] hover:bg-[#f5f5f5]"
+            className="h-10 flex-1 border-[#ddd] text-[#333] hover:bg-[#f5f5f5]"
             onClick={signOutNow}
           >
             Log out
           </Button>
           <Button
             size="lg"
-            className="h-[48px] flex-1 bg-brand-blue hover:bg-brand-blue/90 text-white"
+            className="h-10 flex-1 bg-brand-blue hover:bg-brand-blue/90 text-white"
             onClick={staySignedIn}
           >
             Continue session

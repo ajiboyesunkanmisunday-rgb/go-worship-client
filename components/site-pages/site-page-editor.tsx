@@ -181,7 +181,7 @@ export function SitePageEditor({ scope }: { scope: SitePageScope }) {
               required
               maxLength={180}
               disabled={busy}
-              className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
+              className="h-10 rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
             />
           </div>
 
@@ -256,7 +256,7 @@ export function SitePageEditor({ scope }: { scope: SitePageScope }) {
               type="button"
               disabled={busy}
               onClick={() => void handleSave(true)}
-              className="flex h-[42px] items-center gap-2 rounded-[8px] bg-brand-blue px-5 text-[13px] font-medium text-white disabled:opacity-50 hover:opacity-90"
+              className="flex h-10 items-center gap-2 rounded-[8px] bg-brand-blue px-5 text-[13px] font-medium text-white disabled:opacity-50 hover:opacity-90"
             >
               <Globe className="size-4" />
               {busy ? 'Saving…' : 'Save and publish'}
@@ -265,7 +265,7 @@ export function SitePageEditor({ scope }: { scope: SitePageScope }) {
               type="button"
               disabled={busy}
               onClick={() => void handleSave(false)}
-              className="flex h-[42px] items-center gap-2 rounded-[8px] border border-[#ddd] px-5 text-[13px] text-[#333] disabled:opacity-50 hover:bg-[#f5f5f5]"
+              className="flex h-10 items-center gap-2 rounded-[8px] border border-[#ddd] px-5 text-[13px] text-[#333] disabled:opacity-50 hover:bg-[#f5f5f5]"
             >
               {busy ? 'Saving…' : 'Save draft · hide page'}
             </button>
@@ -274,7 +274,7 @@ export function SitePageEditor({ scope }: { scope: SitePageScope }) {
                 type="button"
                 disabled={busy}
                 onClick={() => void handleSave(false)}
-                className="flex h-[42px] items-center gap-2 rounded-[8px] border border-[#eee] px-4 text-[13px] text-[#999] disabled:opacity-50 hover:bg-[#f5f5f5]"
+                className="flex h-10 items-center gap-2 rounded-[8px] border border-[#eee] px-4 text-[13px] text-[#999] disabled:opacity-50 hover:bg-[#f5f5f5]"
               >
                 <EyeOff className="size-4" />
                 Hide page

@@ -20,7 +20,7 @@ export function AudienceFields({
     <>
       <label className="flex flex-col gap-1.5 text-[13px] font-medium">
         Send to
-        <select value={reach} onChange={(e) => onReach(e.target.value as Reach)} className={`${BOX} h-[42px] font-normal`}>
+        <select value={reach} onChange={(e) => onReach(e.target.value as Reach)} className={`${BOX} h-10 font-normal`}>
           {REACH.map((item) => (
             <option key={item.value} value={item.value}>{item.label}</option>
           ))}
@@ -30,7 +30,7 @@ export function AudienceFields({
         <label className="flex flex-col gap-1.5 text-[13px] font-medium">
           Tenant
           <select value={chosen[0] ?? ''} onChange={(e) => onChoose(e.target.value ? [e.target.value] : [])}
-            className={`${BOX} h-[42px] font-normal`}>
+            className={`${BOX} h-10 font-normal`}>
             <option value="">Choose a tenant</option>
             {targets.map((target) => (
               <option key={target.id} value={target.id}>{target.name}</option>

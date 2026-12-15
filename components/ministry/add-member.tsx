@@ -142,14 +142,14 @@ export function AddMember() {
         {enrollError && <FormAlert variant="error">{enrollError}</FormAlert>}
 
         <div className="flex flex-col gap-3 pt-2">
-          <Button size="lg" type="submit" disabled={submitting} className="h-[52px] w-full">
+          <Button size="lg" type="submit" disabled={submitting} className="h-10 w-full">
             {submitting ? 'Adding…' : 'Add member'}
           </Button>
           <Button
             size="lg"
             variant="outline"
             type="button"
-            className="h-[52px] w-full"
+            className="h-10 w-full"
             onClick={() => router.push(back)}
           >
             Cancel

@@ -53,7 +53,7 @@ function Field({
 function PencilInput(props: React.ComponentProps<typeof Input>) {
   return (
     <div className="relative">
-      <Input {...props} className="h-[48px] pr-9" />
+      <Input {...props} className="h-10 pr-9" />
       <Pencil className="pointer-events-none absolute right-3 top-1/2 size-3.5 -translate-y-1/2 text-brand-gray-400" />
     </div>
   );
@@ -410,7 +410,7 @@ function SermonFields({
           <Input
             name="date"
             type="date"
-            className="h-[48px]"
+            className="h-10"
             value={fields.date}
             onChange={(e) => setFields((f) => ({ ...f, date: e.target.value }))}
           />
@@ -420,7 +420,7 @@ function SermonFields({
           <Field label="Audience">
             <NativeSelect
               name="visibility"
-              className="h-[48px]"
+              className="h-10"
               value={fields.visibility}
               onChange={(e) => setFields((f) => ({ ...f, visibility: e.target.value }))}
             >
@@ -432,7 +432,7 @@ function SermonFields({
           <Field label="Service type">
             <NativeSelect
               name="serviceType"
-              className="h-[48px]"
+              className="h-10"
               value={fields.serviceType}
               onChange={(e) => setFields((f) => ({ ...f, serviceType: e.target.value }))}
             >
@@ -448,7 +448,7 @@ function SermonFields({
         <Field label="Assign Series">
           <NativeSelect
             name="series"
-            className="h-[48px]"
+            className="h-10"
             value={fields.seriesId}
             disabled={!series.data}
             onChange={(e) => setFields((f) => ({ ...f, seriesId: e.target.value }))}
@@ -502,11 +502,11 @@ function SermonFields({
 
         {submitError && <FormAlert variant="error">{submitError}</FormAlert>}
 
-        <Button size="lg" type="submit" disabled={busy} className="mt-1 h-[52px] w-full">
+        <Button size="lg" type="submit" disabled={busy} className="mt-1 h-10 w-full">
           {busy && <Loader2 className="mr-2 size-4 animate-spin" />}
           {submitLabel}
         </Button>
-        <Button asChild size="lg" variant="outline" className="h-[52px] w-full">
+        <Button asChild size="lg" variant="outline" className="h-10 w-full">
           <button type="button" onClick={() => router.push(back)}>
             Cancel
           </button>

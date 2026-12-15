@@ -77,7 +77,7 @@ export default function MinistryAnnouncementsPage() {
                 onChange={(e) => setSubject(e.target.value)}
                 required
                 maxLength={200}
-                className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
+                className="h-10 rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
                 placeholder="e.g. Sunday Service Reminder"
               />
             </div>
@@ -100,7 +100,7 @@ export default function MinistryAnnouncementsPage() {
             <button
               type="submit"
               disabled={submitting || !subject.trim() || !body.trim()}
-              className="flex h-[44px] items-center justify-center gap-2 rounded-[8px] bg-brand-blue text-[13px] font-medium text-white disabled:opacity-50 hover:opacity-90"
+              className="flex h-10 items-center justify-center gap-2 self-end rounded-[8px] bg-brand-blue px-5 text-[13px] font-medium text-white disabled:opacity-50 hover:opacity-90"
             >
               <Send className="size-4" />
               {submitting ? 'Sending…' : 'Send Announcement'}

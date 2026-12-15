@@ -69,7 +69,7 @@ export function TopbarSearch({
         'flex items-center gap-3 px-4',
         dark
           ? 'h-[40px] w-full max-w-[320px] rounded-full bg-white/10'
-          : 'h-[42px] w-full max-w-[300px] rounded-[8px] bg-[#f4f7ff]',
+          : 'h-10 w-full max-w-[300px] rounded-[8px] bg-[#f4f7ff]',
         className
       )}
     >

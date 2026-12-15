@@ -90,7 +90,7 @@ export function ReceiptButton({
               </div>
             </div>
 
-            <Button size="lg" className="h-[48px] w-full" onClick={() => window.print()}>
+            <Button size="lg" className="h-10 w-full" onClick={() => window.print()}>
               Download Receipt
             </Button>
           </Dialog.Content>

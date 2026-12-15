@@ -115,7 +115,7 @@ export default function MinistryBrandingPage() {
               <input
                 value={branding.name ?? ''}
                 onChange={set('name')}
-                className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
+                className="h-10 rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
                 placeholder="e.g. Grace Community Church"
               />
             </div>
@@ -124,7 +124,7 @@ export default function MinistryBrandingPage() {
               <input
                 value={branding.shortName ?? ''}
                 onChange={set('shortName')}
-                className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
+                className="h-10 rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
                 placeholder="e.g. GCC"
               />
             </div>
@@ -133,7 +133,7 @@ export default function MinistryBrandingPage() {
               <input
                 value={branding.tagline ?? ''}
                 onChange={set('tagline')}
-                className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
+                className="h-10 rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
                 placeholder="Your church's tagline"
               />
             </div>
@@ -143,7 +143,7 @@ export default function MinistryBrandingPage() {
                 type="email"
                 value={branding.supportEmail ?? ''}
                 onChange={set('supportEmail')}
-                className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
+                className="h-10 rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
                 placeholder="contact@church.com"
               />
             </div>
@@ -163,7 +163,7 @@ export default function MinistryBrandingPage() {
                 type="url"
                 value={branding.homeUrl ?? ''}
                 onChange={set('homeUrl')}
-                className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
+                className="h-10 rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
                 placeholder="https://church.com"
               />
             </div>
@@ -173,7 +173,7 @@ export default function MinistryBrandingPage() {
                 type="url"
                 value={branding.supportUrl ?? ''}
                 onChange={set('supportUrl')}
-                className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
+                className="h-10 rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
                 placeholder="https://church.com/support"
               />
             </div>
@@ -184,7 +184,7 @@ export default function MinistryBrandingPage() {
               <select
                 value={branding.themeMode ?? ''}
                 onChange={set('themeMode')}
-                className="h-[42px] rounded-[8px] border border-[#ddd] bg-white px-3 text-[13px] font-normal"
+                className="h-10 rounded-[8px] border border-[#ddd] bg-white px-3 text-[13px] font-normal"
               >
                 <option value="" disabled>Not set</option>
                 <option value="LIGHT">Light</option>
@@ -204,7 +204,7 @@ export default function MinistryBrandingPage() {
             <button
               type="submit"
               disabled={saving}
-              className="flex h-[42px] items-center rounded-[8px] bg-brand-blue px-6 text-[13px] font-medium text-white disabled:opacity-50 hover:opacity-90"
+              className="flex h-10 items-center rounded-[8px] bg-brand-blue px-6 text-[13px] font-medium text-white disabled:opacity-50 hover:opacity-90"
             >
               {saving ? 'Saving…' : 'Save changes'}
             </button>
@@ -232,7 +232,7 @@ export default function MinistryBrandingPage() {
             <button
               type="submit"
               disabled={saving}
-              className="flex h-[42px] items-center rounded-[8px] bg-brand-blue px-6 text-[13px] font-medium text-white disabled:opacity-50 hover:opacity-90"
+              className="flex h-10 items-center rounded-[8px] bg-brand-blue px-6 text-[13px] font-medium text-white disabled:opacity-50 hover:opacity-90"
             >
               {saving ? 'Saving…' : 'Save colors'}
             </button>
@@ -267,7 +267,7 @@ export default function MinistryBrandingPage() {
             <button
               type="button"
               onClick={() => void change(activateTenantBranding, 'Branding activated.', 'Activation failed.', loaded.reload)}
-              className="h-[42px] rounded-[8px] border border-brand-blue px-5 text-[13px] font-medium text-brand-blue hover:bg-brand-blue/10"
+              className="h-10 rounded-[8px] border border-brand-blue px-5 text-[13px] font-medium text-brand-blue hover:bg-brand-blue/10"
             >
               Activate
             </button>
@@ -282,7 +282,7 @@ export default function MinistryBrandingPage() {
             <button
               type="button"
               onClick={() => setConfirmingDelete(true)}
-              className="h-[42px] rounded-[8px] border border-destructive px-5 text-[13px] font-medium text-destructive hover:bg-destructive/10"
+              className="h-10 rounded-[8px] border border-destructive px-5 text-[13px] font-medium text-destructive hover:bg-destructive/10"
             >
               Delete
             </button>

@@ -24,7 +24,7 @@ export function NavLinks({ items, onNavigate }: { items: NavItem[]; onNavigate?:
           onClick={onNavigate}
           aria-current={item.href === selected ? 'page' : undefined}
           className={cn(
-            'flex h-[44px] shrink-0 items-center gap-3 rounded-[6px] px-3 text-[13px] no-underline transition-colors',
+            'flex h-10 shrink-0 items-center gap-3 rounded-[6px] px-3 text-[13px] no-underline transition-colors',
             item.href === selected
               ? 'bg-brand-blue font-medium text-white'
               : 'text-[#343434] hover:bg-brand-blue/5'

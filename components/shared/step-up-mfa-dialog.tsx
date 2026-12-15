@@ -172,7 +172,7 @@ export function StepUpMfaDialog({ challenge, onSuccess, onClose, onError }: Prop
               <select
                 value={method}
                 onChange={(e) => handleMethodChange(e.target.value)}
-                className="h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
+                className="h-10 rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
               >
                 {methods.map((m) => (
                   <option key={m} value={m}>{METHOD_LABELS[m] ?? m}</option>
@@ -193,7 +193,7 @@ export function StepUpMfaDialog({ challenge, onSuccess, onClose, onError }: Prop
                   value={code}
                   onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
                   placeholder="Verification code"
-                  className="h-[52px] rounded-[8px] border border-[#d0d0d0] px-4 text-[22px] font-bold tracking-[0.3em] text-center outline-none focus:border-brand-blue"
+                  className="h-10 rounded-[8px] border border-[#d0d0d0] px-4 text-[22px] font-bold tracking-[0.3em] text-center outline-none focus:border-brand-blue"
                   ref={codeInput}
                 />
               </div>

@@ -50,7 +50,7 @@ export function StatCard({
         </span>
       </div>
       {sparkData && (
-        <div className="pointer-events-none h-[44px] w-full overflow-hidden">
+        <div className="pointer-events-none h-10 w-full overflow-hidden">
           <ResponsiveContainer width="100%" height={44}>
             <AreaChart data={sparkData} margin={{ top: 2, right: 0, bottom: 0, left: 0 }}>
               <defs>

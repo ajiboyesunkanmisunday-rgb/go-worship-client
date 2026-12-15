@@ -56,7 +56,7 @@ export function ResultModal({
             <Button
               size="lg"
               onClick={onAction}
-              className="mt-2 h-[48px] w-full"
+              className="mt-2 h-10 w-full"
             >
               {actionLabel}
             </Button>
@@ -65,7 +65,7 @@ export function ResultModal({
               variant="outline"
               size="lg"
               onClick={() => onOpenChange(false)}
-              className="mt-2 h-[48px] w-full text-brand-blue"
+              className="mt-2 h-10 w-full text-brand-blue"
             >
               Close
             </Button>

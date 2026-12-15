@@ -104,7 +104,7 @@ export function SeriesForm({ series }: { series?: TenantSeries & { id: string } 
               id="series-title"
               name="title"
               placeholder="Enter series name"
-              className="h-[48px] pr-9"
+              className="h-10 pr-9"
               defaultValue={series?.title}
               maxLength={180}
               required
@@ -128,10 +128,10 @@ export function SeriesForm({ series }: { series?: TenantSeries & { id: string } 
           </div>
         </div>
 
-        <Button size="lg" type="submit" className="mt-1 h-[52px] w-full" disabled={submitting}>
+        <Button size="lg" type="submit" className="mt-1 h-10 w-full" disabled={submitting}>
           {submitting ? 'Saving…' : series ? 'Save Changes' : 'Save Series'}
         </Button>
-        <Button asChild size="lg" variant="outline" className="h-[52px] w-full">
+        <Button asChild size="lg" variant="outline" className="h-10 w-full">
           <button type="button" onClick={() => router.push(back)}>
             Cancel
           </button>
