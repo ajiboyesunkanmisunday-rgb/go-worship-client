@@ -37,6 +37,7 @@ import { GOOGLE_CLIENT_ID } from '@/lib/google-identity';
 import { GoogleSignInButton } from '@/components/auth/google-sign-in-button';
 import { useSiteContext } from '@/lib/site-context';
 import { welcomeLine } from '@/lib/welcome-line';
+import { createAccountHref } from '@/lib/header-links';
 import { noteSignIn } from '@/lib/sign-in-method';
 import { domainSetupReference } from '@/lib/domain-setup';
 import { rememberActivationAccount } from '@/lib/activation-account';
@@ -104,6 +105,7 @@ function SignInFormInner({
 }: Props) {
   const { context } = useSiteContext();
   const subtitleText = subtitle ?? welcomeLine(context);
+  const createAccount = createAccountHref(context, signupHref);
 
   const form = useForm<FormSchema>({
     resolver: zodResolver(formSchema),
@@ -458,7 +460,7 @@ function SignInFormInner({
             {signupHref && (
               <p className="text-[15px] font-light">
                 Don&apos;t have any?{' '}
-                <Link href={signupHref} className="font-bold text-brand-orange">
+                <Link href={createAccount} className="font-bold text-brand-orange">
                   Create an account
                 </Link>
               </p>

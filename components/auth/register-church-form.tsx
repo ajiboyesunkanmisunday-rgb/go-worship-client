@@ -192,16 +192,18 @@ export function RegisterChurchForm() {
   };
 
   return (
-    <div className="flex min-h-screen w-full items-center justify-center bg-[#f6f8fb] p-4">
+    <div className="flex w-full justify-center">
       <div className="w-full max-w-[520px] rounded-[16px] bg-white p-8 shadow-sm">
         <div className="mb-6 flex items-center justify-between">
-          <Image
-            src="/auth/infinity-blue.svg"
-            alt="Go Worship"
-            width={64}
-            height={22}
-            className="h-[22px] w-[64px]"
-          />
+          <Link href="/" aria-label="Go Worship home">
+            <Image
+              src="/auth/infinity-blue.svg"
+              alt="Go Worship"
+              width={64}
+              height={22}
+              className="h-[22px] w-[64px]"
+            />
+          </Link>
           <div className="flex items-center gap-2">
             {([1, 2] as Step[]).map((s) => (
               <div

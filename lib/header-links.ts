@@ -18,13 +18,18 @@ export function headerLinks(items: { route: string; label: string }[], contactLa
   return links;
 }
 
+/** Where "create an account" leads: the platform's own address takes a church registration, not a member sign-up. */
+export function createAccountHref(site: { contextType?: string } | null, memberHref = '/auth/signup') {
+  return site?.contextType === 'SYSTEM_OWNER' ? '/auth/register-church' : memberHref;
+}
+
 /** The header's button for someone without an account, or null when the site takes no new ones. */
 export function accountLink(
   site: { contextType?: string; registration?: { customerRegistration?: boolean } } | null,
   labels: { create?: string; join?: string } = {}
 ) {
   if (site?.contextType === 'SYSTEM_OWNER') {
-    return { href: '/auth/register-church', label: labels.create ?? 'Create account' };
+    return { href: createAccountHref(site), label: labels.create ?? 'Create account' };
   }
   if (site?.contextType === 'TENANT' && site.registration?.customerRegistration !== false) {
     return { href: '/auth/signup', label: labels.join ?? 'Join us' };

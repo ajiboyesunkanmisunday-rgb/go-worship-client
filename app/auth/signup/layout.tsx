@@ -1,16 +1,14 @@
-'use client';
-import { useEffect } from 'react';
+import { headers } from 'next/headers';
+import { redirect } from 'next/navigation';
+import { SignupDraftCleanup } from '@/components/auth/signup-draft-cleanup';
+import { fetchSiteContext } from '@/lib/api/bootstrap';
+import { resolveUpstreamFromHeaders } from '@/lib/api/server';
+import { createAccountHref } from '@/lib/header-links';
 
-export default function SignupLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  useEffect(() => {
-    return () => {
-      sessionStorage.removeItem('signup-account-details');
-    };
-  }, []);
+/** Member sign-up belongs to a church's own address; the platform's address registers a church. */
+export default async function SignupLayout({ children }: { children: React.ReactNode }) {
+  const context = await fetchSiteContext(resolveUpstreamFromHeaders(await headers()));
+  if (context?.contextType === 'SYSTEM_OWNER') redirect(createAccountHref(context));
 
-  return <>{children}</>;
+  return <SignupDraftCleanup>{children}</SignupDraftCleanup>;
 }
