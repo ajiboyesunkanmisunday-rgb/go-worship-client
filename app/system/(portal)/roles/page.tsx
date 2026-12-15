@@ -1,5 +1,6 @@
 'use client';
 
+import { StackTabs } from '@/components/shared/stack-tabs';
 import { useState, useEffect, useCallback } from 'react';
 import { SmartTable, type SmartRow } from '@/components/shared/smart-table';
 import { cn } from '@/lib/utils';
@@ -19,7 +20,7 @@ import {
   type SystemPermission,
 } from '@/lib/api/system';
 import { useLoad } from '@/lib/api/use-load';
-import { assignablePermissions } from '@/lib/api/role-permissions';
+import { assignablePermissions, permissionIdsOf } from '@/lib/api/role-permissions';
 import { byRank } from '@/lib/platform-roles';
 import { LoadError } from '@/components/shared/load-error';
 import { toast } from 'sonner';
@@ -126,27 +127,7 @@ function RoleDetailDrawer({
         // A failure here must reach the error state: saving an unloaded set would clear the role.
         return getSystemRolePermissions(roleId)
           .then((rp) => {
-            const ids = new Set<string>();
-            if (Array.isArray(rp)) {
-              (rp as (SystemPermission | string)[]).forEach((p) => {
-                if (typeof p === 'string') { if (p) ids.add(p); }
-                else { const pid = String(p.id ?? p.code ?? ''); if (pid) ids.add(pid); }
-              });
-            } else if (rp && typeof rp === 'object') {
-              const r2 = rp as Record<string, unknown>;
-              const pa = (r2.permissions ?? r2.permissionIds) as unknown[];
-              if (Array.isArray(pa)) {
-                pa.forEach((p) => {
-                  if (typeof p === 'string') ids.add(p);
-                  else if (p && typeof p === 'object') {
-                    const pp = p as Record<string, unknown>;
-                    const pid = String(pp.id ?? pp.code ?? '');
-                    if (pid) ids.add(pid);
-                  }
-                });
-              }
-            }
-            setAssigned(ids);
+            setAssigned(permissionIdsOf(rp));
           });
       })
       .catch(() => { setLoadError(true); })
@@ -490,26 +471,13 @@ export default function SystemRolesPage() {
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-[13px]">
-          {(['Roles', 'Permissions'] as const).map((t) => (
-            <button
-              key={t}
-              type="button"
-              onClick={() => setActiveTab(t)}
-              className={cn(
-                'rounded-full px-4 py-1.5 font-medium transition-colors',
-                activeTab === t
-                  ? 'bg-brand-blue text-white'
-                  : 'bg-[#f2f2f2] text-brand-gray-500 hover:bg-[#e6e6e6]'
-              )}
-            >
-              {t} {t === 'Roles' ? roleList.data && roles.length : permissionList.data && permissions.length}
-            </button>
-          ))}
-        </div>
-      </div>
-
+      <StackTabs
+        tabs={['Roles', 'Permissions'] as const}
+        value={activeTab}
+        onChange={setActiveTab}
+        label="Roles and permissions"
+        renderLabel={(t) => `${t} ${t === 'Roles' ? (roleList.data ? roles.length : '') : permissionList.data ? permissions.length : ''}`.trim()}
+      >
       {activeTab === 'Roles' ? (
         roleList.loading ? (
           <div className="rounded-[14px] bg-white p-8 text-center text-[14px] text-brand-gray-400">Loading roles…</div>
@@ -570,6 +538,7 @@ export default function SystemRolesPage() {
           )}
         </>
       )}
+      </StackTabs>
 
       <RoleDetailDrawer
         roleId={selectedRoleId}

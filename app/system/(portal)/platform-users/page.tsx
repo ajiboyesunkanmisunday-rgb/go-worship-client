@@ -2,6 +2,7 @@
 
 import { SmartTable, type SmartRow } from '@/components/shared/smart-table';
 import { UserRowMenu } from '@/components/system/user-row-menu';
+import { StackTabs } from '@/components/shared/stack-tabs';
 import { cn } from '@/lib/utils';
 import { Plus } from 'lucide-react';
 import Link from 'next/link';
@@ -24,14 +25,16 @@ const STATUS_STYLE = {
 };
 
 const TABS = ['Super Admin', 'Admin', 'Support', 'Auditor'];
+const ALL_USERS = 'All Users';
+const VIEWS = [ALL_USERS, ...TABS];
 
 /** System → Platform Users (board 778:38441). */
 export default function SystemPlatformUsersPage() {
-  const [tab, setTab] = useState(-1);
+  const [view, setView] = useState(ALL_USERS);
   const { data: users = [], loading, failed, reload } = useLoad(getSystemUsers);
 
   const ranked = [...users].sort((a, b) => TABS.indexOf(a.role) - TABS.indexOf(b.role));
-  const filtered = tab === -1 ? ranked : ranked.filter((u) => u.role === TABS[tab]);
+  const filtered = view === ALL_USERS ? ranked : ranked.filter((u) => u.role === view);
 
   const rows: SmartRow[] = filtered.map((u) => ({
     group: u.role,
@@ -80,36 +83,7 @@ export default function SystemPlatformUsersPage() {
         </Link>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 text-[13px]">
-        <button
-          type="button"
-          onClick={() => setTab(-1)}
-          className={cn(
-            'rounded-full px-4 py-1.5 transition-colors',
-            tab === -1
-              ? 'bg-brand-blue text-white'
-              : 'bg-[#f2f2f2] text-brand-gray-500 hover:bg-[#e6e6e6]'
-          )}
-        >
-          All Users
-        </button>
-        {TABS.map((t, i) => (
-          <button
-            key={t}
-            type="button"
-            onClick={() => setTab(i)}
-            className={cn(
-              'rounded-full px-4 py-1.5 transition-colors',
-              i === tab
-                ? 'bg-brand-blue text-white'
-                : 'bg-[#f2f2f2] text-brand-gray-500 hover:bg-[#e6e6e6]'
-            )}
-          >
-            {t}
-          </button>
-        ))}
-      </div>
-
+      <StackTabs tabs={VIEWS} value={view} onChange={setView} label="Platform user roles">
       {loading ? (
         <p className="py-10 text-center text-[14px] text-[#888]">Loading…</p>
       ) : failed ? (
@@ -122,6 +96,7 @@ export default function SystemPlatformUsersPage() {
           filterAll="Role: All"
         />
       )}
+      </StackTabs>
     </div>
   );
 }

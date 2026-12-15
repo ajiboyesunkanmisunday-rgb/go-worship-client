@@ -3,6 +3,7 @@
 import { cn } from '@/lib/utils';
 import { Plus, ClipboardList } from 'lucide-react';
 import { SmartTable, type SmartRow } from '@/components/shared/smart-table';
+import { StackTabs } from '@/components/shared/stack-tabs';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
@@ -101,24 +102,7 @@ export default function SystemTenantsPage() {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 text-[13px]">
-        {TABS.map((t, i) => (
-          <button
-            key={t}
-            type="button"
-            onClick={() => setTab(i)}
-            className={cn(
-              'rounded-full px-4 py-1.5 transition-colors',
-              i === tab
-                ? 'bg-brand-blue text-white'
-                : 'bg-[#f2f2f2] text-brand-gray-500 hover:bg-[#e6e6e6]'
-            )}
-          >
-            {t}
-          </button>
-        ))}
-      </div>
-
+      <StackTabs tabs={TABS} value={TABS[tab]} onChange={(t) => setTab(TABS.indexOf(t))} label="Tenant status">
       {loading && !data ? (
         <p className="py-10 text-center text-[14px] text-[#888]">Loading…</p>
       ) : failed ? (
@@ -146,6 +130,7 @@ export default function SystemTenantsPage() {
           }
         />
       )}
+      </StackTabs>
 
       <Suspense>
         <OpenTenant onChanged={reload} />

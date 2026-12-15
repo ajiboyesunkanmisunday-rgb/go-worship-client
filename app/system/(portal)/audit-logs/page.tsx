@@ -1,5 +1,6 @@
 'use client';
 
+import { StackTabs } from '@/components/shared/stack-tabs';
 import { useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { MoreHorizontal, X } from 'lucide-react';
@@ -170,25 +171,9 @@ export default function SystemAuditLogsPage() {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 text-[13px]">
-        {AUDIT_TABS.map((t) => (
-          <button
-            key={t}
-            type="button"
-            onClick={() => setActiveTab(t)}
-            className={cn(
-              'rounded-full px-4 py-1.5 transition-colors',
-              t === activeTab
-                ? 'bg-brand-blue text-white'
-                : 'bg-[#f2f2f2] text-brand-gray-500 hover:bg-[#e6e6e6]'
-            )}
-          >
-            {t}
-          </button>
-        ))}
-      </div>
-
-      <AuditTable key={activeTab} tab={activeTab} onOpen={openLog} />
+      <StackTabs tabs={AUDIT_TABS} value={activeTab} onChange={setActiveTab} label="Audit log type">
+        <AuditTable key={activeTab} tab={activeTab} onOpen={openLog} />
+      </StackTabs>
 
       <Dialog.Root
         open={!!selected}
