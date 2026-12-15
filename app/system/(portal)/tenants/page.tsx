@@ -20,7 +20,8 @@ const STATUS: Record<string, string> = {
   Suspended: 'bg-[#fde8e8] text-[#eb0000]',
 };
 
-const TABS = ['All Tenants', 'Active', 'Trial', 'Pending', 'Suspended'];
+const ALL_TENANTS = 'All Tenants';
+const STATUS_TABS = ['Active', 'Trial', 'Pending', 'Suspended'];
 
 /** The tenant in the address (?tenant=) opens over the list, so Back closes it. */
 function OpenTenant({ onChanged }: { onChanged: () => void }) {
@@ -32,12 +33,14 @@ function OpenTenant({ onChanged }: { onChanged: () => void }) {
 }
 
 export default function SystemTenantsPage() {
-  const [tab, setTab] = useState(0);
+  const [selected, setSelected] = useState(ALL_TENANTS);
   const { data, loading, failed, reload } = useLoad(getAllSystemTenants);
   const tenants = data ?? [];
 
-  const filtered =
-    tab === 0 ? tenants : tenants.filter((t) => t.status === TABS[tab]);
+  // A tab for a status no tenant has would only ever be empty.
+  const tabs = [ALL_TENANTS, ...STATUS_TABS.filter((status) => tenants.some((t) => t.status === status))];
+  const tab = tabs.includes(selected) ? selected : ALL_TENANTS;
+  const filtered = tab === ALL_TENANTS ? tenants : tenants.filter((t) => t.status === tab);
 
   const rows: SmartRow[] = filtered.map((t) => ({
     group: t.status,
@@ -100,7 +103,7 @@ export default function SystemTenantsPage() {
         </div>
       </div>
 
-      <StackTabs tabs={TABS} value={TABS[tab]} onChange={(t) => setTab(TABS.indexOf(t))} label="Tenant status">
+      <StackTabs tabs={tabs} value={tab} onChange={setSelected} label="Tenant status">
       {loading && !data ? (
         <p className="py-10 text-center text-[14px] text-[#888]">Loading…</p>
       ) : failed ? (
@@ -110,7 +113,7 @@ export default function SystemTenantsPage() {
           headers={['Tenant', 'Status', 'Plan', 'Joined', 'Action']}
           csvHeaders={['Tenant', 'Domain', 'Workspace ID', 'Email', 'Status', 'Plan', 'Joined']}
           rows={rows}
-          filterOptions={TABS.slice(1)}
+          filterOptions={tabs.slice(1)}
           filterAll="Filter"
           sortOptions={['Name', 'Workspace ID', 'Status', 'Created']}
           pageSizes={[10, 25, 50]}

@@ -14,6 +14,7 @@ import { getAllSystemTenants, provisionTenant } from '@/lib/api/system';
 import { getPublicCountries, getPublicCurrencies } from '@/lib/api/public';
 import { useLoad } from '@/lib/api/use-load';
 import { LoadError } from '@/components/shared/load-error';
+import { SectionHeading } from '@/components/shared/section-heading';
 import { DnsRecordsTable } from '@/components/shared/dns-records-table';
 import { provisionedDnsRecords } from '@/lib/dns-records';
 import type { CustomDomainDnsRecord } from '@/lib/api/tenant';
@@ -54,7 +55,7 @@ const STEPS = [
 ] as const;
 
 const SELECT_CLASS =
-  'h-[48px] rounded-[8px] border border-[#e5e7eb] bg-white px-3 text-[14px] outline-none focus:border-brand-blue';
+  'h-10 w-full rounded-[10px] border border-[#d9dce5] bg-white px-3 text-[14px] outline-none focus:border-brand-blue focus:ring-[3px] focus:ring-brand-blue/20';
 
 const loadReference = () => Promise.all([getPublicCountries(), getPublicCurrencies()]);
 
@@ -69,25 +70,23 @@ function Stepper({ step }: { step: number }) {
             <div className="flex flex-col items-center gap-2">
               <span
                 className={cn(
-                  'flex size-11 items-center justify-center rounded-full text-[15px] font-semibold',
-                  done || current
+                  'flex size-9 items-center justify-center rounded-full text-[14px] font-semibold',
+                  done
                     ? 'bg-brand-blue text-white'
-                    : 'border border-brand-gray-300 text-brand-gray-500'
+                    : current
+                      ? 'bg-brand-blue text-white ring-4 ring-brand-blue/15'
+                      : 'border border-brand-gray-300 text-brand-gray-500'
                 )}
               >
-                {done || current ? (
-                  <Check className="size-5" strokeWidth={3} />
-                ) : (
-                  s.n
-                )}
+                {done ? <Check className="size-4" strokeWidth={3} /> : s.n}
               </span>
               <div className="text-center">
-                <p className="text-[14px] font-bold">{s.title}</p>
+                <p className="text-[13px] font-semibold">{s.title}</p>
                 <p className="text-[12px] text-brand-gray-500">{s.sub}</p>
               </div>
             </div>
             {i < STEPS.length - 1 && (
-              <span className="mx-2 mt-5 h-px flex-1 bg-brand-gray-300" />
+              <span className="mx-2 mt-4 h-px flex-1 bg-brand-gray-300" />
             )}
           </div>
         );
@@ -98,16 +97,40 @@ function Stepper({ step }: { step: number }) {
 
 function Field({
   label,
+  hint,
   children,
+  className,
 }: {
   label: React.ReactNode;
+  hint?: React.ReactNode;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <label className={cn('flex flex-col gap-1.5', className)}>
+      <span className="text-[13px] font-medium text-[#333]">{label}</span>
+      {children}
+      {hint && <span className="text-[12px] text-brand-gray-500">{hint}</span>}
+    </label>
+  );
+}
+
+/** One group of related fields in its own card. */
+function FormSection({
+  title,
+  hint,
+  children,
+}: {
+  title: string;
+  hint?: string;
   children: React.ReactNode;
 }) {
   return (
-    <label className="flex flex-col gap-1.5">
-      <span className="text-[13px] font-medium text-[#333]">{label}</span>
-      {children}
-    </label>
+    <section className="rounded-[14px] border border-[#eee] bg-white p-5 sm:p-6">
+      <SectionHeading>{title}</SectionHeading>
+      {hint && <p className="mt-1 text-[13px] text-brand-gray-500">{hint}</p>}
+      <div className="mt-5 grid grid-cols-1 items-start gap-x-5 gap-y-4 md:grid-cols-2">{children}</div>
+    </section>
   );
 }
 
@@ -227,7 +250,7 @@ export function CreateTenantWizard() {
         </p>
         {outcome.length > 0 && <p className="text-[14px]">{outcome.join(' ')}</p>}
         <DnsRecordsTable records={dnsRecords} />
-        <Button size="lg" className="h-[48px] w-full max-w-[280px] self-center" onClick={() => router.push(back)}>
+        <Button className="self-start" onClick={() => router.push(back)}>
           Back to tenants
         </Button>
       </div>
@@ -235,7 +258,7 @@ export function CreateTenantWizard() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1160px]">
+    <div className="mx-auto w-full max-w-[860px]">
       {/* Step-up MFA dialog — rendered outside the normal flow (fixed overlay) */}
       {challenge && (
         <StepUpMfaDialog
@@ -248,7 +271,7 @@ export function CreateTenantWizard() {
         />
       )}
 
-      <div className="mb-8 flex items-center gap-3">
+      <div className="mb-6 flex items-center gap-3">
         <button
           type="button"
           onClick={() => (step > 1 ? setStep(step - 1) : router.push(back))}
@@ -270,46 +293,36 @@ export function CreateTenantWizard() {
       {/* ---------------- Step 1: Basic Info ---------------- */}
       {step === 1 && (
         <form
-          className="mt-10 rounded-[14px] bg-[#f7f9fc] p-6"
+          className="mt-8 flex flex-col gap-5"
           onSubmit={(e) => {
             e.preventDefault();
             setAddressChecked(true);
             if (!addressError) setStep(2);
           }}
         >
-          <h2 className="text-[18px] font-bold">Basic Information</h2>
-          <div className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-2">
-            <Field label={<>Church Name<Req /></>}>
-              <Input
-                className="h-[48px] bg-white"
-                placeholder="Enter church name"
-                value={basic.churchName}
-                onChange={set('churchName')}
-                required
-              />
+          <FormSection title="Church" hint="How the church is named on the platform.">
+            <Field label={<>Church name<Req /></>}>
+              <Input placeholder="Enter church name" value={basic.churchName} onChange={set('churchName')} required />
             </Field>
-
             <Field label="Legal name (if different)">
-              <Input className="h-[48px] bg-white" maxLength={200} value={basic.legalName} onChange={set('legalName')} />
+              <Input maxLength={200} value={basic.legalName} onChange={set('legalName')} />
             </Field>
-
             <Field label="Short name (if different)">
-              <Input className="h-[48px] bg-white" maxLength={150} value={basic.shortName} onChange={set('shortName')} />
+              <Input maxLength={150} value={basic.shortName} onChange={set('shortName')} />
             </Field>
-
-            <Field label="Workspace ID">
-              <Input className="h-[48px] bg-[#f2f2f2] text-brand-gray-500" value={slug} readOnly aria-describedby="workspace-id-help" />
-              <span id="workspace-id-help" className="text-[11px] text-brand-gray-500">
-                Made from the legal name. An ending may be added if it is already taken.
-              </span>
+            <Field
+              label="Workspace ID"
+              hint="Made from the legal name. An ending may be added if it is already taken."
+            >
+              <Input className="bg-[#f6f7fa] text-brand-gray-500" value={slug} readOnly />
             </Field>
+          </FormSection>
 
-            {/* Domain toggle + conditional input */}
-            <div className="flex flex-col gap-1.5">
-              <span className="text-[13px] font-medium text-[#333]">
-                Web address<Req />
-              </span>
-              <div className="flex rounded-[8px] bg-white border border-[#e5e7eb] p-0.5 text-[12px]">
+          <section className="rounded-[14px] border border-[#eee] bg-white p-5 sm:p-6">
+            <SectionHeading>Web address</SectionHeading>
+            <p className="mt-1 text-[13px] text-brand-gray-500">Where the church is reached. It cannot be left empty.</p>
+            <div className="mt-5 flex max-w-[560px] flex-col gap-3">
+              <div role="group" aria-label="Web address type" className="flex rounded-[10px] bg-[#f3f4f8] p-1 text-[13px]">
                 {(['subdomain', 'custom'] as WebAddressType[]).map((dt) => (
                   <button
                     key={dt}
@@ -317,10 +330,10 @@ export function CreateTenantWizard() {
                     aria-pressed={basic.domainType === dt}
                     onClick={() => setBasic((b) => ({ ...b, domainType: dt }))}
                     className={cn(
-                      'flex-1 rounded-[6px] px-3 py-1.5 transition-colors',
+                      'h-8 flex-1 rounded-[8px] px-3 transition-colors',
                       basic.domainType === dt
-                        ? 'bg-brand-blue text-white font-medium'
-                        : 'text-brand-gray-500'
+                        ? 'bg-white font-medium text-brand-blue shadow-sm'
+                        : 'text-brand-gray-500 hover:text-[#333]'
                     )}
                   >
                     {dt === 'subdomain' ? 'Hosted subdomain' : 'Custom domain'}
@@ -328,9 +341,9 @@ export function CreateTenantWizard() {
                 ))}
               </div>
               {basic.domainType === 'subdomain' ? (
-                <div className="flex flex-col sm:flex-row">
+                <div className="flex">
                   <Input
-                    className="h-[48px] bg-white rounded-b-none sm:rounded-r-none sm:rounded-bl-[5.87px]"
+                    className="rounded-r-none"
                     placeholder="yourchurch"
                     aria-label="Subdomain"
                     aria-invalid={!!shownAddressError}
@@ -339,13 +352,12 @@ export function CreateTenantWizard() {
                     value={basic.subdomainLabel}
                     onChange={set('subdomainLabel')}
                   />
-                  <span className="flex h-[32px] items-center whitespace-nowrap rounded-b-[8px] border border-t-0 border-[#e5e7eb] bg-[#f7f9fc] px-3 text-[13px] text-brand-gray-500 sm:h-[48px] sm:rounded-bl-none sm:rounded-tr-[8px] sm:border-l-0 sm:border-t">
+                  <span className="flex h-10 items-center whitespace-nowrap rounded-r-[10px] border border-l-0 border-[#d9dce5] bg-[#f6f7fa] px-3 text-[13px] text-brand-gray-500">
                     .go-worship.com
                   </span>
                 </div>
               ) : (
                 <Input
-                  className="h-[48px] bg-white"
                   placeholder="worship.yourchurch.org"
                   aria-label="Custom domain"
                   aria-invalid={!!shownAddressError}
@@ -358,7 +370,7 @@ export function CreateTenantWizard() {
               <span
                 id="web-address-help"
                 role={shownAddressError ? 'alert' : undefined}
-                className={cn('text-[11px]', shownAddressError ? 'text-destructive' : 'text-brand-gray-500')}
+                className={cn('text-[12px]', shownAddressError ? 'text-destructive' : 'text-brand-gray-500')}
               >
                 {shownAddressError ??
                   (basic.domainType === 'subdomain'
@@ -366,26 +378,20 @@ export function CreateTenantWizard() {
                     : 'The church’s own domain. You will be given the DNS records to add.')}
               </span>
             </div>
+          </section>
 
-            <Field label={<>Church Email<Req /></>}>
+          <FormSection title="Contact and region">
+            <Field label={<>Church email<Req /></>}>
               <Input
                 type="email"
-                className="h-[48px] bg-white"
-                placeholder="Enter church email here"
+                placeholder="Enter church email"
                 value={basic.churchEmail}
                 onChange={set('churchEmail')}
                 required
               />
             </Field>
-            <Field label="Phone Number (optional)">
-              <Input
-                type="tel"
-                className="h-[48px] bg-white"
-                placeholder="+1234567890"
-                maxLength={30}
-                value={basic.phone}
-                onChange={set('phone')}
-              />
+            <Field label="Phone number (optional)">
+              <Input type="tel" placeholder="+1234567890" maxLength={30} value={basic.phone} onChange={set('phone')} />
             </Field>
             <Field label={<>Country<Req /></>}>
               <select
@@ -413,80 +419,79 @@ export function CreateTenantWizard() {
                 ))}
               </select>
             </Field>
-            <Field label={<>Primary Admin Name<Req /></>}>
-              <Input
-                className="h-[48px] bg-white"
-                placeholder="Enter Primary Admin Name"
-                value={basic.adminName}
-                onChange={set('adminName')}
-                required
+            {reference.failed && (
+              <LoadError
+                className="md:col-span-2"
+                message="The list of countries and currencies could not be loaded."
+                onRetry={reference.reload}
               />
+            )}
+          </FormSection>
+
+          <FormSection title="Primary administrator" hint="Receives the invitation to set up the church.">
+            <Field label={<>Name<Req /></>}>
+              <Input placeholder="Enter the administrator’s name" value={basic.adminName} onChange={set('adminName')} required />
             </Field>
-            <Field label={<>Primary Admin Email<Req /></>}>
+            <Field label={<>Email<Req /></>}>
               <Input
                 type="email"
-                className="h-[48px] bg-white"
                 placeholder="admin@yourchurch.org"
                 value={basic.adminEmail}
                 onChange={set('adminEmail')}
                 required
               />
             </Field>
-          </div>
-          {reference.failed && (
-            <LoadError
-              className="mt-5"
-              message="The list of countries and currencies could not be loaded."
-              onRetry={reference.reload}
-            />
-          )}
-          <div className="mt-8 flex justify-center">
-            <Button size="lg" type="submit" className="h-[48px] w-[280px]">
-              Continue
+          </FormSection>
+
+          <div className="flex items-center justify-between gap-3">
+            <Button type="button" variant="outline" onClick={() => router.push(back)}>
+              Cancel
             </Button>
+            <Button type="submit">Continue</Button>
           </div>
         </form>
       )}
 
       {/* ---------------- Step 2: Review & Confirm ---------------- */}
       {step === 2 && (
-        <div className="mt-10">
-          <h2 className="text-[18px] font-bold text-brand-blue">
-            Review &amp; Confirm
-          </h2>
-          <div className="mt-6 grid grid-cols-1 gap-x-8 gap-y-6 md:grid-cols-3">
+        <div className="mt-8 flex flex-col gap-5">
+          <ReviewSection title="Church">
             <Review label="Church name" value={basic.churchName || '—'} />
             <Review label="Legal name" value={basic.legalName || basic.churchName || '—'} />
             <Review label="Short name" value={basic.shortName || basic.churchName.substring(0, 20) || '—'} />
             <Review label="Workspace ID" value={slug || '—'} />
+          </ReviewSection>
+          <ReviewSection title="Web address">
             <Review label="Web address" value={host} />
             <Review label="Address type" value={basic.domainType === 'subdomain' ? 'Hosted subdomain' : 'Custom domain'} />
-            <Review label="Church Email" value={basic.churchEmail || '—'} />
+          </ReviewSection>
+          <ReviewSection title="Contact and region">
+            <Review label="Church email" value={basic.churchEmail || '—'} />
             <Review label="Phone number" value={basic.phone.trim() || '—'} />
             <Review label="Country" value={countries.find((c) => c.code === basic.countryCode)?.name ?? basic.countryCode} />
             <Review label="Currency" value={basic.currency} />
-            <Review label="Primary Admin" value={basic.adminName || '—'} />
-            <Review label="Primary Admin email" value={basic.adminEmail || '—'} />
-          </div>
+          </ReviewSection>
+          <ReviewSection title="Primary administrator">
+            <Review label="Name" value={basic.adminName || '—'} />
+            <Review label="Email" value={basic.adminEmail || '—'} />
+          </ReviewSection>
 
-          <p className="mt-8 rounded-[14px] bg-[#f7f9fc] px-6 py-4 text-[13px] text-brand-gray-500">
+          <p className="rounded-[14px] bg-[#f6f7fa] px-5 py-3 text-[13px] text-brand-gray-500">
             The new church starts on the free trial plan.
           </p>
 
           {enrollError && (
-            <div className="mt-6 rounded-[10px] border border-amber-200 bg-amber-50 px-4 py-3 text-[14px] text-amber-700">
+            <div className="rounded-[10px] border border-amber-200 bg-amber-50 px-4 py-3 text-[14px] text-amber-700">
               {enrollError}
             </div>
           )}
 
-          <div className="mt-8 flex justify-center">
-            <Button
-              size="lg"
-              className="h-[48px] w-[280px]"
-              disabled={submitting}
-              onClick={handleCreate}
-            >
-              {submitting ? 'Creating…' : 'Create Tenant'}
+          <div className="flex items-center justify-between gap-3">
+            <Button type="button" variant="outline" onClick={() => setStep(1)}>
+              Back
+            </Button>
+            <Button disabled={submitting} onClick={handleCreate}>
+              {submitting ? 'Creating…' : 'Create tenant'}
             </Button>
           </div>
         </div>
@@ -504,16 +509,20 @@ export function CreateTenantWizard() {
   );
 }
 
+function ReviewSection({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="rounded-[14px] border border-[#eee] bg-white p-5 sm:p-6">
+      <SectionHeading>{title}</SectionHeading>
+      <dl className="mt-4 grid grid-cols-1 gap-x-5 gap-y-4 md:grid-cols-2">{children}</dl>
+    </section>
+  );
+}
+
 function Review({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-start gap-3">
-      <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-[#f0f3f9]">
-        <Check className="size-4 text-brand-gray-500" />
-      </span>
-      <div>
-        <p className="text-[12px] text-brand-gray-500">{label}</p>
-        <p className="text-[14px] font-medium text-[#333]">{value}</p>
-      </div>
+    <div className="min-w-0">
+      <dt className="text-[12px] text-brand-gray-500">{label}</dt>
+      <dd className="break-words text-[14px] font-medium text-[#333]">{value}</dd>
     </div>
   );
 }

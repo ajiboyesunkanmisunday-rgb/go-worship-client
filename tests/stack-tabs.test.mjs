@@ -45,3 +45,31 @@ test('the tenant list and page show no member or giving figures', () => {
   assert.doesNotMatch(read('app/system/(portal)/tenants/page.tsx'), /'Members'|'Revenue'|totalGiving/);
   assert.doesNotMatch(read('components/system/tenant-detail.tsx'), /Church Members|Total Giving/);
 });
+
+test('the tenant list offers a status tab only when a tenant has that status', () => {
+  const source = read('app/system/(portal)/tenants/page.tsx');
+  assert.match(source, /tenants\.some\(\(t\) => t\.status === status\)/);
+});
+
+test('the tenant creation form groups its fields into cards and keeps buttons at the standard size', () => {
+  const source = read('components/system/create-tenant-wizard.tsx');
+  for (const title of ['Church', 'Web address', 'Contact and region', 'Primary administrator']) {
+    assert.match(source, new RegExp(`title="${title}"|<SectionHeading>${title}</SectionHeading>`), title);
+  }
+  assert.doesNotMatch(source, /h-\[48px\]|w-\[280px\]/);
+});
+
+test('searchable lists filter the rows already loaded and say when nothing matches', () => {
+  for (const file of [
+    'app/system/(portal)/communications-sent/page.tsx',
+    'app/ministry/(portal)/communications-sent/page.tsx',
+    'app/ministry/(portal)/notification-campaigns/page.tsx',
+    'app/ministry/(portal)/roles/page.tsx',
+    'app/system/(portal)/site-templates/page.tsx',
+  ]) {
+    const source = readFileSync(file, 'utf8');
+    assert.match(source, /<ListSearch /, file);
+    assert.match(source, /matchesSearch\(query,/, file);
+    assert.match(source, /match “\{query\.trim\(\)\}”/, file);
+  }
+});
