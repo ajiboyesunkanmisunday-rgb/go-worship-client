@@ -336,6 +336,47 @@ async function loadLibrary(): Promise<{ entries: TemplateLibraryItem[]; unavaila
   }
 }
 
+/** One kind of template, set apart from the others by its own header band so it is clear while scrolling. */
+function TemplateGroup({
+  title,
+  note,
+  count,
+  tone,
+  children,
+}: {
+  title: string;
+  note: string;
+  count: number;
+  tone: 'platform' | 'church';
+  children: React.ReactNode;
+}) {
+  const platform = tone === 'platform';
+  return (
+    <section aria-label={title} className="overflow-hidden rounded-[16px] border border-[#e1e5ee] bg-white">
+      <header
+        className={cn(
+          'flex flex-wrap items-center justify-between gap-2 px-5 py-4',
+          platform ? 'bg-brand-blue text-white' : 'border-b border-[#e1e5ee] bg-[#eef1f6] text-brand-blue'
+        )}
+      >
+        <div>
+          <h2 className="text-[22px] font-bold leading-tight">{title}</h2>
+          <p className={cn('mt-0.5 text-[13px]', platform ? 'text-white/80' : 'text-brand-gray-500')}>{note}</p>
+        </div>
+        <span
+          className={cn(
+            'rounded-full px-3 py-1 text-[13px] font-semibold',
+            platform ? 'bg-white/20 text-white' : 'bg-white text-brand-blue'
+          )}
+        >
+          {count} {count === 1 ? 'design' : 'designs'}
+        </span>
+      </header>
+      <div className="grid grid-cols-1 gap-5 p-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{children}</div>
+    </section>
+  );
+}
+
 export default function SystemTemplateLibraryPage() {
   const library = useLoad(loadLibrary);
   const [search, setSearch] = useState('');
@@ -475,35 +516,39 @@ export default function SystemTemplateLibraryPage() {
       ) : (
         <>
           {systemOwnerTemplates.length > 0 && (
-            <section className="flex flex-col gap-4">
-              <h2 className="text-[16px] font-semibold">System owner templates</h2>
-              <div className={cn('grid gap-5', 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4')}>
-                {systemOwnerTemplates.map((item) => (
-                  <TemplateCard
-                    key={String(item.id ?? item.templateId ?? item.name)}
-                    item={item}
-                    onRemove={setRemoving}
-                    onPreview={setPreviewItem}
-                  />
-                ))}
-              </div>
-            </section>
+            <TemplateGroup
+              title="System owner templates"
+              note="Designs suited to the system owner's website."
+              count={systemOwnerTemplates.length}
+              tone="platform"
+            >
+              {systemOwnerTemplates.map((item) => (
+                <TemplateCard
+                  key={String(item.id ?? item.templateId ?? item.name)}
+                  item={item}
+                  onRemove={setRemoving}
+                  onPreview={setPreviewItem}
+                />
+              ))}
+            </TemplateGroup>
           )}
 
           {churchTemplates.length > 0 && (
-            <section className="flex flex-col gap-4">
-              <h2 className="text-[16px] font-semibold">Church &amp; community templates</h2>
-              <div className={cn('grid gap-5', 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4')}>
-                {churchTemplates.map((item) => (
-                  <TemplateCard
-                    key={String(item.id ?? item.templateId ?? item.name)}
-                    item={item}
-                    onRemove={setRemoving}
-                    onPreview={setPreviewItem}
-                  />
-                ))}
-              </div>
-            </section>
+            <TemplateGroup
+              title="Church & community templates"
+              note="Designs suited to church and community websites."
+              count={churchTemplates.length}
+              tone="church"
+            >
+              {churchTemplates.map((item) => (
+                <TemplateCard
+                  key={String(item.id ?? item.templateId ?? item.name)}
+                  item={item}
+                  onRemove={setRemoving}
+                  onPreview={setPreviewItem}
+                />
+              ))}
+            </TemplateGroup>
           )}
         </>
       )}

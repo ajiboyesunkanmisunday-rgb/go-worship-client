@@ -81,3 +81,10 @@ test('the tenant first-login invitation is always shown and grayed out when it c
   assert.match(source, /Refresh details/);
   assert.doesNotMatch(source, /\{data\.canReissueInvitation && \(/);
 });
+
+test('the template library sets each kind of template in its own banded group', () => {
+  const source = readFileSync('app/system/(portal)/template-library/page.tsx', 'utf8');
+  assert.match(source, /<TemplateGroup\s+title="System owner templates"[^>]*tone="platform"/);
+  assert.match(source, /<TemplateGroup\s+title="Church & community templates"[^>]*tone="church"/);
+  assert.match(source, /text-\[22px\] font-bold/);
+});
