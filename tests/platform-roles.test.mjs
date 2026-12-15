@@ -45,3 +45,10 @@ test('the platform user screens use the rank rules', () => {
   assert.match(read('components/system/user-row-menu.tsx'), /DropdownMenuContent/);
   assert.doesNotMatch(read('components/system/user-form.tsx'), /'SUPER_SYSTEM_ADMIN'/);
 });
+
+test('the Super System Administrator role has no edit button', () => {
+  const source = readFileSync('app/system/(portal)/roles/page.tsx', 'utf8');
+  assert.match(source, /locked: isSystemCreated\(\[String\(r\.code/);
+  assert.match(source, /\) : locked \? \(/);
+  assert.match(source, /r\.locked \? 'View' : 'View \/ Edit'/);
+});

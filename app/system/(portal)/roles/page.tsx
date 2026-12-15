@@ -21,7 +21,7 @@ import {
 } from '@/lib/api/system';
 import { useLoad } from '@/lib/api/use-load';
 import { assignablePermissions, permissionIdsOf } from '@/lib/api/role-permissions';
-import { byRank } from '@/lib/platform-roles';
+import { byRank, isSystemCreated } from '@/lib/platform-roles';
 import { LoadError } from '@/components/shared/load-error';
 import { toast } from 'sonner';
 import { StepUpMfaDialog, isStepUpChallenge, type StepUpMfaChallengeResponse } from '@/components/shared/step-up-mfa-dialog';
@@ -140,6 +140,7 @@ function RoleDetailDrawer({
   }, [open, load]);
 
   const applicable = assignablePermissions(allPerms, role?.authorityScope);
+  const locked = isSystemCreated([String(role?.code ?? '')]);
 
   const finishSave = () => {
     setDetails(null);
@@ -310,11 +311,15 @@ function RoleDetailDrawer({
                       {saving ? 'Saving…' : 'Save details'}
                     </button>
                   </>
+                ) : locked ? (
+                  <p className="text-[12px] text-brand-gray-500">
+                    Created by the system. It cannot be edited or deleted.
+                  </p>
                 ) : (
                   <button
                     type="button"
                     onClick={() => setDetails({ name: role?.name ?? '', description: role?.description ?? '' })}
-                    className="ml-auto flex h-[38px] items-center gap-2 rounded-[8px] bg-brand-blue px-5 text-[13px] font-medium text-white"
+                    className="ml-auto flex h-9 items-center gap-2 rounded-[8px] bg-brand-blue px-4 text-[13px] font-medium text-white"
                   >
                     Edit name and description <ChevronRight className="size-4" />
                   </button>
@@ -362,6 +367,7 @@ export default function SystemRolesPage() {
     .map((r) => ({
       id: String(r.id ?? r.code ?? ''),
       name: String(r.name ?? r.code ?? ''),
+      locked: isSystemCreated([String(r.code ?? '')]),
       type: String(r.roleType ?? '—'),
       scope: String(r.authorityScope ?? '—'),
       status: activeLabel(r.active),
@@ -428,7 +434,7 @@ export default function SystemRolesPage() {
           onClick={() => openRoleDrawer(r.id)}
           className="text-brand-blue hover:opacity-70"
         >
-          View / Edit
+          {r.locked ? 'View' : 'View / Edit'}
         </button>
       </span>,
     ],
