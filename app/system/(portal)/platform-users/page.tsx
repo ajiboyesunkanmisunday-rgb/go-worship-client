@@ -2,11 +2,13 @@
 
 import { SmartTable, type SmartRow } from '@/components/shared/smart-table';
 import { UserRowMenu } from '@/components/system/user-row-menu';
+import { PlatformUserDialog } from '@/components/system/platform-user-dialog';
 import { StackTabs } from '@/components/shared/stack-tabs';
 import { cn } from '@/lib/utils';
 import { Plus } from 'lucide-react';
 import Link from 'next/link';
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { getSystemUsers } from '@/lib/api/system';
 import { useLoad } from '@/lib/api/use-load';
 import { LoadError } from '@/components/shared/load-error';
@@ -27,6 +29,14 @@ const STATUS_STYLE = {
 const TABS = ['Super Admin', 'Admin', 'Support', 'Auditor'];
 const ALL_USERS = 'All Users';
 const VIEWS = [ALL_USERS, ...TABS];
+
+/** The user in the address (?user=) opens over the list, so Back closes it. */
+function OpenUser() {
+  const router = useRouter();
+  const id = useSearchParams().get('user');
+  if (!id) return null;
+  return <PlatformUserDialog id={id} onClose={() => router.replace('/system/platform-users', { scroll: false })} />;
+}
 
 /** System → Platform Users (board 778:38441). */
 export default function SystemPlatformUsersPage() {
@@ -61,7 +71,7 @@ export default function SystemPlatformUsersPage() {
       </span>,
       u.lastLogin || '—',
       u.createdAt || '—',
-      <UserRowMenu key="a" userId={u.id} userEmail={u.email} />,
+      <UserRowMenu key="a" userId={u.id} />,
     ],
   }));
 
@@ -97,6 +107,9 @@ export default function SystemPlatformUsersPage() {
         />
       )}
       </StackTabs>
+      <Suspense>
+        <OpenUser />
+      </Suspense>
     </div>
   );
 }

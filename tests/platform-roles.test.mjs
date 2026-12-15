@@ -52,3 +52,13 @@ test('the Super System Administrator role has no edit button', () => {
   assert.match(source, /\) : locked \? \(/);
   assert.match(source, /r\.locked \? 'View' : 'View \/ Edit'/);
 });
+
+test('a platform user opens in a pop-up that holds the password reset', () => {
+  const list = readFileSync('app/system/(portal)/platform-users/page.tsx', 'utf8');
+  const menu = readFileSync('components/system/user-row-menu.tsx', 'utf8');
+  const detail = readFileSync('components/system/platform-user-detail.tsx', 'utf8');
+  assert.match(list, /<PlatformUserDialog id=\{id\}/);
+  assert.match(menu, /View details/);
+  assert.doesNotMatch(menu, /Reset Password|forgotPassword/);
+  assert.match(detail, /Reset Password/);
+});
