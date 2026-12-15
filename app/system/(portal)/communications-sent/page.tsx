@@ -5,6 +5,8 @@ import { X } from 'lucide-react';
 import { getSystemCommunicationsSent, statusLabel } from '@/lib/api/system';
 import { useLoad } from '@/lib/api/use-load';
 import { LoadError } from '@/components/shared/load-error';
+import { ListSearch } from '@/components/shared/list-search';
+import { matchesSearch } from '@/lib/list-search';
 import { RecipientList } from '@/components/system/recipient-list';
 import * as Dialog from '@radix-ui/react-dialog';
 
@@ -17,6 +19,8 @@ function statusClass(status: string) {
 export default function SystemCommunicationsSentPage() {
   const { data: sent, failed, reload } = useLoad(getSystemCommunicationsSent);
   const [recipientsModal, setRecipientsModal] = useState<{ batchId: string; subject: string } | null>(null);
+  const [query, setQuery] = useState('');
+  const shown = (sent ?? []).filter((b) => matchesSearch(query, b.subject, b.type, b.status));
 
   const fmtDate = (s: string | undefined) => {
     if (!s) return '—';
@@ -33,6 +37,8 @@ export default function SystemCommunicationsSentPage() {
         </p>
       </div>
 
+      <ListSearch value={query} onChange={setQuery} label="Search sent broadcasts" placeholder="Search by subject" />
+
       <div className="rounded-[14px] bg-white overflow-hidden">
         {failed ? (
           <LoadError className="py-8" message="Sent broadcasts could not be loaded." onRetry={reload} />
@@ -40,6 +46,8 @@ export default function SystemCommunicationsSentPage() {
           <p className="py-10 text-center text-[13px] text-brand-gray-400">Loading…</p>
         ) : sent.length === 0 ? (
           <p className="py-10 text-center text-[13px] text-brand-gray-400">No broadcasts sent yet.</p>
+        ) : shown.length === 0 ? (
+          <p className="py-10 text-center text-[13px] text-brand-gray-400">No broadcasts match “{query.trim()}”.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[700px] border-collapse text-[13px]">
@@ -56,7 +64,7 @@ export default function SystemCommunicationsSentPage() {
                 </tr>
               </thead>
               <tbody>
-                {sent.map((b) => (
+                {shown.map((b) => (
                   <tr
                     key={b.batchId}
                     className="border-t border-[#f2f2f2] hover:bg-[#fafafa] cursor-pointer"

@@ -6,6 +6,8 @@ import { getTenantCommunicationsSent } from '@/lib/api/tenant';
 import { RecipientList, deliveryLabel } from '@/components/ministry/recipient-list';
 import { formatDate } from '@/components/sermon-admin/content';
 import { LoadError } from '@/components/shared/load-error';
+import { ListSearch } from '@/components/shared/list-search';
+import { matchesSearch } from '@/lib/list-search';
 import { useLoad } from '@/lib/api/use-load';
 import { cn } from '@/lib/utils';
 
@@ -14,6 +16,8 @@ const TYPE_LABELS = { MESSAGE: 'Message', NOTIFICATION: 'Notification', CHAT: 'C
 export default function CommunicationsSentPage() {
   const sent = useLoad(getTenantCommunicationsSent);
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const shown = (sent.data ?? []).filter((row) => matchesSearch(query, row.subject, row.type, row.status));
 
   return (
     <div className="flex flex-col gap-5">
@@ -32,6 +36,8 @@ export default function CommunicationsSentPage() {
         </div>
       </div>
 
+      <ListSearch value={query} onChange={setQuery} label="Search sent broadcasts" placeholder="Search by subject" />
+
       <div className="rounded-[14px] bg-white p-6">
         {sent.failed ? (
           <LoadError message="Sent broadcasts could not be loaded." onRetry={sent.reload} />
@@ -39,6 +45,8 @@ export default function CommunicationsSentPage() {
           <p role="status" className="py-10 text-center text-[13px] text-brand-gray-400">Loading…</p>
         ) : sent.data.length === 0 ? (
           <p className="py-10 text-center text-[13px] text-brand-gray-400">No sent broadcasts yet.</p>
+        ) : shown.length === 0 ? (
+          <p className="py-10 text-center text-[13px] text-brand-gray-400">No broadcasts match “{query.trim()}”.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[800px] border-collapse text-[13px]">
@@ -55,7 +63,7 @@ export default function CommunicationsSentPage() {
                 </tr>
               </thead>
               <tbody>
-                {sent.data.map((row) => {
+                {shown.map((row) => {
                   const isOpen = expanded === row.batchId;
                   const toggle = () => setExpanded(isOpen ? null : row.batchId);
                   return (

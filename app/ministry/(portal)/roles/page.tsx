@@ -1,12 +1,17 @@
 'use client';
 
+import { useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
 import { LoadError } from '@/components/shared/load-error';
 import { getTenantRoles } from '@/lib/api/tenant';
 import { useLoad } from '@/lib/api/use-load';
+import { ListSearch } from '@/components/shared/list-search';
+import { matchesSearch } from '@/lib/list-search';
 
 export default function MinistryRolesPage() {
   const roles = useLoad(getTenantRoles);
+  const [query, setQuery] = useState('');
+  const shown = (roles.data ?? []).filter((role) => matchesSearch(query, role.name, role.code, role.roleType));
 
   return (
     <div className="flex flex-col gap-5">
@@ -23,6 +28,8 @@ export default function MinistryRolesPage() {
         </div>
       </div>
 
+      <ListSearch value={query} onChange={setQuery} label="Search roles" />
+
       <div className="rounded-[14px] bg-white p-6">
         {roles.failed ? (
           <LoadError message="Roles could not be loaded." onRetry={roles.reload} />
@@ -33,6 +40,8 @@ export default function MinistryRolesPage() {
             <ShieldCheck className="mx-auto mb-3 size-10 text-brand-gray-300" />
             <p className="text-[14px] text-brand-gray-500">No roles yet.</p>
           </div>
+        ) : shown.length === 0 ? (
+          <p className="py-10 text-center text-[13px] text-brand-gray-400">No roles match “{query.trim()}”.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[480px] border-collapse text-[13px]">
@@ -45,7 +54,7 @@ export default function MinistryRolesPage() {
                 </tr>
               </thead>
               <tbody>
-                {roles.data.map((role) => (
+                {shown.map((role) => (
                   <tr key={role.id ?? role.code} className="border-b border-[#f9f9f9]">
                     <td className="py-3 pr-4 font-medium text-[#1a1a1a]">{role.name || '—'}</td>
                     <td className="py-3 pr-4 font-mono text-[12px] text-brand-gray-500">{role.code || '—'}</td>

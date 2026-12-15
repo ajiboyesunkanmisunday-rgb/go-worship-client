@@ -13,6 +13,8 @@ import { useStepUp } from '@/components/ministry/use-step-up';
 import { ConfirmModal } from '@/components/shared/confirm-modal';
 import { LoadError } from '@/components/shared/load-error';
 import { useLoad } from '@/lib/api/use-load';
+import { ListSearch } from '@/components/shared/list-search';
+import { matchesSearch } from '@/lib/list-search';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 
@@ -53,6 +55,8 @@ export default function NotificationCampaignsPage() {
   const campaigns = useLoad(getTenantCampaigns);
   const { runWithStepUp, stepUpDialog } = useStepUp();
   const [creating, setCreating] = useState(false);
+  const [query, setQuery] = useState('');
+  const shown = (campaigns.data ?? []).filter((row) => matchesSearch(query, row.name, row.status));
   const [form, setForm] = useState(EMPTY_FORM);
   const [pending, setPending] = useState<{ action: 'send' | 'cancel'; id: string } | null>(null);
 
@@ -199,6 +203,8 @@ export default function NotificationCampaignsPage() {
         </form>
       </div>
 
+      <ListSearch value={query} onChange={setQuery} label="Search campaigns" />
+
       <div className="rounded-[14px] bg-white p-6">
         {campaigns.failed ? (
           <LoadError message="Campaigns could not be loaded." onRetry={campaigns.reload} />
@@ -206,6 +212,8 @@ export default function NotificationCampaignsPage() {
           <p role="status" className="py-10 text-center text-[13px] text-brand-gray-400">Loading…</p>
         ) : campaigns.data.length === 0 ? (
           <p className="py-10 text-center text-[13px] text-brand-gray-400">No campaigns yet.</p>
+        ) : shown.length === 0 ? (
+          <p className="py-10 text-center text-[13px] text-brand-gray-400">No campaigns match “{query.trim()}”.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[600px] border-collapse text-[13px]">
@@ -220,7 +228,7 @@ export default function NotificationCampaignsPage() {
                 </tr>
               </thead>
               <tbody>
-                {campaigns.data.map((row) => {
+                {shown.map((row) => {
                   const id = getId(row);
                   const open = ['', 'DRAFT', 'PENDING', 'SCHEDULED'].includes(row.status ?? '');
                   return (
