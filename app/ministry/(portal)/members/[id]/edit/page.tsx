@@ -1,7 +1,7 @@
 'use client';
 
+import { FormActions } from '@/components/shared/form-actions';
 import { SectionHeading } from '@/components/shared/section-heading';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { SheetPage } from '@/components/ui/sheet-page';
 import {
@@ -140,14 +140,11 @@ export default function MinistryEditMemberPage({
               <p className="text-[12px] text-brand-gray-500">The email address cannot be changed.</p>
             </div>
 
-            <Button size="lg" type="submit" className="mt-1 h-10 w-full" disabled={submitting}>
-              {submitting ? 'Saving…' : 'Save Changes'}
-            </Button>
-            <Button asChild size="lg" variant="outline" className="h-10 w-full">
-              <button type="button" onClick={() => router.push(`${back}/${id}`)}>
-                Cancel
-              </button>
-            </Button>
+            <FormActions
+              label={submitting ? 'Saving…' : 'Save Changes'}
+              disabled={submitting}
+              onCancel={() => router.push(`${back}/${id}`)}
+            />
           </form>
         )}
 

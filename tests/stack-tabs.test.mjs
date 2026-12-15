@@ -99,3 +99,20 @@ test('the church portal shares the newer designs', () => {
   }
   assert.match(readFileSync('app/ministry/(portal)/announcements/page.tsx', 'utf8'), /<SectionHeading/);
 });
+
+test('portal forms end with buttons sized to their labels, not full-width ones', () => {
+  for (const file of [
+    'components/ministry/new-message-form.tsx',
+    'components/ministry/add-member.tsx',
+    'app/ministry/(portal)/members/[id]/edit/page.tsx',
+    'components/ministry-admin/event-form.tsx',
+    'components/sermon-admin/sermon-form.tsx',
+    'components/sermon-admin/series-form.tsx',
+    'components/system/plan-form.tsx',
+    'components/system/user-form.tsx',
+  ]) {
+    const source = readFileSync(file, 'utf8');
+    assert.match(source, /<FormActions/, file);
+    assert.doesNotMatch(source, /type="submit"[^>]*w-full/, file);
+  }
+});

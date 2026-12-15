@@ -1,8 +1,8 @@
 'use client';
 
+import { FormActions } from '@/components/shared/form-actions';
 import { FormAlert } from '@/components/ui/form-alert';
 import { useState } from 'react';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { SheetPage } from '@/components/ui/sheet-page';
 import {
@@ -141,20 +141,11 @@ export function AddMember() {
 
         {enrollError && <FormAlert variant="error">{enrollError}</FormAlert>}
 
-        <div className="flex flex-col gap-3 pt-2">
-          <Button size="lg" type="submit" disabled={submitting} className="h-10 w-full">
-            {submitting ? 'Adding…' : 'Add member'}
-          </Button>
-          <Button
-            size="lg"
-            variant="outline"
-            type="button"
-            className="h-10 w-full"
-            onClick={() => router.push(back)}
-          >
-            Cancel
-          </Button>
-        </div>
+        <FormActions
+          label={submitting ? 'Adding…' : 'Add member'}
+          disabled={submitting}
+          onCancel={() => router.push(back)}
+        />
       </form>
 
       {challenge && (

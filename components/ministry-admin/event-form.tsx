@@ -1,6 +1,6 @@
 'use client';
 
-import { Button } from '@/components/ui/button';
+import { FormActions } from '@/components/shared/form-actions';
 import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
@@ -139,12 +139,11 @@ function Fields({ event, back }: { event?: EventRecord; back: string }) {
 
         {submitError && <p role="alert" className="text-[13px] text-destructive">{submitError}</p>}
 
-        <Button size="lg" type="submit" className="mt-1 h-10 w-full" disabled={submitting}>
-          {submitting ? 'Saving…' : event ? 'Save changes' : 'Create event'}
-        </Button>
-        <Button type="button" size="lg" variant="outline" className="h-10 w-full" onClick={() => router.push(back)}>
-          Cancel
-        </Button>
+        <FormActions
+          label={submitting ? 'Saving…' : event ? 'Save changes' : 'Create event'}
+          disabled={submitting}
+          onCancel={() => router.push(back)}
+        />
       </form>
 
       {challenge && (

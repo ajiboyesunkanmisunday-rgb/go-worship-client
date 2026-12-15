@@ -1,7 +1,7 @@
 'use client';
 
+import { FormActions } from '@/components/shared/form-actions';
 import { useEffect, useState } from 'react';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { SheetPage } from '@/components/ui/sheet-page';
 import { ResultModal } from '@/components/system/result-modal';
@@ -188,14 +188,7 @@ export function UserForm() {
             </div>
           )}
 
-          <Button
-            size="lg"
-            type="submit"
-            disabled={submitting}
-            className="mt-1 h-10 w-full"
-          >
-            {submitting ? 'Sending invite…' : 'Send Invite'}
-          </Button>
+          <FormActions label={submitting ? 'Sending invite…' : 'Send Invite'} disabled={submitting} />
         </form>
 
         <ResultModal

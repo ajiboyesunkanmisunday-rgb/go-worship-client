@@ -1,6 +1,6 @@
 'use client';
 
-import { Button } from '@/components/ui/button';
+import { FormActions } from '@/components/shared/form-actions';
 import { Input } from '@/components/ui/input';
 import {
   NativeSelect,
@@ -502,15 +502,16 @@ function SermonFields({
 
         {submitError && <FormAlert variant="error">{submitError}</FormAlert>}
 
-        <Button size="lg" type="submit" disabled={busy} className="mt-1 h-10 w-full">
-          {busy && <Loader2 className="mr-2 size-4 animate-spin" />}
-          {submitLabel}
-        </Button>
-        <Button asChild size="lg" variant="outline" className="h-10 w-full">
-          <button type="button" onClick={() => router.push(back)}>
-            Cancel
-          </button>
-        </Button>
+        <FormActions
+          label={
+            <>
+              {busy && <Loader2 className="mr-2 size-4 animate-spin" />}
+              {submitLabel}
+            </>
+          }
+          disabled={busy}
+          onCancel={() => router.push(back)}
+        />
       </form>
       {challenge && (
         <StepUpMfaDialog

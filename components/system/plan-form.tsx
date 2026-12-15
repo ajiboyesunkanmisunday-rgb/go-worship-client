@@ -1,6 +1,6 @@
 'use client';
 
-import { Button } from '@/components/ui/button';
+import { FormActions } from '@/components/shared/form-actions';
 import { Input } from '@/components/ui/input';
 import { SheetPage } from '@/components/ui/sheet-page';
 import { ResultModal } from '@/components/system/result-modal';
@@ -299,9 +299,10 @@ export function PlanForm({ mode, id }: { mode: 'create' | 'edit'; id?: string })
             </p>
           )}
 
-          <Button size="lg" type="submit" className="mt-1 h-10 w-full" disabled={loadState !== 'ready' || busy}>
-            {busy ? 'Saving…' : isEdit ? 'Update plan' : 'Create plan'}
-          </Button>
+          <FormActions
+            label={busy ? 'Saving…' : isEdit ? 'Update plan' : 'Create plan'}
+            disabled={loadState !== 'ready' || busy}
+          />
 
           {isEdit && (
             <button

@@ -1,6 +1,6 @@
 'use client';
 
-import { Button } from '@/components/ui/button';
+import { FormActions } from '@/components/shared/form-actions';
 import { Input } from '@/components/ui/input';
 import {
   NativeSelect,
@@ -158,14 +158,11 @@ export function NewMessageForm() {
 
           <MessageExtras error={fieldErrors.link} announcementNote="It is then sent as a notification instead of a message." />
 
-          <Button size="lg" type="submit" className="mt-1 h-10 w-full" disabled={submitting}>
-            {submitting ? 'Sending…' : 'Send Message'}
-          </Button>
-          <Button asChild size="lg" variant="outline" className="h-10 w-full">
-            <button type="button" onClick={() => router.push(back)}>
-              Cancel
-            </button>
-          </Button>
+          <FormActions
+            label={submitting ? 'Sending…' : 'Send Message'}
+            disabled={submitting}
+            onCancel={() => router.push(back)}
+          />
         </form>
       </div>
       {stepUpDialog}

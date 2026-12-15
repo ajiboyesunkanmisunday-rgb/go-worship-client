@@ -1,9 +1,9 @@
 'use client';
 
+import { FormActions } from '@/components/shared/form-actions';
 import { FormEvent, useState } from 'react';
 import { ArrowLeft, Pencil } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { Button } from '@/components/ui/button';
 import { FormAlert } from '@/components/ui/form-alert';
 import { Input } from '@/components/ui/input';
 import { SheetPage } from '@/components/ui/sheet-page';
@@ -128,14 +128,11 @@ export function SeriesForm({ series }: { series?: TenantSeries & { id: string } 
           </div>
         </div>
 
-        <Button size="lg" type="submit" className="mt-1 h-10 w-full" disabled={submitting}>
-          {submitting ? 'Saving…' : series ? 'Save Changes' : 'Save Series'}
-        </Button>
-        <Button asChild size="lg" variant="outline" className="h-10 w-full">
-          <button type="button" onClick={() => router.push(back)}>
-            Cancel
-          </button>
-        </Button>
+        <FormActions
+          label={submitting ? 'Saving…' : series ? 'Save Changes' : 'Save Series'}
+          disabled={submitting}
+          onCancel={() => router.push(back)}
+        />
       </form>
     </>
   );
