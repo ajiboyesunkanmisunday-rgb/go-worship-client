@@ -1,9 +1,12 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { Plus, X, Globe, Trash2, Eye, Archive, BookOpen, Type, RefreshCw } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { Plus, X, Globe, Trash2, Eye, EyeOff, Archive, BookOpen, Type, RefreshCw, Pencil, FileText } from 'lucide-react';
 import { ConfirmModal } from '@/components/shared/confirm-modal';
+import { SectionHeading } from '@/components/shared/section-heading';
+import { TemplateCard } from '@/components/shared/template-card';
+import { ListSearch } from '@/components/shared/list-search';
+import { matchesSearch } from '@/lib/list-search';
 import { JsonFileInput } from '@/components/landing/json-file-input';
 import {
   getSystemSiteTemplates,
@@ -145,7 +148,7 @@ function TemplateForm({
     }
   };
 
-  const inp = 'h-[42px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue';
+  const inp = 'h-10 rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue';
   const sel = `${inp} bg-white`;
 
   return (
@@ -216,7 +219,7 @@ function TemplateForm({
         <button
           type="submit"
           disabled={saving || contentState !== 'ready' || !form.name || !form.code || !form.templateType}
-          className="flex h-[42px] items-center gap-2 rounded-[8px] bg-brand-blue px-5 text-[13px] font-medium text-white disabled:opacity-50"
+          className="flex h-10 items-center gap-2 rounded-[8px] bg-brand-blue px-5 text-[13px] font-medium text-white disabled:opacity-50"
         >
           {saving ? 'Saving…' : newVersion ? 'Save new draft' : initial ? 'Save Changes' : 'Create Template'}
         </button>
@@ -268,6 +271,8 @@ function statusLabel(t: SiteTemplate): 'DRAFT' | 'PUBLISHED' | 'ACTIVE' | 'ARCHI
 export default function SystemSiteTemplatesPage() {
   const [pending, setPending] = useState<{ description: string; run: () => Promise<void> } | null>(null);
   const [templates, setTemplates] = useState<SiteTemplate[]>([]);
+  const [query, setQuery] = useState('');
+  const shown = templates.filter((t) => matchesSearch(query, t.name, t.code, t.templateType, t.status));
   const [listState, setListState] = useState<'loading' | 'ready' | 'unavailable' | 'failed'>('loading');
   const [resolved, setResolved] = useState<ResolvedTemplate | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
@@ -464,7 +469,7 @@ export default function SystemSiteTemplatesPage() {
       {/* Installed templates table */}
       <div className="rounded-[14px] bg-white p-6">
         <div className="mb-4 flex items-center justify-between gap-3">
-          <p className="text-[13px] font-semibold text-[#333]">Installed templates</p>
+          <SectionHeading>Installed templates</SectionHeading>
           <button
             type="button"
             onClick={refresh}
@@ -474,6 +479,9 @@ export default function SystemSiteTemplatesPage() {
             <RefreshCw aria-hidden="true" className="size-3.5" /> Refresh
           </button>
         </div>
+        {listState === 'ready' && templates.length > 0 && (
+          <ListSearch value={query} onChange={setQuery} label="Search installed templates" className="mb-4" />
+        )}
         {listState === 'loading' ? (
           <p className="py-8 text-center text-[13px] text-brand-gray-500">Loading…</p>
         ) : listState === 'unavailable' ? (
@@ -484,146 +492,45 @@ export default function SystemSiteTemplatesPage() {
           <LoadError message="Site templates could not be loaded." onRetry={refresh} />
         ) : templates.length === 0 ? (
           <p className="py-8 text-center text-[13px] text-brand-gray-500">No site templates configured.</p>
+        ) : shown.length === 0 ? (
+          <p className="py-8 text-center text-[13px] text-brand-gray-500">No templates match “{query.trim()}”.</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[700px] border-collapse text-[12px]">
-              <thead>
-                <tr className="border-b border-[#f2f2f2] text-left text-[11px] font-semibold uppercase tracking-wide text-[#999]">
-                  {['Name', 'Code', 'Status', 'Version', 'Website Use', 'Action'].map((h) => (
-                    <th key={h} className="pb-3 pr-4">{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {templates.map((t, i) => {
-                  const id = String(t.id ?? t.templateId ?? i);
-                  const st = statusLabel(t);
-                  const isActive = st === 'ACTIVE';
-                  const isPublished = st === 'PUBLISHED';
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+            {shown.map((t, i) => {
+              const id = String(t.id ?? t.templateId ?? i);
+              const st = statusLabel(t);
+              const isActive = st === 'ACTIVE';
+              const isPublished = st === 'PUBLISHED';
+              const isArchived = st === 'ARCHIVED';
 
-                  return (
-                    <tr key={id} className="border-t border-[#f2f2f2]">
-                      <td className="py-4 pr-4">
-                        <div>
-                          <p className="font-medium">{String(t.name ?? '—')}</p>
-                          {t.description && (
-                            <p className="mt-0.5 text-[11px] text-brand-gray-500">{t.description}</p>
-                          )}
-                          {isActive && (
-                            <p className="text-[11px] text-brand-gray-500 mt-0.5">Default template · protected</p>
-                          )}
-                        </div>
-                      </td>
-                      <td className="py-4 pr-4">
-                        <span className="font-mono text-[11px] text-brand-gray-500">
-                          {String(t.code ?? '—')}
-                        </span>
-                        {t.templateType && <span className="mt-0.5 block text-[11px] text-brand-gray-500">{t.templateType}</span>}
-                      </td>
-                      <td className="py-4 pr-4">
-                        <span className={cn(
-                          'rounded-full px-2.5 py-1 text-[11px] font-medium',
-                          isActive
-                            ? 'bg-[#e7f7ee] text-[#34a853]'
-                            : isPublished
-                            ? 'bg-[#f5f5f5] text-[#555]'
-                            : 'bg-[#fff4e5] text-[#ff8d28]'
-                        )}>
-                          {isActive ? 'Active website' : isPublished ? 'Published · inactive' : st === 'ARCHIVED' ? 'Archived' : 'Draft'}
-                        </span>
-                      </td>
-                      <td className="py-4 pr-4 text-[12px] text-brand-gray-500">
-                        {String(t.version ?? t.templateVersion ?? '—')}
-                      </td>
-                      <td className="py-4 pr-4 text-[12px] text-[#666]">
-                        {isActive ? 'Active website' : isPublished ? 'Published · inactive' : 'Not active'}
-                      </td>
-                      <td className="py-4">
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] font-medium">
-                          <button
-                            type="button"
-                            onClick={() => setTextTemplate(t)}
-                            className="flex items-center gap-1 text-brand-blue hover:opacity-70"
-                          >
-                            <Type className="size-3" /> Edit content
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setEditTemplate(t)}
-                            className="text-brand-blue hover:opacity-70"
-                          >
-                            {needsNewVersion(t) ? 'Create new version' : 'Edit details'}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setPreviewTemplate(t)}
-                            className="text-brand-gray-500 hover:text-brand-blue"
-                          >
-                            Preview
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setViewContent(t)}
-                            className="text-brand-gray-500 hover:text-brand-blue"
-                          >
-                            View content
-                          </button>
-
-                          {/* Status-dependent actions */}
-                          {!isActive && st !== 'ARCHIVED' && (
-                            <button
-                              type="button"
-                              onClick={() => void handlePublish(t)}
-                              className="flex items-center gap-1 text-[#34a853] hover:opacity-70"
-                            >
-                              <Globe className="size-3" /> Publish as default
-                            </button>
-                          )}
-                          {isPublished && (
-                            <button
-                              type="button"
-                              onClick={() => handleUnpublish(t)}
-                              className="flex items-center gap-1 text-[#ff8d28] hover:opacity-70"
-                            >
-                              <Eye className="size-3" /> Unpublish
-                            </button>
-                          )}
-                          {isActive && (
-                            <button
-                              type="button"
-                              disabled
-                              className="flex items-center gap-1 text-[#ccc] cursor-not-allowed"
-                            >
-                              <Eye className="size-3" /> Unpublish
-                            </button>
-                          )}
-
-                          {!isActive && st !== 'ARCHIVED' && (
-                            <button
-                              type="button"
-                              onClick={() => handleArchive(t)}
-                              className="flex items-center gap-1 text-brand-gray-500 hover:opacity-70"
-                            >
-                              <Archive className="size-3" /> Archive
-                            </button>
-                          )}
-
-                          {!isActive && (
-                            <button
-                              type="button"
-                              onClick={() => handleDelete(t)}
-                              className="flex items-center gap-1 text-[#eb0000] hover:opacity-70"
-                            >
-                              <Trash2 className="size-3.5" /> Delete
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+              return (
+                <TemplateCard
+                  key={id}
+                  name={String(t.name ?? '—')}
+                  description={t.description}
+                  code={t.code ? String(t.code) : undefined}
+                  type={t.templateType}
+                  version={String(t.version ?? t.templateVersion ?? '') || undefined}
+                  tone={isActive ? 'active' : isPublished ? 'published' : isArchived ? 'archived' : 'draft'}
+                  statusText={isActive ? 'Active website' : isPublished ? 'Published · inactive' : isArchived ? 'Archived' : 'Draft'}
+                  note={isActive ? 'Default template · protected' : undefined}
+                  main={{ label: 'Edit content', icon: Type, onSelect: () => setTextTemplate(t) }}
+                  actions={[
+                    { label: 'Preview', icon: Eye, onSelect: () => setPreviewTemplate(t) },
+                    ...(!isActive && !isArchived
+                      ? [{ label: 'Publish as default', icon: Globe, onSelect: () => void handlePublish(t) }]
+                      : []),
+                  ]}
+                  more={[
+                    { label: needsNewVersion(t) ? 'Create new version' : 'Edit details', icon: Pencil, onSelect: () => setEditTemplate(t) },
+                    { label: 'View content', icon: FileText, onSelect: () => setViewContent(t) },
+                    ...(isPublished ? [{ label: 'Unpublish', icon: EyeOff, onSelect: () => handleUnpublish(t) }] : []),
+                    ...(!isActive && !isArchived ? [{ label: 'Archive', icon: Archive, onSelect: () => handleArchive(t) }] : []),
+                  ]}
+                  danger={!isActive ? [{ label: 'Delete', icon: Trash2, onSelect: () => handleDelete(t) }] : []}
+                />
+              );
+            })}
           </div>
         )}
       </div>
