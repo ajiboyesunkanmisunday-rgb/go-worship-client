@@ -11,6 +11,7 @@ import { chosenPhotos, templatePhotos } from '@/lib/api/site-photos';
 import { TextField } from '@/components/shared/text-field';
 import { LoadError } from '@/components/shared/load-error';
 import { PublicContactForm } from '@/components/shared/public-contact-form';
+import { SectionHeading } from '@/components/shared/section-heading';
 import { COLOUR_GROUPS, OTHER_COLOURS } from '@/lib/api/template-design';
 import { useLoad } from '@/lib/api/use-load';
 import {
@@ -95,27 +96,18 @@ export default function MinistryBrandingPage() {
 
       {/* Public contact details */}
       <section className="flex flex-col gap-4">
-        <h2 className="text-[18px] font-bold">Main account public contact details</h2>
+        <SectionHeading>Main account public contact details</SectionHeading>
         <p className="text-[13px] text-brand-gray-500">
           These details appear on Contact Us and in the website footer independently of the installed template.
         </p>
         <PublicContactForm />
       </section>
 
-      <BrandSummary
-        status={loaded.data.status}
-        name={loaded.data.name}
-        tagline={loaded.data.tagline}
-        colours={[
-          { label: 'Primary colour', value: loaded.data.primaryColor },
-          { label: 'Secondary colour', value: loaded.data.secondaryColor },
-          { label: 'Accent colour', value: loaded.data.accentColor },
-        ]}
-      />
+      <BrandSummary status={loaded.data.status} name={loaded.data.name} tagline={loaded.data.tagline} />
 
       {/* Identity and colours */}
       <section className="flex flex-col gap-4">
-        <h2 className="text-[18px] font-bold">Identity</h2>
+        <SectionHeading>Identity</SectionHeading>
         <form onSubmit={(e) => void handleSave(e)} className="rounded-[16px] border border-[#eee] bg-white p-6">
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             <div className="flex flex-col gap-1.5">
@@ -222,7 +214,7 @@ export default function MinistryBrandingPage() {
 
       {/* Brand colors */}
       <section className="flex flex-col gap-4">
-        <h2 className="text-[18px] font-bold">Brand colors</h2>
+        <SectionHeading>Brand colors</SectionHeading>
         <form onSubmit={(e) => void handleSave(e)} className="rounded-[16px] border border-[#eee] bg-white p-6">
           {[...COLOUR_GROUPS, OTHER_COLOURS].map((group) => (
             <fieldset key={group.title} className="mb-6 last-of-type:mb-0">
@@ -265,7 +257,7 @@ export default function MinistryBrandingPage() {
       )}
 
       <section className="flex flex-col gap-4">
-        <h2 className="text-[18px] font-bold">Publishing</h2>
+        <SectionHeading>Publishing</SectionHeading>
         <div className="flex flex-col divide-y divide-[#f0f0f0] rounded-[16px] border border-[#eee] bg-white px-6">
           <div className="flex flex-wrap items-center justify-between gap-3 py-5">
             <div>

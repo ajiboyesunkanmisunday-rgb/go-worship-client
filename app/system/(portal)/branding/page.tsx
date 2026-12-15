@@ -21,6 +21,7 @@ import { BRAND_SLOTS } from '@/lib/brand-asset';
 import { toast } from 'sonner';
 import { StepUpMfaDialog, isStepUpChallenge, type StepUpMfaChallengeResponse } from '@/components/shared/step-up-mfa-dialog';
 import { PublicContactForm } from '@/components/shared/public-contact-form';
+import { SectionHeading } from '@/components/shared/section-heading';
 import { BrandImages } from '@/components/shared/brand-images';
 import { BrandSummary } from '@/components/shared/brand-summary';
 import { ColorField } from '@/components/shared/color-field';
@@ -46,7 +47,7 @@ function BrandingSection({
   return (
     <section className="flex flex-col gap-4">
       <div>
-        <h2 className="text-[18px] font-bold">{title}</h2>
+        <SectionHeading>{title}</SectionHeading>
         {hint && <p className="mt-1 text-[13px] text-brand-gray-500">{hint}</p>}
       </div>
       <div className={cn('grid grid-cols-1 gap-5 rounded-[16px] border border-[#eee] bg-white p-6', columns)}>
@@ -163,7 +164,7 @@ export default function SystemBrandingPage() {
       )}
 
       <section className="flex flex-col gap-4">
-        <h2 className="text-[18px] font-bold">Main account public contact details</h2>
+        <SectionHeading>Main account public contact details</SectionHeading>
         <p className="text-[13px] text-brand-gray-500">
           These details belong to the main account, not a campus. They appear on Contact Us and in the
           website footer independently of the installed template.
@@ -171,16 +172,7 @@ export default function SystemBrandingPage() {
         <PublicContactForm />
       </section>
 
-      <BrandSummary
-        status={saved.status}
-        name={saved.name}
-        tagline={saved.tagline}
-        colours={[
-          { label: 'Primary colour', value: saved.primaryColor },
-          { label: 'Secondary colour', value: saved.secondaryColor },
-          { label: 'Accent colour', value: saved.accentColor },
-        ]}
-      />
+      <BrandSummary status={saved.status} name={saved.name} tagline={saved.tagline} />
 
       <form onSubmit={(e) => void handleSave(e)} className="flex flex-col gap-8">
         <BrandingSection title="Identity">

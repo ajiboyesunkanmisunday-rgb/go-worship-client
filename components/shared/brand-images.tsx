@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { ImageOff } from 'lucide-react';
 import { toast } from 'sonner';
 import { ConfirmModal } from '@/components/shared/confirm-modal';
+import { SectionHeading } from '@/components/shared/section-heading';
 import { slotImage, type SlotAsset, type SlotImage } from '@/lib/api/site-photos';
 import {
   BRAND_IMAGE_RULES,
@@ -158,7 +159,7 @@ export function BrandImages({
   return (
     <section className="flex min-w-0 flex-col gap-5 rounded-[16px] border border-[#eee] bg-white p-4 sm:p-6">
       <div className="flex flex-col gap-2 lg:flex-row lg:items-start lg:justify-between">
-        <h2 className="text-[22px] font-bold text-brand-blue">Brand images and icons</h2>
+        <SectionHeading>Brand images and icons</SectionHeading>
         <p className="max-w-[520px] text-[13px] text-brand-gray-500">
           Upload an image for each location. Without a logo, website headers and the footer show the initials of the
           brand name. Select a location to see a larger preview.
