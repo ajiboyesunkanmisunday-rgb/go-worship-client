@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useState } from 'react';
-import { Globe, Library, Pencil, RefreshCw, Trash2, Type, X } from 'lucide-react';
+import { Archive, Eye, EyeOff, FileText, Globe, Library, Pencil, RefreshCw, Trash2, Type, X } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import {
@@ -20,6 +20,10 @@ import {
 import { useStepUp } from '@/components/ministry/use-step-up';
 import { ConfirmModal } from '@/components/shared/confirm-modal';
 import { LoadError } from '@/components/shared/load-error';
+import { ListSearch } from '@/components/shared/list-search';
+import { matchesSearch } from '@/lib/list-search';
+import { SectionHeading } from '@/components/shared/section-heading';
+import { TemplateCard } from '@/components/shared/template-card';
 import { useLoad } from '@/lib/api/use-load';
 import { TemplatePreviewDialog } from '@/components/landing/template-preview-dialog';
 import { TemplateEditor } from '@/components/landing/template-editor';
@@ -205,6 +209,8 @@ const REMOVALS = {
 
 export default function MinistrySiteTemplatesPage() {
   const templates = useLoad(getTenantSiteTemplates);
+  const [query, setQuery] = useState('');
+  const shown = (templates.data ?? []).filter((t) => matchesSearch(query, t.name, t.code, t.templateType, t.status));
   const current = useLoad(getResolvedSiteTemplate);
   const [viewContent, setViewContent] = useState<SiteTemplate | null>(null);
   const [previewTemplate, setPreviewTemplate] = useState<SiteTemplate | null>(null);
@@ -305,7 +311,7 @@ export default function MinistrySiteTemplatesPage() {
 
       <div className="rounded-[14px] bg-white p-6">
         <div className="mb-4 flex items-center justify-between">
-          <p className="text-[14px] font-semibold">Installed templates</p>
+          <SectionHeading>Installed templates</SectionHeading>
           <button
             type="button"
             onClick={reload}
@@ -316,95 +322,62 @@ export default function MinistrySiteTemplatesPage() {
             Refresh
           </button>
         </div>
+        {templates.data && templates.data.length > 0 && (
+          <ListSearch value={query} onChange={setQuery} label="Search installed templates" className="mb-4" />
+        )}
         {templates.failed ? (
           <LoadError message="Site templates could not be loaded." onRetry={templates.reload} />
         ) : !templates.data ? (
           <p role="status" className="py-8 text-center text-[13px] text-brand-gray-500">Loading…</p>
         ) : templates.data.length === 0 ? (
           <p className="py-8 text-center text-[13px] text-brand-gray-500">No site templates available.</p>
+        ) : shown.length === 0 ? (
+          <p className="py-8 text-center text-[13px] text-brand-gray-500">No templates match “{query.trim()}”.</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[700px] border-collapse text-[12px]">
-              <thead>
-                <tr className="border-b border-[#f2f2f2] text-left text-[11px] font-semibold uppercase tracking-wide text-brand-gray-500">
-                  <th className="pb-3 pr-4">Name</th>
-                  <th className="pb-3 pr-4">Code</th>
-                  <th className="pb-3 pr-4">Status</th>
-                  <th className="pb-3 pr-4">Version</th>
-                  <th className="pb-3 pr-4">Website use</th>
-                  <th className="pb-3">Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {templates.data.map((t) => {
-                  const isPublished = isPublishedTemplate(t);
-                  const isActive = resolved?.id === t.id;
-                  return (
-                    <tr key={t.id} className="border-t border-[#f2f2f2]">
-                      <td className="py-4 pr-4">
-                        <span className="block font-medium text-[#111]">{t.name ?? '—'}</span>
-                        {t.description && <span className="block text-[11px] text-brand-gray-500 mt-0.5">{t.description}</span>}
-                      </td>
-                      <td className="py-4 pr-4 text-[11px] text-brand-gray-500">
-                        <span className="block font-mono">{t.code ?? '—'}</span>
-                        {t.templateType && <span className="mt-0.5 block">{t.templateType}</span>}
-                      </td>
-                      <td className="py-4 pr-4">
-                        <span className={cn('rounded-full px-2.5 py-1 text-[11px] font-medium', isPublished ? 'bg-[#e7f7ee] text-[#34a853]' : 'bg-[#fff4e5] text-[#ff8d28]')}>
-                          {isPublished ? 'PUBLISHED' : 'DRAFT'}
-                        </span>
-                      </td>
-                      <td className="py-4 pr-4 text-brand-gray-500">{t.templateVersion ?? t.schemaVersion ?? '—'}</td>
-                      <td className="py-4 pr-4">
-                        <span className={cn('text-[12px] font-medium', isActive ? 'text-[#34a853]' : 'text-brand-gray-400')}>
-                          {isActive ? 'Active' : 'Not active'}
-                        </span>
-                      </td>
-                      <td className="py-4">
-                        <div className="flex flex-wrap items-center gap-2 text-[12px] font-medium">
-                          {!t.system && t.id && (
-                            <button type="button" onClick={() => setTextTemplate(t)} className="flex items-center gap-1 text-brand-blue hover:opacity-70">
-                              <Type className="size-3" /> Edit content
-                            </button>
-                          )}
-                          {!t.system && t.id && (
-                            <button type="button" onClick={() => setEditTemplate(t)} className="flex items-center gap-1 text-brand-blue hover:opacity-70">
-                              <Pencil className="size-3" /> {needsNewVersion(t) ? 'Create new version' : 'Edit details'}
-                            </button>
-                          )}
-                          <button type="button" onClick={() => setPreviewTemplate(t)} className="text-brand-gray-500 hover:text-brand-blue">
-                            Preview
-                          </button>
-                          <button type="button" onClick={() => setViewContent(t)} className="text-brand-gray-500 hover:text-brand-blue">
-                            View content
-                          </button>
-                          {!isPublished && t.id && (
-                            <button type="button" onClick={() => void handlePublish(t.id!, t.checksum)} className="flex items-center gap-1 text-[#34a853] hover:opacity-70">
-                              <Globe className="size-3" /> Publish as default
-                            </button>
-                          )}
-                          {!t.system && t.id && isPublished && !isActive && (
-                            <button type="button" onClick={() => setPending({ action: 'unpublish', id: t.id! })} className="text-[#ff8d28] hover:opacity-70">
-                              Unpublish
-                            </button>
-                          )}
-                          {!t.system && t.id && !isActive && (
-                            <button type="button" onClick={() => setPending({ action: 'archive', id: t.id! })} className="text-[#999] hover:text-[#555]">
-                              Archive
-                            </button>
-                          )}
-                          {!t.system && t.id && !isActive && (
-                            <button type="button" onClick={() => setPending({ action: 'delete', id: t.id! })} aria-label={`Delete ${t.name ?? 'template'}`} className="text-[#eb0000] hover:opacity-70">
-                              <Trash2 className="size-3.5" />
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+            {shown.map((t, i) => {
+              const isPublished = isPublishedTemplate(t);
+              const isActive = resolved?.id === t.id;
+              const own = !t.system && Boolean(t.id);
+              const preview = { label: 'Preview', icon: Eye, onSelect: () => setPreviewTemplate(t) };
+              return (
+                <TemplateCard
+                  key={t.id ?? i}
+                  name={t.name ?? '—'}
+                  description={t.description}
+                  code={t.code}
+                  type={t.templateType}
+                  version={String(t.templateVersion ?? t.schemaVersion ?? '') || undefined}
+                  tone={isActive ? 'active' : isPublished ? 'published' : 'draft'}
+                  statusText={isActive ? 'Active website' : isPublished ? 'Published · inactive' : 'Draft'}
+                  note={t.system ? 'Platform template' : undefined}
+                  main={own ? { label: 'Edit content', icon: Type, onSelect: () => setTextTemplate(t) } : preview}
+                  actions={[
+                    ...(own ? [preview] : []),
+                    ...(!isPublished && t.id
+                      ? [{ label: 'Publish as default', icon: Globe, onSelect: () => void handlePublish(t.id!, t.checksum) }]
+                      : []),
+                  ]}
+                  more={[
+                    ...(own
+                      ? [{ label: needsNewVersion(t) ? 'Create new version' : 'Edit details', icon: Pencil, onSelect: () => setEditTemplate(t) }]
+                      : []),
+                    { label: 'View content', icon: FileText, onSelect: () => setViewContent(t) },
+                    ...(own && isPublished && !isActive
+                      ? [{ label: 'Unpublish', icon: EyeOff, onSelect: () => setPending({ action: 'unpublish', id: t.id! }) }]
+                      : []),
+                    ...(own && !isActive
+                      ? [{ label: 'Archive', icon: Archive, onSelect: () => setPending({ action: 'archive', id: t.id! }) }]
+                      : []),
+                  ]}
+                  danger={
+                    own && !isActive
+                      ? [{ label: 'Delete', icon: Trash2, onSelect: () => setPending({ action: 'delete', id: t.id! }) }]
+                      : []
+                  }
+                />
+              );
+            })}
           </div>
         )}
         <p className="mt-4 text-[11px] text-brand-gray-400">
