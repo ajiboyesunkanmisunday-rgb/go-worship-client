@@ -14,7 +14,7 @@ import {
   type SystemTenant,
 } from '@/lib/api/system';
 import { ApiError } from '@/lib/api/client';
-import { useLoad } from '@/lib/api/use-load';
+import { useLoad, type Load } from '@/lib/api/use-load';
 import { LoadError } from '@/components/shared/load-error';
 import { ConfirmModal } from '@/components/shared/confirm-modal';
 import {
@@ -24,7 +24,6 @@ import {
   Globe,
   Mail,
   Phone,
-  Slash,
   Tag,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -35,28 +34,13 @@ import { TenantMerchantPanel } from '@/components/system/tenant-merchant-panel';
 import { TenantLifecycle } from './tenant-lifecycle';
 
 /**
- * System → Tenant detail page (778:38441, "Edit Tenants" row). Header with
- * Active badge, four stat cards, ten tabs, and the Overview tab (Contact Information + Account Details). Replaces
- * the old single-page edit form at /system/tenants/[id].
- *
- * NOTE: the six non-Overview tabs (Members / Giving / Groups / Events /
- * Billing / Media) have designs that haven't been captured yet, so they render
- * an honest empty state rather than invented content. Flagged in
- * docs/design-audit.md.
+ * System → Tenant detail page. Header with status badge and lifecycle actions, four
+ * stat cards, and three tabs: Overview (contact, account and registration details,
+ * administrator, payment gateways), Subscription and Domain. Church-side data such as
+ * members, giving, groups, events and media belongs to the church admin portal.
  */
 
-const TABS = [
-  'Overview',
-  'Management',
-  'Members',
-  'Giving',
-  'Groups',
-  'Events',
-  'Billing',
-  'Subscription',
-  'Domain',
-  'Media',
-] as const;
+const TABS = ['Overview', 'Subscription', 'Domain'] as const;
 type Tab = (typeof TABS)[number];
 
 function buildStats(t: SystemTenant, planName?: string) {
@@ -91,6 +75,7 @@ export function TenantDetail({
   const back = '/system/tenants';
   const [tab, setTab] = useState<Tab>('Overview');
   const tenantLoad = useLoad(useCallback(() => getSystemTenant(id), [id]));
+  const management = useLoad(useCallback(() => getSystemTenantManagement(id), [id]));
   const gateways = useLoad(useCallback(() => getSystemTenantPaymentGateways(id), [id]));
   const subscription = useLoad(useCallback(() => noneWhenMissing(getSystemTenantSubscription(id)), [id]));
   const tenant = tenantLoad.data;
@@ -155,6 +140,7 @@ export function TenantDetail({
           tenant={tenant}
           onChanged={() => {
             tenantLoad.reload();
+            management.reload();
             onChanged?.();
           }}
         />
@@ -216,7 +202,10 @@ export function TenantDetail({
               <DetailRow icon={CalendarDays} label="Created" value={tenant.createdAt || '—'} />
               <DetailRow icon={CalendarDays} label="Last Active" value={tenant.lastActive ?? '—'} />
             </div>
+            <TenantRegistration management={management} />
           </div>
+
+          <AdministratorCard management={management} />
 
           <div className="rounded-[14px] border border-[#eee] p-6 lg:col-span-2">
             <h2 className="text-[18px] font-bold">Payment Gateways</h2>
@@ -254,58 +243,66 @@ export function TenantDetail({
             )}
           </div>
         </div>
-      ) : tab === 'Management' ? (
-        <ManagementTab key={tenant.status} id={id} />
-      ) : tab === 'Members' ? (
-        <MembersTab id={id} />
-      ) : tab === 'Giving' ? (
-        <GivingTab id={id} tenantName={tenant.name} />
-      ) : tab === 'Groups' ? (
-        <GroupsTab id={id} />
-      ) : tab === 'Events' ? (
-        <EventsTab id={id} />
-      ) : tab === 'Billing' ? (
-        <BillingTab id={id} />
       ) : tab === 'Subscription' ? (
         <SystemSubscriptionTab id={id} />
-      ) : tab === 'Domain' ? (
-        <DomainTab id={id} />
       ) : (
-        <div className="mt-6 flex flex-col items-center gap-2 rounded-[14px] border border-dashed border-[#ddd] py-16 text-center">
-          <Slash className="size-6 text-brand-gray-400" />
-          <p className="text-[14px] font-medium">No {tab.toLowerCase()} to show yet</p>
-          <p className="max-w-[320px] text-[12px] text-brand-gray-500">
-            This tenant&apos;s {tab.toLowerCase()} will appear here.
-          </p>
-        </div>
+        <DomainTab id={id} />
       )}
 
     </div>
   );
 }
 
-function UnavailableTab({ label }: { label: string }) {
+type Management = Load<Awaited<ReturnType<typeof getSystemTenantManagement>>>;
+
+const FIELD_GRID = 'grid gap-4 sm:grid-cols-2';
+
+function Field({ label, value }: { label: string; value: string }) {
   return (
-    <div className="mt-6 rounded-[14px] border border-[#eee] p-10 text-center">
-      <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-brand-blue/10">
-        <Slash className="size-5 text-brand-blue/50" />
-      </div>
-      <h2 className="mt-4 text-[15px] font-semibold text-[#1a1a1a]">{label} data not available</h2>
-      <p className="mt-2 mx-auto max-w-sm text-[13px] leading-relaxed text-brand-gray-500">
-        System-level access to tenant {label.toLowerCase()} data is not yet supported by the backend.
-        This will be available once the backend adds these endpoints.
-      </p>
+    <div className="flex flex-col gap-0.5">
+      <span className="text-[11px] text-brand-gray-500">{label}</span>
+      <span className="break-words text-[13px] font-medium">{value}</span>
     </div>
   );
 }
 
-function ManagementTab({ id }: { id: string }) {
-  const { data, failed, reload } = useLoad(useCallback(() => getSystemTenantManagement(id), [id]));
+const shortDate = (value?: string) => (value ? new Date(value).toLocaleDateString() : '—');
+
+/** Registration details that the contact and account rows above do not already show. */
+function TenantRegistration({ management }: { management: Management }) {
+  const { data, failed, reload } = management;
+  if (!data) {
+    return failed ? (
+      <LoadError className="mt-5" message="The registration details could not be loaded." onRetry={reload} />
+    ) : (
+      <p className="mt-5 text-[13px] text-brand-gray-400">Loading…</p>
+    );
+  }
+  const t = data.tenant;
+  return (
+    <div className={cn(FIELD_GRID, 'mt-5 border-t border-[#f2f2f2] pt-5')}>
+      <Field label="Short Name" value={t.shortName ?? '—'} />
+      <Field label="Legal Name" value={t.legalName ?? '—'} />
+      <Field label="Tenant ID" value={t.id} />
+      <Field label="Hosted Address" value={t.subDomain ? `${t.subDomain}.go-worship.com` : '—'} />
+      <Field label="Domain Verified" value={t.customDomainVerified ? 'Yes' : 'No'} />
+      <Field label="Billing Email" value={t.billingEmail ?? '—'} />
+      <Field label="Country" value={t.countryCode ?? '—'} />
+      <Field label="Currency" value={t.currency ?? '—'} />
+      <Field label="Updated" value={shortDate(t.updatedAt)} />
+    </div>
+  );
+}
+
+function AdministratorCard({ management }: { management: Management }) {
+  const { data, reload } = management;
+  const id = data?.tenant.id;
   const [reissuing, setReissuing] = useState(false);
   const [confirmingReissue, setConfirmingReissue] = useState(false);
   const [challenge, setChallenge] = useState<StepUpMfaChallengeResponse | null>(null);
 
   const handleReissue = async () => {
+    if (!id) return;
     setReissuing(true);
     try {
       const result = await reissueSystemTenantInvitation(id);
@@ -318,76 +315,32 @@ function ManagementTab({ id }: { id: string }) {
     }
   };
 
-  if (!data) {
-    return failed ? (
-      <LoadError className="mt-6" message="Management details could not be loaded." onRetry={reload} />
-    ) : (
-      LOADING
-    );
-  }
-
-  const { tenant: t, administrator: admin } = data;
+  if (!data) return null;
+  const admin = data.administrator;
 
   return (
-    <div className="mt-6 flex flex-col gap-5">
-      <div className="rounded-[14px] border border-[#eee] p-6">
-        <h2 className="mb-4 text-[18px] font-bold">Tenant Details</h2>
-        <div className="grid gap-4 sm:grid-cols-2">
-          {[
-            { label: 'Name', value: t.name },
-            { label: 'Short Name', value: t.shortName ?? '—' },
-            { label: 'Legal Name', value: t.legalName ?? '—' },
-            { label: 'Slug', value: t.slug },
-            { label: 'Tenant ID', value: t.id },
-            { label: 'Hosted Address', value: t.subDomain ? `${t.subDomain}.go-worship.com` : '—' },
-            { label: 'Created', value: t.createdAt ? new Date(t.createdAt).toLocaleDateString() : '—' },
-            { label: 'Updated', value: t.updatedAt ? new Date(t.updatedAt).toLocaleDateString() : '—' },
-            { label: 'Status', value: t.status },
-            { label: 'Billing Email', value: t.billingEmail ?? '—' },
-            { label: 'Country', value: t.countryCode ?? '—' },
-            { label: 'Currency', value: t.currency ?? '—' },
-            { label: 'Custom Domain', value: t.customDomain ?? '—' },
-            { label: 'Domain Verified', value: t.customDomainVerified ? 'Yes' : 'No' },
-            { label: 'Last Activity', value: t.lastActivityAt ? new Date(t.lastActivityAt).toLocaleDateString() : '—' },
-          ].map(({ label, value }) => (
-            <div key={label} className="flex flex-col gap-0.5">
-              <span className="text-[11px] text-brand-gray-500">{label}</span>
-              <span className="break-words text-[13px] font-medium">{value}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <div className="rounded-[14px] border border-[#eee] p-6">
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-[18px] font-bold">Administrator</h2>
-          {data.canReissueInvitation && (
-            <Button size="sm" variant="outline" onClick={() => setConfirmingReissue(true)} disabled={reissuing} className="gap-1.5">
-              {reissuing ? 'Sending…' : 'Reissue Invitation'}
-            </Button>
-          )}
-        </div>
-        {admin ? (
-          <div className="grid gap-4 sm:grid-cols-2">
-            {[
-              { label: 'Display Name', value: admin.displayName ?? '—' },
-              { label: 'Email', value: admin.email },
-              { label: 'Status', value: admin.status },
-              { label: 'First Login Required', value: admin.firstLoginRequired ? 'Yes' : 'No' },
-            ].map(({ label, value }) => (
-              <div key={label} className="flex flex-col gap-0.5">
-                <span className="text-[11px] text-brand-gray-500">{label}</span>
-                <span className="break-words text-[13px] font-medium">{value}</span>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <p className="text-[13px] text-brand-gray-400">No administrator assigned.</p>
-        )}
-        {!data.canReissueInvitation && data.reissueUnavailableReason && (
-          <p className="mt-3 text-[12px] text-brand-gray-400">{data.reissueUnavailableReason}</p>
+    <div className="rounded-[14px] border border-[#eee] p-6">
+      <div className="mb-4 flex items-center justify-between">
+        <h2 className="text-[18px] font-bold">Administrator</h2>
+        {data.canReissueInvitation && (
+          <Button size="sm" variant="outline" onClick={() => setConfirmingReissue(true)} disabled={reissuing} className="gap-1.5">
+            {reissuing ? 'Sending…' : 'Reissue Invitation'}
+          </Button>
         )}
       </div>
+      {admin ? (
+        <div className={FIELD_GRID}>
+          <Field label="Display Name" value={admin.displayName ?? '—'} />
+          <Field label="Email" value={admin.email} />
+          <Field label="Status" value={admin.status} />
+          <Field label="First Login Required" value={admin.firstLoginRequired ? 'Yes' : 'No'} />
+        </div>
+      ) : (
+        <p className="text-[13px] text-brand-gray-400">No administrator assigned.</p>
+      )}
+      {!data.canReissueInvitation && data.reissueUnavailableReason && (
+        <p className="mt-3 text-[12px] text-brand-gray-400">{data.reissueUnavailableReason}</p>
+      )}
       <ConfirmModal
         open={confirmingReissue}
         onOpenChange={setConfirmingReissue}
@@ -518,26 +471,6 @@ function DomainTab({ id }: { id: string }) {
       )}
     </div>
   );
-}
-
-function MembersTab(_: { id: string }) {
-  return <UnavailableTab label="Members" />;
-}
-
-function GivingTab(_: { id: string; tenantName: string }) {
-  return <UnavailableTab label="Giving" />;
-}
-
-function GroupsTab(_: { id: string }) {
-  return <UnavailableTab label="Groups" />;
-}
-
-function EventsTab(_: { id: string }) {
-  return <UnavailableTab label="Events" />;
-}
-
-function BillingTab(_: { id: string }) {
-  return <UnavailableTab label="Billing" />;
 }
 
 function DetailRow({
