@@ -198,6 +198,7 @@ export type SystemUser = {
   email: string;
   role: string;
   roles: string[];
+  roleCodes: string[];
   status: StaffStatus;
   lastLogin: string;
   createdAt: string;
@@ -217,6 +218,7 @@ function mapUser(row: R, roleCodes: string[]): SystemUser {
     email: fieldOf(row, ['email', 'emailAddress', 'username']),
     role: staffRoleLabel(roleCodes, fieldOf(row, ['userType'])),
     roles: roleCodes.map(roleLabel),
+    roleCodes,
     status: staffStatusLabel(fieldOf(row, ['status', 'accountStatus', 'userStatus'])),
     lastLogin: fmtDate(fieldOf(row, ['lastLoginAt', 'lastLogin', 'lastActivity', 'lastSeen'])),
     createdAt: fmtDate(fieldOf(row, ['createdAt', 'createdDate', 'registeredAt'])),
@@ -302,6 +304,10 @@ export type ProvisionSystemUserPayload = {
 
 export const provisionSystemUser = (payload: ProvisionSystemUserPayload) =>
   api.post<unknown>('/system/users/provision', payload);
+
+/** POST /system/users/{userId}/roles. Adds one role; the API has no route that removes one. */
+export const assignSystemUserRole = (userId: string, roleId: string) =>
+  api.post<unknown>(`/system/users/${encodeURIComponent(userId)}/roles`, { roleId });
 
 /** GET /system/users/{userId} */
 export async function getSystemUser(userId: string): Promise<SystemUser> {

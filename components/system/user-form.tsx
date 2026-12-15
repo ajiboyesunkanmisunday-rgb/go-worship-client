@@ -12,12 +12,12 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { getSystemRoles, provisionSystemUser, type SystemRole, type SystemUserType } from '@/lib/api/system';
 import { ApiError } from '@/lib/api/client';
+import { getSessionRoles } from '@/lib/api/auth';
+import { grantablePlatformRoles } from '@/lib/platform-roles';
 
-// The backend accepts userType "SYSTEM" or "SYSTEM_ADMIN"; administrator roles map to SYSTEM_ADMIN.
-const ADMIN_ROLE_CODES = ['SYSTEM_ADMIN', 'SUPER_SYSTEM_ADMIN'];
-
+// The API takes userType "SYSTEM" or "SYSTEM_ADMIN", and requires SYSTEM_ADMIN exactly when the role is System Administrator.
 function userTypeFor(roleCodes: string[]): SystemUserType {
-  return roleCodes.some((code) => ADMIN_ROLE_CODES.includes(code)) ? 'SYSTEM_ADMIN' : 'SYSTEM';
+  return roleCodes.includes('SYSTEM_ADMIN') ? 'SYSTEM_ADMIN' : 'SYSTEM';
 }
 
 function Field({
@@ -52,11 +52,8 @@ export function UserForm() {
   const [enrollError, setEnrollError] = useState<string | null>(null);
 
   useEffect(() => {
-    getSystemRoles()
-      .then((list) => {
-        const systemRoles = list.filter((r) => r.code && r.authorityScope === 'SYSTEM_OWNER');
-        setRoles(systemRoles.length ? systemRoles : list.filter((r) => r.code));
-      })
+    Promise.all([getSystemRoles(), getSessionRoles()])
+      .then(([list, held]) => setRoles(grantablePlatformRoles(list, held)))
       .catch(() => toast.error('Could not load roles.'));
   }, []);
 
@@ -180,6 +177,9 @@ export function UserForm() {
                 {name ?? code}
               </label>
             ))}
+            <p className="text-[12px] text-brand-gray-500">
+              You can give only roles ranked below your own. The Super System Administrator account is created by the system and cannot be added here.
+            </p>
           </fieldset>
 
           {enrollError && (

@@ -1183,6 +1183,8 @@ export type TenantRole = {
   roleType?: string;
   active?: boolean;
   authorityScope?: string;
+  /** Rank, lowest number first. */
+  priority?: number;
   updatedAt?: string;
 };
 

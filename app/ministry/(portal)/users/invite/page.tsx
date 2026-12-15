@@ -7,6 +7,7 @@ import { StepUpMfaDialog, isStepUpChallenge, type StepUpMfaChallengeResponse } f
 import { UnavailableNotice, isUnavailableError } from '@/components/shared/unavailable-notice';
 import { ApiError } from '@/lib/api/client';
 import { getTenantRoles, inviteTenantStaff, type TenantRole } from '@/lib/api/tenant';
+import { byRank } from '@/lib/platform-roles';
 
 const FIELD = 'h-[40px] rounded-[8px] border border-[#ddd] bg-white px-3 text-[13px] outline-none focus:border-brand-blue';
 const LABEL = 'flex flex-col gap-1.5 text-[12px] font-medium text-[#333]';
@@ -35,7 +36,7 @@ export default function InviteStaffPage() {
       .finally(() => setLoading(false));
   }, []);
 
-  const eligible = roles.filter((r) => r.active !== false && r.authorityScope === 'TENANT' && r.code && r.code !== 'TENANT_ADMIN');
+  const eligible = byRank(roles.filter((r) => r.active !== false && r.authorityScope === 'TENANT' && r.code && r.code !== 'TENANT_ADMIN'));
 
   function finished() {
     setChallenge(null);

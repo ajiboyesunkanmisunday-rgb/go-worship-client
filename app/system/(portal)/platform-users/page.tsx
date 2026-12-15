@@ -30,7 +30,8 @@ export default function SystemPlatformUsersPage() {
   const [tab, setTab] = useState(-1);
   const { data: users = [], loading, failed, reload } = useLoad(getSystemUsers);
 
-  const filtered = tab === -1 ? users : users.filter((u) => u.role === TABS[tab]);
+  const ranked = [...users].sort((a, b) => TABS.indexOf(a.role) - TABS.indexOf(b.role));
+  const filtered = tab === -1 ? ranked : ranked.filter((u) => u.role === TABS[tab]);
 
   const rows: SmartRow[] = filtered.map((u) => ({
     group: u.role,

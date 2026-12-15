@@ -20,6 +20,7 @@ import {
 } from '@/lib/api/system';
 import { useLoad } from '@/lib/api/use-load';
 import { assignablePermissions } from '@/lib/api/role-permissions';
+import { byRank } from '@/lib/platform-roles';
 import { LoadError } from '@/components/shared/load-error';
 import { toast } from 'sonner';
 import { StepUpMfaDialog, isStepUpChallenge, type StepUpMfaChallengeResponse } from '@/components/shared/step-up-mfa-dialog';
@@ -376,7 +377,7 @@ export default function SystemRolesPage() {
   const [permCodeSearch, setPermCodeSearch] = useState('');
   const [permCodeResult, setPermCodeResult] = useState<SystemPermission | null>(null);
 
-  const roles = (roleList.data ?? [])
+  const roles = byRank(roleList.data ?? [])
     .map((r) => ({
       id: String(r.id ?? r.code ?? ''),
       name: String(r.name ?? r.code ?? ''),

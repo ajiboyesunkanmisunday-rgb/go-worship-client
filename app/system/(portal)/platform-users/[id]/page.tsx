@@ -1,9 +1,11 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import { getSystemUser, statusLabel, type SystemUser } from '@/lib/api/system';
-import { forgotPassword } from '@/lib/api/auth';
+import { assignSystemUserRole, getSystemRoles, getSystemUser, statusLabel, type SystemRole, type SystemUser } from '@/lib/api/system';
+import { forgotPassword, getSessionRoles } from '@/lib/api/auth';
+import { useStepUp } from '@/components/ministry/use-step-up';
+import { grantablePlatformRoles, isSystemCreated } from '@/lib/platform-roles';
 import { executeRecaptcha } from '@/lib/recaptcha';
 import { ArrowLeft, Mail } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -34,14 +36,47 @@ export default function SystemPlatformUserDetailPage() {
   const [user, setUser] = useState<SystemUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [grantable, setGrantable] = useState<SystemRole[]>([]);
+  const [chosenRole, setChosenRole] = useState('');
+  const { runWithStepUp, stepUpDialog } = useStepUp();
 
-  useEffect(() => {
-    if (!id) return;
-    getSystemUser(id)
+  const load = useCallback(() => {
+    if (!id) return Promise.resolve();
+    return getSystemUser(id)
       .then(setUser)
       .catch(() => setUser(null))
       .finally(() => setLoading(false));
   }, [id]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  useEffect(() => {
+    // Without the roles the page still shows the user, only without the option to add one.
+    Promise.all([getSystemRoles(), getSessionRoles()])
+      .then(([list, held]) => setGrantable(grantablePlatformRoles(list, held)))
+      .catch(() => setGrantable([]));
+  }, []);
+
+  const handleAssignRole = async () => {
+    if (!user || !chosenRole) return;
+    setBusy(true);
+    try {
+      await runWithStepUp(
+        () => assignSystemUserRole(user.id, chosenRole),
+        () => {
+          toast.success('The role has been added.');
+          setChosenRole('');
+          void load();
+        }
+      );
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Could not add the role.');
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const handleResetPassword = async () => {
     if (!user?.email) return;
@@ -123,6 +158,51 @@ export default function SystemPlatformUserDetailPage() {
           )}
         </div>
       </div>
+
+      {(() => {
+        const addable = grantable.filter((role) => role.code && !user.roleCodes.includes(role.code));
+        if (isSystemCreated(user.roleCodes)) {
+          return (
+            <p className="rounded-[12px] bg-white p-4 text-[13px] text-brand-gray-500 shadow-sm">
+              This account is created by the system. Its roles cannot be changed here.
+            </p>
+          );
+        }
+        if (!addable.length) return null;
+        return (
+          <div className="flex flex-col gap-3 rounded-[16px] bg-white p-6 shadow-sm">
+            <div>
+              <h2 className="text-[15px] font-bold">Add a role</h2>
+              <p className="mt-1 text-[12px] text-brand-gray-500">
+                You can give only roles ranked below your own. A role can be added but not removed.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <select
+                aria-label="Role to add"
+                value={chosenRole}
+                onChange={(e) => setChosenRole(e.target.value)}
+                className="h-[42px] min-w-[220px] rounded-[8px] border border-[#ddd] bg-white px-3 text-[13px]"
+              >
+                <option value="">Choose a role</option>
+                {addable.map((role) => (
+                  <option key={role.id} value={role.id}>{role.name ?? role.code}</option>
+                ))}
+              </select>
+              <button
+                type="button"
+                disabled={busy || !chosenRole}
+                onClick={() => void handleAssignRole()}
+                className="h-[42px] rounded-[8px] bg-brand-blue px-5 text-[13px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+              >
+                Add role
+              </button>
+            </div>
+          </div>
+        );
+      })()}
+
+      {stepUpDialog}
 
       <div className="flex flex-wrap gap-3">
         <button
