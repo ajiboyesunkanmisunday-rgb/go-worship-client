@@ -1,6 +1,7 @@
 'use client';
 
-import { cn } from '@/lib/utils';
+import { StackTabs } from '@/components/shared/stack-tabs';
+import { SectionHeading } from '@/components/shared/section-heading';
 import { ChartContainer, type ChartConfig } from '@/components/ui/chart';
 import { useState } from 'react';
 import { Area, AreaChart, XAxis, YAxis } from 'recharts';
@@ -59,26 +60,9 @@ export function AnalyticsContent() {
         Analytics Dashboard
       </h1>
 
-      <div className="flex flex-wrap gap-6 border-b border-[#ededed]">
-        {TABS.map((t) => (
-          <button
-            key={t}
-            type="button"
-            onClick={() => setTab(t)}
-            className={cn(
-              'pb-3 text-[14px] transition-colors',
-              tab === t
-                ? '-mb-px border-b-2 border-brand-blue font-medium text-brand-blue'
-                : 'text-brand-gray-500 hover:text-black'
-            )}
-          >
-            {t}
-          </button>
-        ))}
-      </div>
-
+      <StackTabs tabs={TABS} value={tab} onChange={setTab} label="Analytics areas">
       <div className="rounded-[14px] bg-white p-6">
-        <h2 className="text-[18px] font-bold">{tab} overview</h2>
+        <SectionHeading>{tab} overview</SectionHeading>
         {tab !== 'Finance' ? (
           <p className="py-10 text-center text-[13px] text-brand-gray-500">
             A trend chart for {tab.toLowerCase()} is not available yet.
@@ -131,6 +115,7 @@ export function AnalyticsContent() {
           </>
         )}
       </div>
+      </StackTabs>
 
       {transactions.failed ? (
         <LoadError message="Transactions could not be loaded." onRetry={transactions.reload} />
@@ -144,7 +129,7 @@ export function AnalyticsContent() {
         <LoadError message="The organisation overview could not be loaded." onRetry={organization.reload} />
       ) : organization.data && Object.keys(organization.data).length > 0 && (
         <div className="rounded-[14px] bg-white p-6">
-          <p className="text-[16px] font-bold mb-4">Organisation Overview</p>
+          <SectionHeading className="mb-4">Organisation Overview</SectionHeading>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
             {Object.entries(organization.data).map(([key, val]) => {
               if (val === null || val === undefined || typeof val === 'object') return null;

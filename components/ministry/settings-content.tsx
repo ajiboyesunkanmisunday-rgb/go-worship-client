@@ -50,6 +50,7 @@ import { MerchantAccountStatus } from '@/components/ministry/merchant-account-st
 import { useStepUp } from '@/components/ministry/use-step-up';
 import { ConfirmModal } from '@/components/shared/confirm-modal';
 import { LoadError } from '@/components/shared/load-error';
+import { StackTabs } from '@/components/shared/stack-tabs';
 import { toast } from 'sonner';
 
 const TABS = [
@@ -1072,25 +1073,9 @@ export function SettingsContent() {
     <div className="flex flex-col gap-5">
       <h1 className="text-[26px] font-bold lg:text-[32px]">Settings</h1>
 
-      <div className="flex flex-wrap gap-6 border-b border-[#ededed]">
-        {TABS.map((t) => (
-          <button
-            key={t}
-            type="button"
-            onClick={() => setTab(t)}
-            className={cn(
-              'pb-3 text-[14px] transition-colors',
-              tab === t
-                ? '-mb-px border-b-2 border-brand-blue font-medium text-brand-blue'
-                : 'text-brand-gray-500 hover:text-black'
-            )}
-          >
-            {t}
-          </button>
-        ))}
-      </div>
-
-      <TabContent tab={tab} />
+      <StackTabs tabs={TABS} value={tab} onChange={setTab} label="Settings sections">
+        <TabContent tab={tab} />
+      </StackTabs>
     </div>
   );
 }

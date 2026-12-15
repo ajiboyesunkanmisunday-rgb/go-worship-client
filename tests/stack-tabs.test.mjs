@@ -88,3 +88,14 @@ test('the template library sets each kind of template in its own banded group', 
   assert.match(source, /<TemplateGroup\s+title="Church & community templates"[^>]*tone="church"/);
   assert.match(source, /text-\[22px\] font-bold/);
 });
+
+test('the church portal shares the newer designs', () => {
+  const templates = readFileSync('app/ministry/(portal)/site-templates/page.tsx', 'utf8');
+  assert.match(templates, /<TemplateCard/);
+  assert.match(templates, /<ListSearch /);
+  assert.doesNotMatch(templates, /<table/);
+  for (const file of ['components/ministry/settings-content.tsx', 'components/ministry/analytics-content.tsx']) {
+    assert.match(readFileSync(file, 'utf8'), /<StackTabs tabs=\{TABS\}/, file);
+  }
+  assert.match(readFileSync('app/ministry/(portal)/announcements/page.tsx', 'utf8'), /<SectionHeading/);
+});
