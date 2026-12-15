@@ -4,10 +4,28 @@ import { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
 import { consumeFirstLoginToken } from '@/lib/api/auth';
 
-export function FirstLoginContent() {
+/** Where the person goes when the invitation link is spent: the temporary password in the email stays valid until it expires. */
+function LinkSpent({ loginPath, reason }: { loginPath: string; reason: string }) {
+  return (
+    <>
+      <h1 className="text-[28px] font-bold -tracking-[0.03em]">This link cannot be used again</h1>
+      <p role="alert" className="mt-3 text-[15px] font-light text-brand-gray-600">
+        {reason}
+      </p>
+      <p className="mt-3 text-[14px] font-light text-brand-gray-600">
+        If you have not used the temporary password from your email yet, you can still try it on the sign-in page
+        until it expires after 24 hours. After that, ask your administrator to send a new invitation.
+      </p>
+      <Button asChild size="lg" className="mt-6 w-full">
+        <Link href={`${loginPath}?firstLogin=1`}>Go to sign in</Link>
+      </Button>
+    </>
+  );
+}
+
+export function FirstLoginContent({ loginPath }: { loginPath: string }) {
   const params = useSearchParams();
   const router = useRouter();
   const token = params.get('token');
@@ -21,24 +39,7 @@ export function FirstLoginContent() {
         <p className="mb-5 inline-block rounded-full bg-brand-blue/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-widest text-brand-blue">
           Account activation
         </p>
-        <h1 className="text-[28px] font-bold -tracking-[0.03em]">Link no longer valid</h1>
-        <p
-          role="alert"
-          className="mt-3 text-[15px] font-light text-brand-gray-600"
-        >
-          This invitation link is missing its access token.
-        </p>
-        <p className="mt-3 text-[14px] font-light text-brand-gray-600">
-          These links are single-use and expire quickly. Ask your administrator to send a new
-          invitation, or{' '}
-          <Link href="/auth/login" className="font-semibold text-brand-blue hover:underline">
-            sign in
-          </Link>{' '}
-          if you have already set a password.
-        </p>
-        <Button asChild size="lg" className="mt-6 h-[52px] w-full">
-          <Link href="/auth/login">Go to sign in</Link>
-        </Button>
+        <LinkSpent loginPath={loginPath} reason="This invitation link is missing its access token." />
       </div>
     );
   }
@@ -65,36 +66,17 @@ export function FirstLoginContent() {
       </p>
 
       {error ? (
-        <>
-          <h1 className="text-[28px] font-bold -tracking-[0.03em]">Link no longer valid</h1>
-          <p
-            role="alert"
-            className={cn('mt-3 text-[15px] font-light text-brand-gray-600')}
-          >
-            {error}
-          </p>
-          <p className="mt-3 text-[14px] font-light text-brand-gray-600">
-            These links are single-use and expire quickly. Ask your administrator to send a new
-            invitation, or{' '}
-            <Link href="/auth/login" className="font-semibold text-brand-blue hover:underline">
-              sign in
-            </Link>{' '}
-            if you have already set a password.
-          </p>
-          <Button asChild size="lg" className="mt-6 h-[52px] w-full">
-            <Link href="/auth/login">Go to sign in</Link>
-          </Button>
-        </>
+        <LinkSpent loginPath={loginPath} reason={error} />
       ) : (
         <>
           <h1 className="text-[28px] font-bold -tracking-[0.03em]">Verify your invitation</h1>
           <p className="mt-3 max-w-[380px] text-[15px] font-light text-brand-gray-600">
-            Continue to verify your invitation, then enter the temporary credential from your
-            email.
+            Continue to verify your invitation, then enter the temporary password from your
+            email. Nothing is used up until you continue, so you can open this link again if you are interrupted.
           </p>
           <Button
             size="lg"
-            className="mt-8 h-[52px] w-full"
+            className="mt-8 w-full"
             onClick={handleContinue}
             disabled={busy}
           >
