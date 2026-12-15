@@ -55,10 +55,12 @@ export async function POST(req: NextRequest) {
   }
 
   let church: Awaited<ReturnType<typeof findVisitedChurch>>;
+  let viaDomainSetup = false;
   try {
     church = await findVisitedChurch(req);
     if (!church && typeof domainSetupReference === 'string' && domainSetupReference.length <= 256) {
       church = await findChurchForDomainSetup(domainSetupReference);
+      viaDomainSetup = church !== null;
     }
   } catch {
     return NextResponse.json(
@@ -171,7 +173,7 @@ export async function POST(req: NextRequest) {
       mfaSessionId: data?.mfaSessionId ?? null,
       allowedMethods,
       primaryFactor,
-    }), churchTenantId);
+    }), churchTenantId, viaDomainSetup);
   }
 
   // MFA_ENROLLMENT_REQUIRED — account has no factor yet; must enroll first.
@@ -182,7 +184,7 @@ export async function POST(req: NextRequest) {
       mfaSessionId: data?.mfaSessionId ?? null,
       eligibleMethods: data?.eligibleMethods ?? data?.availableFactors ?? [],
       message: data?.message ?? 'You must set up two-factor authentication before continuing.',
-    }), churchTenantId);
+    }), churchTenantId, viaDomainSetup);
   }
 
   // ACCOUNT_ACTIVATION_REQUIRED — account exists but is not yet activated.
@@ -194,7 +196,7 @@ export async function POST(req: NextRequest) {
     });
   }
 
-  if (await refusedOnPlatform(req, accessToken)) {
+  if (await refusedOnPlatform(req, accessToken, viaDomainSetup)) {
     return keepSignInChurch(NextResponse.json(
       { message: PLATFORM_SIGN_IN_REFUSAL, code: 'CHURCH_ADDRESS_REQUIRED' },
       { status: 403 }

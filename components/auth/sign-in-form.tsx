@@ -487,7 +487,7 @@ function SignInFormInner({
               </p>
             )}
 
-            {portalKind !== 'system' && !tenantId && <ChurchAccountHint action="Sign in" />}
+            {!tenantId && <ChurchAccountHint action="Sign in" who="Church administrator, member or staff" />}
 
             {portalKind === 'member' && context?.contextType === 'TENANT' && (
               <p className="text-center text-[14px] font-light text-brand-gray-500">

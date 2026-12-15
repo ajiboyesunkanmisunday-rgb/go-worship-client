@@ -71,15 +71,35 @@ test('members and church accounts are turned away from the platform portal', () 
   assert.match(read('components/system/portal-shell.tsx'), /isChurchOrMemberOnly\(roles\)\) return <WrongAccountNotice/);
 });
 
-test('only administrators may sign in on the platform address', () => {
-  for (const role of ['SUPER_SYSTEM_ADMIN', 'SYSTEM_ADMIN', 'SYSTEM_SUPPORT', 'SYSTEM_AUDITOR', 'TENANT_ADMIN', 'ROLE_TENANT_OWNER']) {
+test('only the Go Worship team may sign in on the platform address', () => {
+  for (const role of ['SUPER_SYSTEM_ADMIN', 'SYSTEM_ADMIN', 'SYSTEM_SUPPORT', 'SYSTEM_AUDITOR']) {
     assert.equal(maySignInOnPlatform([role]), true, role);
   }
-  for (const role of ['CUSTOMER', 'GUEST', 'MEMBER', 'GROUP_LEADER', 'MINISTRY_ADMIN', 'SERMON_ADMIN', 'TENANT_MANAGER', 'TENANT_SUPPORT', 'TENANT_AUDITOR', 'TENANT_STAFF']) {
+  for (const role of ['TENANT_ADMIN', 'ROLE_TENANT_OWNER', 'CUSTOMER', 'GUEST', 'MEMBER', 'GROUP_LEADER', 'MINISTRY_ADMIN', 'SERMON_ADMIN', 'TENANT_MANAGER', 'TENANT_SUPPORT', 'TENANT_AUDITOR', 'TENANT_STAFF']) {
     assert.equal(maySignInOnPlatform([role]), false, role);
   }
-  assert.equal(maySignInOnPlatform(['CUSTOMER', 'TENANT_ADMIN']), true);
+  assert.equal(maySignInOnPlatform(['CUSTOMER', 'TENANT_ADMIN']), false);
   assert.equal(maySignInOnPlatform([]), false);
+});
+
+test('a church administrator is let in on the platform address only where allowed', () => {
+  for (const role of ['TENANT_ADMIN', 'ROLE_TENANT_OWNER']) {
+    assert.equal(maySignInOnPlatform([role], true), true, role);
+  }
+  for (const role of ['CUSTOMER', 'TENANT_MANAGER', 'TENANT_STAFF', 'GROUP_LEADER']) {
+    assert.equal(maySignInOnPlatform([role], true), false, role);
+  }
+});
+
+test('the platform address lets an administrator through only for a first password change or a domain setup', () => {
+  const first = read('app/bff/auth/first-login/complete/route.ts');
+  assert.match(first, /refusedOnPlatform\(req, accessToken, true\)/);
+  assert.match(read('app/bff/auth/login/route.ts'), /refusedOnPlatform\(req, accessToken, viaDomainSetup\)/);
+  assert.match(read('app/bff/auth/mfa/verify/route.ts'), /refusedOnPlatform\(req, accessToken, readDomainSetup\(req\)\)/);
+});
+
+test('the platform address sends its sign-in page to the platform sign-in', () => {
+  assert.match(read('app/auth/login/page.tsx'), /redirect\(`\/system\/login/);
 });
 
 test('a token that cannot be read names no role, so it is refused', () => {
@@ -93,7 +113,8 @@ test('a token that cannot be read names no role, so it is refused', () => {
 test('every route that opens a session applies the platform address rule', () => {
   for (const route of ['login', 'mfa/verify', 'first-login/complete']) {
     const source = read(`app/bff/auth/${route}/route.ts`);
-    assert.ok(source.indexOf('refusedOnPlatform(req, accessToken)') > -1, route);
-    assert.ok(source.indexOf('refusedOnPlatform(req, accessToken)') < source.indexOf('setSessionCookies(res,'), route);
+    const at = source.indexOf('refusedOnPlatform(req, accessToken');
+    assert.ok(at > -1, route);
+    assert.ok(at < source.indexOf('setSessionCookies(res,'), route);
   }
 });

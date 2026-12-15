@@ -342,10 +342,7 @@ export function RegisterChurchForm() {
             </Button>
 
             <p className="text-center text-[13px] text-brand-gray-500">
-              Already registered?{' '}
-              <Link href="/auth/login" className="font-medium text-brand-blue">
-                Sign in
-              </Link>
+              Already registered? Sign in on your church&apos;s own web address, such as yourchurch.go-worship.com.
             </p>
           </form>
         )}

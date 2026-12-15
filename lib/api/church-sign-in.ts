@@ -11,6 +11,7 @@ import { isSystemOwnerFrontendHost, readJson, upstreamFetch } from './server';
  * API: the web server in front of a custom domain removes the tenant ID header.
  */
 const COOKIE = 'gw_signin_church';
+const SETUP_COOKIE = 'gw_domain_setup';
 
 /**
  * The tenant ID of the church at a web address, or null when there is none.
@@ -59,14 +60,22 @@ export async function findChurchForDomainSetup(reference: string) {
 
 export const readSignInChurch = (req: NextRequest) => req.cookies.get(COOKIE)?.value ?? null;
 
-/** Keeps the church for the next sign-in step, or forgets it when given null. */
-export function keepSignInChurch(res: NextResponse, tenantId: string | null) {
-  res.cookies.set(COOKIE, tenantId ?? '', {
+/** True when the sign-in in progress came from a custom domain setup link. */
+export const readDomainSetup = (req: NextRequest) => req.cookies.get(SETUP_COOKIE)?.value === '1';
+
+/**
+ * Keeps the church, and whether the sign-in is for a custom domain setup, for the
+ * next sign-in step. Null forgets both.
+ */
+export function keepSignInChurch(res: NextResponse, tenantId: string | null, viaDomainSetup = false) {
+  const options = {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
+    sameSite: 'lax' as const,
     path: '/bff/auth',
     maxAge: tenantId ? 600 : 0,
-  });
+  };
+  res.cookies.set(COOKIE, tenantId ?? '', options);
+  res.cookies.set(SETUP_COOKIE, tenantId && viaDomainSetup ? '1' : '', options);
   return res;
 }

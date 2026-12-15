@@ -81,8 +81,8 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // The new password is saved either way.
-  if (await refusedOnPlatform(req, accessToken)) {
+  // The new password is saved either way. A church administrator may finish the first sign-in here.
+  if (await refusedOnPlatform(req, accessToken, true)) {
     return NextResponse.json({
       ok: true,
       churchAddressRequired: true,

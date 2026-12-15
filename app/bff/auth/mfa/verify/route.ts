@@ -6,7 +6,7 @@ import {
   UPSTREAM,
   upstreamFetch,
 } from '@/lib/api/server';
-import { keepSignInChurch, readSignInChurch } from '@/lib/api/church-sign-in';
+import { keepSignInChurch, readDomainSetup, readSignInChurch } from '@/lib/api/church-sign-in';
 import { refusedOnPlatform } from '@/lib/api/platform-sign-in';
 import { rememberChurchAdmin } from '@/lib/api/known-church';
 import { PLATFORM_SIGN_IN_REFUSAL } from '@/lib/church-access';
@@ -96,7 +96,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  if (await refusedOnPlatform(req, accessToken)) {
+  if (await refusedOnPlatform(req, accessToken, readDomainSetup(req))) {
     return keepSignInChurch(NextResponse.json(
       { message: PLATFORM_SIGN_IN_REFUSAL, code: 'CHURCH_ADDRESS_REQUIRED' },
       { status: 403 }
