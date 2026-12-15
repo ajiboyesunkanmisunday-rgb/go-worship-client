@@ -1,5 +1,6 @@
 'use client';
 
+import { SectionHeading } from '@/components/shared/section-heading';
 import { useState } from 'react';
 
 import { TableCard } from '@/components/shared/table-card';
@@ -86,7 +87,7 @@ export default function MinistryMediaPage() {
 
       {statusData.length > 0 && (
         <div className="rounded-[14px] bg-white p-6">
-          <p className="text-[16px] font-bold">Series by Status</p>
+          <SectionHeading>Series by Status</SectionHeading>
           <p className="mt-0.5 text-[13px] text-brand-gray-500">Publication status breakdown</p>
           <div className="mt-4 h-[150px] w-full">
             <ResponsiveContainer width="100%" height="100%">

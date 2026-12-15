@@ -1,5 +1,6 @@
 'use client';
 
+import { SectionHeading } from '@/components/shared/section-heading';
 import { cn } from '@/lib/utils';
 import { FolderClosed, Plus } from 'lucide-react';
 import Link from 'next/link';
@@ -36,7 +37,7 @@ function QuickCard({
 export function QuickAccess() {
   return (
     <div className="rounded-[14px] bg-white p-5">
-      <h2 className="text-[16px] font-bold">Quick Access</h2>
+      <SectionHeading>Quick Access</SectionHeading>
       <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <QuickCard
           href="/sermon-admin/media"

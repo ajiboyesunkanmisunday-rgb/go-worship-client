@@ -1,5 +1,6 @@
 'use client';
 
+import { SectionHeading } from '@/components/shared/section-heading';
 import { useState } from 'react';
 import { Megaphone, Send, ChevronDown, ChevronUp } from 'lucide-react';
 import { sendTenantCommunication, getTenantCommunicationsSent } from '@/lib/api/tenant';
@@ -66,7 +67,7 @@ export default function MinistryAnnouncementsPage() {
       <div className="grid gap-5 lg:grid-cols-[1fr_380px]">
         {/* Compose */}
         <div className="rounded-[14px] bg-white p-6">
-          <p className="text-[16px] font-bold">New Announcement</p>
+          <SectionHeading>New Announcement</SectionHeading>
           <form onSubmit={(e) => void handleSend(e)} className="mt-5 flex flex-col gap-4">
             <div className="flex flex-col gap-1.5">
               <label className="text-[13px] font-medium">
@@ -110,7 +111,7 @@ export default function MinistryAnnouncementsPage() {
 
         {/* Sent history */}
         <div className="rounded-[14px] bg-white p-6">
-          <p className="text-[16px] font-bold">Sent Announcements</p>
+          <SectionHeading>Sent Announcements</SectionHeading>
           <div className="mt-4 flex flex-col gap-3">
             {sent.failed ? (
               <LoadError message="Sent announcements could not be loaded." onRetry={sent.reload} />

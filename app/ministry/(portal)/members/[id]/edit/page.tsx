@@ -1,5 +1,6 @@
 'use client';
 
+import { SectionHeading } from '@/components/shared/section-heading';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { SheetPage } from '@/components/ui/sheet-page';
@@ -151,7 +152,7 @@ export default function MinistryEditMemberPage({
         )}
 
         <div className="mt-6 flex flex-col gap-3">
-          <h2 className="text-[14px] font-semibold">Roles</h2>
+          <SectionHeading>Roles</SectionHeading>
           {rolesFailed ? (
             <p role="alert" className="text-[13px] text-[#eb0000]">
               Roles could not be loaded. Reload the page to try again.

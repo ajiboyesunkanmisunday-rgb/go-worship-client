@@ -1,5 +1,6 @@
 'use client';
 
+import { SectionHeading } from '@/components/shared/section-heading';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { useStepUp } from '@/components/ministry/use-step-up';
@@ -168,7 +169,7 @@ export default function CheckoutLinksPage() {
 
       {link && checkoutUrl && (
         <section aria-label="Generated checkout link" className="flex flex-col gap-4 rounded-[14px] bg-white p-6">
-          <h2 className="text-[16px] font-semibold">Donation checkout</h2>
+          <SectionHeading>Donation checkout</SectionHeading>
           {qrUrl && !qrBroken ? (
             // The QR image is served by the API and cannot go through next/image.
             // eslint-disable-next-line @next/next/no-img-element

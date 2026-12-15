@@ -1,5 +1,6 @@
 'use client';
 
+import { SectionHeading } from '@/components/shared/section-heading';
 import { useRouter } from 'next/navigation';
 import { useStepUp } from '@/components/ministry/use-step-up';
 import { LoadError } from '@/components/shared/load-error';
@@ -366,7 +367,7 @@ export default function MinistryEventsPage() {
 
       {events.length > 0 && statusCounts.length > 0 && (
         <div className="rounded-[14px] bg-white p-6">
-          <p className="text-[16px] font-bold">Event Status Breakdown</p>
+          <SectionHeading>Event Status Breakdown</SectionHeading>
           <div className="mt-4 h-[160px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={statusCounts} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>

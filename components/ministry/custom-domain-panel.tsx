@@ -1,5 +1,6 @@
 'use client';
 
+import { SectionHeading } from '@/components/shared/section-heading';
 import { useState } from 'react';
 import { RefreshCw, Loader2, CheckCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -150,9 +151,9 @@ export function CustomDomainPanel() {
       </div>
 
       <div className="rounded-[14px] bg-white p-6">
-        <h2 className="mb-4 text-[16px] font-semibold">
+        <SectionHeading className="mb-4">
           {current.data.domain ? 'Update domain' : 'Configure domain'}
-        </h2>
+        </SectionHeading>
         <form onSubmit={prepare} className="flex gap-3">
           <Input
             value={domainInput}
@@ -171,7 +172,7 @@ export function CustomDomainPanel() {
 
       {records.length > 0 && (
         <div className="rounded-[14px] bg-white p-6">
-          <h2 className="mb-1 text-[16px] font-semibold">Required DNS records</h2>
+          <SectionHeading className="mb-1">Required DNS records</SectionHeading>
           <p className="mb-4 text-[13px] text-brand-gray-500">
             Add these exact records at your DNS provider. Changes may take up to 48 hours to propagate.
           </p>
@@ -197,7 +198,7 @@ export function CustomDomainPanel() {
       )}
 
       <div className="rounded-[14px] bg-white p-6">
-        <h2 className="mb-4 text-[16px] font-semibold">How to connect your domain</h2>
+        <SectionHeading className="mb-4">How to connect your domain</SectionHeading>
         <ol className="flex flex-col gap-4">
           {STEPS.map(({ label, desc }, i) => (
             <li key={label} className="flex gap-4">

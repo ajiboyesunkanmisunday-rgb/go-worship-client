@@ -1,5 +1,6 @@
 'use client';
 
+import { SectionHeading } from '@/components/shared/section-heading';
 import { ActionCard, StatCard } from '@/components/ministry/shared';
 import { SmartTable, type SmartRow } from '@/components/shared/smart-table';
 import Link from 'next/link';
@@ -70,7 +71,7 @@ export default function MinistryMembersPage() {
 
       {members.length > 0 && (
         <div className="rounded-[14px] bg-white p-6">
-          <p className="text-[16px] font-bold">Member Distribution</p>
+          <SectionHeading>Member Distribution</SectionHeading>
           <p className="mt-0.5 text-[13px] text-brand-gray-500">Active vs inactive breakdown</p>
           <div className="mt-4 flex flex-wrap items-center gap-6">
             <div className="h-[160px] w-[160px] shrink-0">

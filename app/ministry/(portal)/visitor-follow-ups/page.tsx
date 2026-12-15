@@ -1,5 +1,6 @@
 'use client';
 
+import { SectionHeading } from '@/components/shared/section-heading';
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { StepUpMfaDialog, isStepUpChallenge, type StepUpMfaChallengeResponse } from '@/components/shared/step-up-mfa-dialog';
@@ -199,7 +200,7 @@ export default function VisitorFollowUpsPage() {
         <>
           <form onSubmit={(e) => void handleSave(e)} aria-busy={busy} className="rounded-[14px] bg-white p-6">
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-[16px] font-semibold">{editing ? 'Update follow-up' : 'Plan a follow-up'}</h2>
+              <SectionHeading>{editing ? 'Update follow-up' : 'Plan a follow-up'}</SectionHeading>
               {editing && (
                 <button type="button" onClick={reset} className="rounded-[8px] border border-[#ddd] px-3 py-1.5 text-[12px]">
                   New follow-up
@@ -266,7 +267,7 @@ export default function VisitorFollowUpsPage() {
 
           <section className="rounded-[14px] bg-white p-6">
             <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-              <h2 className="text-[16px] font-semibold">Care worklist</h2>
+              <SectionHeading>Care worklist</SectionHeading>
               <div className="flex flex-wrap items-end gap-3">
                 <label className={LABEL}>
                   Status

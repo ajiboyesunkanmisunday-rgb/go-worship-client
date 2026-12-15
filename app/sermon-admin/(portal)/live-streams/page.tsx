@@ -1,5 +1,6 @@
 'use client';
 
+import { SectionHeading } from '@/components/shared/section-heading';
 import { useState, useCallback, type FormEvent } from 'react';
 import { Loader2, Radio, Pencil, Trash2, PlusCircle } from 'lucide-react';
 import {
@@ -149,7 +150,7 @@ export default function LiveStreamsPage() {
 
       {showForm && (
         <div className="rounded-[14px] bg-white p-6">
-          <h2 className="mb-4 text-[16px] font-semibold">{editing ? 'Edit live service' : 'Schedule a live service'}</h2>
+          <SectionHeading className="mb-4">{editing ? 'Edit live service' : 'Schedule a live service'}</SectionHeading>
           <p className="mb-4 text-[13px] text-brand-gray-500">
             Start your broadcast on YouTube or Vimeo, then paste the player URL here.
           </p>

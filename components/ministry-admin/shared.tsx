@@ -1,4 +1,5 @@
 import { cn } from '@/lib/utils';
+import { SectionHeading } from '@/components/shared/section-heading';
 import { LoadError } from '@/components/shared/load-error';
 import { SmartTable, type SmartRow } from '@/components/shared/smart-table';
 import type { TenantEvent } from '@/lib/api/tenant';
@@ -119,7 +120,7 @@ const QUICK_ACTIONS = [
 export function QuickAccessCard() {
   return (
     <div className="rounded-[15px] bg-white p-6">
-      <h2 className="text-[18px] font-semibold">Quick Access</h2>
+      <SectionHeading>Quick Access</SectionHeading>
       <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
         {QUICK_ACTIONS.map((a) => (
           <Link

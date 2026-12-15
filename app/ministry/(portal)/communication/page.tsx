@@ -1,5 +1,6 @@
 'use client';
 
+import { SectionHeading } from '@/components/shared/section-heading';
 import { useState } from 'react';
 import Link from 'next/link';
 import { TableCard } from '@/components/shared/table-card';
@@ -75,7 +76,7 @@ export default function MinistryCommunicationPage() {
 
       {statusData.length > 0 && (
         <div className="rounded-[14px] bg-white p-6">
-          <p className="text-[16px] font-bold">Message Status Breakdown</p>
+          <SectionHeading>Message Status Breakdown</SectionHeading>
           <p className="mt-0.5 text-[13px] text-brand-gray-500">Distribution by delivery status</p>
           <div className="mt-4 h-[150px] w-full">
             <ResponsiveContainer width="100%" height="100%">

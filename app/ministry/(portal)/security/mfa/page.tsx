@@ -1,5 +1,6 @@
 'use client';
 
+import { SectionHeading } from '@/components/shared/section-heading';
 import { useEffect, useState } from 'react';
 import { Lock, Loader2, Shield } from 'lucide-react';
 import {
@@ -123,7 +124,7 @@ export default function MfaSecurityPage() {
             <div className="rounded-[14px] bg-white p-6">
               <div className="mb-4 flex items-center gap-2">
                 <Shield className="size-5 text-brand-blue" />
-                <h2 className="text-[16px] font-semibold">Security posture</h2>
+                <SectionHeading>Security posture</SectionHeading>
               </div>
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
                 {Object.entries(posture).map(([key, val]) => {
@@ -143,7 +144,7 @@ export default function MfaSecurityPage() {
           {/* Settings */}
           {settings ? (
             <div className="rounded-[14px] bg-white p-6">
-              <h2 className="mb-1 text-[16px] font-semibold">Authentication policies</h2>
+              <SectionHeading className="mb-1">Authentication policies</SectionHeading>
               <p className="mb-2 text-[13px] text-brand-gray-400">
                 These policies apply to all users signing in to your organisation.
               </p>

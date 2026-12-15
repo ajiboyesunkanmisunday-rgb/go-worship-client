@@ -1,5 +1,6 @@
 'use client';
 
+import { SectionHeading } from '@/components/shared/section-heading';
 import {
   ActionCard,
   StatCard,
@@ -294,7 +295,7 @@ export default function MinistryFinancePage() {
           </div>
 
           <div className="rounded-[14px] bg-white p-6">
-            <p className="text-[16px] font-bold">Giving Trend</p>
+            <SectionHeading>Giving Trend</SectionHeading>
             <p className="mt-0.5 text-[13px] text-brand-gray-500">{givingSeries?.label || 'Giving over the last 30 days'}</p>
             {givingTrend.length === 0 ? (
               <p className="py-10 text-center text-[13px] text-brand-gray-500">No giving trend is available for this period.</p>
@@ -322,7 +323,7 @@ export default function MinistryFinancePage() {
       <div className="rounded-[14px] bg-white p-6">
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-[16px] font-bold">Donation Funds</p>
+            <SectionHeading>Donation Funds</SectionHeading>
             <p className="mt-0.5 text-[13px] text-brand-gray-500">Manage giving categories</p>
           </div>
           <button
@@ -405,7 +406,7 @@ export default function MinistryFinancePage() {
 
       {/* Document Lookup */}
       <div className="rounded-[14px] bg-white p-6">
-        <p className="text-[16px] font-bold mb-3">Document Lookup</p>
+        <SectionHeading className="mb-3">Document Lookup</SectionHeading>
         <div className="flex flex-wrap items-center gap-3">
           <input
             className="h-[36px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue w-[220px]"
@@ -435,7 +436,7 @@ export default function MinistryFinancePage() {
       {/* Checkout Links */}
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-[14px] bg-white p-6">
         <div>
-          <p className="text-[16px] font-bold">Checkout Links</p>
+          <SectionHeading>Checkout Links</SectionHeading>
           <p className="mt-0.5 text-[13px] text-brand-gray-500">
             Create a shareable giving link and QR code. A list of earlier links is not available yet, so copy each link when you create it.
           </p>

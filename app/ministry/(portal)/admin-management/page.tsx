@@ -1,5 +1,6 @@
 'use client';
 
+import { SectionHeading } from '@/components/shared/section-heading';
 import Link from 'next/link';
 import { useState } from 'react';
 import { TableCard } from '@/components/shared/table-card';
@@ -70,7 +71,7 @@ export default function MinistryAdminManagementPage() {
 
       {roles.data && roles.data.length > 0 && (
         <div className="rounded-[14px] bg-white p-6">
-          <p className="text-[16px] font-bold">Role Distribution</p>
+          <SectionHeading>Role Distribution</SectionHeading>
           <p className="mt-0.5 text-[13px] text-brand-gray-500">Active vs inactive breakdown</p>
           <div className="mt-4 h-[140px] w-full max-w-[280px]">
             <ResponsiveContainer width="100%" height="100%">
@@ -132,7 +133,7 @@ export default function MinistryAdminManagementPage() {
 
       {/* Role/Permission Search */}
       <div className="rounded-[14px] bg-white p-6">
-        <p className="text-[16px] font-bold mb-4">Role &amp; Permission Lookup</p>
+        <SectionHeading className="mb-4">Role &amp; Permission Lookup</SectionHeading>
         <div className="flex flex-wrap gap-4">
           <div className="flex w-full items-center gap-2 sm:w-auto">
             <input
@@ -175,7 +176,7 @@ export default function MinistryAdminManagementPage() {
 
       {permissions.data && permissions.data.length > 0 && (
         <div className="rounded-[14px] bg-white p-6">
-          <p className="text-[16px] font-bold mb-4">Permissions</p>
+          <SectionHeading className="mb-4">Permissions</SectionHeading>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[600px] border-collapse text-[12px]">
               <thead>

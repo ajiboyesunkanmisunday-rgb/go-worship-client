@@ -1,5 +1,6 @@
 'use client';
 
+import { SectionHeading } from '@/components/shared/section-heading';
 import { Button } from '@/components/ui/button';
 import { SheetPage } from '@/components/ui/sheet-page';
 import { cn } from '@/lib/utils';
@@ -205,7 +206,7 @@ export function MemberOverview({ id }: { id?: string }) {
             </div>
 
             <div className="flex flex-col gap-5">
-              <h2 className="text-[15px] font-bold">Member Information</h2>
+              <SectionHeading>Member Information</SectionHeading>
               <ReadonlyField label="Full Name*" value={record.name} />
               <ReadonlyField label="Email Address*" value={record.email} />
               <ReadonlyField label="Phone Number" value={record.phone} />
