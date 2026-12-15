@@ -16,6 +16,7 @@ import {
 import { ApiError } from '@/lib/api/client';
 import { useLoad, type Load } from '@/lib/api/use-load';
 import { LoadError } from '@/components/shared/load-error';
+import { SectionHeading } from '@/components/shared/section-heading';
 import { ConfirmModal } from '@/components/shared/confirm-modal';
 import {
   ArrowLeft,
@@ -185,7 +186,7 @@ export function TenantDetail({
       {tab === 'Overview' ? (
         <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-2">
           <div className="rounded-[14px] border border-[#eee] p-6">
-            <h2 className="text-[18px] font-bold">Contact Information</h2>
+            <SectionHeading>Contact Information</SectionHeading>
             <div className="mt-5 flex flex-col gap-5">
               <DetailRow icon={Mail} label="Email" value={tenant.email ?? '—'} />
               <DetailRow icon={Phone} label="Phone" value={tenant.phone ?? '—'} />
@@ -194,7 +195,7 @@ export function TenantDetail({
           </div>
 
           <div className="rounded-[14px] border border-[#eee] p-6">
-            <h2 className="text-[18px] font-bold">Account Details</h2>
+            <SectionHeading>Account Details</SectionHeading>
             <div className="mt-5 flex flex-col gap-5">
               <DetailRow icon={Tag} label="Slug" value={tenant.slug || tenant.id || '—'} />
               <DetailRow icon={CalendarDays} label="Created" value={tenant.createdAt || '—'} />
@@ -206,7 +207,7 @@ export function TenantDetail({
           <AdministratorCard management={management} />
 
           <div className="rounded-[14px] border border-[#eee] p-6 lg:col-span-2">
-            <h2 className="text-[18px] font-bold">Payment Gateways</h2>
+            <SectionHeading>Payment Gateways</SectionHeading>
             {gateways.failed ? (
               <LoadError className="mt-4" message="Payment gateways could not be loaded." onRetry={gateways.reload} />
             ) : !gateways.data ? (
@@ -319,7 +320,7 @@ function AdministratorCard({ management }: { management: Management }) {
   return (
     <div className="rounded-[14px] border border-[#eee] p-6">
       <div className="mb-4 flex items-center justify-between">
-        <h2 className="text-[18px] font-bold">Administrator</h2>
+        <SectionHeading>Administrator</SectionHeading>
         {data.canReissueInvitation && (
           <Button size="sm" variant="outline" onClick={() => setConfirmingReissue(true)} disabled={reissuing} className="gap-1.5">
             {reissuing ? 'Sending…' : 'Reissue Invitation'}
@@ -369,7 +370,7 @@ function SystemSubscriptionTab({ id }: { id: string }) {
 
   const renderKV = (data: Record<string, unknown>, title: string) => (
     <div className="rounded-[14px] border border-[#eee] p-6">
-      <h2 className="mb-4 text-[18px] font-bold">{title}</h2>
+      <SectionHeading className="mb-4">{title}</SectionHeading>
       <div className="grid gap-3 sm:grid-cols-2 text-[13px]">
         {Object.entries(data)
           .filter(([, v]) => v != null && v !== '' && typeof v !== 'object')
@@ -442,7 +443,7 @@ function DomainTab({ id }: { id: string }) {
   return (
     <div className="mt-6 rounded-[14px] border border-[#eee] p-6">
       <div className="mb-5 flex items-center justify-between">
-        <h2 className="text-[18px] font-bold">Domain Reactivation</h2>
+        <SectionHeading>Domain Reactivation</SectionHeading>
         <Button size="sm" onClick={() => void handleApprove()} disabled={approving}>
           {approving ? 'Approving…' : 'Approve Reactivation'}
         </Button>

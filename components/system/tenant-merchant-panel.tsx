@@ -1,5 +1,6 @@
 'use client';
 
+import { SectionHeading } from '@/components/shared/section-heading';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -192,7 +193,7 @@ export function TenantMerchantPanel({ tenantId }: { tenantId: string }) {
     <div className="rounded-[14px] border border-[#eee] p-6">
       <div className="mb-4 flex items-start justify-between gap-3">
         <div>
-          <h2 className="text-[18px] font-bold">Online giving</h2>
+          <SectionHeading>Payment setup</SectionHeading>
           <p className="text-[12px] text-brand-gray-500">LeadremitPay merchant review and Collect.js configuration.</p>
         </div>
         {data && (
