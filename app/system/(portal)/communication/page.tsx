@@ -96,7 +96,7 @@ export default function SystemCommunicationPage() {
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
                   required
-                  className="h-10 rounded-[10px] border border-[#d9dce5] px-3 text-[14px] outline-none focus:border-brand-blue focus:ring-[3px] focus:ring-brand-blue/20"
+                  className="field-control"
                   placeholder="Message subject"
                 />
               </div>
@@ -106,7 +106,7 @@ export default function SystemCommunicationPage() {
                   id="comm-type"
                   value={commType}
                   onChange={(e) => setCommType(e.target.value as typeof commType)}
-                  className="h-10 rounded-[10px] border border-[#d9dce5] bg-white px-3 text-[14px] outline-none focus:border-brand-blue focus:ring-[3px] focus:ring-brand-blue/20"
+                  className="field-control"
                 >
                   <option value="NOTIFICATION">Notification</option>
                   <option value="MESSAGE">Message</option>
@@ -136,7 +136,7 @@ export default function SystemCommunicationPage() {
                 onChange={(e) => setBody(e.target.value)}
                 required
                 rows={5}
-                className="resize-none rounded-[10px] border border-[#d9dce5] px-3 py-2.5 text-[14px] outline-none focus:border-brand-blue focus:ring-[3px] focus:ring-brand-blue/20"
+                className="field-control resize-none"
                 placeholder="Write your message…"
               />
             </div>
