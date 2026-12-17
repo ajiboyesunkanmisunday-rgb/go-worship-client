@@ -55,7 +55,7 @@ const STEPS = [
 ] as const;
 
 const SELECT_CLASS =
-  'h-10 w-full rounded-[10px] border border-[#d9dce5] bg-white px-3 text-[14px] outline-none focus:border-brand-blue focus:ring-[3px] focus:ring-brand-blue/20';
+  'field-control';
 
 const loadReference = () => Promise.all([getPublicCountries(), getPublicCurrencies()]);
 

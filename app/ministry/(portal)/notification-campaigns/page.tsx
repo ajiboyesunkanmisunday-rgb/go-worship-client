@@ -41,7 +41,7 @@ const EMPTY_FORM = {
   scheduledAt: '',
 };
 
-const FIELD = 'rounded-[8px] border border-[#ddd] bg-white px-3 text-[13px] outline-none focus:border-brand-blue';
+const FIELD = 'field-control';
 
 function statusColor(status?: string) {
   const s = String(status ?? '').toUpperCase();
@@ -135,7 +135,7 @@ export default function NotificationCampaignsPage() {
 
       <div className="surface p-6">
         <form onSubmit={(e) => void handleCreate(e)} className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <label className="flex flex-col gap-1.5 text-[12px] font-medium text-[#333]">
+          <label className="flex flex-col gap-1.5 field-label">
             Name
             <input
               value={form.name}
@@ -145,7 +145,7 @@ export default function NotificationCampaignsPage() {
               className={cn(FIELD, 'h-[40px]')}
             />
           </label>
-          <label className="flex flex-col gap-1.5 text-[12px] font-medium text-[#333]">
+          <label className="flex flex-col gap-1.5 field-label">
             Subject
             <input
               value={form.subject}
@@ -154,7 +154,7 @@ export default function NotificationCampaignsPage() {
               className={cn(FIELD, 'h-[40px]')}
             />
           </label>
-          <label className="flex flex-col gap-1.5 text-[12px] font-medium text-[#333] md:col-span-2">
+          <label className="flex flex-col gap-1.5 md:col-span-2 field-label">
             Message
             <textarea
               value={form.body}
@@ -164,7 +164,7 @@ export default function NotificationCampaignsPage() {
               className={cn(FIELD, 'py-2.5')}
             />
           </label>
-          <label className="flex flex-col gap-1.5 text-[12px] font-medium text-[#333]">
+          <label className="flex flex-col gap-1.5 field-label">
             Channel
             <select
               value={form.notificationType}
@@ -174,7 +174,7 @@ export default function NotificationCampaignsPage() {
               {CHANNELS.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
             </select>
           </label>
-          <label className="flex flex-col gap-1.5 text-[12px] font-medium text-[#333]">
+          <label className="flex flex-col gap-1.5 field-label">
             Audience
             <select
               value={form.audienceType}
@@ -184,7 +184,7 @@ export default function NotificationCampaignsPage() {
               {AUDIENCES.map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}
             </select>
           </label>
-          <label className="flex flex-col gap-1.5 text-[12px] font-medium text-[#333]">
+          <label className="flex flex-col gap-1.5 field-label">
             Send at (optional, your local time)
             <input
               type="datetime-local"

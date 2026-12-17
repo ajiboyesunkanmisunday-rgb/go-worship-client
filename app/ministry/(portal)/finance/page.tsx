@@ -265,7 +265,7 @@ export default function MinistryFinancePage() {
           type="button"
           onClick={() => void handleExport()}
           disabled={exporting}
-          className="flex h-[40px] items-center gap-2 rounded-[8px] border border-[#ddd] px-4 text-[13px] text-[#333] transition-colors hover:bg-[#f5f5f5] disabled:opacity-50"
+          className="tool-button"
         >
           <Download className="size-4" />
           {exporting ? 'Exporting…' : 'Export payments (last 12 months)'}
@@ -409,13 +409,13 @@ export default function MinistryFinancePage() {
         <SectionHeading className="mb-3">Document Lookup</SectionHeading>
         <div className="flex flex-wrap items-center gap-3">
           <input
-            className="h-[36px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue w-[220px]"
+            className="field-control w-[220px]"
             placeholder="Enter document ID…"
             value={docIdInput}
             onChange={(e) => setDocIdInput(e.target.value)}
           />
-          <button type="button" onClick={() => void handleFetchDocument(docIdInput)} className="h-[36px] rounded-[8px] border border-[#ddd] px-3 text-[13px] text-[#333] hover:bg-[#f5f5f5]">View</button>
-          <button type="button" onClick={() => void handleDownloadDocument(docIdInput)} className="flex h-[36px] items-center gap-1.5 rounded-[8px] border border-[#ddd] px-3 text-[13px] text-[#333] hover:bg-[#f5f5f5]">
+          <button type="button" onClick={() => void handleFetchDocument(docIdInput)} className="tool-button">View</button>
+          <button type="button" onClick={() => void handleDownloadDocument(docIdInput)} className="tool-button gap-1.5">
             <Download className="size-3.5" /> Download
           </button>
         </div>

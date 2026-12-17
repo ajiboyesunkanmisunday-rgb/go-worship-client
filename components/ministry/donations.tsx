@@ -99,7 +99,7 @@ export function Donations() {
         <button
           type="button"
           onClick={list.reload}
-          className="flex items-center gap-1.5 rounded-[8px] border border-[#ddd] bg-white px-3 py-1.5 text-[13px] font-medium hover:bg-[#f5f5f5]"
+          className="tool-button gap-1.5"
         >
           <RefreshCw aria-hidden="true" className="size-3.5" />
           Refresh

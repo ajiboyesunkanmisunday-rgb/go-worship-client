@@ -71,7 +71,7 @@ function Field({
 }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <label className="text-[13px] font-medium text-[#333]">
+      <label className="field-label">
         {label}
         {required && <span className="ml-1 text-destructive">*</span>}
       </label>

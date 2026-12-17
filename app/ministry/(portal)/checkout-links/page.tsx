@@ -14,7 +14,7 @@ import {
   type TenantCampus,
 } from '@/lib/api/tenant';
 
-const FIELD = 'h-[40px] rounded-[8px] border border-[#ddd] bg-white px-3 text-[13px] outline-none focus:border-brand-blue';
+const FIELD = 'field-control';
 
 /**
  * Accepts the checkout and QR addresses only when they belong together: same
@@ -126,7 +126,7 @@ export default function CheckoutLinksPage() {
 
       {!loading && !unavailable && !loadError && (
         <form onSubmit={(e) => void handleSubmit(e)} aria-busy={busy} className="surface grid grid-cols-1 gap-4 p-6 md:grid-cols-2">
-          <label className="flex flex-col gap-1.5 text-[12px] font-medium text-[#333]">
+          <label className="flex flex-col gap-1.5 field-label">
             Campus
             <select name="campusId" required defaultValue="" className={FIELD}>
               <option value="" disabled>Select a campus</option>
@@ -135,7 +135,7 @@ export default function CheckoutLinksPage() {
               ))}
             </select>
           </label>
-          <label className="flex flex-col gap-1.5 text-[12px] font-medium text-[#333]">
+          <label className="flex flex-col gap-1.5 field-label">
             Fund
             <select name="fundId" required defaultValue="" className={FIELD}>
               <option value="" disabled>Select a fund</option>
@@ -144,11 +144,11 @@ export default function CheckoutLinksPage() {
               ))}
             </select>
           </label>
-          <label className="flex flex-col gap-1.5 text-[12px] font-medium text-[#333]">
+          <label className="flex flex-col gap-1.5 field-label">
             Currency code
             <input name="currency" placeholder="USD" pattern="[A-Za-z]{3}" maxLength={3} required className={FIELD} />
           </label>
-          <label className="flex flex-col gap-1.5 text-[12px] font-medium text-[#333]">
+          <label className="flex flex-col gap-1.5 field-label">
             Expires at (your local time)
             <input name="expiresAt" type="datetime-local" required className={FIELD} />
           </label>
@@ -177,7 +177,7 @@ export default function CheckoutLinksPage() {
           ) : (
             <p role="status" className="text-[13px] text-brand-gray-500">The QR image is unavailable. Use the link below.</p>
           )}
-          <label className="flex flex-col gap-1.5 text-[12px] font-medium text-[#333]">
+          <label className="flex flex-col gap-1.5 field-label">
             Shareable link
             <input value={checkoutUrl} readOnly onFocus={(e) => e.currentTarget.select()} className={FIELD} />
           </label>
@@ -186,7 +186,7 @@ export default function CheckoutLinksPage() {
               Open checkout link
             </a>
             {qrUrl && !qrBroken && (
-              <a href={qrUrl} target="_blank" rel="noopener noreferrer" className="rounded-[8px] border border-[#ddd] px-4 py-2 text-[13px] font-medium no-underline">
+              <a href={qrUrl} target="_blank" rel="noopener noreferrer" className="tool-button no-underline">
                 Open QR image
               </a>
             )}

@@ -189,7 +189,7 @@ export default function MfaSecurityPage() {
 
               {settings.sessionTimeoutMinutes != null && (
                 <div className="mt-4 flex items-center gap-3">
-                  <label className="text-[13px] font-medium text-[#333]" htmlFor="session-timeout">
+                  <label className="field-label" htmlFor="session-timeout">
                     Session timeout (minutes)
                   </label>
                   <input

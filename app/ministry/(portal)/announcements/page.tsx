@@ -70,7 +70,7 @@ export default function MinistryAnnouncementsPage() {
           <SectionHeading>New Announcement</SectionHeading>
           <form onSubmit={(e) => void handleSend(e)} className="mt-5 flex flex-col gap-4">
             <div className="flex flex-col gap-1.5">
-              <label className="text-[13px] font-medium">
+              <label className="field-label">
                 Subject <span className="text-[#eb0000]">*</span>
               </label>
               <input
@@ -78,13 +78,13 @@ export default function MinistryAnnouncementsPage() {
                 onChange={(e) => setSubject(e.target.value)}
                 required
                 maxLength={200}
-                className="h-10 rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
+                className="field-control"
                 placeholder="e.g. Sunday Service Reminder"
               />
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <label className="text-[13px] font-medium">
+              <label className="field-label">
                 Message <span className="text-[#eb0000]">*</span>
               </label>
               <textarea
@@ -93,7 +93,7 @@ export default function MinistryAnnouncementsPage() {
                 required
                 maxLength={8000}
                 rows={5}
-                className="resize-none rounded-[8px] border border-[#ddd] px-3 py-2.5 text-[13px] outline-none focus:border-brand-blue"
+                className="field-control resize-none"
                 placeholder="Write your announcement here…"
               />
             </div>

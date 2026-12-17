@@ -1,4 +1,3 @@
-import { cn } from '@/lib/utils';
 
 const HEX_COLOR = /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 
@@ -29,10 +28,7 @@ export function ColorField({
           value={value}
           onChange={onChange}
           placeholder="#2D478F"
-          className={cn(
-            'h-10 w-full min-w-0 rounded-[8px] border px-3 font-mono text-[13px] outline-none focus:border-brand-blue',
-            invalid ? 'border-[#eb0000]' : 'border-[#ddd]'
-          )}
+          className="field-control w-full min-w-0 font-mono"
         />
         <input
           type="color"

@@ -36,7 +36,7 @@ function Field({
 }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <label className="text-[13px] font-medium text-[#333]">{label}</label>
+      <label className="field-label">{label}</label>
       {children}
       {error && <p className="text-[12px] text-destructive">{error}</p>}
     </div>

@@ -233,7 +233,7 @@ function OrganizationTab() {
       <div className="grid gap-4 sm:grid-cols-2">
         {fields.map(({ key, label, placeholder }) => (
           <div key={key} className="flex flex-col gap-1.5">
-            <label className="text-[12px] font-medium text-brand-gray-500">{label}</label>
+            <label className="field-label">{label}</label>
             <Input
               aria-label={label}
               value={(org[key] as string) ?? ''}
@@ -245,13 +245,13 @@ function OrganizationTab() {
         ))}
         {org.slug && (
           <div className="flex flex-col gap-1.5">
-            <label className="text-[12px] font-medium text-brand-gray-500">Slug</label>
+            <label className="field-label">Slug</label>
             <div className="flex h-10 items-center rounded-[8px] border border-[#e2e2e2] px-3 text-[13px] text-brand-gray-500">{org.slug}</div>
           </div>
         )}
         {org.status && (
           <div className="flex flex-col gap-1.5">
-            <label className="text-[12px] font-medium text-brand-gray-500">Status</label>
+            <label className="field-label">Status</label>
             <div className="flex h-10 items-center rounded-[8px] border border-[#e2e2e2] px-3 text-[13px] text-brand-gray-500">{org.status}</div>
           </div>
         )}
@@ -840,10 +840,10 @@ function PaymentBillingTab() {
                 <Dialog.Close className="flex size-8 items-center justify-center rounded-full border border-[#ddd]"><X className="size-4" /></Dialog.Close>
               </div>
               <p className="mb-4 text-[13px] text-brand-gray-500">Submit once you have completed the application with the payment provider. Add the reference they gave you, if you have one.</p>
-              <label className="flex flex-col gap-1 text-[12px] font-medium">
+              <label className="flex flex-col gap-1 field-label">
                 Application reference (optional)
                 <input
-                  className="h-[38px] rounded-[6px] border border-[#ddd] px-3 text-[13px] font-normal outline-none focus:border-brand-blue"
+                  className="field-control"
                   value={applicationReference}
                   onChange={(e) => setApplicationReference(e.target.value)}
                 />
@@ -953,7 +953,7 @@ function CampusesTab() {
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
-              <label className="mb-1 block text-[11px] text-brand-gray-500">Name*</label>
+              <label className="mb-1 block field-label">Name*</label>
               <Input
                 value={form.name}
                 onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
@@ -962,7 +962,7 @@ function CampusesTab() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-[11px] text-brand-gray-500">Code*</label>
+              <label className="mb-1 block field-label">Code*</label>
               <Input
                 value={form.code}
                 onChange={(e) => setForm((f) => ({ ...f, code: e.target.value.toUpperCase() }))}
@@ -972,7 +972,7 @@ function CampusesTab() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-[11px] text-brand-gray-500">Address</label>
+              <label className="mb-1 block field-label">Address</label>
               <Input
                 value={form.address}
                 onChange={(e) => setForm((f) => ({ ...f, address: e.target.value }))}

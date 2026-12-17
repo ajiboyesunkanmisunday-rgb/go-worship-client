@@ -19,7 +19,7 @@ import { ApiError } from '@/lib/api/client';
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <label className="text-[13px] font-medium text-[#333]">{label}</label>
+      <label className="field-label">{label}</label>
       {children}
     </div>
   );

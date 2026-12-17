@@ -98,7 +98,7 @@ export function SeriesForm({ series }: { series?: TenantSeries & { id: string } 
 
       <form className="flex flex-col gap-5" onSubmit={onSubmit}>
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="series-title" className="text-[13px] font-medium text-[#333]">Series Name&#42;</label>
+          <label htmlFor="series-title" className="field-label">Series Name&#42;</label>
           <div className="relative">
             <Input
               id="series-title"
@@ -114,7 +114,7 @@ export function SeriesForm({ series }: { series?: TenantSeries & { id: string } 
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="series-description" className="text-[13px] font-medium text-[#333]">Description</label>
+          <label htmlFor="series-description" className="field-label">Description</label>
           <div className="relative">
             <Textarea
               id="series-description"

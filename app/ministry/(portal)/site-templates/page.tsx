@@ -75,7 +75,7 @@ function DraftContent({ templateId, value, onChange, onFile }: {
   if (!stored.data) return <p role="status" className="text-[13px] text-brand-gray-500">Loading content…</p>;
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor="template-content" className="text-[13px] font-medium">Content (JSON)</label>
+      <label htmlFor="template-content" className="field-label">Content (JSON)</label>
       <JsonFileInput onFile={onFile} />
       <textarea
         id="template-content"
@@ -83,7 +83,7 @@ function DraftContent({ templateId, value, onChange, onFile }: {
         onChange={(e) => onChange(e.target.value)}
         rows={8}
         spellCheck={false}
-        className="resize-y rounded-[8px] border border-[#ddd] px-3 py-2.5 font-mono text-[12px] outline-none focus:border-brand-blue"
+        className="field-control resize-y font-mono"
       />
     </div>
   );
@@ -149,20 +149,20 @@ function EditModal({ template, newVersion, onClose, onSaved }: {
             {newVersion && (
               <label className="flex flex-col gap-1.5">
                 <span className="text-[13px] font-medium">Version</span>
-                <input value={templateVersion} onChange={(e) => setTemplateVersion(e.target.value)} required pattern="[0-9]+\.[0-9]+(\.[0-9]+)?" title="Numbers separated by dots, such as 1.0.1" className="h-10 rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue" />
+                <input value={templateVersion} onChange={(e) => setTemplateVersion(e.target.value)} required pattern="[0-9]+\.[0-9]+(\.[0-9]+)?" title="Numbers separated by dots, such as 1.0.1" className="field-control" />
               </label>
             )}
             <div className="flex flex-col gap-1.5">
-              <label className="text-[13px] font-medium">Name</label>
-              <input value={form.name} onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))} className="h-10 rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue" />
+              <label className="field-label">Name</label>
+              <input value={form.name} onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))} className="field-control" />
             </div>
             <div className="flex flex-col gap-1.5">
-              <label className="text-[13px] font-medium">Description</label>
-              <textarea value={form.description} onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))} rows={3} className="rounded-[8px] border border-[#ddd] px-3 py-2.5 text-[13px] outline-none focus:border-brand-blue resize-none" />
+              <label className="field-label">Description</label>
+              <textarea value={form.description} onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))} rows={3} className="field-control resize-none" />
             </div>
             <div className="flex flex-col gap-1.5">
-              <label className="text-[13px] font-medium">Default Theme Mode</label>
-              <select value={form.defaultThemeMode} onChange={(e) => setForm((p) => ({ ...p, defaultThemeMode: e.target.value }))} className="h-10 rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue bg-white">
+              <label className="field-label">Default Theme Mode</label>
+              <select value={form.defaultThemeMode} onChange={(e) => setForm((p) => ({ ...p, defaultThemeMode: e.target.value }))} className="field-control">
                 <option value="">System default</option>
                 <option value="LIGHT">Light</option>
                 <option value="DARK">Dark</option>

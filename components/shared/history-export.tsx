@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { apiUrl } from '@/lib/api/config';
 
 export const HISTORY_BUTTON =
-  'rounded-[8px] border border-[#ddd] bg-white px-3 py-1.5 text-[13px] font-medium hover:bg-[#f5f5f5] disabled:opacity-50';
+  'tool-button';
 
 type ExportFormat = 'csv' | 'pdf';
 

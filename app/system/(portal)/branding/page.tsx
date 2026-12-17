@@ -31,7 +31,7 @@ import { TextField } from '@/components/shared/text-field';
 const BRANDING_STATUSES = ['ACTIVE', 'DRAFT', 'INACTIVE', 'ARCHIVED'];
 const BRANDING_THEMES = ['LIGHT', 'DARK', 'SYSTEM', 'CUSTOM'];
 const INPUT_CLASS =
-  'h-10 rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue';
+  'field-control';
 
 function BrandingSection({
   title,
@@ -69,7 +69,7 @@ function SelectField({
   onChange: (e: React.ChangeEvent<HTMLSelectElement>) => void;
 }) {
   return (
-    <label className="flex flex-col gap-1.5 text-[13px] font-medium">
+    <label className="flex flex-col gap-1.5 field-label">
       {label}
       <select value={value} onChange={onChange} className={INPUT_CLASS}>
         {options.map((option) => (
@@ -185,13 +185,13 @@ export default function SystemBrandingPage() {
           <SelectField label="Status" value={branding.status || 'DRAFT'} options={BRANDING_STATUSES} onChange={set('status')} />
           <SelectField label="Theme" value={branding.themeMode || 'LIGHT'} options={BRANDING_THEMES} onChange={set('themeMode')} />
           <div className="flex flex-col gap-1.5 md:col-span-2">
-            <label className="text-[13px] font-medium" htmlFor="branding-description">Description</label>
+            <label className="field-label" htmlFor="branding-description">Description</label>
             <textarea
               id="branding-description"
               value={branding.description ?? ''}
               onChange={set('description')}
               rows={3}
-              className="resize-none rounded-[8px] border border-[#ddd] px-3 py-2.5 text-[13px] outline-none focus:border-brand-blue"
+              className="field-control resize-none"
             />
           </div>
         </BrandingSection>

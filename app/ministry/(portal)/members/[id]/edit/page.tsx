@@ -123,7 +123,7 @@ export default function MinistryEditMemberPage({
         ) : (
           <form className="flex flex-col gap-5" onSubmit={onSubmit}>
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="name" className="text-[13px] font-medium text-[#333]">
+              <label htmlFor="name" className="field-label">
                 Full Name&#42;
               </label>
               <div className="relative">
@@ -133,7 +133,7 @@ export default function MinistryEditMemberPage({
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="email" className="text-[13px] font-medium text-[#333]">
+              <label htmlFor="email" className="field-label">
                 Email Address
               </label>
               <Input id="email" type="email" value={member.email} className="h-10" disabled readOnly />

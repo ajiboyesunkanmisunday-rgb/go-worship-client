@@ -137,7 +137,7 @@ export default function MinistryAdminManagementPage() {
         <div className="flex flex-wrap gap-4">
           <div className="flex w-full items-center gap-2 sm:w-auto">
             <input
-              className="h-[36px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue min-w-0 flex-1 sm:w-[200px] sm:flex-none"
+              className="field-control min-w-0 flex-1 sm:w-[200px] sm:flex-none"
               placeholder="Lookup role by code…"
               value={roleCodeSearch}
               onChange={(e) => setRoleCodeSearch(e.target.value)}
@@ -147,7 +147,7 @@ export default function MinistryAdminManagementPage() {
           </div>
           <div className="flex w-full items-center gap-2 sm:w-auto">
             <input
-              className="h-[36px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue min-w-0 flex-1 sm:w-[200px] sm:flex-none"
+              className="field-control min-w-0 flex-1 sm:w-[200px] sm:flex-none"
               placeholder="Lookup permission by code…"
               value={permCodeSearch}
               onChange={(e) => setPermCodeSearch(e.target.value)}

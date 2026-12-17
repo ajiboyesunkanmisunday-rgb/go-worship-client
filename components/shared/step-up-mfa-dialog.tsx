@@ -168,11 +168,11 @@ export function StepUpMfaDialog({ challenge, onSuccess, onClose, onError }: Prop
 
           <div className="flex flex-col gap-3">
             <div className="flex flex-col gap-1.5">
-              <label className="text-[13px] font-medium text-[#333]">Verification method</label>
+              <label className="field-label">Verification method</label>
               <select
                 value={method}
                 onChange={(e) => handleMethodChange(e.target.value)}
-                className="h-10 rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
+                className="field-control"
               >
                 {methods.map((m) => (
                   <option key={m} value={m}>{METHOD_LABELS[m] ?? m}</option>
@@ -182,7 +182,7 @@ export function StepUpMfaDialog({ challenge, onSuccess, onClose, onError }: Prop
 
             {!passkey && (
               <div className="flex flex-col gap-1.5">
-                <label className="text-[13px] font-medium text-[#333]">
+                <label className="field-label">
                   {method === 'TOTP' ? 'Enter the code from your authenticator.' : 'Enter the code sent to you.'}
                 </label>
                 <input

@@ -14,7 +14,7 @@ export function TextField({
   maxLength?: number;
 }) {
   return (
-    <label className="flex flex-col gap-1.5 text-[13px] font-medium">
+    <label className="flex flex-col gap-1.5 field-label">
       {label}
       <input
         type={type}
@@ -22,7 +22,7 @@ export function TextField({
         onChange={onChange}
         placeholder={placeholder}
         maxLength={maxLength}
-        className="h-10 rounded-[8px] border border-[#ddd] px-3 text-[13px] font-normal outline-none focus:border-brand-blue"
+        className="field-control"
       />
     </label>
   );

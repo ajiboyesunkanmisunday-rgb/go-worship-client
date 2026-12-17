@@ -110,7 +110,7 @@ export function ContactForm() {
       )}
 
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="cf-name" className="text-[13px] font-medium text-[#333]">
+        <label htmlFor="cf-name" className="field-label">
           Your name
         </label>
         <Input
@@ -125,7 +125,7 @@ export function ContactForm() {
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="cf-email" className="text-[13px] font-medium text-[#333]">
+        <label htmlFor="cf-email" className="field-label">
           Email address
         </label>
         <Input
@@ -141,7 +141,7 @@ export function ContactForm() {
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="cf-subject" className="text-[13px] font-medium text-[#333]">
+        <label htmlFor="cf-subject" className="field-label">
           Subject
         </label>
         <Input
@@ -156,7 +156,7 @@ export function ContactForm() {
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="cf-message" className="text-[13px] font-medium text-[#333]">
+        <label htmlFor="cf-message" className="field-label">
           Your message
         </label>
         <Textarea

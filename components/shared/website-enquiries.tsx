@@ -21,7 +21,7 @@ type Enquiry = {
   readAt?: string;
 };
 
-const BUTTON = 'rounded-[8px] border border-[#ddd] px-3 py-1.5 text-[12px] font-medium disabled:opacity-50';
+const BUTTON = 'tool-button';
 
 /** The inbox for the contact form on the signed-in account's public website. */
 export function WebsiteEnquiries() {

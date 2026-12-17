@@ -3,8 +3,8 @@ import { FUND_TYPES, fundProblems } from '@/lib/fund';
 type Fund = { name: string; code: string; fundType: string; description: string };
 
 const BOX =
-  'rounded-[6px] border border-[#e5e5e5] bg-white px-3 py-2.5 text-[13px] font-normal outline-none focus:border-brand-blue';
-const LABEL = 'flex flex-col gap-1.5 text-[13px] font-medium text-[#333]';
+  'field-control';
+const LABEL = 'flex flex-col gap-1.5 field-label';
 
 /** The fields of a donation fund, held to the rules the API applies. */
 export function FundFields({ fund, onChange }: { fund: Fund; onChange: (changed: Partial<Fund>) => void }) {

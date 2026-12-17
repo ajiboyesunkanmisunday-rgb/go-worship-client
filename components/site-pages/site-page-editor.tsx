@@ -174,14 +174,14 @@ export function SitePageEditor({ scope }: { scope: SitePageScope }) {
       ) : (
         <div className="rounded-[16px] bg-white p-6">
           <div className="mb-4 flex flex-col gap-1.5">
-            <label className="text-[13px] font-medium text-[#333]">Page title</label>
+            <label className="field-label">Page title</label>
             <input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               required
               maxLength={180}
               disabled={busy}
-              className="h-10 rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
+              className="field-control"
             />
           </div>
 
@@ -210,14 +210,14 @@ export function SitePageEditor({ scope }: { scope: SitePageScope }) {
 
           {mode === 'TEXT' ? (
             <div className="flex flex-col gap-1.5">
-              <label className="text-[13px] font-medium text-[#333]">Page content</label>
+              <label className="field-label">Page content</label>
               <textarea
                 value={body}
                 onChange={(e) => setBody(e.target.value)}
                 rows={18}
                 maxLength={100000}
                 disabled={busy}
-                className="w-full resize-y rounded-[10px] border border-[#ddd] p-4 text-[13px] leading-relaxed text-[#333] outline-none focus:border-brand-blue"
+                className="field-control w-full resize-y p-4 leading-relaxed text-[#333]"
               />
               <p className="text-[11px] text-[#999]">
                 Plain text is displayed safely. Keep headings on separate lines and leave a blank line between sections.
@@ -225,7 +225,7 @@ export function SitePageEditor({ scope }: { scope: SitePageScope }) {
             </div>
           ) : (
             <div className="flex flex-col gap-3">
-              <label className="text-[13px] font-medium text-[#333]">
+              <label className="field-label">
                 PDF or Word DOCX · maximum 5 MB
                 <input
                   type="file"
@@ -265,7 +265,7 @@ export function SitePageEditor({ scope }: { scope: SitePageScope }) {
               type="button"
               disabled={busy}
               onClick={() => void handleSave(false)}
-              className="flex h-10 items-center gap-2 rounded-[8px] border border-[#ddd] px-5 text-[13px] text-[#333] disabled:opacity-50 hover:bg-[#f5f5f5]"
+              className="tool-button"
             >
               {busy ? 'Saving…' : 'Save draft · hide page'}
             </button>

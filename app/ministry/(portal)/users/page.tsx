@@ -65,7 +65,7 @@ export default function MinistryUsersPage() {
         <button
           type="button"
           onClick={users.reload}
-          className="flex h-[40px] items-center gap-2 rounded-[8px] border border-[#ddd] bg-white px-4 text-[13px] font-medium hover:bg-[#f5f5f5]"
+          className="tool-button"
         >
           <RefreshCw className="size-4" /> Refresh
         </button>

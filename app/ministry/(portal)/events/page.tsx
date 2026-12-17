@@ -197,7 +197,7 @@ function AttendancePanel({ eventId }: { eventId: string }) {
           onChange={(e) => setSelected(e.target.value)}
           aria-label="Registered person to mark present"
           disabled={unrecorded.length === 0}
-          className="h-[36px] flex-1 rounded-[8px] border border-[#ddd] bg-white px-3 text-[12px] outline-none focus:border-brand-blue disabled:opacity-50"
+          className="field-control flex-1 disabled:opacity-50"
         >
           <option value="">
             {unrecorded.length === 0 ? 'No registered people left to mark' : 'Select a registered person'}
@@ -526,33 +526,33 @@ export default function MinistryEventsPage() {
               </Dialog.Close>
             </div>
             <form onSubmit={(e) => void handleGenerateOccurrences(e)} className="mt-4 grid gap-3">
-              <label className="flex flex-col gap-1.5 text-[12px] font-medium text-[#333]">
+              <label className="flex flex-col gap-1.5 field-label">
                 Frequency
                 <select
                   value={repeatForm.frequency}
                   onChange={(e) => setRepeatForm((f) => ({ ...f, frequency: e.target.value as EventRecurrenceFrequency }))}
-                  className="h-[40px] rounded-[8px] border border-[#ddd] bg-white px-3 text-[13px]"
+                  className="tool-button"
                 >
                   {['DAILY', 'WEEKLY', 'MONTHLY'].map((v) => <option key={v} value={v}>{v}</option>)}
                 </select>
               </label>
-              <label className="flex flex-col gap-1.5 text-[12px] font-medium text-[#333]">
+              <label className="flex flex-col gap-1.5 field-label">
                 Every
                 <input type="number" min={1} max={12} required value={repeatForm.interval}
                   onChange={(e) => setRepeatForm((f) => ({ ...f, interval: Number(e.target.value) }))}
-                  className="h-[40px] rounded-[8px] border border-[#ddd] px-3 text-[13px]" />
+                  className="tool-button" />
               </label>
-              <label className="flex flex-col gap-1.5 text-[12px] font-medium text-[#333]">
+              <label className="flex flex-col gap-1.5 field-label">
                 Total dates, including the original
                 <input type="number" min={2} max={52} required value={repeatForm.count}
                   onChange={(e) => setRepeatForm((f) => ({ ...f, count: Number(e.target.value) }))}
-                  className="h-[40px] rounded-[8px] border border-[#ddd] px-3 text-[13px]" />
+                  className="tool-button" />
               </label>
-              <label className="flex flex-col gap-1.5 text-[12px] font-medium text-[#333]">
+              <label className="flex flex-col gap-1.5 field-label">
                 Time zone
                 <input required value={repeatForm.timeZone}
                   onChange={(e) => setRepeatForm((f) => ({ ...f, timeZone: e.target.value }))}
-                  className="h-[40px] rounded-[8px] border border-[#ddd] px-3 text-[13px]" />
+                  className="tool-button" />
               </label>
               <button type="submit" disabled={repeatSaving}
                 className="h-[40px] rounded-[8px] bg-brand-blue text-[13px] font-medium text-white disabled:opacity-50">

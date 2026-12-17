@@ -31,7 +31,7 @@ import { toast } from 'sonner';
 function ReadonlyField({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <label className="text-[13px] font-medium text-[#333]">{label}</label>
+      <label className="field-label">{label}</label>
       <div className="flex min-h-[48px] items-center rounded-[6px] border border-[#e5e5e5] px-3 py-2 text-[13px] text-brand-gray-500">
         {value || '—'}
       </div>

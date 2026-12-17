@@ -9,8 +9,8 @@ import { ApiError } from '@/lib/api/client';
 import { getTenantRoles, inviteTenantStaff, type TenantRole } from '@/lib/api/tenant';
 import { byRank } from '@/lib/platform-roles';
 
-const FIELD = 'h-[40px] rounded-[8px] border border-[#ddd] bg-white px-3 text-[13px] outline-none focus:border-brand-blue';
-const LABEL = 'flex flex-col gap-1.5 text-[12px] font-medium text-[#333]';
+const FIELD = 'field-control';
+const LABEL = 'flex flex-col gap-1.5 field-label';
 
 function errorCode(error: unknown): string {
   if (!(error instanceof ApiError) || typeof error.body !== 'object' || error.body === null) return '';

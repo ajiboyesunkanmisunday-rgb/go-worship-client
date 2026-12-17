@@ -169,7 +169,7 @@ export function PlatformUserDetail({ id, inDialog = false }: { id: string; inDia
           type="button"
           disabled={busy}
           onClick={() => void handleResetPassword()}
-          className="flex h-10 items-center gap-2 rounded-[8px] border border-[#ddd] px-5 text-[13px] font-medium text-[#333] transition-colors hover:bg-[#f5f5f5] disabled:opacity-50"
+          className="tool-button"
         >
           <Mail className="size-4" />
           Reset Password

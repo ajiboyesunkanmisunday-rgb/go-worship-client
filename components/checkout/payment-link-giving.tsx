@@ -44,7 +44,7 @@ async function openLink(token: string): Promise<Link> {
   }
 }
 
-const LABEL = 'flex w-full flex-col gap-1.5 text-[14px] font-medium';
+const LABEL = 'flex flex-col gap-1.5 field-label';
 
 export function PaymentLinkGiving({ token }: { token: string }) {
   const opened = useLoad(useCallback(() => openLink(token), [token]));

@@ -157,7 +157,7 @@ export default function LiveStreamsPage() {
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="flex flex-col gap-1.5 sm:col-span-2">
-                <label className="text-[13px] font-medium">Service title *</label>
+                <label className="field-label">Service title *</label>
                 <Input
                   required
                   maxLength={180}
@@ -167,7 +167,7 @@ export default function LiveStreamsPage() {
                 />
               </div>
               <div className="flex flex-col gap-1.5 sm:col-span-2">
-                <label className="text-[13px] font-medium">YouTube / Vimeo player URL *</label>
+                <label className="field-label">YouTube / Vimeo player URL *</label>
                 <Input
                   required
                   type="url"
@@ -178,7 +178,7 @@ export default function LiveStreamsPage() {
                 />
               </div>
               <div className="flex flex-col gap-1.5">
-                <label className="text-[13px] font-medium">Starts (your local time) *</label>
+                <label className="field-label">Starts (your local time) *</label>
                 <Input
                   required
                   type="datetime-local"
@@ -187,7 +187,7 @@ export default function LiveStreamsPage() {
                 />
               </div>
               <div className="flex flex-col gap-1.5">
-                <label className="text-[13px] font-medium">Ends (optional)</label>
+                <label className="field-label">Ends (optional)</label>
                 <Input
                   type="datetime-local"
                   value={form.endAt ?? ''}
@@ -195,7 +195,7 @@ export default function LiveStreamsPage() {
                 />
               </div>
               <div className="flex flex-col gap-1.5">
-                <label className="text-[13px] font-medium">Status</label>
+                <label className="field-label">Status</label>
                 <NativeSelect
                   value={form.status}
                   onChange={(e) => setForm((f) => ({ ...f, status: e.target.value }))}
@@ -207,7 +207,7 @@ export default function LiveStreamsPage() {
                 </NativeSelect>
               </div>
               <div className="flex flex-col gap-1.5">
-                <label className="text-[13px] font-medium">Audience</label>
+                <label className="field-label">Audience</label>
                 <NativeSelect
                   value={form.visibility}
                   onChange={(e) => setForm((f) => ({ ...f, visibility: e.target.value }))}
@@ -218,7 +218,7 @@ export default function LiveStreamsPage() {
                 </NativeSelect>
               </div>
               <div className="flex flex-col gap-1.5 sm:col-span-2">
-                <label className="text-[13px] font-medium">Description</label>
+                <label className="field-label">Description</label>
                 <Textarea
                   maxLength={2000}
                   value={form.description ?? ''}

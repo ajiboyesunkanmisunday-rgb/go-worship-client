@@ -1,6 +1,6 @@
 import { REACH, type Reach } from '@/lib/message-audience';
 
-const BOX = 'rounded-[8px] border border-[#ddd] bg-white px-3 text-[13px] outline-none focus:border-brand-blue';
+const BOX = 'field-control';
 
 /** Which churches a platform message goes to. */
 export function AudienceFields({
@@ -18,7 +18,7 @@ export function AudienceFields({
 }) {
   return (
     <>
-      <label className="flex flex-col gap-1.5 text-[13px] font-medium">
+      <label className="flex flex-col gap-1.5 field-label">
         Send to
         <select value={reach} onChange={(e) => onReach(e.target.value as Reach)} className={`${BOX} h-10 font-normal`}>
           {REACH.map((item) => (
@@ -27,7 +27,7 @@ export function AudienceFields({
         </select>
       </label>
       {reach === 'one' && (
-        <label className="flex flex-col gap-1.5 text-[13px] font-medium">
+        <label className="flex flex-col gap-1.5 field-label">
           Tenant
           <select value={chosen[0] ?? ''} onChange={(e) => onChoose(e.target.value ? [e.target.value] : [])}
             className={`${BOX} h-10 font-normal`}>

@@ -10,7 +10,7 @@ import { useLoad } from '@/lib/api/use-load';
 import { formatMoney } from '@/lib/utils';
 
 const BUTTON =
-  'rounded-[8px] border border-[#ddd] bg-white px-3 py-1.5 text-[13px] font-medium hover:bg-[#f5f5f5] disabled:opacity-50';
+  'tool-button';
 
 const words = (value?: string) => value?.replaceAll('_', ' ') ?? '—';
 

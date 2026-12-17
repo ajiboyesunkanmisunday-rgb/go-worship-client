@@ -75,13 +75,13 @@ export function TenantLifecycle({ tenant, onChanged }: { tenant: SystemTenant; o
         onConfirm={() => { if (confirming) void run(confirming); }}
       >
         {confirming === 'suspend' && (
-          <label className="flex w-full flex-col gap-1.5 text-[13px] font-medium">
+          <label className="flex w-full flex-col gap-1.5 field-label">
             Reason (optional)
             <input
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               maxLength={200}
-              className="h-10 rounded-[8px] border border-[#ddd] px-3 font-normal outline-none focus:border-brand-blue"
+              className="field-control"
             />
           </label>
         )}

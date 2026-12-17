@@ -132,7 +132,7 @@ export function SectionExtras({ section, portal }: { section: DashboardSection; 
               <Link
                 key={action.type}
                 href={action.link!}
-                className="rounded-[8px] border border-[#ddd] bg-white px-3 py-1.5 text-[13px] font-medium hover:border-brand-blue hover:text-brand-blue"
+                className="tool-button hover:border-brand-blue hover:text-brand-blue"
               >
                 {action.label}
               </Link>

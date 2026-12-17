@@ -21,7 +21,7 @@ function SectionBar({ label }: { label: string }) {
 
 function Field({ label, value }: { label: string; value: string }) {
   return (
-    <label className="flex flex-col gap-1.5 text-[13px] font-medium text-[#333]">
+    <label className="flex flex-col gap-1.5 field-label">
       {label}
       <Input readOnly value={value} className="h-[46px] text-brand-gray-500" />
     </label>

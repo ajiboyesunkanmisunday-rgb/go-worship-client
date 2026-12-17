@@ -7,7 +7,7 @@ import { UnavailableNotice, isUnavailableError } from '@/components/shared/unava
 import { PUBLIC_EVENTS_PAGE_SIZE, getPublicChurchEvents, type ChurchEvent } from '@/lib/api/church';
 import { downloadCalendar } from '@/lib/church-calendar';
 
-const BUTTON = 'rounded-[8px] border border-[#ddd] bg-white px-3 py-1.5 text-[13px] font-medium no-underline hover:bg-[#f5f5f5] disabled:opacity-50';
+const BUTTON = 'tool-button no-underline';
 const PRIMARY = 'rounded-[8px] bg-brand-blue px-4 py-2 text-[13px] font-medium text-white no-underline hover:opacity-90';
 
 const formatDate = (value: string) =>

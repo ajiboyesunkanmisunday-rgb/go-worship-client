@@ -48,7 +48,7 @@ function stagedReference(outcome: unknown): string {
 }
 
 const inputClass =
-  'h-[38px] rounded-[6px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue';
+  'field-control';
 
 export function TenantMerchantPanel({ tenantId }: { tenantId: string }) {
   const [environment, setEnvironment] = useState('');
@@ -203,7 +203,7 @@ export function TenantMerchantPanel({ tenantId }: { tenantId: string }) {
         )}
       </div>
 
-      <label className="flex max-w-[260px] flex-col gap-1 text-[12px] text-brand-gray-500">
+      <label className="flex max-w-[260px] flex-col gap-1 field-label">
         Configuration environment
         <select
           value={environment}
@@ -272,7 +272,7 @@ export function TenantMerchantPanel({ tenantId }: { tenantId: string }) {
               encrypted and never displayed after saving.
             </p>
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className="flex flex-col gap-1 text-[12px] text-brand-gray-500">
+              <label className="flex flex-col gap-1 field-label">
                 Merchant gateway reference ID
                 <input
                   className={inputClass}
@@ -284,7 +284,7 @@ export function TenantMerchantPanel({ tenantId }: { tenantId: string }) {
                   disabled={busy}
                 />
               </label>
-              <label className="flex flex-col gap-1 text-[12px] text-brand-gray-500">
+              <label className="flex flex-col gap-1 field-label">
                 Collect.js public tokenization key
                 <input
                   className={inputClass}
@@ -298,7 +298,7 @@ export function TenantMerchantPanel({ tenantId }: { tenantId: string }) {
                   disabled={busy}
                 />
               </label>
-              <label className="flex flex-col gap-1 text-[12px] text-brand-gray-500">
+              <label className="flex flex-col gap-1 field-label">
                 Private API key
                 <input
                   className={inputClass}
@@ -312,7 +312,7 @@ export function TenantMerchantPanel({ tenantId }: { tenantId: string }) {
                   disabled={busy}
                 />
               </label>
-              <label className="flex flex-col gap-1 text-[12px] text-brand-gray-500">
+              <label className="flex flex-col gap-1 field-label">
                 Query API key (optional)
                 <input
                   className={inputClass}
@@ -325,7 +325,7 @@ export function TenantMerchantPanel({ tenantId }: { tenantId: string }) {
                   disabled={busy}
                 />
               </label>
-              <label className="flex flex-col gap-1 text-[12px] text-brand-gray-500">
+              <label className="flex flex-col gap-1 field-label">
                 Webhook signing secret (if enabled)
                 <input
                   className={inputClass}
@@ -353,7 +353,7 @@ export function TenantMerchantPanel({ tenantId }: { tenantId: string }) {
           >
             <h3 className="text-card-title">Review merchant application</h3>
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className="flex flex-col gap-1 text-[12px] text-brand-gray-500">
+              <label className="flex flex-col gap-1 field-label">
                 Decision
                 <select name="status" required defaultValue="" className={inputClass} disabled={busy}>
                   <option value="" disabled>Select a decision</option>
@@ -362,14 +362,14 @@ export function TenantMerchantPanel({ tenantId }: { tenantId: string }) {
                   <option value="SUSPENDED">Pause giving</option>
                 </select>
               </label>
-              <label className="flex flex-col gap-1 text-[12px] text-brand-gray-500">
+              <label className="flex flex-col gap-1 field-label">
                 Review reason
                 <textarea
                   name="reason"
                   required
                   maxLength={500}
                   disabled={busy}
-                  className="min-h-[38px] rounded-[6px] border border-[#ddd] px-3 py-2 text-[13px] outline-none focus:border-brand-blue"
+                  className="field-control"
                 />
               </label>
             </div>

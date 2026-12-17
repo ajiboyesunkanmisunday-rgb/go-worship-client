@@ -173,24 +173,24 @@ function UploadModal({ source, onClose, onUploaded }: { source?: TemplateLibrary
           )}
           <form onSubmit={(e) => void handleSubmit(e)} className="flex flex-col gap-4">
             <div className="flex flex-col gap-1.5">
-              <label className="text-[13px] font-medium">Template name *</label>
+              <label className="field-label">Template name *</label>
               <input
                 value={form.name}
                 onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
                 required
                 maxLength={120}
-                className="h-10 rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-navy"
+                className="field-control focus:border-brand-navy"
                 placeholder="e.g. Modern Church Landing"
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <label className="text-[13px] font-medium">Description</label>
+              <label className="field-label">Description</label>
               <textarea
                 value={form.description}
                 onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
                 rows={2}
                 maxLength={500}
-                className="rounded-[8px] border border-[#ddd] px-3 py-2.5 text-[13px] outline-none focus:border-brand-navy resize-none"
+                className="field-control focus:border-brand-navy resize-none"
               />
             </div>
             <label className="flex flex-col gap-1.5">
@@ -198,14 +198,14 @@ function UploadModal({ source, onClose, onUploaded }: { source?: TemplateLibrary
               <select
                 value={audience}
                 onChange={(e) => setAudience(e.target.value as Audience)}
-                className="h-10 rounded-[8px] border border-[#ddd] bg-white px-3 text-[13px]"
+                className="tool-button"
               >
                 <option value="TENANT">Churches and the platform</option>
                 <option value="SYSTEM_OWNER">The platform only</option>
               </select>
             </label>
             <div className="flex flex-col gap-1.5">
-              <label className="text-[13px] font-medium">Template JSON *</label>
+              <label className="field-label">Template JSON *</label>
               <JsonFileInput
                 onFile={(file) => {
                   if (file.templateType !== 'WEB') throw new Error('The shared library takes website (WEB) templates only.');
@@ -222,7 +222,7 @@ function UploadModal({ source, onClose, onUploaded }: { source?: TemplateLibrary
                 value={form.templateJson}
                 onChange={(e) => setForm((p) => ({ ...p, templateJson: e.target.value }))}
                 rows={6}
-                className="rounded-[8px] border border-[#ddd] px-3 py-2.5 text-[12px] font-mono outline-none focus:border-brand-navy resize-none"
+                className="field-control font-mono focus:border-brand-navy resize-none"
                 placeholder='{"designTokens": {…}, "applicationShell": {…}, "views": {…}}'
               />
             </div>
@@ -232,7 +232,7 @@ function UploadModal({ source, onClose, onUploaded }: { source?: TemplateLibrary
                 type="button"
                 onClick={showPreview}
                 disabled={!form.templateJson.trim()}
-                className="h-10 rounded-[8px] border border-[#ddd] px-4 text-[13px] font-medium disabled:opacity-50"
+                className="tool-button"
               >
                 Preview
               </button>
@@ -305,7 +305,7 @@ function PreviewModal({ item, onInstall, onEdit, onClose }: {
               <button
                 type="button"
                 onClick={() => onEdit(item)}
-                className="mr-auto flex h-10 items-center gap-2 rounded-[8px] border border-[#ddd] px-4 text-[13px] font-medium"
+                className="tool-button mr-auto"
               >
                 <Braces aria-hidden="true" className="size-4" /> View or edit JSON
               </button>

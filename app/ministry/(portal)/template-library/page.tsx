@@ -203,7 +203,7 @@ export default function TemplateLibraryPage() {
         </div>
         <Link
           href="/ministry/site-templates"
-          className="flex h-[38px] items-center gap-2 rounded-[8px] border border-[#ddd] px-4 text-[13px] font-medium text-[#333] hover:bg-[#f6f8fc]"
+          className="tool-button"
         >
           Installed templates
         </Link>

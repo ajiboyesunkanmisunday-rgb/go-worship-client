@@ -211,7 +211,7 @@ function RoleDetailDrawer({
                 <button
                   type="button"
                   onClick={load}
-                  className="mt-1 rounded-[8px] border border-[#ddd] px-4 py-2 text-[13px] text-[#555] hover:bg-[#f5f5f5]"
+                  className="tool-button mt-1 text-[#555]"
                 >
                   Retry
                 </button>
@@ -220,23 +220,23 @@ function RoleDetailDrawer({
               <div className="flex flex-1 flex-col gap-0 overflow-y-auto px-6 py-5">
                 {details ? (
                   <div className="mb-4 flex flex-col gap-3">
-                    <label className="flex flex-col gap-1.5 text-[13px] font-medium text-[#333]">
+                    <label className="flex flex-col gap-1.5 field-label">
                       Name
                       <input
                         value={details.name}
                         maxLength={150}
                         onChange={(e) => setDetails({ ...details, name: e.target.value })}
-                        className="h-[40px] rounded-[8px] border border-[#ddd] px-3 font-normal outline-none focus:border-brand-blue"
+                        className="field-control"
                       />
                     </label>
-                    <label className="flex flex-col gap-1.5 text-[13px] font-medium text-[#333]">
+                    <label className="flex flex-col gap-1.5 field-label">
                       Description
                       <textarea
                         value={details.description}
                         maxLength={500}
                         rows={3}
                         onChange={(e) => setDetails({ ...details, description: e.target.value })}
-                        className="rounded-[8px] border border-[#ddd] px-3 py-2 font-normal outline-none focus:border-brand-blue"
+                        className="field-control"
                       />
                     </label>
                   </div>
@@ -504,7 +504,7 @@ export default function SystemRolesPage() {
           <div className="flex flex-wrap items-center gap-3 mb-3">
             <div className="flex items-center gap-2">
               <input
-                className="h-[36px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue w-[160px]"
+                className="field-control w-[160px]"
                 placeholder="Filter by type…"
                 value={permTypeFilter}
                 onChange={(e) => { setPermTypeFilter(e.target.value); void handleFilterByType(e.target.value); }}
@@ -512,7 +512,7 @@ export default function SystemRolesPage() {
             </div>
             <div className="flex items-center gap-2">
               <input
-                className="h-[36px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue w-[160px]"
+                className="field-control w-[160px]"
                 placeholder="Lookup by code…"
                 value={permCodeSearch}
                 onChange={(e) => setPermCodeSearch(e.target.value)}

@@ -33,12 +33,12 @@ export default function EventSignUpsPage() {
         </p>
       ) : (
         <>
-          <label className="flex max-w-[420px] flex-col gap-1.5 text-[12px] font-medium text-[#333]">
+          <label className="flex max-w-[420px] flex-col gap-1.5 field-label">
             Event
             <select
               value={eventId}
               onChange={(e) => setChosen(e.target.value)}
-              className="h-[40px] rounded-[8px] border border-[#ddd] bg-white px-3 text-[13px]"
+              className="tool-button"
             >
               {events.data.map((event) => (
                 <option key={event.id} value={event.id}>

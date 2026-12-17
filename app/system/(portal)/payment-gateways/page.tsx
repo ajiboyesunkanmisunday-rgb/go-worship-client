@@ -137,7 +137,7 @@ export default function SystemPaymentGatewaysPage() {
           type="button"
           onClick={() => void load()}
           disabled={busy || loading}
-          className="rounded-[8px] border border-[#ddd] bg-white px-4 py-2 text-[13px] font-medium disabled:opacity-50 hover:opacity-80"
+          className="tool-button hover:opacity-80"
         >
           Refresh
         </button>
@@ -174,13 +174,13 @@ export default function SystemPaymentGatewaysPage() {
         <>
           <div className="surface flex flex-wrap items-end justify-between gap-4 p-6">
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="gateway-environment" className="text-[13px] font-medium">Environment</label>
+              <label htmlFor="gateway-environment" className="field-label">Environment</label>
               <select
                 id="gateway-environment"
                 value={environment}
                 disabled={busy}
                 onChange={(e) => setEnvironment(e.target.value)}
-                className="h-[38px] rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue bg-white"
+                className="field-control"
               >
                 {!environment && <option value="">Select environment</option>}
                 {ENVIRONMENTS.map((env) => <option key={env} value={env}>{label(env)}</option>)}
@@ -273,14 +273,14 @@ export default function SystemPaymentGatewaysPage() {
             <form onSubmit={handleCreate} className="mt-5 flex flex-col gap-4">
               {formError && <p role="alert" className="rounded-[8px] bg-[#fde8e8] px-3 py-2 text-[13px] text-[#eb0000]">{formError}</p>}
               <div className="flex flex-col gap-1.5">
-                <label htmlFor="gateway-display-name" className="text-[13px] font-medium">Display Name</label>
+                <label htmlFor="gateway-display-name" className="field-label">Display Name</label>
                 <input
                   id="gateway-display-name"
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
                   required
                   maxLength={120}
-                  className="h-10 rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
+                  className="field-control"
                 />
               </div>
               {setup?.type === 'LEADREMIT_PAY' && (

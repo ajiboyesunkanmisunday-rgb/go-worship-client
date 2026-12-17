@@ -29,7 +29,7 @@ function Field({
 }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <label className="text-[13px] font-medium text-[#333]">{label}</label>
+      <label className="field-label">{label}</label>
       {children}
     </div>
   );

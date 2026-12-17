@@ -226,19 +226,19 @@ export function BrandImages({
       </div>
 
       <div className="flex flex-col gap-3 border-t border-[#eee] pt-4 lg:flex-row lg:items-end">
-        <label className="flex min-w-0 flex-col gap-1.5 text-[13px] font-medium lg:w-[260px]">
+        <label className="flex min-w-0 flex-col gap-1.5 lg:w-[260px] field-label">
           Image location
           <select
             value={category}
             onChange={(e) => select(e.target.value)}
-            className="h-10 rounded-[8px] border border-[#ddd] bg-white px-3 text-[13px] font-normal"
+            className="tool-button font-normal"
           >
             {BRAND_SLOTS.map((item) => (
               <option key={item.category} value={item.category}>{item.label}</option>
             ))}
           </select>
         </label>
-        <label className="flex min-w-0 flex-1 flex-col gap-1.5 text-[13px] font-medium">
+        <label className="flex min-w-0 flex-1 flex-col gap-1.5 field-label">
           Choose an image
           <input
             key={picker}
@@ -250,7 +250,7 @@ export function BrandImages({
         </label>
         <div className="flex flex-wrap gap-2">
           {chosen && (
-            <button type="button" onClick={discard} className="h-10 rounded-[8px] border border-[#ddd] px-4 text-[13px]">
+            <button type="button" onClick={discard} className="tool-button">
               Use saved image
             </button>
           )}

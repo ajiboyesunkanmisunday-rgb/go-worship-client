@@ -15,8 +15,8 @@ import {
 } from '@/lib/api/auth';
 
 const EMPTY_PROFILE: ChatProfile = { displayName: '', teamLabel: '', greeting: '' };
-const FIELD = 'rounded-[8px] border border-[#ddd] bg-white px-3 text-[13px] outline-none focus:border-brand-blue';
-const LABEL = 'flex flex-col gap-1.5 text-[12px] font-medium text-[#333]';
+const FIELD = 'field-control';
+const LABEL = 'flex flex-col gap-1.5 field-label';
 
 export default function ChatProfilesPage() {
   const [staff, setStaff] = useState<ChatProfileOption[] | null>(null);
@@ -111,7 +111,7 @@ export default function ChatProfilesPage() {
         </div>
         <Link
           href="/ministry/live-chat"
-          className="rounded-[8px] border border-[#ddd] bg-white px-3 py-2 text-[13px] font-medium no-underline hover:bg-[#f5f5f5]"
+          className="tool-button no-underline"
         >
           Back to Live Chat
         </Link>
@@ -189,7 +189,7 @@ export default function ChatProfilesPage() {
                     type="button"
                     disabled={busy}
                     onClick={() => void handleRemove()}
-                    className="h-[40px] rounded-[8px] border border-[#ddd] bg-white px-5 text-[13px] font-medium hover:bg-[#f5f5f5] disabled:opacity-50"
+                    className="tool-button"
                   >
                     Remove profile
                   </button>

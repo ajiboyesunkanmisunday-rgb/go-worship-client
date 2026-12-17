@@ -20,9 +20,9 @@ import {
   type SermonSeries,
 } from '@/lib/api/church';
 
-const BUTTON = 'rounded-[8px] border border-[#ddd] bg-white px-3 py-1.5 text-[13px] font-medium hover:bg-[#f5f5f5] disabled:opacity-50';
+const BUTTON = 'tool-button';
 const PRIMARY = 'rounded-[8px] bg-brand-blue px-4 py-2 text-[13px] font-medium text-white hover:opacity-90';
-const FIELD = 'h-[40px] rounded-[8px] border border-[#ddd] bg-white px-3 text-[13px] outline-none focus:border-brand-blue';
+const FIELD = 'field-control';
 
 const formatDate = (value?: string) =>
   value ? new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '—';
@@ -131,12 +131,12 @@ export function SermonLibrary({ audience = 'member' }: { audience?: ChurchAudien
           className="flex flex-wrap items-end gap-3"
           onSubmit={(e) => { e.preventDefault(); setSearch(query); setPage(0); }}
         >
-          <label className="flex flex-col gap-1.5 text-[12px] font-medium text-[#333]">
+          <label className="flex flex-col gap-1.5 field-label">
             Find a message
             <input type="search" maxLength={100} placeholder="Title or speaker" value={query}
               onChange={(e) => setQuery(e.target.value)} className={FIELD} />
           </label>
-          <label className="flex flex-col gap-1.5 text-[12px] font-medium text-[#333]">
+          <label className="flex flex-col gap-1.5 field-label">
             Teaching series
             <select value={seriesId} onChange={(e) => { setSeriesId(e.target.value); setPage(0); }} className={FIELD}>
               <option value="">All series</option>

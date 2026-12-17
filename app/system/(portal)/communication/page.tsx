@@ -89,7 +89,7 @@ export default function SystemCommunicationPage() {
           <form onSubmit={(e) => void handleSend(e)} className="mt-5 flex flex-col gap-4">
             <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-[1fr_200px]">
               <div className="flex flex-col gap-1.5">
-                <label htmlFor="comm-subject" className="text-[13px] font-medium">Subject <span className="text-[#eb0000]">*</span></label>
+                <label htmlFor="comm-subject" className="field-label">Subject <span className="text-[#eb0000]">*</span></label>
                 <input
                   id="comm-subject"
                   value={subject}
@@ -100,7 +100,7 @@ export default function SystemCommunicationPage() {
                 />
               </div>
               <div className="flex flex-col gap-1.5">
-                <label htmlFor="comm-type" className="text-[13px] font-medium">Type</label>
+                <label htmlFor="comm-type" className="field-label">Type</label>
                 <select
                   id="comm-type"
                   value={commType}
@@ -129,7 +129,7 @@ export default function SystemCommunicationPage() {
             )}
 
             <div className="flex flex-col gap-1.5">
-              <label className="text-[13px] font-medium">Message <span className="text-[#eb0000]">*</span></label>
+              <label className="field-label">Message <span className="text-[#eb0000]">*</span></label>
               <textarea
                 value={body}
                 onChange={(e) => setBody(e.target.value)}

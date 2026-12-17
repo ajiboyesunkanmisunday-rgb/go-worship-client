@@ -84,3 +84,12 @@ test('the church and platform menus keep incoming mail apart from outgoing broad
     assert.doesNotMatch(source, /label: 'COMMUNICATIONS'/, file);
   }
 });
+
+test('form controls and labels use the shared field styles', () => {
+  assert.deepEqual(offenders((text) => /border-\[#ddd\]/.test(text) && /focus:border-brand-blue/.test(text)), []);
+  assert.deepEqual(offenders((text) => /<label\b[^>]*className="[^"]*text-\[1[2-4]px\] font-medium/.test(text)), []);
+  const css = readFileSync('app/globals.css', 'utf8');
+  for (const name of ['field-label', 'field-control']) {
+    assert.equal(css.split(`@utility ${name} `).length, 2, name);
+  }
+});

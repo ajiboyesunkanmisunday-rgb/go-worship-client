@@ -40,8 +40,8 @@ function loadCollectJs(publicKey: string): Promise<CollectJs> {
   return loading;
 }
 
-const FIELD_BOX = 'h-10 rounded-[8px] border border-[#ddd] bg-white px-2';
-const LABEL = 'flex flex-col gap-1.5 text-[12px] font-medium text-[#333]';
+const FIELD_BOX = 'field-control';
+const LABEL = 'flex flex-col gap-1.5 field-label';
 
 /**
  * Card entry in the payment provider's hosted fields. The card number and

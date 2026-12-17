@@ -192,7 +192,7 @@ export default function SystemPermissionsPage() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search name, code, authority or scope"
-          className="h-10 w-full rounded-[10px] border border-[#ddd] bg-white pl-9 pr-4 text-[13px] outline-none focus:border-brand-blue"
+          className="field-control w-full pl-9 pr-4"
         />
       </div>
 

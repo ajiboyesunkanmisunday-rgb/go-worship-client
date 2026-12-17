@@ -7,8 +7,8 @@ import { toast } from 'sonner';
 import { StepUpMfaDialog, isStepUpChallenge, type StepUpMfaChallengeResponse } from '@/components/shared/step-up-mfa-dialog';
 import { createTenantSeries } from '@/lib/api/tenant';
 
-const FIELD = 'rounded-[8px] border border-[#ddd] bg-white px-3 text-[13px] outline-none focus:border-brand-blue';
-const LABEL = 'flex flex-col gap-1.5 text-[12px] font-medium text-[#333]';
+const FIELD = 'field-control';
+const LABEL = 'flex flex-col gap-1.5 field-label';
 
 export default function NewSeriesPage() {
   const router = useRouter();
@@ -70,7 +70,7 @@ export default function NewSeriesPage() {
           </button>
           <Link
             href="/ministry/media"
-            className="flex h-[40px] items-center rounded-[8px] border border-[#ddd] px-5 text-[13px] font-medium no-underline hover:bg-[#f5f5f5]"
+            className="tool-button no-underline"
           >
             Cancel
           </Link>

@@ -8,7 +8,7 @@ import { getAccountPublicProfile, updateAccountPublicProfile, type AccountPublic
 import { useLoad } from '@/lib/api/use-load';
 import { socialToText, textToSocial } from '@/lib/social-links';
 
-const FIELD = 'rounded-[8px] border border-[#ddd] px-3 text-[13px] font-normal outline-none focus:border-brand-blue';
+const FIELD = 'field-control';
 
 const INPUTS: { field: 'headline' | 'email' | 'phone'; label: string; type: string; placeholder: string }[] = [
   { field: 'headline', label: 'Footer headline', type: 'text', placeholder: 'e.g. Contact Us' },
@@ -67,7 +67,7 @@ export function PublicContactForm() {
         className="grid grid-cols-1 gap-5 rounded-[16px] border border-[#eee] bg-white p-6 md:grid-cols-2"
       >
         {INPUTS.map(({ field, label, type, placeholder }) => (
-          <label key={field} className="flex flex-col gap-1.5 text-[13px] font-medium">
+          <label key={field} className="flex flex-col gap-1.5 field-label">
             {label}
             <input
               type={type}
@@ -78,7 +78,7 @@ export function PublicContactForm() {
             />
           </label>
         ))}
-        <label className="flex flex-col gap-1.5 text-[13px] font-medium">
+        <label className="flex flex-col gap-1.5 field-label">
           Public address
           <textarea
             value={form.address ?? ''}
@@ -88,7 +88,7 @@ export function PublicContactForm() {
             className={`resize-none py-2.5 ${FIELD}`}
           />
         </label>
-        <label className="flex flex-col gap-1.5 text-[13px] font-medium md:col-span-2">
+        <label className="flex flex-col gap-1.5 md:col-span-2 field-label">
           Account description
           <textarea
             value={form.description ?? ''}
@@ -98,7 +98,7 @@ export function PublicContactForm() {
             className={`resize-none py-2.5 ${FIELD}`}
           />
         </label>
-        <label className="flex flex-col gap-1.5 text-[13px] font-medium md:col-span-2">
+        <label className="flex flex-col gap-1.5 md:col-span-2 field-label">
           Social links (Label=https://address, one per line)
           <textarea
             value={social}

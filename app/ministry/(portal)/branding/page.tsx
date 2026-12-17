@@ -111,80 +111,80 @@ export default function MinistryBrandingPage() {
         <form onSubmit={(e) => void handleSave(e)} className="rounded-[16px] border border-[#eee] bg-white p-6">
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             <div className="flex flex-col gap-1.5">
-              <label className="text-[13px] font-medium">Brand name</label>
+              <label className="field-label">Brand name</label>
               <input
                 value={branding.name ?? ''}
                 onChange={set('name')}
-                className="h-10 rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
+                className="field-control"
                 placeholder="e.g. Grace Community Church"
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <label className="text-[13px] font-medium">Short name</label>
+              <label className="field-label">Short name</label>
               <input
                 value={branding.shortName ?? ''}
                 onChange={set('shortName')}
-                className="h-10 rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
+                className="field-control"
                 placeholder="e.g. GCC"
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <label className="text-[13px] font-medium">Tagline</label>
+              <label className="field-label">Tagline</label>
               <input
                 value={branding.tagline ?? ''}
                 onChange={set('tagline')}
-                className="h-10 rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
+                className="field-control"
                 placeholder="Your church's tagline"
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <label className="text-[13px] font-medium">Support email</label>
+              <label className="field-label">Support email</label>
               <input
                 type="email"
                 value={branding.supportEmail ?? ''}
                 onChange={set('supportEmail')}
-                className="h-10 rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
+                className="field-control"
                 placeholder="contact@church.com"
               />
             </div>
             <div className="flex flex-col gap-1.5 md:col-span-2">
-              <label className="text-[13px] font-medium">Description</label>
+              <label className="field-label">Description</label>
               <textarea
                 value={branding.description ?? ''}
                 onChange={set('description')}
                 rows={3}
-                className="resize-none rounded-[8px] border border-[#ddd] px-3 py-2.5 text-[13px] outline-none focus:border-brand-blue"
+                className="field-control resize-none"
                 placeholder="Describe your church for public pages"
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <label className="text-[13px] font-medium">Website URL</label>
+              <label className="field-label">Website URL</label>
               <input
                 type="url"
                 value={branding.homeUrl ?? ''}
                 onChange={set('homeUrl')}
-                className="h-10 rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
+                className="field-control"
                 placeholder="https://church.com"
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <label className="text-[13px] font-medium">Support URL</label>
+              <label className="field-label">Support URL</label>
               <input
                 type="url"
                 value={branding.supportUrl ?? ''}
                 onChange={set('supportUrl')}
-                className="h-10 rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue"
+                className="field-control"
                 placeholder="https://church.com/support"
               />
             </div>
             <TextField label="Title" maxLength={255} value={branding.title} onChange={set('title')} />
             <TextField label="Browser tab title" maxLength={255} value={branding.windowTitle} onChange={set('windowTitle')} />
-            <label className="flex flex-col gap-1.5 text-[13px] font-medium">
+            <label className="flex flex-col gap-1.5 field-label">
               Theme
               <select
                 value={branding.themeMode ?? ''}
                 onChange={set('themeMode')}
-                className="h-10 rounded-[8px] border border-[#ddd] bg-white px-3 text-[13px] font-normal"
+                className="tool-button font-normal"
               >
                 <option value="" disabled>Not set</option>
                 <option value="LIGHT">Light</option>

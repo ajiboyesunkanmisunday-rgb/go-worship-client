@@ -24,7 +24,7 @@ function Field({
 }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <label className="text-[13px] font-medium text-[#333]">{label}</label>
+      <label className="field-label">{label}</label>
       {children}
       {error && <p className="text-[12px] text-destructive">{error}</p>}
     </div>
@@ -197,7 +197,7 @@ export function PlanForm({ mode, id }: { mode: 'create' | 'edit'; id?: string })
             <Field label={<>Currency&#42;</>} error={fieldErrors.currency}>
               <select
                 name="currency"
-                className="h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                className="field-control w-full"
                 defaultValue={isEdit ? plan.currency : 'USD'}
               >
                 <option value="USD">USD — US Dollar</option>
@@ -209,7 +209,7 @@ export function PlanForm({ mode, id }: { mode: 'create' | 'edit'; id?: string })
             <Field label={<>Billing Cycle&#42;</>} error={fieldErrors.billingCycle}>
               <select
                 name="billingCycle"
-                className="h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                className="field-control w-full"
                 defaultValue={isEdit ? plan.billingCycle : 'MONTHLY'}
               >
                 <option value="WEEKLY">Weekly</option>

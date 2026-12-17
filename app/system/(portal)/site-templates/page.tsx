@@ -148,7 +148,7 @@ function TemplateForm({
     }
   };
 
-  const inp = 'h-10 rounded-[8px] border border-[#ddd] px-3 text-[13px] outline-none focus:border-brand-blue';
+  const inp = 'field-control';
   const sel = `${inp} bg-white`;
 
   return (
@@ -160,16 +160,16 @@ function TemplateForm({
         </p>
       )}
       <div className="flex flex-col gap-1.5">
-        <label className="text-[13px] font-medium">Name *</label>
+        <label className="field-label">Name *</label>
         <input value={form.name} onChange={f('name')} required className={inp} placeholder="Template name" />
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div className="flex flex-col gap-1.5">
-          <label className="text-[13px] font-medium">Code *</label>
+          <label className="field-label">Code *</label>
           <input value={form.code} onChange={f('code')} required pattern="[A-Z][A-Z0-9_]*" title="Uppercase letters, digits and underscores only (e.g. DEFAULT_CHURCH)" className={inp} placeholder="e.g. DEFAULT_CHURCH" />
         </div>
         <div className="flex flex-col gap-1.5">
-          <label className="text-[13px] font-medium">Template Type *</label>
+          <label className="field-label">Template Type *</label>
           <select value={form.templateType} onChange={f('templateType')} required className={sel}>
             <option value="">Select type</option>
             {TEMPLATE_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
@@ -178,13 +178,13 @@ function TemplateForm({
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div className="flex flex-col gap-1.5">
-          <label className="text-[13px] font-medium">Theme Mode *</label>
+          <label className="field-label">Theme Mode *</label>
           <select value={form.defaultThemeMode} onChange={f('defaultThemeMode')} required className={sel}>
             {THEME_MODES.map((m) => <option key={m} value={m}>{m}</option>)}
           </select>
         </div>
         <div className="flex flex-col gap-1.5">
-          <label className="text-[13px] font-medium">Source *</label>
+          <label className="field-label">Source *</label>
           <select value={form.source} onChange={f('source')} required className={sel}>
             {SOURCES.map((s) => <option key={s} value={s}>{s}</option>)}
           </select>
@@ -192,22 +192,22 @@ function TemplateForm({
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div className="flex flex-col gap-1.5">
-          <label className="text-[13px] font-medium">Schema Version *</label>
+          <label className="field-label">Schema Version *</label>
           <input value={form.schemaVersion} onChange={f('schemaVersion')} required className={inp} placeholder="1.0" />
         </div>
         <div className="flex flex-col gap-1.5">
-          <label className="text-[13px] font-medium">Template Version *</label>
+          <label className="field-label">Template Version *</label>
           <input value={form.templateVersion} onChange={f('templateVersion')} required className={inp} placeholder="1.0" />
         </div>
       </div>
       <div className="flex flex-col gap-1.5">
-        <label className="text-[13px] font-medium">Description</label>
-        <textarea value={form.description} onChange={f('description')} rows={2} className="rounded-[8px] border border-[#ddd] px-3 py-2.5 text-[13px] outline-none focus:border-brand-blue resize-none" />
+        <label className="field-label">Description</label>
+        <textarea value={form.description} onChange={f('description')} rows={2} className="field-control resize-none" />
       </div>
       <div className="flex flex-col gap-1.5">
-        <label className="text-[13px] font-medium">Content (JSON)</label>
+        <label className="field-label">Content (JSON)</label>
         {contentState === 'ready' && <JsonFileInput onFile={fillFrom} />}
-        <textarea value={form.content} onChange={f('content')} rows={4} disabled={contentState !== 'ready'} className="rounded-[8px] border border-[#ddd] px-3 py-2.5 text-[12px] font-mono outline-none focus:border-brand-blue resize-y disabled:opacity-50" placeholder={contentState === 'loading' ? 'Loading content…' : CONTENT_PLACEHOLDER} />
+        <textarea value={form.content} onChange={f('content')} rows={4} disabled={contentState !== 'ready'} className="field-control font-mono resize-y disabled:opacity-50" placeholder={contentState === 'loading' ? 'Loading content…' : CONTENT_PLACEHOLDER} />
         {contentState === 'failed' && (
           <p role="alert" className="text-[12px] text-red-600">
             The current content could not be loaded, so this template cannot be saved. Close and try again.
@@ -414,7 +414,7 @@ export default function SystemSiteTemplatesPage() {
         </p>
         <Link
           href="/system/template-library"
-          className="flex items-center gap-2 rounded-[8px] border border-[#ddd] px-4 py-2 text-[13px] font-medium hover:bg-[#f6f8fc] transition-colors"
+          className="tool-button"
         >
           <BookOpen className="size-4" /> Browse template library
         </Link>
@@ -457,7 +457,7 @@ export default function SystemSiteTemplatesPage() {
                 href="/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-2 rounded-[8px] border border-[#ddd] px-4 py-2 text-[13px] font-medium hover:bg-[#f6f8fc] transition-colors"
+                className="tool-button"
               >
                 <Eye className="size-4" /> Preview active website
               </a>

@@ -18,8 +18,8 @@ import {
 
 const STATUSES: VisitorFollowUpStatus[] = ['PENDING', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'];
 const CHANNELS: VisitorContactChannel[] = ['EMAIL', 'SMS', 'BOTH'];
-const FIELD = 'h-[40px] rounded-[8px] border border-[#ddd] bg-white px-3 text-[13px] outline-none focus:border-brand-blue';
-const LABEL = 'flex flex-col gap-1.5 text-[12px] font-medium text-[#333]';
+const FIELD = 'field-control';
+const LABEL = 'flex flex-col gap-1.5 field-label';
 
 type FormState = {
   visitorName: string;
@@ -202,7 +202,7 @@ export default function VisitorFollowUpsPage() {
             <div className="mb-4 flex items-center justify-between">
               <SectionHeading>{editing ? 'Update follow-up' : 'Plan a follow-up'}</SectionHeading>
               {editing && (
-                <button type="button" onClick={reset} className="rounded-[8px] border border-[#ddd] px-3 py-1.5 text-[12px]">
+                <button type="button" onClick={reset} className="tool-button">
                   New follow-up
                 </button>
               )}
@@ -252,7 +252,7 @@ export default function VisitorFollowUpsPage() {
               </label>
               <label className={`${LABEL} md:col-span-2`}>
                 Private staff notes
-                <textarea maxLength={2000} value={form.notes} onChange={(e) => setField('notes', e.target.value)} className="min-h-[96px] rounded-[8px] border border-[#ddd] p-3 text-[13px] outline-none focus:border-brand-blue" />
+                <textarea maxLength={2000} value={form.notes} onChange={(e) => setField('notes', e.target.value)} className="field-control min-h-[96px] p-3" />
               </label>
               <div className="md:col-span-2">
                 <button type="submit" className="h-[40px] rounded-[8px] bg-brand-blue px-5 text-[13px] font-medium text-white hover:opacity-90 disabled:opacity-50">
