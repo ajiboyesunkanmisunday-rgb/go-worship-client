@@ -43,7 +43,7 @@ export default function MinistryRolesPage() {
             <EmptyState title="No roles yet" compact />
           </div>
         ) : shown.length === 0 ? (
-          <p className="py-10 text-center text-[13px] text-brand-gray-400">No roles match “{query.trim()}”.</p>
+          <EmptyState title={`No roles match “${query.trim()}”`} hint="Try a different search." />
         ) : (
           <div className="overflow-x-auto">
             <table className="grid-table min-w-[480px]">

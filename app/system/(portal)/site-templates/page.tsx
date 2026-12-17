@@ -495,7 +495,7 @@ export default function SystemSiteTemplatesPage() {
         ) : templates.length === 0 ? (
           <EmptyState title="No site templates configured" />
         ) : shown.length === 0 ? (
-          <p className="py-8 text-center text-[13px] text-brand-gray-500">No templates match “{query.trim()}”.</p>
+          <EmptyState title={`No templates match “${query.trim()}”`} hint="Try a different search." />
         ) : (
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
             {shown.map((t, i) => {

@@ -5,6 +5,7 @@ import { Search } from 'lucide-react';
 import { LoadError } from '@/components/shared/load-error';
 import { getTenantPermissions } from '@/lib/api/tenant';
 import { useLoad } from '@/lib/api/use-load';
+import { EmptyState } from '@/components/shared/empty-state';
 
 export default function MinistryPermissionsPage() {
   const permissions = useLoad(getTenantPermissions);
@@ -46,9 +47,7 @@ export default function MinistryPermissionsPage() {
         ) : !permissions.data ? (
           <p role="status" className="py-12 text-center text-[13px] text-brand-gray-400">Loading permissions…</p>
         ) : filtered.length === 0 ? (
-          <p className="py-12 text-center text-[13px] text-brand-gray-400">
-            {search ? 'No permissions match your search.' : 'No permissions configured.'}
-          </p>
+          <EmptyState title={search ? 'No permissions match your search' : 'No permissions configured'} />
         ) : (
           <div className="overflow-x-auto">
             <table className="grid-table min-w-[640px]">

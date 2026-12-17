@@ -27,6 +27,7 @@ import { headlineMetrics, metricCaption } from '@/lib/api/dashboard-display';
 import { getTenantBillingPayments, getTenantBranding, getTenantSermons } from '@/lib/api/tenant';
 import { useLoad } from '@/lib/api/use-load';
 import { SECTION_SUBTITLES } from '@/lib/dashboard-text';
+import { EmptyState } from '@/components/shared/empty-state';
 
 const HEADLINE = [
   'RECEIVED_DONATIONS',
@@ -153,9 +154,7 @@ export function MinistryDashboard() {
             })}
           </div>
         ) : (
-          <p className="surface px-5 py-8 text-center text-[13px] text-brand-gray-500">
-            No data available for this category.
-          </p>
+          <div className="surface"><EmptyState title="No data for this category yet" /></div>
         )}
 
         <TrendPanel

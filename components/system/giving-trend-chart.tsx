@@ -1,5 +1,6 @@
 import { Area, AreaChart, XAxis, YAxis } from 'recharts';
 import { ChartContainer, type ChartConfig } from '@/components/ui/chart';
+import { EmptyState } from '@/components/shared/empty-state';
 
 const chartConfig = {
   value: { label: 'Giving', color: '#5a4fe0' },
@@ -8,9 +9,7 @@ const chartConfig = {
 export function GivingTrendChart({ data }: { data: { month: string; value: number }[] }) {
   if (data.length === 0) {
     return (
-      <p className="flex h-[260px] items-center justify-center text-[13px] text-brand-gray-500">
-        No giving trend is available for this view.
-      </p>
+      <EmptyState title="No giving trend for this view" className="h-[260px]" />
     );
   }
 

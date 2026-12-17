@@ -48,7 +48,7 @@ export default function CommunicationsSentPage() {
         ) : sent.data.length === 0 ? (
           <EmptyState title="No sent broadcasts yet" />
         ) : shown.length === 0 ? (
-          <p className="py-10 text-center text-[13px] text-brand-gray-400">No broadcasts match “{query.trim()}”.</p>
+          <EmptyState title={`No broadcasts match “${query.trim()}”`} hint="Try a different search." />
         ) : (
           <div className="overflow-x-auto">
             <table className="grid-table min-w-[800px]">

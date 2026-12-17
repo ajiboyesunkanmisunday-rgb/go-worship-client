@@ -27,6 +27,7 @@ import { headlineMetrics, metricCaption } from '@/lib/api/dashboard-display';
 import { getSystemAuditSensitiveActions, getSystemSubscriptions, getSystemTenantCount } from '@/lib/api/system';
 import { useLoad } from '@/lib/api/use-load';
 import { SECTION_SUBTITLES } from '@/lib/dashboard-text';
+import { EmptyState } from '@/components/shared/empty-state';
 
 const HEADLINE = [
   'TOTAL_TENANTS',
@@ -198,9 +199,7 @@ export function SystemDashboard() {
           })}
         </div>
       ) : (
-        <p className="surface px-5 py-8 text-center text-[13px] text-brand-gray-500">
-          No data available for this category.
-        </p>
+        <div className="surface"><EmptyState title="No data for this category yet" /></div>
       )}
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">

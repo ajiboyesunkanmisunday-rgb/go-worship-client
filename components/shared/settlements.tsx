@@ -9,6 +9,7 @@ import { getSettlements, verifySettlement, type Settlement } from '@/lib/api/set
 import { useLoad } from '@/lib/api/use-load';
 import { formatMoney } from '@/lib/utils';
 import { ListSkeleton } from '@/components/shared/list-skeleton';
+import { EmptyState } from '@/components/shared/empty-state';
 
 const BUTTON =
   'tool-button';
@@ -79,9 +80,7 @@ export function Settlements() {
         ) : list.loading ? (
           <ListSkeleton />
         ) : rows.length === 0 ? (
-          <p className="py-8 text-center text-[13px] text-brand-gray-500">
-            No payments have been collected for this account.
-          </p>
+          <EmptyState title="No payments have been collected for this account" />
         ) : (
           <div className="overflow-x-auto">
             <table className="grid-table min-w-[560px]">
