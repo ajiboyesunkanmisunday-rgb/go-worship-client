@@ -291,6 +291,9 @@
   background-color: #fff;
   padding-inline: 0.75rem;
   font-size: 0.8125rem;
+  & input {
+    align-self: stretch;
+  }
   &:focus-within {
     border-color: var(--brand-blue);
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-blue) 18%, transparent);
