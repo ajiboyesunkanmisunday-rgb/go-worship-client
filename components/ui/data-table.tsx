@@ -153,7 +153,7 @@ export function DataTable<
   return (
     <div
       className={cn(
-        'w-full min-h-[400px] py-10 px-0 lg:px-10 bg-[#FBFBFB] rounded-[8.76px]',
+        'surface w-full min-h-[400px] p-6',
         'overflow-hidden flex flex-col justify-start items-center gap-8'
       )}
     >
@@ -164,20 +164,20 @@ export function DataTable<
 
         {!props.hideControls && (
           <div className="flex items-center gap-3 flex-wrap">
-            <div className="flex h-9 items-center gap-2 rounded-[6px] border-[0.5px] border-[#cdcdcd] bg-white px-3">
+            <div className="tool-field">
               <Search className="size-4 shrink-0 text-brand-gray-400" />
               <input
                 value={globalFilter}
                 onChange={(e) => setGlobalFilter(e.target.value)}
                 placeholder="Search"
-                className="w-[110px] bg-transparent text-[13px] outline-none placeholder:text-brand-gray-400"
+                className="w-[120px] bg-transparent outline-none placeholder:text-brand-gray-400"
               />
             </div>
 
             <button
               type="button"
               onClick={exportCsv}
-              className="h-9 rounded-[6px] border-[0.5px] border-[#cdcdcd] bg-white px-3 text-[13px] font-medium text-[#333] transition-colors hover:bg-[#F4F7FF]"
+              className="tool-button"
             >
               Export CSV
             </button>
@@ -212,10 +212,7 @@ export function DataTable<
                 <TableRow key={headerGroup.id}>
                   {headerGroup.headers.map((header) => {
                     return (
-                      <TableHead
-                        key={header.id}
-                        className="bg-[#F2F2F2] text-[#232323] font-semibold"
-                      >
+                      <TableHead key={header.id}>
                         {header.isPlaceholder
                           ? null
                           : flexRender(

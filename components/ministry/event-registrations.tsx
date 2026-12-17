@@ -65,20 +65,20 @@ export function EventRegistrations({ eventId }: { eventId: string }) {
       ) : data.length === 0 ? (
         <p className={NOTE}>No registrations yet.</p>
       ) : (
-        <table className="w-full border-collapse text-[12px]">
+        <table className="grid-table">
           <thead>
-            <tr className="text-left text-[11px] text-brand-gray-500">
-              <th className="pb-2 font-medium">Name</th>
-              <th className="pb-2 font-medium">Email</th>
-              <th className="pb-2 font-medium">Status</th>
-              <th className="pb-2 font-medium">Action</th>
+            <tr>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Status</th>
+              <th>Action</th>
             </tr>
           </thead>
           <tbody>
             {data.map((r, i) => (
               <Fragment key={r.id ?? i}>
-                <tr className="border-t border-[#f2f2f2]">
-                  <td className="py-2.5">
+                <tr>
+                  <td>
                     <button
                       type="button"
                       onClick={() => r.id && toggle(r.id)}
@@ -88,9 +88,9 @@ export function EventRegistrations({ eventId }: { eventId: string }) {
                       {r.fullName || '—'}
                     </button>
                   </td>
-                  <td className="py-2.5 text-brand-gray-500">{r.email || '—'}</td>
-                  <td className="py-2.5">{r.status || '—'}</td>
-                  <td className="py-2.5">
+                  <td className="text-brand-gray-500">{r.email || '—'}</td>
+                  <td>{r.status || '—'}</td>
+                  <td>
                     {r.id && r.status === 'REGISTERED' && (
                       <button
                         type="button"
@@ -120,8 +120,8 @@ export function EventRegistrations({ eventId }: { eventId: string }) {
                   </td>
                 </tr>
                 {expanded && expanded.id === r.id && (
-                  <tr className="bg-[#f9fafb]">
-                    <td colSpan={4} className="px-2 py-2 text-[11px] text-brand-gray-500">
+                  <tr>
+                    <td colSpan={4} className="text-brand-gray-500">
                       {expanded.detail
                         ? `Phone: ${expanded.detail.phone || '—'} | Checked in: ${formatTimestamp(expanded.detail.checkedInAt)}`
                         : 'Loading…'}

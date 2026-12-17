@@ -107,27 +107,27 @@ export default function MinistryMediaPage() {
         <LoadError message="Series could not be loaded." onRetry={series.reload} />
       ) : (
         <TableCard title="Series">
-          <table className="w-full min-w-[820px] border-collapse">
+          <table className="grid-table min-w-[820px]">
             <thead>
-              <tr className="text-left text-[13px] text-[#333]">
+              <tr>
                 {['Series Name', 'Description', 'No. of Sermons', 'Status', 'Created On', 'Action'].map((h) => (
-                  <th key={h} className="py-3 font-medium">{h}</th>
+                  <th key={h} >{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {!series.data ? (
-                <tr><td colSpan={6} className="py-8 text-center text-[13px] text-brand-gray-400">Loading series…</td></tr>
+                <tr><td colSpan={6} className="text-center text-brand-gray-400">Loading series…</td></tr>
               ) : rows.length === 0 ? (
-                <tr><td colSpan={6} className="py-8 text-center text-[13px] text-brand-gray-400">No series found.</td></tr>
+                <tr><td colSpan={6} className="text-center text-brand-gray-400">No series found.</td></tr>
               ) : rows.map((s) => (
-                <tr key={s.id} className="border-t border-[#f2f2f2] text-[12px]">
-                  <td className="py-4">{s.name}</td>
-                  <td className="py-4">{s.description}</td>
-                  <td className="py-4">{s.sermons}</td>
-                  <td className={cn('py-4 font-medium', STATUS_COLORS[s.status])}>{s.status}</td>
-                  <td className="py-4">{s.created}</td>
-                  <td className="py-4">
+                <tr key={s.id} >
+                  <td>{s.name}</td>
+                  <td>{s.description}</td>
+                  <td>{s.sermons}</td>
+                  <td className={cn('font-medium', STATUS_COLORS[s.status])}>{s.status}</td>
+                  <td>{s.created}</td>
+                  <td>
                     {s.id && (
                       <div className="flex items-center gap-3">
                         <button

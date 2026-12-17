@@ -115,24 +115,24 @@ export function Donations() {
           <p className="py-8 text-center text-[13px] text-brand-gray-500">No gifts have been recorded yet.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[600px] text-left text-[13px]">
+            <table className="grid-table min-w-[600px]">
               <thead>
-                <tr className="border-b border-[#eee] text-[12px] text-brand-gray-500">
+                <tr>
                   {['Contributor', 'Amount', 'Source', 'Status', 'Received'].map((heading) => (
-                    <th key={heading} scope="col" className="py-2 pr-3 font-medium">{heading}</th>
+                    <th key={heading} scope="col" >{heading}</th>
                   ))}
-                  <th scope="col" className="py-2 font-medium"><span className="sr-only">Details</span></th>
+                  <th scope="col" ><span className="sr-only">Details</span></th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((gift) => (
-                  <tr key={gift.id} className="border-b border-[#f3f3f3]">
-                    <td className="py-3 pr-3">{contributor(gift)}</td>
-                    <td className="py-3 pr-3">{formatMoney(gift.amount, gift.currency)}</td>
-                    <td className="py-3 pr-3">{words(gift.source)}</td>
-                    <td className="py-3 pr-3">{words(gift.status)}</td>
-                    <td className="py-3 pr-3">{gift.receivedAt ? new Date(gift.receivedAt).toLocaleDateString() : '—'}</td>
-                    <td className="py-3">
+                  <tr key={gift.id} >
+                    <td>{contributor(gift)}</td>
+                    <td>{formatMoney(gift.amount, gift.currency)}</td>
+                    <td>{words(gift.source)}</td>
+                    <td>{words(gift.status)}</td>
+                    <td>{gift.receivedAt ? new Date(gift.receivedAt).toLocaleDateString() : '—'}</td>
+                    <td>
                       <button type="button" className="font-medium text-brand-blue" onClick={() => setSelected(gift)}>
                         View
                       </button>

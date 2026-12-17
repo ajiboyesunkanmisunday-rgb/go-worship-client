@@ -89,19 +89,19 @@ export function SectionExtras({ section, portal }: { section: DashboardSection; 
             <p className="mt-3 text-[13px] text-brand-gray-500">Nothing to show for this period.</p>
           ) : (
             <div className="mt-3 overflow-x-auto">
-              <table className="w-full text-left text-[13px]">
+              <table className="grid-table">
                 <thead>
-                  <tr className="border-b border-[#eee] text-[12px] text-brand-gray-500">
+                  <tr>
                     {table.columns.map((column) => (
-                      <th key={column.key} scope="col" className="py-2 pr-3 font-medium">{column.label}</th>
+                      <th key={column.key} scope="col" >{column.label}</th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
                   {table.rows.map((row) => (
-                    <tr key={row.id} className="border-b border-[#f3f3f3]">
+                    <tr key={row.id} >
                       {table.columns.map((column) => (
-                        <td key={column.key} className="py-2.5 pr-3">{String(row.values[column.key] ?? '—')}</td>
+                        <td key={column.key} >{String(row.values[column.key] ?? '—')}</td>
                       ))}
                     </tr>
                   ))}

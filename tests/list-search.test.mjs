@@ -20,3 +20,20 @@ test('missing fields are ignored', () => {
   assert.equal(matchesSearch('grace', undefined, null, 'Grace Chapel'), true);
   assert.equal(matchesSearch('undefined', undefined), false);
 });
+
+test('a slip of the pen still finds the word', () => {
+  assert.equal(matchesSearch('sneekers', 'Sneakers'), true);
+  assert.equal(matchesSearch('gracce chapel', 'Grace Chapel'), true);
+  assert.equal(matchesSearch('chpael', 'Grace Chapel'), true);
+  assert.equal(matchesSearch('sunnday', 'Sunday service'), true);
+});
+
+test('typing the start of a word with a slip still finds it', () => {
+  assert.equal(matchesSearch('servcie', 'Sunday services'), true);
+});
+
+test('short words and unrelated words do not match by accident', () => {
+  assert.equal(matchesSearch('gre', 'Grace Chapel'), false);
+  assert.equal(matchesSearch('hope', 'Grace Chapel'), false);
+  assert.equal(matchesSearch('zzzz', 'Grace Chapel'), false);
+});

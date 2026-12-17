@@ -430,23 +430,23 @@ function SubscriptionTab() {
         ) : (
           <>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[540px] border-collapse text-[12px]">
+              <table className="grid-table min-w-[540px]">
                 <thead>
-                  <tr className="border-b border-[#f2f2f2] text-left text-brand-gray-500">
+                  <tr>
                     {['Reference', 'Amount', 'Status', 'Date', 'Paid', 'Actions'].map((h) => (
-                      <th key={h} className="pb-2 font-medium">{h}</th>
+                      <th key={h} >{h}</th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
                   {(invoices.data.content ?? []).map((inv) => (
-                    <tr key={inv.id} className="border-b border-[#f2f2f2]">
-                      <td className="py-3 font-mono">{inv.invoiceNumber || inv.id}</td>
-                      <td className="py-3">{inv.amount != null ? formatMoney(inv.amount, inv.currency ?? '') : '—'}</td>
-                      <td className={cn('py-3 font-medium', statusColor(inv.status ?? ''))}>{inv.status ? codeLabel(inv.status) : '—'}</td>
-                      <td className="py-3">{inv.issuedAt ? new Date(inv.issuedAt).toLocaleDateString(undefined, { dateStyle: 'medium' }) : '—'}</td>
-                      <td className="py-3">{inv.paidAt ? new Date(inv.paidAt).toLocaleDateString(undefined, { dateStyle: 'medium' }) : '—'}</td>
-                      <td className="py-3">
+                    <tr key={inv.id} >
+                      <td className="font-mono">{inv.invoiceNumber || inv.id}</td>
+                      <td>{inv.amount != null ? formatMoney(inv.amount, inv.currency ?? '') : '—'}</td>
+                      <td className={cn('font-medium', statusColor(inv.status ?? ''))}>{inv.status ? codeLabel(inv.status) : '—'}</td>
+                      <td>{inv.issuedAt ? new Date(inv.issuedAt).toLocaleDateString(undefined, { dateStyle: 'medium' }) : '—'}</td>
+                      <td>{inv.paidAt ? new Date(inv.paidAt).toLocaleDateString(undefined, { dateStyle: 'medium' }) : '—'}</td>
+                      <td>
                         <span className="flex items-center gap-2">
                           {(inv.status === 'OPEN' || inv.status === 'PAST_DUE') && (
                             <button
@@ -781,11 +781,11 @@ function PaymentBillingTab() {
           <p className="text-[14px] text-brand-gray-500">No billing payment records available.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[480px] border-collapse text-[12px]">
+            <table className="grid-table min-w-[480px]">
               <thead>
-                <tr className="border-b border-[#f2f2f2] text-left text-brand-gray-500">
+                <tr>
                   {['Reference', 'Amount', 'Status', 'Date', 'Actions'].map((h) => (
-                    <th key={h} className="pb-2 font-medium">{h}</th>
+                    <th key={h} >{h}</th>
                   ))}
                 </tr>
               </thead>
@@ -799,12 +799,12 @@ function PaymentBillingTab() {
                   const isPaid = ['success', 'succeeded', 'paid'].includes(status.toLowerCase());
                   const statusColorClass = isPaid ? 'text-[#34a853]' : status.toLowerCase().includes('fail') ? 'text-[#eb0000]' : 'text-[#ff8d28]';
                   return (
-                    <tr key={p.id ?? i} className="border-b border-[#f2f2f2]">
-                      <td className="py-3 font-mono">{ref}</td>
-                      <td className="py-3">{amount}</td>
-                      <td className={cn('py-3 font-medium', statusColorClass)}>{status}</td>
-                      <td className="py-3">{date}</td>
-                      <td className="py-3">
+                    <tr key={p.id ?? i} >
+                      <td className="font-mono">{ref}</td>
+                      <td>{amount}</td>
+                      <td className={cn('font-medium', statusColorClass)}>{status}</td>
+                      <td>{date}</td>
+                      <td>
                         {isPaid && p.id && (
                           <button
                             type="button"
@@ -1007,28 +1007,28 @@ function CampusesTab() {
         <p className="py-6 text-center text-[13px] text-brand-gray-400">No campuses yet. Add your first campus above.</p>
       ) : (
         <div className="overflow-x-auto rounded-[12px] border border-[#ededed]">
-          <table className="w-full min-w-[480px] border-collapse text-[12px]">
+          <table className="grid-table min-w-[480px]">
             <thead>
-              <tr className="border-b border-[#f0f0f0] bg-[#fafafa] text-brand-gray-500">
-                <th className="px-4 py-3 text-left font-medium">Name</th>
-                <th className="px-4 py-3 text-left font-medium">Code</th>
-                <th className="px-4 py-3 text-left font-medium">Address</th>
-                <th className="px-4 py-3 text-left font-medium">Status</th>
-                <th className="px-4 py-3 text-left font-medium">Actions</th>
+              <tr>
+                <th>Name</th>
+                <th>Code</th>
+                <th>Address</th>
+                <th>Status</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody>
               {campuses.map((c) => (
-                <tr key={c.id} className="border-b border-[#f8f8f8] last:border-0 hover:bg-[#fafafa]">
-                  <td className="px-4 py-3 font-medium">{c.name}</td>
-                  <td className="px-4 py-3 text-brand-gray-500">{c.code}</td>
-                  <td className="px-4 py-3 text-brand-gray-500">{c.address || '—'}</td>
-                  <td className="px-4 py-3">
+                <tr key={c.id} >
+                  <td className="font-medium">{c.name}</td>
+                  <td className="text-brand-gray-500">{c.code}</td>
+                  <td className="text-brand-gray-500">{c.address || '—'}</td>
+                  <td>
                     <span className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium', c.active ? 'bg-[#eafaf0] text-[#22a45d]' : 'bg-[#f5f5f5] text-brand-gray-500')}>
                       {c.active ? 'Active' : 'Inactive'}
                     </span>
                   </td>
-                  <td className="px-4 py-3">
+                  <td>
                     <div className="flex items-center gap-2">
                       <button type="button" onClick={() => openEdit(c)} aria-label={`Edit ${c.name}`} className="text-brand-gray-400 hover:text-brand-blue">
                         <PencilLine className="size-3.5" />

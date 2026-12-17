@@ -82,11 +82,11 @@ export function ContributionHistory({ memberId }: { memberId?: string }) {
             <p className="py-8 text-center text-[13px] text-brand-gray-500">No contributions found.</p>
           ) : (
             <div className="relative overflow-x-auto">
-              <table className="w-full text-left text-[13px]">
+              <table className="grid-table">
                 <thead>
-                  <tr className="border-b border-[#eee] text-[12px] text-brand-gray-500">
+                  <tr>
                     {['Date', 'Fund', 'Amount', 'Status', ''].map((heading, index) => (
-                      <th key={index} scope="col" className="py-2 pr-3 font-medium">
+                      <th key={index} scope="col" >
                         {heading || <span className="sr-only">Details</span>}
                       </th>
                     ))}
@@ -94,12 +94,12 @@ export function ContributionHistory({ memberId }: { memberId?: string }) {
                 </thead>
                 <tbody>
                   {rows.map((row) => (
-                    <tr key={row.id} className="border-b border-[#f3f3f3]">
-                      <td className="py-3 pr-3">{row.createdAt ? new Date(row.createdAt).toLocaleDateString() : '—'}</td>
-                      <td className="py-3 pr-3">{row.fund || '—'}</td>
-                      <td className="py-3 pr-3">{formatMoney(row.amount, row.currency)}</td>
-                      <td className="py-3 pr-3">{row.status.replaceAll('_', ' ')}</td>
-                      <td className="py-3">
+                    <tr key={row.id} >
+                      <td>{row.createdAt ? new Date(row.createdAt).toLocaleDateString() : '—'}</td>
+                      <td>{row.fund || '—'}</td>
+                      <td>{formatMoney(row.amount, row.currency)}</td>
+                      <td>{row.status.replaceAll('_', ' ')}</td>
+                      <td>
                         <button type="button" className="font-medium text-brand-blue" onClick={() => setSelected(row)}>View</button>
                       </td>
                     </tr>

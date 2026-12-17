@@ -49,17 +49,17 @@ export default function CommunicationsSentPage() {
           <p className="py-10 text-center text-[13px] text-brand-gray-400">No broadcasts match “{query.trim()}”.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[800px] border-collapse text-[13px]">
+            <table className="grid-table min-w-[800px]">
               <thead>
-                <tr className="border-b border-[#f0f0f0] text-left text-[11px] font-semibold uppercase tracking-wide text-brand-gray-500">
-                  <th className="py-3 pr-4">Subject</th>
-                  <th className="py-3 pr-4">Type</th>
-                  <th className="py-3 pr-4">Recipients</th>
-                  <th className="py-3 pr-4">Delivered</th>
-                  <th className="py-3 pr-4">Read</th>
-                  <th className="py-3 pr-4">Failed</th>
-                  <th className="py-3 pr-4">Status</th>
-                  <th className="py-3">Sent</th>
+                <tr>
+                  <th>Subject</th>
+                  <th>Type</th>
+                  <th>Recipients</th>
+                  <th>Delivered</th>
+                  <th>Read</th>
+                  <th>Failed</th>
+                  <th>Status</th>
+                  <th>Sent</th>
                 </tr>
               </thead>
               <tbody>
@@ -69,10 +69,10 @@ export default function CommunicationsSentPage() {
                   return (
                     <Fragment key={row.batchId}>
                       <tr
-                        className="cursor-pointer border-b border-[#f9f9f9] transition-colors hover:bg-[#fafafa]"
+                        className="cursor-pointer transition-colors"
                         onClick={toggle}
                       >
-                        <td className="py-3 pr-4">
+                        <td>
                           <button type="button" aria-expanded={isOpen} className="flex items-center gap-2 text-left">
                             {isOpen
                               ? <ChevronUp className="size-3.5 shrink-0 text-brand-gray-400" />
@@ -83,14 +83,14 @@ export default function CommunicationsSentPage() {
                             </span>
                           </button>
                         </td>
-                        <td className="py-3 pr-4 text-brand-gray-500">
+                        <td className="text-brand-gray-500">
                           {row.type ? TYPE_LABELS[row.type as keyof typeof TYPE_LABELS] ?? row.type : '—'}
                         </td>
-                        <td className="py-3 pr-4 text-brand-gray-500">{row.totalRecipients ?? '—'}</td>
-                        <td className="py-3 pr-4 text-brand-gray-500">{row.deliveredRecipients ?? '—'}</td>
-                        <td className="py-3 pr-4 text-brand-gray-500">{row.readRecipients ?? '—'}</td>
-                        <td className="py-3 pr-4 text-brand-gray-500">{row.failedRecipients ?? '—'}</td>
-                        <td className="py-3 pr-4">
+                        <td className="text-brand-gray-500">{row.totalRecipients ?? '—'}</td>
+                        <td className="text-brand-gray-500">{row.deliveredRecipients ?? '—'}</td>
+                        <td className="text-brand-gray-500">{row.readRecipients ?? '—'}</td>
+                        <td className="text-brand-gray-500">{row.failedRecipients ?? '—'}</td>
+                        <td>
                           <span className={cn(
                             'rounded-full px-2 py-0.5 text-[11px] font-medium',
                             row.status === 'DELIVERED'
@@ -102,11 +102,11 @@ export default function CommunicationsSentPage() {
                             {deliveryLabel(row.status)}
                           </span>
                         </td>
-                        <td className="py-3 text-brand-gray-500">{formatDate(row.createdAt)}</td>
+                        <td className="text-brand-gray-500">{formatDate(row.createdAt)}</td>
                       </tr>
                       {isOpen && (
                         <tr>
-                          <td colSpan={8} className="border-b border-[#f0f0f0] bg-[#fafcff] px-6 py-3">
+                          <td colSpan={8} >
                             <RecipientList batchId={row.batchId} />
                           </td>
                         </tr>

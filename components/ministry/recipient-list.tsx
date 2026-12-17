@@ -35,20 +35,20 @@ export function RecipientList({ batchId }: { batchId: string }) {
   if (data.length === 0) return <p className="py-3 text-[12px] text-brand-gray-500">No recipients are recorded.</p>;
 
   return (
-    <table className="w-full border-collapse text-[12px]">
+    <table className="grid-table">
       <thead>
-        <tr className="text-left text-[11px] text-brand-gray-500">
-          <th className="py-2 font-medium">Name</th>
-          <th className="py-2 font-medium">Delivery</th>
-          <th className="py-2 font-medium">Read</th>
+        <tr>
+          <th>Name</th>
+          <th>Delivery</th>
+          <th>Read</th>
         </tr>
       </thead>
       <tbody>
         {data.map((r, i) => (
-          <tr key={r.receiptId ?? i} className="border-t border-[#f2f2f2]">
-            <td className="py-2">{r.name || 'Name not available'}</td>
-            <td className="py-2">{deliveryLabel(r.deliveryStatus)}</td>
-            <td className="py-2">{r.read === undefined ? '—' : r.read ? 'Yes' : 'No'}</td>
+          <tr key={r.receiptId ?? i} >
+            <td>{r.name || 'Name not available'}</td>
+            <td>{deliveryLabel(r.deliveryStatus)}</td>
+            <td>{r.read === undefined ? '—' : r.read ? 'Yes' : 'No'}</td>
           </tr>
         ))}
       </tbody>

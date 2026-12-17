@@ -98,23 +98,23 @@ export default function MinistryCommunicationPage() {
         <p role="status" className="text-[13px] text-brand-gray-500">Loading messages…</p>
       ) : (
         <TableCard title="Recent Messages" filterOptions={Object.values(DELIVERY_LABELS)} filterAll="All status">
-          <table className="w-full min-w-[760px] border-collapse">
+          <table className="grid-table min-w-[760px]">
             <thead>
-              <tr className="text-left text-[13px] text-[#333]">
+              <tr>
                 {['Title', 'Recipients', 'Status', 'Date', 'Read Rate'].map((h) => (
-                  <th key={h} className="py-3 font-medium">{h}</th>
+                  <th key={h} >{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {batches.length === 0 ? (
-                <tr><td colSpan={5} className="py-8 text-center text-[13px] text-brand-gray-400">No messages sent yet.</td></tr>
+                <tr><td colSpan={5} className="text-center text-brand-gray-400">No messages sent yet.</td></tr>
               ) : batches.map((m) => {
                 const rate = readRate(m);
                 return (
-                  <tr key={m.batchId} className="border-t border-[#f2f2f2] text-[12px]">
-                    <td className="py-4">{m.subject || '(no subject)'}</td>
-                    <td className="py-4">
+                  <tr key={m.batchId} >
+                    <td>{m.subject || '(no subject)'}</td>
+                    <td>
                       <p>{m.totalRecipients ?? '—'}</p>
                       <button
                         type="button"
@@ -124,7 +124,7 @@ export default function MinistryCommunicationPage() {
                         View recipients
                       </button>
                     </td>
-                    <td className="py-4">
+                    <td>
                       <span
                         className={cn(
                           'rounded-full px-2.5 py-1 text-[11px] font-medium',
@@ -138,8 +138,8 @@ export default function MinistryCommunicationPage() {
                         {deliveryLabel(m.status)}
                       </span>
                     </td>
-                    <td className="py-4">{formatDate(m.createdAt)}</td>
-                    <td className="py-4">
+                    <td>{formatDate(m.createdAt)}</td>
+                    <td>
                       {rate === null ? '—' : (
                         <span className="flex items-center gap-2">
                           <span className="h-1.5 w-[70px] rounded-full bg-[#eaeaea]">

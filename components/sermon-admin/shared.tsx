@@ -109,7 +109,6 @@ export function DataCard({
       filterOptions={filterOptions}
       filterAll={filterAll}
       exportLabel="Export CSV"
-      headerRowClassName="bg-[#f7f9fc]"
     />
   );
 }

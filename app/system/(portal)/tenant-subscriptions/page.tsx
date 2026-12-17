@@ -184,28 +184,28 @@ export default function TenantSubscriptionsPage() {
         ) : (
           <>
             <div className="relative overflow-x-auto">
-              <table className="w-full text-left text-[13px]">
+              <table className="grid-table">
                 <thead>
-                  <tr className="border-b border-[#f0f0f0] text-[11px] font-semibold uppercase tracking-wide text-brand-gray-400">
-                    <th className="pb-3 pr-4">Tenant</th>
-                    <th className="pb-3 pr-4">Status</th>
-                    <th className="pb-3 pr-4">Trial</th>
-                    <th className="pb-3 pr-4">Auto-renew</th>
-                    <th className="pb-3 pr-4">Period ends</th>
-                    <th className="pb-3 pr-4">Next billing</th>
-                    <th className="pb-3"><span className="sr-only">Actions</span></th>
+                  <tr>
+                    <th>Tenant</th>
+                    <th>Status</th>
+                    <th>Trial</th>
+                    <th>Auto-renew</th>
+                    <th>Period ends</th>
+                    <th>Next billing</th>
+                    <th><span className="sr-only">Actions</span></th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#f5f5f5]">
                   {rows.map((row) => (
-                    <tr key={row.id} className="hover:bg-[#fafafa]">
-                      <td className="py-3 pr-4 font-medium text-[#1a1a1a]">{row.tenantName}</td>
-                      <td className="py-3 pr-4"><StatusBadge status={row.status} /></td>
-                      <td className="py-3 pr-4 text-brand-gray-500">{row.inTrial ? 'Yes' : 'No'}</td>
-                      <td className="py-3 pr-4 text-brand-gray-500">{row.autoRenew ? 'Yes' : 'No'}</td>
-                      <td className="py-3 pr-4 text-brand-gray-500">{fmtDate(row.currentPeriodEnd)}</td>
-                      <td className="py-3 pr-4 text-brand-gray-500">{fmtDate(row.nextBillingAt)}</td>
-                      <td className="py-3">
+                    <tr key={row.id} >
+                      <td className="font-medium text-[#1a1a1a]">{row.tenantName}</td>
+                      <td><StatusBadge status={row.status} /></td>
+                      <td className="text-brand-gray-500">{row.inTrial ? 'Yes' : 'No'}</td>
+                      <td className="text-brand-gray-500">{row.autoRenew ? 'Yes' : 'No'}</td>
+                      <td className="text-brand-gray-500">{fmtDate(row.currentPeriodEnd)}</td>
+                      <td className="text-brand-gray-500">{fmtDate(row.nextBillingAt)}</td>
+                      <td>
                         {row.tenantId && (
                           <button
                             type="button"

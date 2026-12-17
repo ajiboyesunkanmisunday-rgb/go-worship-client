@@ -254,32 +254,32 @@ export default function LiveStreamsPage() {
           </p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[600px] border-collapse text-[13px]">
+            <table className="grid-table min-w-[600px]">
               <thead>
-                <tr className="border-b border-[#f0f0f0] text-left text-[12px] font-medium text-brand-gray-500">
-                  <th className="py-2 pr-4">Title</th>
-                  <th className="py-2 pr-4">Start time</th>
-                  <th className="py-2 pr-4">Status</th>
-                  <th className="py-2 pr-4">Audience</th>
-                  <th className="py-2"></th>
+                <tr>
+                  <th>Title</th>
+                  <th>Start time</th>
+                  <th>Status</th>
+                  <th>Audience</th>
+                  <th></th>
                 </tr>
               </thead>
               <tbody>
                 {streams.map((s) => (
-                  <tr key={s.id} className="border-b border-[#f9f9f9]">
-                    <td className="py-3 pr-4 font-medium">{s.title}</td>
-                    <td className="py-3 pr-4 text-brand-gray-500">
+                  <tr key={s.id} >
+                    <td className="font-medium">{s.title}</td>
+                    <td className="text-brand-gray-500">
                       {s.startAt ? new Date(s.startAt).toLocaleString() : '—'}
                     </td>
-                    <td className="py-3 pr-4">
+                    <td>
                       <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${statusColor(s.status)}`}>
                         {s.status ? (STATUS_LABELS[s.status] ?? s.status) : '—'}
                       </span>
                     </td>
-                    <td className="py-3 pr-4 text-brand-gray-500">
+                    <td className="text-brand-gray-500">
                       {s.visibility === 'INTERNAL_ONLY' ? 'Members' : 'Public'}
                     </td>
-                    <td className="py-3">
+                    <td>
                       <div className="flex items-center gap-2">
                         <button
                           type="button"

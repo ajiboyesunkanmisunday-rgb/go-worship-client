@@ -83,19 +83,19 @@ export function Settlements() {
           </p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[560px] text-left text-[13px]">
+            <table className="grid-table min-w-[560px]">
               <thead>
-                <tr className="border-b border-[#eee] text-[12px] text-brand-gray-500">
+                <tr>
                   {['Payment', 'Purpose', 'Amount', 'Payment status'].map((heading) => (
-                    <th key={heading} scope="col" className="py-2 pr-3 font-medium">{heading}</th>
+                    <th key={heading} scope="col" >{heading}</th>
                   ))}
-                  <th scope="col" className="py-2 font-medium"><span className="sr-only">Settlement</span></th>
+                  <th scope="col" ><span className="sr-only">Settlement</span></th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((row) => (
-                  <tr key={row.id} className="border-b border-[#f3f3f3]">
-                    <td className="py-3 pr-3">
+                  <tr key={row.id} >
+                    <td>
                       <span className="block">{row.reference}</span>
                       {row.requestedAt && (
                         <span className="block text-[12px] text-brand-gray-500">
@@ -103,10 +103,10 @@ export function Settlements() {
                         </span>
                       )}
                     </td>
-                    <td className="py-3 pr-3">{words(row.purpose)}</td>
-                    <td className="py-3 pr-3">{formatMoney(row.amount, row.currency)}</td>
-                    <td className="py-3 pr-3">{words(row.paymentStatus)}</td>
-                    <td className="py-3">
+                    <td>{words(row.purpose)}</td>
+                    <td>{formatMoney(row.amount, row.currency)}</td>
+                    <td>{words(row.paymentStatus)}</td>
+                    <td>
                       <button type="button" onClick={() => setSelected(row)} className="font-medium text-brand-blue">
                         Check settlement
                       </button>

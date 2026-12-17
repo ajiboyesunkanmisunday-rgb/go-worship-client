@@ -44,22 +44,22 @@ export default function MinistryRolesPage() {
           <p className="py-10 text-center text-[13px] text-brand-gray-400">No roles match “{query.trim()}”.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[480px] border-collapse text-[13px]">
+            <table className="grid-table min-w-[480px]">
               <thead>
-                <tr className="border-b border-[#f0f0f0] text-left text-[12px] font-medium text-brand-gray-500">
-                  <th className="py-3 pr-4">Name</th>
-                  <th className="py-3 pr-4">Code</th>
-                  <th className="py-3 pr-4">Type</th>
-                  <th className="py-3">Description</th>
+                <tr>
+                  <th>Name</th>
+                  <th>Code</th>
+                  <th>Type</th>
+                  <th>Description</th>
                 </tr>
               </thead>
               <tbody>
                 {shown.map((role) => (
-                  <tr key={role.id ?? role.code} className="border-b border-[#f9f9f9]">
-                    <td className="py-3 pr-4 font-medium text-[#1a1a1a]">{role.name || '—'}</td>
-                    <td className="py-3 pr-4 font-mono text-[12px] text-brand-gray-500">{role.code || '—'}</td>
-                    <td className="py-3 pr-4 text-brand-gray-500">{role.roleType || '—'}</td>
-                    <td className="py-3 text-brand-gray-500">{role.description || '—'}</td>
+                  <tr key={role.id ?? role.code} >
+                    <td className="font-medium text-[#1a1a1a]">{role.name || '—'}</td>
+                    <td className="font-mono text-brand-gray-500">{role.code || '—'}</td>
+                    <td className="text-brand-gray-500">{role.roleType || '—'}</td>
+                    <td className="text-brand-gray-500">{role.description || '—'}</td>
                   </tr>
                 ))}
               </tbody>

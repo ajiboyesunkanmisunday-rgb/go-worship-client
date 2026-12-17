@@ -51,28 +51,28 @@ export default function MinistryPermissionsPage() {
           </p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] border-collapse text-[13px]">
+            <table className="grid-table min-w-[640px]">
               <thead>
-                <tr className="border-b border-[#f0f0f0] text-left text-[11px] font-semibold uppercase tracking-wide text-[#999]">
-                  <th className="px-6 pb-3 pt-5">Name</th>
-                  <th className="pb-3 pr-4 pt-5">Code</th>
-                  <th className="pb-3 pr-4 pt-5">Type</th>
-                  <th className="pb-3 pr-6 pt-5">Description</th>
+                <tr>
+                  <th>Name</th>
+                  <th>Code</th>
+                  <th>Type</th>
+                  <th>Description</th>
                 </tr>
               </thead>
               <tbody>
                 {filtered.map((p, i) => (
-                  <tr key={p.id ?? i} className="border-t border-[#f2f2f2] hover:bg-[#fafafa]">
-                    <td className="px-6 py-4 font-medium text-[#1a1a1a]">{p.name ?? '—'}</td>
-                    <td className="py-4 pr-4 font-mono text-[11px] text-brand-gray-500">{p.code ?? '—'}</td>
-                    <td className="py-4 pr-4">
+                  <tr key={p.id ?? i} >
+                    <td className="font-medium text-[#1a1a1a]">{p.name ?? '—'}</td>
+                    <td className="font-mono text-brand-gray-500">{p.code ?? '—'}</td>
+                    <td>
                       {p.type ? (
                         <span className="rounded-full bg-[#f5f5f5] px-2.5 py-0.5 text-[11px] font-medium text-[#555]">
                           {p.type}
                         </span>
                       ) : '—'}
                     </td>
-                    <td className="max-w-[280px] py-4 pr-6 text-brand-gray-500 text-[12px]">
+                    <td className="max-w-[280px] text-brand-gray-500">
                       {p.description ?? '—'}
                     </td>
                   </tr>

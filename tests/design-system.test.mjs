@@ -54,3 +54,9 @@ test('the shared type scale and surface are defined once', () => {
     assert.equal(css.split(`@utility ${name} `).length, 2, name);
   }
 });
+
+test('every table in the application is the shared grid table', () => {
+  const stray = files.filter((file) => /<table\b(?![^>]*grid-table)(?=[^>]*[\s=])/.test(readFileSync(file, 'utf8')));
+  assert.deepEqual(stray, []);
+  assert.deepEqual(offenders((text) => /<t[hd]\b[^>]*className="[^"]*\b(?:px|py|pb|pt)-/.test(text)), []);
+});

@@ -216,24 +216,24 @@ export function TenantDetail({
               <p className="mt-4 text-[13px] text-brand-gray-400">No payment gateways are assigned to this tenant.</p>
             ) : (
               <div className="mt-4 overflow-x-auto">
-                <table className="w-full min-w-[560px] border-collapse text-[12px]">
+                <table className="grid-table min-w-[560px]">
                   <thead>
-                    <tr className="border-b border-[#f2f2f2] text-left text-brand-gray-500">
+                    <tr>
                       {['Gateway', 'Status', 'Primary', 'Checkout', 'Billing'].map((h) => (
-                        <th key={h} className="pb-2 font-medium">{h}</th>
+                        <th key={h} >{h}</th>
                       ))}
                     </tr>
                   </thead>
                   <tbody>
                     {gateways.data.map((g, i) => (
-                      <tr key={g.id ?? i} className="border-b border-[#f2f2f2]">
-                        <td className="py-3 font-medium">{g.displayName ?? g.gatewayType ?? '—'}</td>
-                        <td className={cn('py-3 font-medium', g.active ? 'text-[#34a853]' : 'text-brand-gray-400')}>
+                      <tr key={g.id ?? i} >
+                        <td className="font-medium">{g.displayName ?? g.gatewayType ?? '—'}</td>
+                        <td className={cn('font-medium', g.active ? 'text-[#34a853]' : 'text-brand-gray-400')}>
                           {g.active ? 'Active' : 'Inactive'}
                         </td>
-                        <td className="py-3">{g.primaryGateway ? 'Yes' : 'No'}</td>
-                        <td className="py-3">{g.allowCustomerCheckout ? 'Yes' : 'No'}</td>
-                        <td className="py-3">{g.allowSubscriptionBilling ? 'Yes' : 'No'}</td>
+                        <td>{g.primaryGateway ? 'Yes' : 'No'}</td>
+                        <td>{g.allowCustomerCheckout ? 'Yes' : 'No'}</td>
+                        <td>{g.allowSubscriptionBilling ? 'Yes' : 'No'}</td>
                       </tr>
                     ))}
                   </tbody>

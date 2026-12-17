@@ -191,6 +191,106 @@
     0 6px 16px -8px rgb(16 24 40 / 0.08);
 }
 
+/* One table for the whole application. */
+@layer components {
+  .grid-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.8125rem;
+    line-height: 1.4;
+  }
+  .grid-table th {
+    padding: 0.75rem 1rem;
+    text-align: left;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    color: var(--brand-gray-500);
+    background-color: #f6f7fb;
+  }
+  .grid-table th:first-child {
+    border-top-left-radius: 0.625rem;
+    border-bottom-left-radius: 0.625rem;
+  }
+  .grid-table th:last-child {
+    border-top-right-radius: 0.625rem;
+    border-bottom-right-radius: 0.625rem;
+  }
+  .grid-table td {
+    padding: 0.875rem 1rem;
+    vertical-align: middle;
+    border-top: 1px solid #eef0f5;
+  }
+  .grid-table tbody tr:first-child td {
+    border-top-color: transparent;
+  }
+  .grid-table tbody tr {
+    transition: background-color 150ms ease;
+  }
+  .grid-table tbody tr:hover {
+    background-color: #f8f9fc;
+  }
+  .grid-table td[colspan] {
+    padding-block: 2.5rem;
+    text-align: center;
+  }
+}
+
+/* Controls above and below a table. */
+@utility tool-field {
+  display: flex;
+  height: 2.25rem;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 0.625rem;
+  border: 1px solid #d9dce5;
+  background-color: #fff;
+  padding-inline: 0.75rem;
+  font-size: 0.8125rem;
+  &:focus-within {
+    border-color: var(--brand-blue);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-blue) 18%, transparent);
+  }
+}
+
+@utility tool-button {
+  display: inline-flex;
+  height: 2.25rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.625rem;
+  border: 1px solid #d9dce5;
+  background-color: #fff;
+  padding-inline: 0.875rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: #333;
+  transition: background-color 150ms ease;
+  &:hover:not(:disabled) {
+    background-color: #f6f7fb;
+  }
+  &:disabled {
+    opacity: 0.45;
+  }
+}
+
+@utility page-step {
+  display: inline-flex;
+  height: 2rem;
+  min-width: 2rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.5rem;
+  background-color: #eef1f6;
+  padding-inline: 0.5rem;
+  font-size: 0.8125rem;
+  color: var(--brand-gray-500);
+  &:disabled {
+    opacity: 0.4;
+  }
+}
+
 @layer base {
   * {
     @apply font-plus-jakarta-sans;

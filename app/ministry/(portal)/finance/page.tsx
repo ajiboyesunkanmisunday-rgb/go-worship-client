@@ -341,27 +341,27 @@ export default function MinistryFinancePage() {
           <p role="status" className="py-8 text-center text-[13px] text-brand-gray-500">Loading funds…</p>
         ) : (
         <div className="mt-5 overflow-x-auto">
-          <table className="w-full min-w-[600px] border-collapse">
+          <table className="grid-table min-w-[600px]">
             <thead>
-              <tr className="bg-brand-blue text-left text-[13px] text-white">
+              <tr>
                 {['Name', 'Code', 'Type', 'Default Online', 'Status', 'Action'].map((h) => (
-                  <th key={h} className="px-4 py-3 font-medium first:rounded-l-[8px] last:rounded-r-[8px]">{h}</th>
+                  <th key={h} className="first:rounded-l-[8px] last:rounded-r-[8px]">{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {funds.data.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-8 text-center text-[13px] text-brand-gray-500">No donation funds yet</td>
+                  <td colSpan={6} className="text-center text-brand-gray-500">No donation funds yet</td>
                 </tr>
               ) : funds.data.map((fund, i) => (
-                <tr key={fund.id ?? i} className="border-b border-[#f2f2f2] text-[12px]">
-                  <td className="px-4 py-3 font-medium">{fund.name}</td>
-                  <td className="px-4 py-3 font-mono text-brand-gray-500">{fund.code ?? '—'}</td>
-                  <td className="px-4 py-3">{fundTypeLabel(fund.fundType) ?? '—'}</td>
-                  <td className="px-4 py-3">{fund.defaultForOnline ? 'Yes' : 'No'}</td>
-                  <td className="px-4 py-3"><FundStatusBadge status={fund.status} /></td>
-                  <td className="px-4 py-3">
+                <tr key={fund.id ?? i} >
+                  <td className="font-medium">{fund.name}</td>
+                  <td className="font-mono text-brand-gray-500">{fund.code ?? '—'}</td>
+                  <td>{fundTypeLabel(fund.fundType) ?? '—'}</td>
+                  <td>{fund.defaultForOnline ? 'Yes' : 'No'}</td>
+                  <td><FundStatusBadge status={fund.status} /></td>
+                  <td>
                     {fund.id && (
                       <FundRowMenu
                         onEdit={() => openEditFund(fund)}

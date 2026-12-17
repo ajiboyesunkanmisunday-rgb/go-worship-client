@@ -213,7 +213,6 @@ export function EventsTable({
       title={title}
       headers={['Event Name', 'Date & Time', 'Location', 'Status']}
       rows={rows}
-      headerRowClassName="bg-[#f3f6ff]"
     />
   );
 }

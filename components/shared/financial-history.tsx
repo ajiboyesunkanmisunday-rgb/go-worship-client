@@ -112,17 +112,17 @@ export function FinancialHistory({ scope, tenant }: Props) {
             <p className="py-8 text-center text-[13px] text-brand-gray-500">No records are available.</p>
           ) : (
             <div className="relative overflow-x-auto">
-              <table aria-label={title} className="w-full text-left text-[13px]">
+              <table aria-label={title} className="grid-table">
                 <thead>
-                  <tr className="border-b border-[#eee] text-[12px] text-brand-gray-500">
-                    {columns.map((column) => <th key={column} scope="col" className="py-2 pr-3 font-medium">{column}</th>)}
+                  <tr>
+                    {columns.map((column) => <th key={column} scope="col" >{column}</th>)}
                   </tr>
                 </thead>
                 <tbody>
                   {rows.map((row, rowIndex) => (
-                    <tr key={`${row[0] ?? ''}-${rowIndex}`} className="border-b border-[#f3f3f3]">
+                    <tr key={`${row[0] ?? ''}-${rowIndex}`} >
                       {columns.map((column, index) => (
-                        <td key={column} className="py-3 pr-3">
+                        <td key={column} >
                           {column === 'Status' ? (
                             <span className={POSITIVE_STATUS.includes(row[index]) ? 'font-medium text-[#22a45d]' : ''}>
                               {formatCell(column, row[index])}

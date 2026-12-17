@@ -95,29 +95,29 @@ export default function MinistryAdminManagementPage() {
         <LoadError message="Roles could not be loaded." onRetry={roles.reload} />
       ) : (
         <TableCard title="Roles">
-          <table className="w-full min-w-[760px] border-collapse overflow-hidden rounded-[8px]">
+          <table className="grid-table min-w-[760px]">
             <thead>
-              <tr className="bg-brand-blue text-left text-[13px] text-white">
+              <tr>
                 {['Role ID', 'Role', 'Description', 'Status', 'Last Updated', 'Action'].map((h) => (
-                  <th key={h} className="px-4 py-3 font-medium first:rounded-l-[8px] last:rounded-r-[8px]">{h}</th>
+                  <th key={h} className="first:rounded-l-[8px] last:rounded-r-[8px]">{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {!roles.data ? (
-                <tr><td colSpan={6} className="px-4 py-8 text-center text-[13px] text-brand-gray-400">Loading roles…</td></tr>
+                <tr><td colSpan={6} className="text-center text-brand-gray-400">Loading roles…</td></tr>
               ) : roles.data.length === 0 ? (
-                <tr><td colSpan={6} className="px-4 py-8 text-center text-[13px] text-brand-gray-400">No roles found.</td></tr>
+                <tr><td colSpan={6} className="text-center text-brand-gray-400">No roles found.</td></tr>
               ) : roles.data.map((r) => (
-                <tr key={r.id ?? r.code} className="border-b border-[#f2f2f2] text-[12px]">
-                  <td className="px-4 py-4">{r.code ?? r.id}</td>
-                  <td className="px-4 py-4">{r.name ?? '—'}</td>
-                  <td className="max-w-[220px] px-4 py-4 text-brand-gray-500">{r.description ?? ''}</td>
-                  <td className={cn('px-4 py-4 font-medium', r.active !== false ? 'text-[#34a853]' : 'text-[#eb0000]')}>
+                <tr key={r.id ?? r.code} >
+                  <td>{r.code ?? r.id}</td>
+                  <td>{r.name ?? '—'}</td>
+                  <td className="max-w-[220px] text-brand-gray-500">{r.description ?? ''}</td>
+                  <td className={cn('font-medium', r.active !== false ? 'text-[#34a853]' : 'text-[#eb0000]')}>
                     {r.active !== false ? 'Active' : 'Inactive'}
                   </td>
-                  <td className="px-4 py-4">{formatDate(r.updatedAt)}</td>
-                  <td className="px-4 py-4">
+                  <td>{formatDate(r.updatedAt)}</td>
+                  <td>
                     {r.id && (
                       <Link href={`/ministry/admin-management/${r.id}`} className="font-medium text-brand-blue no-underline">
                         View
@@ -178,22 +178,22 @@ export default function MinistryAdminManagementPage() {
         <div className="surface p-6">
           <SectionHeading className="mb-4">Permissions</SectionHeading>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[600px] border-collapse text-[12px]">
+            <table className="grid-table min-w-[600px]">
               <thead>
-                <tr className="border-b border-[#f2f2f2] text-left text-[13px]">
+                <tr>
                   {['Name', 'Code', 'Type', 'Description', 'Action'].map((h) => (
-                    <th key={h} className="pb-3 font-medium">{h}</th>
+                    <th key={h} >{h}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {permissions.data.map((p, i) => (
-                  <tr key={p.id ?? i} className="border-t border-[#f2f2f2]">
-                    <td className="py-3 font-medium">{p.name ?? '—'}</td>
-                    <td className="py-3 font-mono text-brand-gray-500">{p.code ?? '—'}</td>
-                    <td className="py-3">{p.type ?? '—'}</td>
-                    <td className="max-w-[220px] py-3 text-brand-gray-500">{p.description ?? '—'}</td>
-                    <td className="py-3">
+                  <tr key={p.id ?? i} >
+                    <td className="font-medium">{p.name ?? '—'}</td>
+                    <td className="font-mono text-brand-gray-500">{p.code ?? '—'}</td>
+                    <td>{p.type ?? '—'}</td>
+                    <td className="max-w-[220px] text-brand-gray-500">{p.description ?? '—'}</td>
+                    <td>
                       {p.id && (
                         <button type="button" onClick={() => void handlePermById(p.id!)} className="text-[12px] font-medium text-brand-blue hover:underline">Detail</button>
                       )}

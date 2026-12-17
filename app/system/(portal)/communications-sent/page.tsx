@@ -50,41 +50,41 @@ export default function SystemCommunicationsSentPage() {
           <p className="py-10 text-center text-[13px] text-brand-gray-400">No broadcasts match “{query.trim()}”.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[700px] border-collapse text-[13px]">
+            <table className="grid-table min-w-[700px]">
               <thead>
-                <tr className="border-b border-[#f0f0f0] text-left text-[11px] font-semibold uppercase tracking-wide text-[#999]">
-                  <th className="px-6 pb-3 pt-5">Subject</th>
-                  <th className="pb-3 pr-4 pt-5">Type</th>
-                  <th className="pb-3 pr-4 pt-5">Recipients</th>
-                  <th className="pb-3 pr-4 pt-5">Delivered</th>
-                  <th className="pb-3 pr-4 pt-5">Read</th>
-                  <th className="pb-3 pr-4 pt-5">Failed</th>
-                  <th className="pb-3 pr-4 pt-5">Status</th>
-                  <th className="pb-3 pr-6 pt-5">Sent</th>
+                <tr>
+                  <th>Subject</th>
+                  <th>Type</th>
+                  <th>Recipients</th>
+                  <th>Delivered</th>
+                  <th>Read</th>
+                  <th>Failed</th>
+                  <th>Status</th>
+                  <th>Sent</th>
                 </tr>
               </thead>
               <tbody>
                 {shown.map((b) => (
                   <tr
                     key={b.batchId}
-                    className="border-t border-[#f2f2f2] hover:bg-[#fafafa] cursor-pointer"
+                    className="cursor-pointer"
                     onClick={() => setRecipientsModal({ batchId: b.batchId, subject: b.subject ?? '' })}
                   >
-                    <td className="px-6 py-4">
+                    <td>
                       <button type="button" className="block text-left font-medium text-[#1a1a1a]">
                         {b.subject || '—'}
                       </button>
                     </td>
-                    <td className="py-4 pr-4">
+                    <td>
                       <span className="rounded-full bg-brand-blue/10 px-2.5 py-0.5 text-[11px] font-medium text-brand-blue">
                         {b.type ? statusLabel(b.type) : '—'}
                       </span>
                     </td>
-                    <td className="py-4 pr-4 text-brand-gray-500">{b.totalRecipients ?? '—'}</td>
-                    <td className="py-4 pr-4 text-brand-gray-500">{b.deliveredRecipients ?? '—'}</td>
-                    <td className="py-4 pr-4 text-brand-gray-500">{b.readRecipients ?? '—'}</td>
-                    <td className="py-4 pr-4 text-[#eb0000]">{b.failedRecipients ?? '—'}</td>
-                    <td className="py-4 pr-4">
+                    <td className="text-brand-gray-500">{b.totalRecipients ?? '—'}</td>
+                    <td className="text-brand-gray-500">{b.deliveredRecipients ?? '—'}</td>
+                    <td className="text-brand-gray-500">{b.readRecipients ?? '—'}</td>
+                    <td className="text-[#eb0000]">{b.failedRecipients ?? '—'}</td>
+                    <td>
                       {b.status ? (
                         <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-medium ${statusClass(b.status)}`}>
                           {statusLabel(b.status)}
@@ -93,7 +93,7 @@ export default function SystemCommunicationsSentPage() {
                         <span className="text-brand-gray-500">—</span>
                       )}
                     </td>
-                    <td className="py-4 pr-6 text-[12px] text-brand-gray-500">{fmtDate(b.createdAt)}</td>
+                    <td className="text-brand-gray-500">{fmtDate(b.createdAt)}</td>
                   </tr>
                 ))}
               </tbody>

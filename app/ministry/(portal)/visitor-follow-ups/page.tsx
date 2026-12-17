@@ -290,29 +290,29 @@ export default function VisitorFollowUpsPage() {
               <p className="py-8 text-center text-[13px] text-brand-gray-500">No follow-ups match these filters.</p>
             ) : (
               <div className="relative overflow-x-auto">
-                <table className="w-full text-left text-[13px]">
+                <table className="grid-table">
                   <thead>
-                    <tr className="border-b border-[#eee] text-[12px] text-brand-gray-500">
-                      <th className="py-2 pr-3 font-medium">Person</th>
-                      <th className="py-2 pr-3 font-medium">Event</th>
-                      <th className="py-2 pr-3 font-medium">Next step</th>
-                      <th className="py-2 pr-3 font-medium">Owner</th>
-                      <th className="py-2 pr-3 font-medium">Status</th>
-                      <th className="py-2 font-medium"><span className="sr-only">Action</span></th>
+                    <tr>
+                      <th>Person</th>
+                      <th>Event</th>
+                      <th>Next step</th>
+                      <th>Owner</th>
+                      <th>Status</th>
+                      <th><span className="sr-only">Action</span></th>
                     </tr>
                   </thead>
                   <tbody>
                     {rows.map((row) => (
-                      <tr key={row.id} className="border-b border-[#f3f3f3]">
-                        <td className="py-3 pr-3">
+                      <tr key={row.id} >
+                        <td>
                           <span className="block font-medium">{row.visitorName}</span>
                           <span className="block text-[12px] text-brand-gray-500">{row.visitorEmail || row.visitorPhone || ''}</span>
                         </td>
-                        <td className="py-3 pr-3">{row.eventTitle || 'General'}</td>
-                        <td className="py-3 pr-3">{formatWhen(row.followUpDueAt)}</td>
-                        <td className="py-3 pr-3">{row.assignedToName || 'Unassigned'}</td>
-                        <td className="py-3 pr-3">{label(row.status)}</td>
-                        <td className="py-3">
+                        <td>{row.eventTitle || 'General'}</td>
+                        <td>{formatWhen(row.followUpDueAt)}</td>
+                        <td>{row.assignedToName || 'Unassigned'}</td>
+                        <td>{label(row.status)}</td>
+                        <td>
                           <button type="button" onClick={() => startEdit(row)} className="font-medium text-brand-blue">
                             Review / update
                           </button>

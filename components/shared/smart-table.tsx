@@ -5,6 +5,7 @@ import { Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTopbarQuery } from './topbar-search';
+import { matchesSearch } from '@/lib/list-search';
 import { pageSummary, sortRows } from '@/lib/table-view';
 import { SortToggle } from './sort-toggle';
 
@@ -41,9 +42,8 @@ function download(filename: string, contents: string) {
   URL.revokeObjectURL(url);
 }
 
-const STEP = 'flex h-8 items-center justify-center rounded-[8px] bg-[#eef1f6] text-brand-gray-500 disabled:opacity-40';
-const STEP_ARROW = cn(STEP, 'w-8');
-const STEP_TEXT = cn(STEP, 'px-3 text-[13px]');
+const STEP_ARROW = 'page-step';
+const STEP_TEXT = 'page-step px-3';
 
 /**
  * Table panel with WORKING controls: live search, filter dropdown,
@@ -65,7 +65,6 @@ export function SmartTable({
   pageSizes,
   itemName,
   sortOptions,
-  headerRowClassName,
   className,
   tableClassName = 'min-w-[760px]',
   emptyNode,
@@ -96,7 +95,6 @@ export function SmartTable({
   itemName?: string;
   /** Names of the columns the reader can sort by; the first is the default. */
   sortOptions?: string[];
-  headerRowClassName?: string;
   className?: string;
   /** The width below which the table scrolls sideways. */
   tableClassName?: string;
@@ -115,10 +113,7 @@ export function SmartTable({
 
   const visible = useMemo(() => {
     const terms = [query, topbarQuery].map((t) => t.trim().toLowerCase()).filter(Boolean);
-    let out = rows.filter((r) => {
-      const text = r.text.join(' ').toLowerCase();
-      return terms.every((t) => text.includes(t));
-    });
+    let out = rows.filter((r) => terms.every((term) => matchesSearch(term, ...r.text)));
     if (filterByGroup && filterOptions && filter !== filterAll) {
       out = out.filter((r) => r.group === filter);
     }
@@ -132,7 +127,7 @@ export function SmartTable({
   const pageRows = visible.slice(current * size, current * size + size);
 
   return (
-    <div className={cn('rounded-[14px] bg-white p-6', className)}>
+    <div className={cn('surface p-6', className)}>
       <div className="flex flex-wrap items-center justify-between gap-4">
         {title && (
           <h2 className="text-section-title">{title}</h2>
@@ -159,7 +154,7 @@ export function SmartTable({
                     setSortColumn(Number(e.target.value));
                     setPage(0);
                   }}
-                  className="h-9 rounded-[6px] border-[0.5px] border-[#cdcdcd] bg-white px-2 text-[12px] text-black"
+                  className="tool-button px-2 text-black"
                 >
                   {sortOptions.map((option, i) => (
                     <option key={option} value={i}>
@@ -175,7 +170,7 @@ export function SmartTable({
                   setPage(0);
                 }}
                 title="Reverse the order"
-                className="h-9 rounded-[6px] border-[0.5px] border-[#cdcdcd] px-3 text-[12px] font-medium"
+                className="tool-button"
               >
                 {descending ? 'Descending \u2193' : 'Ascending \u2191'}
               </button>
@@ -183,7 +178,7 @@ export function SmartTable({
           )}
 
           {showSearch && (
-            <div className="flex h-9 items-center gap-2 rounded-[6px] border-[0.5px] border-[#cdcdcd] px-3">
+            <div className="tool-field">
               <Search className="size-3.5 shrink-0 text-brand-gray-500" />
               <input
                 value={query}
@@ -192,7 +187,7 @@ export function SmartTable({
                   setPage(0);
                 }}
                 placeholder="Search"
-                className="w-[110px] bg-transparent text-[12px] outline-none placeholder:text-brand-gray-500"
+                className="w-[120px] bg-transparent outline-none placeholder:text-brand-gray-500"
               />
             </div>
           )}
@@ -206,7 +201,7 @@ export function SmartTable({
                   toCsv(csvHeaders ?? headers, visible)
                 )
               }
-              className="h-9 rounded-[6px] border-[0.3px] border-brand-blue bg-brand-blue/10 px-4 text-[12px] font-medium text-brand-blue transition-colors hover:bg-brand-blue/20"
+              className="tool-button"
             >
               {exportLabel}
             </button>
@@ -219,7 +214,7 @@ export function SmartTable({
                 setFilter(e.target.value);
                 setPage(0);
               }}
-              className="h-9 rounded-[6px] border-[0.3px] border-brand-blue px-3 text-[12px] font-medium text-brand-blue outline-none"
+              className="tool-button"
             >
               <option value={filterAll}>{filterAll}</option>
               {filterOptions.map((o) => (
@@ -233,21 +228,11 @@ export function SmartTable({
       </div>
 
       <div className="mt-4 overflow-x-auto">
-        <table data-filters-own-rows className={cn('w-full border-collapse', tableClassName)}>
+        <table data-filters-own-rows className={cn('grid-table', tableClassName)}>
           <thead>
-            <tr
-              className={cn(
-                'text-left text-[13px] text-[#333]',
-                headerRowClassName
-              )}
-            >
+            <tr>
               {headers.map((h) => (
-                <th
-                  key={h}
-                  className="px-3 py-3 font-medium first:rounded-l-[8px] last:rounded-r-[8px]"
-                >
-                  {h}
-                </th>
+                <th key={h}>{h}</th>
               ))}
             </tr>
           </thead>
@@ -255,16 +240,11 @@ export function SmartTable({
             {pageRows.map((r, i) => (
               <tr
                 key={i}
-                className={cn(
-                  'border-t border-[#f2f2f2] text-[12px]',
-                  r.href && 'cursor-pointer hover:bg-[#f8f9ff]'
-                )}
+                className={cn(r.href && 'cursor-pointer')}
                 onClick={r.href ? () => router.push(r.href!) : undefined}
               >
                 {r.cells.map((c, j) => (
-                  <td key={j} className="px-3 py-4">
-                    {c}
-                  </td>
+                  <td key={j}>{c}</td>
                 ))}
               </tr>
             ))}
@@ -298,7 +278,7 @@ export function SmartTable({
                 setSize(Number(e.target.value));
                 setPage(0);
               }}
-              className="h-8 rounded-[8px] border border-[#ddd] bg-white px-2 text-black"
+              className="tool-button h-8 px-2 text-black"
             >
               {pageSizes.map((value) => (
                 <option key={value} value={value}>{value}</option>

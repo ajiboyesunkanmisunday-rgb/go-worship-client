@@ -2,6 +2,7 @@
 
 import { Search } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { matchesSearch } from '@/lib/list-search';
 
 function download(filename: string, contents: string) {
   const blob = new Blob([contents], { type: 'text/csv;charset=utf-8;' });
@@ -47,11 +48,11 @@ export function TableCard({
     if (!table) return;
     const filterTerm =
       filterByRow && filter !== filterAll ? filter.toLowerCase() : '';
-    const terms = [query.trim().toLowerCase(), filterTerm].filter(Boolean);
+    const typed = query.trim();
     let shown = 0;
     table.querySelectorAll('tbody tr').forEach((tr) => {
-      const text = (tr.textContent ?? '').toLowerCase();
-      const match = terms.every((t) => text.includes(t));
+      const text = tr.textContent ?? '';
+      const match = matchesSearch(typed, text) && (!filterTerm || text.toLowerCase().includes(filterTerm));
       (tr as HTMLElement).style.display = match ? '' : 'none';
       if (match) shown += 1;
     });
@@ -83,19 +84,19 @@ export function TableCard({
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h2 className="text-section-title">{title}</h2>
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex h-9 items-center gap-2 rounded-[6px] border-[0.5px] border-[#cdcdcd] px-3">
+          <div className="tool-field">
             <Search className="size-3.5 shrink-0 text-brand-gray-500" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search"
-              className="w-[100px] bg-transparent text-[12px] outline-none placeholder:text-brand-gray-500"
+              className="w-[120px] bg-transparent outline-none placeholder:text-brand-gray-500"
             />
           </div>
           <button
             type="button"
             onClick={exportCsv}
-            className="h-9 rounded-[6px] border-[0.3px] border-brand-blue bg-brand-blue/10 px-4 text-[12px] font-medium text-brand-blue transition-colors hover:bg-brand-blue/20"
+            className="tool-button"
           >
             Export CSV
           </button>
@@ -103,7 +104,7 @@ export function TableCard({
             <select
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
-              className="h-9 rounded-[6px] border-[0.3px] border-brand-blue px-3 text-[12px] font-medium text-brand-blue outline-none"
+              className="tool-button"
             >
               <option value={filterAll}>{filterAll}</option>
               {filterOptions.map((o) => (
@@ -127,7 +128,7 @@ export function TableCard({
       </p>
 
       <div className="mt-6 flex justify-center">
-        <span className="flex size-8 items-center justify-center rounded-[8px] bg-brand-blue text-[14px] text-white">
+        <span className="flex size-8 items-center justify-center rounded-[8px] bg-brand-blue text-[13px] text-white">
           1
         </span>
       </div>

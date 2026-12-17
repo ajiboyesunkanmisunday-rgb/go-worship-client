@@ -219,22 +219,22 @@ function AttendancePanel({ eventId }: { eventId: string }) {
         {data.records.length === 0 ? (
           <p className="py-8 text-center text-[13px] text-brand-gray-500">No attendance recorded yet.</p>
         ) : (
-          <table className="w-full border-collapse text-[12px]">
+          <table className="grid-table">
             <thead>
-              <tr className="text-left text-[11px] text-brand-gray-500">
-                <th className="pb-2 font-medium">Name</th>
-                <th className="pb-2 font-medium">Email</th>
-                <th className="pb-2 font-medium">Status</th>
-                <th className="pb-2 font-medium">Checked in</th>
+              <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Status</th>
+                <th>Checked in</th>
               </tr>
             </thead>
             <tbody>
               {data.records.map((r, i) => (
-                <tr key={r.id ?? i} className="border-t border-[#f2f2f2]">
-                  <td className="py-2.5">{person(r.userProfileId)?.fullName || 'Name not available'}</td>
-                  <td className="py-2.5 text-brand-gray-500">{person(r.userProfileId)?.email || '—'}</td>
-                  <td className="py-2.5">{r.status || '—'}</td>
-                  <td className="py-2.5">{formatTimestamp(r.checkInAt)}</td>
+                <tr key={r.id ?? i} >
+                  <td>{person(r.userProfileId)?.fullName || 'Name not available'}</td>
+                  <td className="text-brand-gray-500">{person(r.userProfileId)?.email || '—'}</td>
+                  <td>{r.status || '—'}</td>
+                  <td>{formatTimestamp(r.checkInAt)}</td>
                 </tr>
               ))}
             </tbody>
@@ -387,11 +387,11 @@ export default function MinistryEventsPage() {
         filterOptions={Object.values(STATUS_LABELS)}
         filterAll="All status"
       >
-        <table className="w-full min-w-[900px] border-collapse">
+        <table className="grid-table min-w-[900px]">
           <thead>
-            <tr className="text-left text-[13px] text-[#333]">
+            <tr>
               {['Event Name', 'Date & Time', 'Location', 'Registrations', 'Status', 'Action'].map((h) => (
-                <th key={h} className="py-3 font-medium">{h}</th>
+                <th key={h} >{h}</th>
               ))}
             </tr>
           </thead>
@@ -402,11 +402,11 @@ export default function MinistryEventsPage() {
                 ? `${new Date(`${e.eventDate}T00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}${e.eventTime ? ` • ${e.eventTime}` : ''}`
                 : '';
               return (
-                <tr key={e.id} className="border-t border-[#f2f2f2] text-[12px]">
-                  <td className="py-4 font-medium">{e.name}</td>
-                  <td className="py-4">{dateStr}</td>
-                  <td className="py-4">{e.location}</td>
-                  <td className="py-4">
+                <tr key={e.id} >
+                  <td className="font-medium">{e.name}</td>
+                  <td>{dateStr}</td>
+                  <td>{e.location}</td>
+                  <td>
                     <div className="flex items-center gap-2">
                       {e.id && (
                         <button
@@ -421,8 +421,8 @@ export default function MinistryEventsPage() {
                       )}
                     </div>
                   </td>
-                  <td className={cn('py-4 font-medium', STATUS_COLORS[status])}>{STATUS_LABELS[status] ?? e.status}</td>
-                  <td className="py-4">
+                  <td className={cn('font-medium', STATUS_COLORS[status])}>{STATUS_LABELS[status] ?? e.status}</td>
+                  <td>
                     <div className="flex items-center gap-2">
                       {e.id && (
                         <EventActionsMenu event={e} onStatusChange={handleStatusChange} onEdit={openEdit} onView={openDetail} onRepeat={openRepeat} />

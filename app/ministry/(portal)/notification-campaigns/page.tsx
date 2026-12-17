@@ -216,15 +216,15 @@ export default function NotificationCampaignsPage() {
           <p className="py-10 text-center text-[13px] text-brand-gray-400">No campaigns match “{query.trim()}”.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[600px] border-collapse text-[13px]">
+            <table className="grid-table min-w-[600px]">
               <thead>
-                <tr className="border-b border-[#f0f0f0] text-left text-[11px] font-semibold uppercase tracking-wide text-[#999]">
-                  <th className="pb-3 pr-4">Name</th>
-                  <th className="pb-3 pr-4">Channel</th>
-                  <th className="pb-3 pr-4">Status</th>
-                  <th className="pb-3 pr-4">Scheduled for</th>
-                  <th className="pb-3 pr-4">Delivery</th>
-                  <th className="pb-3">Actions</th>
+                <tr>
+                  <th>Name</th>
+                  <th>Channel</th>
+                  <th>Status</th>
+                  <th>Scheduled for</th>
+                  <th>Delivery</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -232,29 +232,29 @@ export default function NotificationCampaignsPage() {
                   const id = getId(row);
                   const open = ['', 'DRAFT', 'PENDING', 'SCHEDULED'].includes(row.status ?? '');
                   return (
-                    <tr key={id} className="border-t border-[#f2f2f2]">
-                      <td className="py-3.5 pr-4 font-medium text-[#1a1a1a]">
+                    <tr key={id} >
+                      <td className="font-medium text-[#1a1a1a]">
                         {row.name || id.slice(0, 8)}
                       </td>
-                      <td className="py-3.5 pr-4 text-brand-gray-500">
+                      <td className="text-brand-gray-500">
                         {CHANNELS.find((c) => c.value === row.notificationType)?.label ?? row.notificationType ?? '—'}
                       </td>
-                      <td className="py-3.5 pr-4">
+                      <td>
                         <span className={cn('rounded-full px-2.5 py-0.5 text-[11px] font-medium', statusColor(row.status))}>
                           {row.status || '—'}
                         </span>
                       </td>
-                      <td className="py-3.5 pr-4 text-brand-gray-500 text-[12px]">
+                      <td className="text-brand-gray-500">
                         {row.scheduledAt
                           ? new Date(row.scheduledAt).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })
                           : '—'}
                       </td>
-                      <td className="py-3.5 pr-4 text-[12px] text-brand-gray-500">
+                      <td className="text-brand-gray-500">
                         {row.successfulDeliveries || row.failedDeliveries
                           ? `${row.successfulDeliveries ?? 0} sent, ${row.failedDeliveries ?? 0} failed`
                           : '—'}
                       </td>
-                      <td className="py-3.5">
+                      <td>
                         {open && id && (
                           <div className="flex items-center gap-3 text-[12px] font-medium">
                             <button

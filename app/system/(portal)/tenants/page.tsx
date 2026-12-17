@@ -118,7 +118,6 @@ export default function SystemTenantsPage() {
           sortOptions={['Name', 'Workspace ID', 'Status', 'Created']}
           pageSizes={[10, 25, 50]}
           itemName="tenant"
-          headerRowClassName="bg-brand-blue text-white"
           emptyNode={
             <div className="flex flex-col items-center justify-center py-12">
               <div className="mb-4 flex size-14 items-center justify-center rounded-full bg-[#f2f2f2]">

@@ -198,9 +198,7 @@ export default function SystemPlansPage() {
                   filterOptions={[...new Set(subRows.map((row) => row.group!))]}
                   filterAll="All statuses"
                   itemName="subscription"
-                  className="bg-[#f8fbff] p-4 sm:p-6"
-                  headerRowClassName="bg-brand-blue text-white"
-                  tableClassName="min-w-[860px] border-separate border-spacing-y-2 [&_tbody_tr]:bg-white"
+                  tableClassName="min-w-[860px]"
                 />
                 {subscriptions.data && subscriptions.data.total > subs.length && (
                   <p className="mt-2 text-[12px] text-brand-gray-500">
@@ -226,12 +224,12 @@ export default function SystemPlansPage() {
           <p className="py-8 text-center text-[13px] text-brand-gray-500">No plan lists any features yet.</p>
         ) : (
           <div className="mt-6 overflow-x-auto">
-            <table className="w-full min-w-[560px] border-collapse">
+            <table className="grid-table min-w-[560px]">
               <thead>
-                <tr className="bg-[#f7f9fc] text-left text-[13px] text-[#333]">
-                  <th className="rounded-l-[8px] px-3 py-3 font-medium">Feature</th>
+                <tr>
+                  <th className="rounded-l-[8px]">Feature</th>
                   {planList.map((p) => (
-                    <th key={p.id} className="px-3 py-3 text-center font-medium last:rounded-r-[8px]">
+                    <th key={p.id} className="text-center last:rounded-r-[8px]">
                       {p.name}
                     </th>
                   ))}
@@ -239,10 +237,10 @@ export default function SystemPlansPage() {
               </thead>
               <tbody>
                 {[...new Set(planList.flatMap((p) => p.features ?? []))].map((f) => (
-                  <tr key={f} className="border-t border-[#f2f2f2] text-[12px]">
-                    <td className="px-3 py-3">{f}</td>
+                  <tr key={f} >
+                    <td>{f}</td>
                     {planList.map((p) => (
-                      <td key={p.id} className="px-3 py-3 text-center">
+                      <td key={p.id} className="text-center">
                         {p.features?.includes(f) ? (
                           <Check className="mx-auto size-4 text-[#34a853]" />
                         ) : (
