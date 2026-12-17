@@ -70,7 +70,7 @@ test('searchable lists filter the rows already loaded and say when nothing match
     const source = readFileSync(file, 'utf8');
     assert.match(source, /<ListSearch /, file);
     assert.match(source, /matchesSearch\(query,/, file);
-    assert.match(source, /match “\{query\.trim\(\)\}”/, file);
+    assert.match(source, /<EmptyState title=\{`No [a-z ]+ match “\$\{query\.trim\(\)\}”`\}/, file);
   }
 });
 
