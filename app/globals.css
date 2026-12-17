@@ -369,14 +369,15 @@
   }
   table.grid-table td {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 1rem;
+    gap: 0.25rem 1rem;
     border-top: 1px solid #f1f2f6;
     padding: 0.625rem 0;
     text-align: right;
     white-space: normal;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
   }
   table.grid-table td:first-child {
     border-top-color: transparent;
