@@ -110,7 +110,7 @@ export function MinistryDashboard() {
   return (
     <div className="flex flex-col gap-5">
       <DashboardHeader
-        title={<>Welcome back{userName ? `, ${userName}` : ''}! <span aria-hidden="true">👋</span></>}
+        title={userName ? `Welcome back, ${userName}` : 'Welcome back'}
         subtitle={`${orgName || 'Your church'} at a glance${view.access ? ` · ${view.access}` : ''}`}
       >
         <ViewSelect families={view.families} value={view.family} onChange={view.choose} />
