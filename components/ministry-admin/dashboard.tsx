@@ -17,10 +17,10 @@ function HelloCard({ orgName, userName }: { orgName: string; userName: string })
     <div className="relative flex min-h-[190px] flex-col justify-center overflow-hidden rounded-[15px] border border-[#fdfdfd] bg-white p-8">
       <span className="pointer-events-none absolute -top-10 right-[-60px] size-[260px] rounded-full border-[16px] border-brand-orange/15" />
       <h1 className="text-page-title relative">
-        Hello{userName ? `, ${userName}` : ''} 👋
+        {userName ? `Welcome back, ${userName}` : 'Welcome back'}
       </h1>
       <p className="relative mt-3 max-w-[341px] text-[15px] font-light">
-        Welcome to the {orgName || 'Go Worship'} platform
+        Services and attendance at {orgName || 'Go Worship'}
       </p>
     </div>
   );

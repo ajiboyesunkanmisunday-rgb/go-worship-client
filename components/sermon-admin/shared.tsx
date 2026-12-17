@@ -37,12 +37,12 @@ function QuickCard({
 export function QuickAccess() {
   return (
     <div className="surface p-5">
-      <SectionHeading>Quick Access</SectionHeading>
+      <SectionHeading>Shortcuts</SectionHeading>
       <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <QuickCard
           href="/sermon-admin/media"
           title="Uploaded media"
-          subtitle="View media library"
+          subtitle="Open your sermons and files"
           icon={
             <span className="flex size-9 items-center justify-center rounded-[8px] bg-[#ff8d28]">
               <FolderClosed className="size-5 text-white" />

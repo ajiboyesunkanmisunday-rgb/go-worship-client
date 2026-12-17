@@ -26,25 +26,7 @@ import { getUnifiedDashboard, givingSeries, givingTrend } from '@/lib/api/dashbo
 import { headlineMetrics, metricCaption } from '@/lib/api/dashboard-display';
 import { getTenantBillingPayments, getTenantBranding, getTenantSermons } from '@/lib/api/tenant';
 import { useLoad } from '@/lib/api/use-load';
-
-const SECTION_SUBTITLES: Record<string, string> = {
-  OVERVIEW:            'Authorized tenant and campus operational summary.',
-  USERS:               'Authorized tenant and campus operational summary.',
-  CAMPUSES:            'Authorized tenant and campus operational summary.',
-  SUBSCRIPTION:        'Authorized dashboard information.',
-  MEMBERS:             'Authorized tenant and campus operational summary.',
-  PLATFORM_OVERVIEW:   'Current platform tenant, user, campus and session health.',
-  SECURITY:            'Authentication, session, MFA and audit health.',
-  TENANT_GROWTH:       'Tenants created during the selected period.',
-  COMPLIANCE:          'Authentication, session, MFA and audit health.',
-  AUDIT:               'Authentication, session, MFA and audit health.',
-  SUBSCRIPTIONS:       'Platform subscription and invoice health.',
-  TENANTS:             'Authorized tenant and campus operational summary.',
-  EVENTS:              'Events and attendance summary.',
-  CONTENT:             'Published content summary.',
-  GIVING:              'Giving and donation summary.',
-  ENGAGEMENT_OVERVIEW: 'Member engagement summary.',
-};
+import { SECTION_SUBTITLES } from '@/lib/dashboard-text';
 
 const HEADLINE = [
   'RECEIVED_DONATIONS',
@@ -129,7 +111,7 @@ export function MinistryDashboard() {
     <div className="flex flex-col gap-5">
       <DashboardHeader
         title={<>Welcome back{userName ? `, ${userName}` : ''}! <span aria-hidden="true">👋</span></>}
-        subtitle={`Welcome to the ${orgName || 'church'} dashboard${view.access ? ` · ${view.access}` : ''}`}
+        subtitle={`${orgName || 'Your church'} at a glance${view.access ? ` · ${view.access}` : ''}`}
       >
         <ViewSelect families={view.families} value={view.family} onChange={view.choose} />
         <span className="hidden text-[13px] text-brand-gray-500 sm:inline">{formatDateRange()}</span>

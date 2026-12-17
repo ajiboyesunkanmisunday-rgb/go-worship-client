@@ -87,7 +87,7 @@ export default function SermonAdminSermonsPage() {
         <LoadingCard label="Loading sermons…" />
       ) : (
         <DataCard
-          title="Recent activity"
+          title="Sermons"
           headers={['Sermon Title', 'Speaker', 'Series', 'Date', 'Status', 'Recording', '']}
           rows={rows}
           filterOptions={PUBLICATION_STATUSES}

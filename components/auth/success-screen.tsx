@@ -20,7 +20,7 @@ export function SuccessScreen({
 }: SuccessScreenProps) {
   const { context } = useSiteContext();
   const orgName = context?.branding?.organizationName ?? context?.displayName ?? 'Go Worship';
-  const defaultSubtitle = `Welcome to the ${orgName} Platform`;
+  const defaultSubtitle = `You are now part of ${orgName}`;
   const displaySubtitle = subtitle ?? defaultSubtitle;
 
   return (

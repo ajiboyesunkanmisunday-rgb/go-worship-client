@@ -57,7 +57,7 @@ export function AnalyticsContent() {
   return (
     <div className="flex flex-col gap-5">
       <h1 className="text-page-title">
-        Analytics Dashboard
+        Analytics
       </h1>
 
       <StackTabs tabs={TABS} value={tab} onChange={setTab} label="Analytics areas">

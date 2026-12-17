@@ -110,7 +110,7 @@ export default function MinistryMediaPage() {
           <table className="grid-table min-w-[820px]">
             <thead>
               <tr>
-                {['Series Name', 'Description', 'No. of Sermons', 'Status', 'Created On', 'Action'].map((h) => (
+                {['Series', 'Description', 'Sermons', 'Status', 'Created', 'Action'].map((h) => (
                   <th key={h} >{h}</th>
                 ))}
               </tr>

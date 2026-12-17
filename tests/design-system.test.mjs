@@ -60,3 +60,18 @@ test('every table in the application is the shared grid table', () => {
   assert.deepEqual(stray, []);
   assert.deepEqual(offenders((text) => /<t[hd]\b[^>]*className="[^"]*\b(?:px|py|pb|pt)-/.test(text)), []);
 });
+
+test('cards describe their action in plain words, not "Click here"', () => {
+  assert.deepEqual(offenders((text) => /Click here/i.test(text)), []);
+});
+
+test('dashboard section subtitles are defined once', () => {
+  assert.deepEqual(offenders((text) => /const SECTION_SUBTITLES\b/.test(text)), []);
+  assert.match(readFileSync('lib/dashboard-text.ts', 'utf8'), /export const SECTION_SUBTITLES/);
+});
+
+test('the platform dashboard groups its sections under tabs', () => {
+  const source = readFileSync('components/system/dashboard.tsx', 'utf8');
+  assert.match(source, /<StackTabs/);
+  assert.match(source, /SECTION_AREA/);
+});

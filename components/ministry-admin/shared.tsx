@@ -120,7 +120,7 @@ const QUICK_ACTIONS = [
 export function QuickAccessCard() {
   return (
     <div className="rounded-[15px] bg-white p-6">
-      <SectionHeading>Quick Access</SectionHeading>
+      <SectionHeading>Shortcuts</SectionHeading>
       <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
         {QUICK_ACTIONS.map((a) => (
           <Link

@@ -14,7 +14,7 @@ export function StaffOverview({ roles }: { roles: string[] }) {
   return (
     <div className="flex flex-col gap-5">
       <div>
-        <h1 className="text-page-title">{name ? `Hello, ${name}` : 'Hello'}</h1>
+        <h1 className="text-page-title">{name ? `Welcome back, ${name}` : 'Welcome back'}</h1>
         <p className="mt-1 text-page-subtitle">What you can do with your church staff account.</p>
       </div>
       <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">

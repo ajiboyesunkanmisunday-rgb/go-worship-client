@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { Plus } from 'lucide-react';
+import { useState } from 'react';
 import { Cell, Pie, PieChart, ResponsiveContainer } from 'recharts';
 import { DashboardAlerts } from '@/components/shared/dashboard-extras';
 import {
@@ -19,31 +20,13 @@ import {
   type Tone,
 } from '@/components/shared/dashboard-layout';
 import { LoadError } from '@/components/shared/load-error';
+import { StackTabs } from '@/components/shared/stack-tabs';
 import { RefreshButton } from '@/components/shared/refresh-button';
 import { givingSeries, givingTrend } from '@/lib/api/dashboard';
 import { headlineMetrics, metricCaption } from '@/lib/api/dashboard-display';
 import { getSystemAuditSensitiveActions, getSystemSubscriptions, getSystemTenantCount } from '@/lib/api/system';
 import { useLoad } from '@/lib/api/use-load';
-
-/* Section subtitles (not in API response, matched to DO). */
-const SECTION_SUBTITLES: Record<string, string> = {
-  PLATFORM_OVERVIEW:   'Current platform tenant, user, campus and session health.',
-  SECURITY:            'Authentication, session, MFA and audit health.',
-  TENANT_GROWTH:       'Tenants created during the selected period.',
-  COMPLIANCE:          'Authentication, session, MFA and audit health.',
-  AUDIT:               'Authentication, session, MFA and audit health.',
-  SUBSCRIPTIONS:       'Platform subscription and invoice health.',
-  TENANTS:             'Authorized tenant and campus operational summary.',
-  OVERVIEW:            'Tenant operational overview.',
-  MEMBERS:             'Member and user summary.',
-  CAMPUSES:            'Campus operations summary.',
-  USERS:               'User account summary.',
-  SUBSCRIPTION:        'Subscription and billing details.',
-  EVENTS:              'Events and attendance summary.',
-  CONTENT:             'Published content summary.',
-  GIVING:              'Giving and donation summary.',
-  ENGAGEMENT_OVERVIEW: 'Member engagement summary.',
-};
+import { SECTION_SUBTITLES } from '@/lib/dashboard-text';
 
 const HEADLINE = [
   'TOTAL_TENANTS',
@@ -56,6 +39,16 @@ const HEADLINE = [
   'TOTAL_CAMPUSES',
 ];
 const TONES: Tone[] = ['grey', 'mint', 'teal', 'ice'];
+
+const AREAS = ['Tenants', 'Subscriptions', 'Security'] as const;
+type Area = (typeof AREAS)[number];
+
+const SECTION_AREA: Record<string, Area> = {
+  SUBSCRIPTIONS: 'Subscriptions',
+  SECURITY: 'Security',
+  COMPLIANCE: 'Security',
+  AUDIT: 'Security',
+};
 
 const PIE_COLORS = ['var(--brand-blue)', '#f59e0b', '#e5e9f5'];
 
@@ -142,6 +135,7 @@ export function SystemDashboard() {
   const tenantCounts = useLoad(loadTenantCounts);
   const subscriptions = useLoad(loadSubscriptionCounts);
   const { pastDue, total: totalSubscriptions } = subscriptions.data ?? {};
+  const [area, setArea] = useState<Area>('Tenants');
 
   const refresh = () => {
     view.reload();
@@ -234,40 +228,49 @@ export function SystemDashboard() {
         />
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <HeadlineCard
-          label="Trial tenants"
-          value={tenantCounts.data ? formatCount(tenantCounts.data.trial) : '—'}
-          caption={tenantCounts.data && `of ${formatCount(tenantCounts.data.total)} tenants`}
-          tone="rose"
-        />
-        <HeadlineCard
-          label="Past-due Subscriptions"
-          value={pastDue === undefined ? '—' : formatCount(pastDue)}
-          caption={totalSubscriptions === undefined ? undefined : `of ${formatCount(totalSubscriptions)} subscriptions`}
-          tone="peach"
-        />
-        {tenantCounts.data && <TenantStatusPie {...tenantCounts.data} />}
-      </div>
-      {(tenantCounts.failed || subscriptions.failed) && (
-        <LoadError
-          message="Tenant and subscription counts could not be loaded."
-          onRetry={() => {
-            tenantCounts.reload();
-            subscriptions.reload();
-          }}
-        />
-      )}
-
-      {!view.loading && !view.failed && (
-        <MoreFigures
-          sections={view.sections}
-          headline={headline.map(({ metric }) => metric.code)}
-          subtitles={SECTION_SUBTITLES}
-          portal="system"
-          omitSeries={series?.code}
-        />
-      )}
+      <StackTabs tabs={AREAS} value={area} onChange={setArea} label="Platform areas">
+        <div className="flex flex-col gap-5">
+          {area === 'Tenants' && (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <HeadlineCard
+                label="Trial tenants"
+                value={tenantCounts.data ? formatCount(tenantCounts.data.trial) : '—'}
+                caption={tenantCounts.data && `of ${formatCount(tenantCounts.data.total)} tenants`}
+                tone="rose"
+              />
+              {tenantCounts.data && <TenantStatusPie {...tenantCounts.data} />}
+            </div>
+          )}
+          {area === 'Subscriptions' && (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <HeadlineCard
+                label="Past-due subscriptions"
+                value={pastDue === undefined ? '—' : formatCount(pastDue)}
+                caption={totalSubscriptions === undefined ? undefined : `of ${formatCount(totalSubscriptions)} subscriptions`}
+                tone="peach"
+              />
+            </div>
+          )}
+          {(tenantCounts.failed || subscriptions.failed) && (
+            <LoadError
+              message="Tenant and subscription counts could not be loaded."
+              onRetry={() => {
+                tenantCounts.reload();
+                subscriptions.reload();
+              }}
+            />
+          )}
+          {!view.loading && !view.failed && (
+            <MoreFigures
+              sections={view.sections.filter((section) => (SECTION_AREA[section.type] ?? 'Tenants') === area)}
+              headline={headline.map(({ metric }) => metric.code)}
+              subtitles={SECTION_SUBTITLES}
+              portal="system"
+              omitSeries={series?.code}
+            />
+          )}
+        </div>
+      </StackTabs>
     </div>
   );
 }

@@ -20,7 +20,7 @@ const loadOperations = () => getUnifiedDashboard('LAST_30_DAYS', 'USD', 'TENANT_
 export function QuickAccess() {
   return (
     <div className="surface p-5">
-      <h2 className="text-section-title">Quick access</h2>
+      <h2 className="text-section-title">Shortcuts</h2>
       <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <QuickAccessCard
           href="/group-leader/groups/create"
@@ -78,9 +78,9 @@ export function GroupLeaderDashboard() {
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1.1fr_1.3fr]">
         {/* Hello card */}
         <div className="surface relative overflow-hidden p-6">
-          <h1 className="text-page-title">Hello{userName ? `, ${userName}` : ''} 👋</h1>
+          <h1 className="text-page-title">{userName ? `Welcome back, ${userName}` : 'Welcome back'}</h1>
           <p className="mt-2 max-w-[300px] text-page-subtitle">
-            Welcome to the {orgName || 'Go Worship'} platform
+            Your groups at {orgName || 'Go Worship'}
           </p>
           <span className="pointer-events-none absolute -right-10 top-8 size-[220px] rounded-full border-[6px] border-[#e7f7ee]" />
           <span className="pointer-events-none absolute right-16 top-24 size-[140px] rounded-full border-[6px] border-[#d4f0df]" />

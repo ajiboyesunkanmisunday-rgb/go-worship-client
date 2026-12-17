@@ -10,8 +10,8 @@
 
 /**
  * Same-origin BFF prefix — see app/bff/gw/[...path]/route.ts. Deliberately NOT
- * under /api/*, so a reverse proxy that routes /api/** to the backend (the
- * DigitalOcean/Nginx setup) doesn't hijack our proxy routes.
+ * under /api/*, so a reverse proxy that routes /api/** to the backend does not
+ * intercept these proxy routes.
  */
 export const API_BASE = '/bff/gw';
 

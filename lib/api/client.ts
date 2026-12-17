@@ -95,8 +95,7 @@ export async function apiFetch<T = unknown>(
       else if (pathname.startsWith('/group-leader'))   loginPath = '/group-leader/login';
 
       if (reason === 'idle') {
-        // Let the IdleTimeout component show the countdown before redirecting,
-        // mirroring the DO deployment behaviour where the user can click Stay.
+        // Let the IdleTimeout component show the countdown, with its Stay button, before redirecting.
         window.dispatchEvent(new CustomEvent('gw:session-expired'));
       } else if (pathname !== loginPath) {
         // Skip redirect when already on the login page — preflight calls on the

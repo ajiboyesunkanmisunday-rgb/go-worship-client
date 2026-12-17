@@ -3,25 +3,7 @@
 import { ChartContainer, type ChartConfig } from '@/components/ui/chart';
 import { Bar, BarChart, XAxis, YAxis } from 'recharts';
 import type { DashboardSection } from '@/lib/api/dashboard';
-
-const SECTION_SUBTITLES: Record<string, string> = {
-  PLATFORM_OVERVIEW:    'Current platform tenant, user, campus and session health.',
-  SECURITY:             'Authentication, session, MFA and audit health.',
-  TENANT_GROWTH:        'Tenants created during the selected period.',
-  COMPLIANCE:           'Authentication, session, MFA and audit health.',
-  AUDIT:                'Authentication, session, MFA and audit health.',
-  SUBSCRIPTIONS:        'Platform subscription and invoice health.',
-  TENANTS:              'Authorized tenant and campus operational summary.',
-  OVERVIEW:             'Authorized tenant and campus operational summary.',
-  MEMBERS:              'Member and user summary.',
-  CAMPUSES:             'Campus operations summary.',
-  USERS:                'User account summary.',
-  SUBSCRIPTION:         'Subscription and billing details.',
-  EVENTS:               'Events and attendance summary.',
-  CONTENT:              'Published content summary.',
-  GIVING:               'Giving and donation summary.',
-  ENGAGEMENT_OVERVIEW:  'Member engagement summary.',
-};
+import { SECTION_SUBTITLES } from '@/lib/dashboard-text';
 
 const barConfig = {
   value: { label: 'Count', color: 'var(--brand-blue)' },
