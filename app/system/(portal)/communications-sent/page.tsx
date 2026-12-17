@@ -9,6 +9,7 @@ import { ListSearch } from '@/components/shared/list-search';
 import { matchesSearch } from '@/lib/list-search';
 import { RecipientList } from '@/components/system/recipient-list';
 import * as Dialog from '@radix-ui/react-dialog';
+import { ListSkeleton } from '@/components/shared/list-skeleton';
 
 function statusClass(status: string) {
   if (status === 'DELIVERED') return 'bg-[#e7f7ee] text-[#34a853]';
@@ -43,7 +44,7 @@ export default function SystemCommunicationsSentPage() {
         {failed ? (
           <LoadError className="py-8" message="Sent broadcasts could not be loaded." onRetry={reload} />
         ) : !sent ? (
-          <p className="py-10 text-center text-[13px] text-brand-gray-400">Loading…</p>
+          <ListSkeleton />
         ) : sent.length === 0 ? (
           <p className="py-10 text-center text-[13px] text-brand-gray-400">No broadcasts sent yet.</p>
         ) : shown.length === 0 ? (

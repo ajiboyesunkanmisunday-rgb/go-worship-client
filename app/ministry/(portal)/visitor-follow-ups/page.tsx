@@ -15,6 +15,7 @@ import {
   type VisitorFollowUpOptions,
   type VisitorFollowUpStatus,
 } from '@/lib/api/tenant';
+import { ListSkeleton } from '@/components/shared/list-skeleton';
 
 const STATUSES: VisitorFollowUpStatus[] = ['PENDING', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'];
 const CHANNELS: VisitorContactChannel[] = ['EMAIL', 'SMS', 'BOTH'];
@@ -285,7 +286,7 @@ export default function VisitorFollowUpsPage() {
 
             {error && <p role="alert" className="mb-3 text-[13px] text-[#e53e3e]">{error}</p>}
             {loading ? (
-              <p className="py-8 text-center text-[13px] text-brand-gray-400">Loading…</p>
+              <ListSkeleton />
             ) : rows.length === 0 ? (
               <p className="py-8 text-center text-[13px] text-brand-gray-500">No follow-ups match these filters.</p>
             ) : (

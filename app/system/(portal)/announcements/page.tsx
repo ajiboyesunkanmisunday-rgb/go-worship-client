@@ -8,6 +8,7 @@ import { LoadError } from '@/components/shared/load-error';
 import { RecipientList } from '@/components/system/recipient-list';
 import { toast } from 'sonner';
 import { StepUpMfaDialog, isStepUpChallenge, type StepUpMfaChallengeResponse } from '@/components/shared/step-up-mfa-dialog';
+import { ListSkeleton } from '@/components/shared/list-skeleton';
 
 function formatDate(iso: string) {
   try {
@@ -120,7 +121,7 @@ export default function SystemAnnouncementsPage() {
             {failed ? (
               <LoadError message="Sent announcements could not be loaded." onRetry={reload} />
             ) : !sent ? (
-              <p className="py-8 text-center text-[13px] text-brand-gray-500">Loading…</p>
+              <ListSkeleton />
             ) : sent.length === 0 ? (
               <p className="py-8 text-center text-[13px] text-brand-gray-500">
                 No announcements sent yet.

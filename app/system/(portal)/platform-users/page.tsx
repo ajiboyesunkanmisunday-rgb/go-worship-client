@@ -12,6 +12,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { getSystemUsers } from '@/lib/api/system';
 import { useLoad } from '@/lib/api/use-load';
 import { LoadError } from '@/components/shared/load-error';
+import { ListSkeleton } from '@/components/shared/list-skeleton';
 
 const ROLE_STYLE: Record<string, string> = {
   'Super Admin': 'bg-[#fde8e8] text-[#eb0000]',
@@ -95,7 +96,7 @@ export default function SystemPlatformUsersPage() {
 
       <StackTabs tabs={VIEWS} value={view} onChange={setView} label="Platform user roles">
       {loading ? (
-        <p className="py-10 text-center text-[14px] text-[#888]">Loading…</p>
+        <ListSkeleton />
       ) : failed ? (
         <LoadError message="Platform users could not be loaded." onRetry={reload} />
       ) : (

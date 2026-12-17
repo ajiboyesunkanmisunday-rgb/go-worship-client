@@ -6,6 +6,7 @@ import { LoadError } from '@/components/shared/load-error';
 import type { TemplateAudience } from '@/lib/api/template-design';
 import { useLoad } from '@/lib/api/use-load';
 import { TemplateSiteViewer } from './template-site-viewer';
+import { ListSkeleton } from '@/components/shared/list-skeleton';
 
 /** Shows every page of a saved template. `load` must keep the same identity between renders. */
 export function TemplatePreviewDialog({
@@ -41,7 +42,7 @@ export function TemplatePreviewDialog({
           {content.failed ? (
             <LoadError message="The template could not be loaded." onRetry={content.reload} />
           ) : content.loading ? (
-            <p role="status" className="py-16 text-center text-[13px] text-brand-gray-500">Loading…</p>
+            <ListSkeleton />
           ) : (
             <TemplateSiteViewer name={name} content={content.data} audience={audience} />
           )}

@@ -18,6 +18,7 @@ import { LoadError } from '@/components/shared/load-error';
 import { useLoad } from '@/lib/api/use-load';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
+import { ListSkeleton } from '@/components/shared/list-skeleton';
 
 function formatDate(iso: string) {
   try {
@@ -88,7 +89,7 @@ function Thread({
         {messages.failed ? (
           <LoadError message="Messages could not be loaded." onRetry={messages.reload} />
         ) : !messages.data ? (
-          <p role="status" className="text-center text-[13px] text-brand-gray-400">Loading…</p>
+          <ListSkeleton />
         ) : messages.data.length === 0 ? (
           <p className="text-center text-[13px] text-brand-gray-400">No messages yet.</p>
         ) : (
@@ -160,7 +161,7 @@ export default function MinistryLiveChatPage() {
           {conversations.failed ? (
             <LoadError message="Conversations could not be loaded." onRetry={conversations.reload} />
           ) : !conversations.data ? (
-            <p role="status" className="p-4 text-center text-[13px] text-brand-gray-400">Loading…</p>
+            <ListSkeleton />
           ) : conversations.data.length === 0 ? (
             <p className="p-4 text-center text-[13px] text-brand-gray-400">No conversations yet.</p>
           ) : (

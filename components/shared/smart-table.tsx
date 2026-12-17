@@ -178,7 +178,7 @@ export function SmartTable({
           )}
 
           {showSearch && (
-            <div className="tool-field">
+            <div className="tool-field search-expand">
               <Search className="size-3.5 shrink-0 text-brand-gray-500" />
               <input
                 value={query}

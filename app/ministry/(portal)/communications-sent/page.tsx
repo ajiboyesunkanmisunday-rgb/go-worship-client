@@ -10,6 +10,7 @@ import { ListSearch } from '@/components/shared/list-search';
 import { matchesSearch } from '@/lib/list-search';
 import { useLoad } from '@/lib/api/use-load';
 import { cn } from '@/lib/utils';
+import { ListSkeleton } from '@/components/shared/list-skeleton';
 
 const TYPE_LABELS = { MESSAGE: 'Message', NOTIFICATION: 'Notification', CHAT: 'Chat' };
 
@@ -42,7 +43,7 @@ export default function CommunicationsSentPage() {
         {sent.failed ? (
           <LoadError message="Sent broadcasts could not be loaded." onRetry={sent.reload} />
         ) : !sent.data ? (
-          <p role="status" className="py-10 text-center text-[13px] text-brand-gray-400">Loading…</p>
+          <ListSkeleton />
         ) : sent.data.length === 0 ? (
           <p className="py-10 text-center text-[13px] text-brand-gray-400">No sent broadcasts yet.</p>
         ) : shown.length === 0 ? (

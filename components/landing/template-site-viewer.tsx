@@ -5,6 +5,7 @@ import type { TemplateAudience } from '@/lib/api/template-design';
 import { useLoad } from '@/lib/api/use-load';
 import { PreviewControls, PreviewFrame, SCREENS, type Screen } from './preview-frame';
 import { getPublicSite, previewContext, templatePageList, TemplateSitePreview } from './template-site-preview';
+import { ListSkeleton } from '@/components/shared/list-skeleton';
 
 /** Every page of a template at desktop, tablet or phone width. Fills the height it is given. */
 export function TemplateSiteViewer({
@@ -33,7 +34,7 @@ export function TemplateSiteViewer({
       </div>
       <div className="min-h-0 flex-1 bg-[#f2f3f7] p-3">
         {site.loading ? (
-          <p role="status" className="py-16 text-center text-[13px] text-brand-gray-500">Loading…</p>
+          <ListSkeleton />
         ) : (
           <PreviewFrame key={page} title={`Preview of the ${name} template`} width={SCREENS[screen].width}>
             <TemplateSitePreview context={previewContext(site.data, content, audience)} page={page} />

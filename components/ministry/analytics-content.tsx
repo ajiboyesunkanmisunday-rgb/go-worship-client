@@ -10,6 +10,7 @@ import { LoadError } from '@/components/shared/load-error';
 import { getUnifiedDashboard } from '@/lib/api/dashboard';
 import { useLoad } from '@/lib/api/use-load';
 import { getTenantOrganizationAnalytics, getTenantBillingPayments } from '@/lib/api/tenant';
+import { ListSkeleton } from '@/components/shared/list-skeleton';
 
 /**
  * Tabs per the Church Admin "Analytics Dashboard" frame (494:22178). The frame's
@@ -70,7 +71,7 @@ export function AnalyticsContent() {
         ) : finance.failed ? (
           <LoadError message="The finance trend could not be loaded." onRetry={finance.reload} className="mt-4" />
         ) : !finance.data ? (
-          <p role="status" className="py-10 text-center text-[13px] text-brand-gray-500">Loading…</p>
+          <ListSkeleton />
         ) : finance.data.points.length === 0 ? (
           <p className="py-10 text-center text-[13px] text-brand-gray-500">
             There is no finance activity to chart for the last 30 days.

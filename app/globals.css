@@ -271,8 +271,12 @@
     color: var(--brand-gray-500);
     cursor: not-allowed;
   }
-  &[aria-invalid='true'] {
+  &[aria-invalid='true'],
+  &:user-invalid {
     border-color: var(--brand-red);
+  }
+  &:user-invalid:focus-visible {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-red) 18%, transparent);
   }
 }
 
@@ -311,6 +315,15 @@
   }
   &:disabled {
     opacity: 0.45;
+  }
+}
+
+@utility search-expand {
+  & input {
+    transition: width 200ms ease;
+  }
+  &:focus-within input {
+    width: 12.5rem;
   }
 }
 
@@ -417,4 +430,15 @@
 /* Words on a coloured or dark section take the colour the template chose. */
 .site-on-colour {
   --color-white: var(--site-on-dark, #fff);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

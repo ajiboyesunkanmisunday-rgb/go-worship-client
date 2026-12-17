@@ -8,6 +8,7 @@ import { LoadingCard } from './loading-card';
 import { ArrowUpRight, CheckSquare, NotebookText, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { Area, AreaChart, ResponsiveContainer } from 'recharts';
+import { CountUp } from '@/components/shared/count-up';
 
 export function StatCard({
   title,
@@ -27,7 +28,7 @@ export function StatCard({
   return (
     <div
       className={cn(
-        'relative flex min-h-[210px] flex-col justify-between overflow-hidden rounded-[18px] p-6',
+        'relative flex min-h-[148px] flex-col justify-between overflow-hidden rounded-[16px] p-5',
         purple ? 'text-white' : 'bg-white'
       )}
       style={
@@ -86,7 +87,7 @@ export function StatCard({
           purple ? 'text-white' : 'text-brand-blue'
         )}
       >
-        {value}
+        <CountUp value={value} />
       </p>
     </div>
   );

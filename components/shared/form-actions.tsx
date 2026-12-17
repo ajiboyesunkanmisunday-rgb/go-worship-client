@@ -12,7 +12,7 @@ export function FormActions({
   onCancel?: () => void;
 }) {
   return (
-    <div className="mt-1 flex flex-wrap items-center justify-end gap-3 border-t border-[#f2f2f2] pt-4">
+    <div className="sticky bottom-0 mt-1 flex flex-wrap items-center justify-end gap-3 border-t border-[#f2f2f2] bg-white/95 py-3 backdrop-blur">
       {onCancel && (
         <Button type="button" variant="outline" onClick={onCancel}>
           Cancel

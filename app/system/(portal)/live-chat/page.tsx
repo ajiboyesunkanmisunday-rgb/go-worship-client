@@ -18,6 +18,7 @@ import { LoadError } from '@/components/shared/load-error';
 import { markReceivedRead } from '@/lib/api/read-receipts';
 import { useLoad } from '@/lib/api/use-load';
 import { cn } from '@/lib/utils';
+import { ListSkeleton } from '@/components/shared/list-skeleton';
 
 type Target = { id: string; label: string; category?: string; organization?: string };
 
@@ -401,7 +402,7 @@ export default function SystemLiveChatPage() {
               {/* Messages */}
               <div className="flex flex-1 flex-col gap-2 overflow-y-auto px-5 py-4">
                 {messagesLoading ? (
-                  <p className="text-center text-[13px] text-brand-gray-400">Loading…</p>
+                  <ListSkeleton />
                 ) : messagesFailed ? (
                   <LoadError message="This conversation could not be loaded." onRetry={() => loadMessages(selected)} />
                 ) : messages.length === 0 ? (

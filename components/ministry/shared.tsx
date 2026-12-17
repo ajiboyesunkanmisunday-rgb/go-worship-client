@@ -5,6 +5,7 @@ import { SmartTable, type SmartRow } from '@/components/shared/smart-table';
 import { ReceiptButton } from '@/components/ministry/receipt-button';
 import type { BillingPayment } from '@/lib/api/tenant';
 import { Area, AreaChart, ResponsiveContainer } from 'recharts';
+import { CountUp } from '@/components/shared/count-up';
 
 export function StatCard({
   title,
@@ -26,7 +27,7 @@ export function StatCard({
   return (
     <div
       className={cn(
-        'relative flex min-h-[135px] flex-col justify-between rounded-[14px] p-5',
+        'relative flex min-h-[135px] flex-col justify-between rounded-[16px] p-5',
         blue && 'bg-brand-blue text-white',
         variant === 'green' && 'bg-[#eefaf3]',
         variant === 'white' && 'bg-white'
@@ -77,7 +78,7 @@ export function StatCard({
         <p
           className={cn('text-[32px] font-bold', blue ? 'text-white' : 'text-black')}
         >
-          {value}
+          <CountUp value={value} />
         </p>
       </div>
       {subtitle && (

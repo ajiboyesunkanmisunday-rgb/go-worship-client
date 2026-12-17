@@ -10,6 +10,7 @@ import { UnavailableNotice, isUnavailableError } from '@/components/shared/unava
 import { api } from '@/lib/api/client';
 import { useLoad } from '@/lib/api/use-load';
 import { cn } from '@/lib/utils';
+import { ListSkeleton } from '@/components/shared/list-skeleton';
 
 type Enquiry = {
   id: string;
@@ -101,7 +102,7 @@ export function WebsiteEnquiries() {
           {enquiries.failed ? (
             <LoadError message="Enquiries could not be loaded." onRetry={enquiries.reload} />
           ) : !enquiries.data ? (
-            <p role="status" className="py-10 text-center text-[13px] text-brand-gray-400">Loading…</p>
+            <ListSkeleton />
           ) : enquiries.data.content.length === 0 ? (
             <p className="py-10 text-center text-[13px] text-brand-gray-400">
               {archived ? 'No archived enquiries.' : 'No website enquiries yet.'}

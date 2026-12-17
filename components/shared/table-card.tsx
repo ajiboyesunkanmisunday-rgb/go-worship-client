@@ -84,7 +84,7 @@ export function TableCard({
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h2 className="text-section-title">{title}</h2>
         <div className="flex flex-wrap items-center gap-3">
-          <div className="tool-field">
+          <div className="tool-field search-expand">
             <Search className="size-3.5 shrink-0 text-brand-gray-500" />
             <input
               value={query}

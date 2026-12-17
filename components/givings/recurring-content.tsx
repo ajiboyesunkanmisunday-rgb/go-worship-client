@@ -54,6 +54,7 @@ import {
   type RecurringGiving,
   type RecurringGivingFrequency,
 } from '@/lib/api/giving';
+import { ListSkeleton } from '@/components/shared/list-skeleton';
 
 const FREQUENCIES: RecurringGivingFrequency[] = [
   'WEEKLY',
@@ -208,7 +209,7 @@ export function RecurringContent() {
   };
 
   if (loading) {
-    return <p className="py-10 text-center text-[14px] text-[#888]">Loading…</p>;
+    return <ListSkeleton />;
   }
 
   if (loadFailed) {

@@ -21,6 +21,7 @@ import { DirectMessages } from '@/components/shared/direct-messages';
 import { useStepUp } from '@/components/ministry/use-step-up';
 import { inMailbox, type Mailbox } from '@/lib/mailbox';
 import { cn } from '@/lib/utils';
+import { ListSkeleton } from '@/components/shared/list-skeleton';
 
 type TargetOption = { id: string; label: string; category: string; organization?: string; teamLabel?: string };
 
@@ -484,7 +485,7 @@ export function MessagesScreen({ description }: { description: string }) {
 
               <div className="flex flex-1 flex-col gap-2 overflow-y-auto px-5 py-4">
                 {messagesLoading ? (
-                  <p className="text-center text-[13px] text-brand-gray-400">Loading…</p>
+                  <ListSkeleton />
                 ) : messagesFailed ? (
                   <LoadError message="This conversation could not be loaded." onRetry={() => loadMessages(selected)} />
                 ) : messages.length === 0 ? (

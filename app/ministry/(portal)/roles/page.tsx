@@ -7,6 +7,7 @@ import { getTenantRoles } from '@/lib/api/tenant';
 import { useLoad } from '@/lib/api/use-load';
 import { ListSearch } from '@/components/shared/list-search';
 import { matchesSearch } from '@/lib/list-search';
+import { ListSkeleton } from '@/components/shared/list-skeleton';
 
 export default function MinistryRolesPage() {
   const roles = useLoad(getTenantRoles);
@@ -34,7 +35,7 @@ export default function MinistryRolesPage() {
         {roles.failed ? (
           <LoadError message="Roles could not be loaded." onRetry={roles.reload} />
         ) : !roles.data ? (
-          <p role="status" className="py-10 text-center text-[13px] text-brand-gray-400">Loading…</p>
+          <ListSkeleton />
         ) : roles.data.length === 0 ? (
           <div className="py-10 text-center">
             <ShieldCheck className="mx-auto mb-3 size-10 text-brand-gray-300" />

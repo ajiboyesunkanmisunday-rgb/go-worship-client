@@ -30,6 +30,7 @@ import { TemplatePreviewDialog } from '@/components/landing/template-preview-dia
 import { TemplateEditor } from '@/components/landing/template-editor';
 import { needsNewVersion, newVersionNumber, nextTemplateVersion } from '@/lib/template-text';
 import { requireSameTemplate, type TemplateFile } from '@/lib/template-content';
+import { ListSkeleton } from '@/components/shared/list-skeleton';
 
 type SiteTemplate = Record<string, unknown> & {
   id?: string;
@@ -483,7 +484,7 @@ export default function SystemSiteTemplatesPage() {
           <ListSearch value={query} onChange={setQuery} label="Search installed templates" className="mb-4" />
         )}
         {listState === 'loading' ? (
-          <p className="py-8 text-center text-[13px] text-brand-gray-500">Loading…</p>
+          <ListSkeleton />
         ) : listState === 'unavailable' ? (
           <UnavailableNotice title="Site templates are not available">
             Your account cannot view site templates on this server.

@@ -164,7 +164,7 @@ export function DataTable<
 
         {!props.hideControls && (
           <div className="flex items-center gap-3 flex-wrap">
-            <div className="tool-field">
+            <div className="tool-field search-expand">
               <Search className="size-4 shrink-0 text-brand-gray-400" />
               <input
                 value={globalFilter}

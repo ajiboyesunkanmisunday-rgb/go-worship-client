@@ -27,7 +27,7 @@ export function ListSearch({
         onChange={(e) => onChange(e.target.value)}
         aria-label={label}
         placeholder={placeholder}
-        className="h-10 w-full rounded-[10px] border border-[#d9dce5] bg-white pl-9 pr-3 text-[14px] outline-none focus:border-brand-blue focus:ring-[3px] focus:ring-brand-blue/20"
+        className="field-control w-full pl-9 pr-3"
       />
     </div>
   );

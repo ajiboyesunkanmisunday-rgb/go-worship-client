@@ -36,6 +36,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { ListSkeleton } from '@/components/shared/list-skeleton';
 
 type Target = { id: string; label: string };
 
@@ -324,7 +325,7 @@ export function FloatingChatDock() {
                 {conversationsFailed ? (
                   <LoadError className="m-2 w-auto px-2" message="Chats could not be loaded." onRetry={() => void loadConversations()} />
                 ) : !conversations ? (
-                  <p className="p-3 text-center text-[11px] text-brand-gray-400">Loading…</p>
+                  <ListSkeleton />
                 ) : conversations.length === 0 ? (
                   <div className="flex flex-1 flex-col items-center justify-center gap-2 p-3 text-center">
                     <p className="text-[11px] text-brand-gray-400">No chats yet.</p>

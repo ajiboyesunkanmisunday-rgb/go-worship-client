@@ -10,6 +10,7 @@ import { formatDate } from '@/components/sermon-admin/content';
 import { LoadError } from '@/components/shared/load-error';
 import { useLoad } from '@/lib/api/use-load';
 import { toast } from 'sonner';
+import { ListSkeleton } from '@/components/shared/list-skeleton';
 
 export default function MinistryAnnouncementsPage() {
   const [subject, setSubject] = useState('');
@@ -116,7 +117,7 @@ export default function MinistryAnnouncementsPage() {
             {sent.failed ? (
               <LoadError message="Sent announcements could not be loaded." onRetry={sent.reload} />
             ) : !announcements ? (
-              <p role="status" className="py-8 text-center text-[13px] text-brand-gray-500">Loading…</p>
+              <ListSkeleton />
             ) : announcements.length === 0 ? (
               <p className="py-8 text-center text-[13px] text-brand-gray-500">No announcements sent yet.</p>
             ) : (

@@ -8,6 +8,7 @@ import { Pager } from '@/components/shared/pager';
 import { getSettlements, verifySettlement, type Settlement } from '@/lib/api/settlements';
 import { useLoad } from '@/lib/api/use-load';
 import { formatMoney } from '@/lib/utils';
+import { ListSkeleton } from '@/components/shared/list-skeleton';
 
 const BUTTON =
   'tool-button';
@@ -76,7 +77,7 @@ export function Settlements() {
         {list.failed ? (
           <LoadError message="Settlements could not be loaded." onRetry={list.reload} />
         ) : list.loading ? (
-          <p role="status" className="py-8 text-center text-[13px] text-brand-gray-500">Loading…</p>
+          <ListSkeleton />
         ) : rows.length === 0 ? (
           <p className="py-8 text-center text-[13px] text-brand-gray-500">
             No payments have been collected for this account.

@@ -25,6 +25,7 @@ import {
 import { useLoad } from '@/lib/api/use-load';
 import { NEW_EVENT, draftFromEvent, eventBody, eventDraftErrors, type EventDraft } from '@/lib/event-draft';
 import { toast } from 'sonner';
+import { ListSkeleton } from '@/components/shared/list-skeleton';
 
 const EVENT_TYPES: Array<[EventType, string]> = [
   ['SERVICE', 'Service'],
@@ -127,7 +128,7 @@ function Fields({ event, back }: { event?: EventRecord; back: string }) {
         <Field label="Description">
           <Textarea className="min-h-[110px]" maxLength={500} value={draft.description} onChange={(e) => set('description', e.target.value)} />
         </Field>
-        <label className="flex items-center gap-2 text-[13px] font-medium text-[#333]">
+        <label className="flex items-center gap-2 field-label">
           <input
             type="checkbox"
             className="size-4"
@@ -172,7 +173,7 @@ function ExistingEvent({ eventId, back }: { eventId: string; back: string }) {
   const record = useLoad(useCallback(() => getTenantEventRecord(eventId), [eventId]));
 
   if (record.failed) return <LoadError message="The event could not be loaded." onRetry={record.reload} />;
-  if (!record.data) return <p role="status" className="text-center text-[13px] text-brand-gray-500">Loading…</p>;
+  if (!record.data) return <ListSkeleton />;
   return <Fields event={record.data} back={back} />;
 }
 

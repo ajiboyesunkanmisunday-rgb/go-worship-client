@@ -14,6 +14,7 @@ import { useCommunications } from '@/components/shared/communications-provider';
 import { cn } from '@/lib/utils';
 import { AnnouncementsButton } from '@/components/shared/announcements-button';
 import { NotificationLink } from '@/components/shared/notification-link';
+import { ListSkeleton } from '@/components/shared/list-skeleton';
 
 type Tab = 'all' | 'unread';
 
@@ -122,7 +123,7 @@ export default function SystemNotificationsPage() {
         </div>
 
         {loading ? (
-          <p className="py-10 text-center text-[13px] text-brand-gray-400">Loading…</p>
+          <ListSkeleton />
         ) : error ? (
           <p className="py-10 text-center text-[13px] text-brand-gray-400">Could not load notifications. Try refreshing.</p>
         ) : displayed.length === 0 ? (

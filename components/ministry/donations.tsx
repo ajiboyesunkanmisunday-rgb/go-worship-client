@@ -12,6 +12,7 @@ import { emailPaymentReceipt, getDonationPayments, getDonations, type Donation }
 import { getDonationFunds, getTenantCampuses } from '@/lib/api/tenant';
 import { useLoad } from '@/lib/api/use-load';
 import { formatMoney } from '@/lib/utils';
+import { ListSkeleton } from '@/components/shared/list-skeleton';
 
 const words = (value?: string) =>
   value ? value.charAt(0) + value.slice(1).toLowerCase().replaceAll('_', ' ') : '—';
@@ -110,7 +111,7 @@ export function Donations() {
         {list.failed ? (
           <LoadError message="Donations could not be loaded." onRetry={list.reload} />
         ) : !list.data ? (
-          <p role="status" className="py-8 text-center text-[13px] text-brand-gray-500">Loading…</p>
+          <ListSkeleton />
         ) : rows.length === 0 ? (
           <p className="py-8 text-center text-[13px] text-brand-gray-500">No gifts have been recorded yet.</p>
         ) : (

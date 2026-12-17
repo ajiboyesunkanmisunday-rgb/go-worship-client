@@ -17,6 +17,7 @@ import { toast } from 'sonner';
 import * as Dialog from '@radix-ui/react-dialog';
 import { StepUpMfaDialog, isStepUpChallenge, type StepUpMfaChallengeResponse } from '@/components/shared/step-up-mfa-dialog';
 import { LoadError } from '@/components/shared/load-error';
+import { ListSkeleton } from '@/components/shared/list-skeleton';
 
 const CATALOG = [
   { type: 'LEADREMIT_PAY', name: 'LeadremitPay' },
@@ -169,7 +170,7 @@ export default function SystemPaymentGatewaysPage() {
       {loadFailed ? (
         <LoadError message="Payment gateways could not be loaded." onRetry={() => void load()} />
       ) : loading && gateways.length === 0 ? (
-        <p className="py-10 text-center text-[13px] text-brand-gray-500">Loading…</p>
+        <ListSkeleton />
       ) : (
         <>
           <div className="surface flex flex-wrap items-end justify-between gap-4 p-6">

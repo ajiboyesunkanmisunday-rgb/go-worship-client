@@ -12,6 +12,7 @@ import { UnavailableNotice, isUnavailableError } from '@/components/shared/unava
 import { LoadError } from '@/components/shared/load-error';
 import { FinancialHistory, type TenantFocus } from '@/components/shared/financial-history';
 import { HISTORY_BUTTON, HistoryExport } from '@/components/shared/history-export';
+import { ListSkeleton } from '@/components/shared/list-skeleton';
 
 type SubRow = {
   id: string;
@@ -172,7 +173,7 @@ export default function TenantSubscriptionsPage() {
         </div>
 
         {loading ? (
-          <p className="py-10 text-center text-[13px] text-brand-gray-400">Loading…</p>
+          <ListSkeleton />
         ) : failure === 'unavailable' ? (
           <UnavailableNotice title="Subscriptions are not available">
             The platform did not provide the subscription list, so none can be shown here.

@@ -10,6 +10,7 @@ import { GivingTrendChart } from '@/components/system/giving-trend-chart';
 import { getSystemTenants, getSystemUsers, getSystemSubscriptions, statusLabel } from '@/lib/api/system';
 import { getUnifiedDashboard, givingTrend } from '@/lib/api/dashboard';
 import { useLoad, type Load } from '@/lib/api/use-load';
+import { ListSkeleton } from '@/components/shared/list-skeleton';
 
 /**
  * System → Analytics (778:38441). Distinct from the Ministry AnalyticsContent
@@ -54,7 +55,7 @@ function LoadedTable({
   rows: SmartRow[];
   failure: string;
 }) {
-  if (load.loading) return <p className="py-10 text-center text-[14px] text-brand-gray-500">Loading…</p>;
+  if (load.loading) return <ListSkeleton />;
   if (load.failed) return <LoadError message={failure} onRetry={load.reload} />;
   return (
     <SmartTable
@@ -153,7 +154,7 @@ export function SystemAnalyticsContent() {
             {dashboard.failed ? (
               <LoadError className="mt-4" message="The financial overview could not be loaded." onRetry={dashboard.reload} />
             ) : dashboard.loading ? (
-              <p className="py-10 text-center text-[14px] text-brand-gray-500">Loading…</p>
+              <ListSkeleton />
             ) : (
               <GivingTrendChart data={givingTrend(dashboard.data?.rawSections ?? [])} />
             )}

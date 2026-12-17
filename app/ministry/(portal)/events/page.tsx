@@ -28,6 +28,7 @@ import { useCallback, useEffect, useState, useRef } from 'react';
 import { toast } from 'sonner';
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis } from 'recharts';
 import * as Dialog from '@radix-ui/react-dialog';
+import { ListSkeleton } from '@/components/shared/list-skeleton';
 
 const STATUS_LABELS: Record<string, string> = {
   DRAFT: 'Draft',
@@ -155,7 +156,7 @@ function AttendancePanel({ eventId }: { eventId: string }) {
   useEffect(() => { load(); }, [load]);
 
   if (failed) return <LoadError message="Attendance could not be loaded." onRetry={load} className="mx-6 mb-6 w-auto" />;
-  if (!data) return <p className="py-8 text-center text-[13px] text-brand-gray-500">Loading…</p>;
+  if (!data) return <ListSkeleton />;
 
   const person = (userProfileId?: string) =>
     data.registrants.find((r) => r.userProfileId && r.userProfileId === userProfileId);
@@ -456,7 +457,7 @@ export default function MinistryEventsPage() {
               <Dialog.Close className="flex size-8 items-center justify-center rounded-full border border-[#ddd]"><X className="size-4" /></Dialog.Close>
             </div>
             {detailLoading ? (
-              <p className="py-6 text-center text-[13px] text-brand-gray-500">Loading…</p>
+              <ListSkeleton />
             ) : detailEventData ? (
               <div className="grid grid-cols-2 gap-4 text-[13px]">
                 {([

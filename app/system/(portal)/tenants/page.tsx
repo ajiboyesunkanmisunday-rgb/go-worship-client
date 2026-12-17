@@ -12,6 +12,7 @@ import { useLoad } from '@/lib/api/use-load';
 import { LoadError } from '@/components/shared/load-error';
 import { TenantDialog } from '@/components/system/tenant-dialog';
 import { RefreshButton } from '@/components/shared/refresh-button';
+import { ListSkeleton } from '@/components/shared/list-skeleton';
 
 const STATUS: Record<string, string> = {
   Active:    'bg-[#e7f7ee] text-[#34a853]',
@@ -105,7 +106,7 @@ export default function SystemTenantsPage() {
 
       <StackTabs tabs={tabs} value={tab} onChange={setSelected} label="Tenant status">
       {loading && !data ? (
-        <p className="py-10 text-center text-[14px] text-[#888]">Loading…</p>
+        <ListSkeleton />
       ) : failed ? (
         <LoadError message="Tenants could not be loaded." onRetry={reload} />
       ) : (

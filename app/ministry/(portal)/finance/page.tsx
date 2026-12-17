@@ -37,6 +37,7 @@ import {
 import * as Dialog from '@radix-ui/react-dialog';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
+import { ListSkeleton } from '@/components/shared/list-skeleton';
 
 async function loadFinanceDashboard() {
   const stats = await getUnifiedDashboard('LAST_30_DAYS', 'USD', 'FINANCE');
@@ -506,7 +507,7 @@ export default function MinistryFinancePage() {
               <Dialog.Close className="flex size-8 items-center justify-center rounded-full border border-[#ddd]"><X className="size-4" /></Dialog.Close>
             </div>
             {billingPaymentLoading ? (
-              <p className="py-6 text-center text-[13px] text-brand-gray-500">Loading…</p>
+              <ListSkeleton />
             ) : billingPaymentDetail === null ? (
               <p className="py-6 text-center text-[13px] text-brand-gray-500">No detail available.</p>
             ) : (

@@ -21,6 +21,7 @@ import {
 import { useLoad } from '@/lib/api/use-load';
 import type { DashboardPortal } from '@/lib/dashboard-links';
 import { cn } from '@/lib/utils';
+import { CountUp } from '@/components/shared/count-up';
 
 const FAMILY_LABELS: Record<string, string> = {
   ENGAGEMENT: 'Engagement',
@@ -150,7 +151,7 @@ export function HeadlineCard({
 }) {
   return (
     <div
-      className={cn('flex min-h-[148px] min-w-0 flex-col justify-between gap-2 rounded-[15px] p-4 sm:p-5', TONES[tone])}
+      className={cn('flex min-h-[148px] min-w-0 flex-col justify-between gap-2 rounded-[16px] p-4 sm:p-5', TONES[tone])}
       style={
         tone === 'brand'
           ? { backgroundImage: 'linear-gradient(-32deg, var(--brand-blue) 4%, color-mix(in srgb, var(--brand-blue) 65%, white) 128%)' }
@@ -170,7 +171,7 @@ export function HeadlineCard({
           tone !== 'brand' && valueClassName
         )}
       >
-        {value}
+        <CountUp value={value} />
       </p>
       <p className="min-h-[16px] text-[11px] font-light">{caption}</p>
     </div>

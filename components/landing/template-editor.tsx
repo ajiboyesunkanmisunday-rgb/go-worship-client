@@ -32,6 +32,7 @@ import { TemplateColourPanel } from './template-colour-panel';
 import { TemplateFitCheck } from './template-fit-check';
 import { TemplatePicturePanel } from './template-picture-panel';
 import { editablePageList, getPublicSite, previewContext, TemplateSitePreview } from './template-site-preview';
+import { ListSkeleton } from '@/components/shared/list-skeleton';
 
 type Content = Record<string, unknown>;
 
@@ -241,7 +242,7 @@ export function TemplateEditor({
               <LoadError message="The template could not be loaded." onRetry={stored.reload} />
             </div>
           ) : !content || site.loading ? (
-            <p role="status" className="py-16 text-center text-[13px] text-brand-gray-500">Loading…</p>
+            <ListSkeleton />
           ) : (
             <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
               <div className="min-h-0 flex-1 bg-[#f2f3f7] p-3">

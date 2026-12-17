@@ -13,6 +13,7 @@ import {
 import { useLoad } from '@/lib/api/use-load';
 import { LoadError } from '@/components/shared/load-error';
 import { cn } from '@/lib/utils';
+import { ListSkeleton } from '@/components/shared/list-skeleton';
 
 type PermRow = {
   id: string;
@@ -80,7 +81,7 @@ function PermissionDetailModal({
               Could not load permission details.
             </p>
           ) : !perm ? (
-            <p className="py-8 text-center text-[13px] text-brand-gray-500">Loading…</p>
+            <ListSkeleton />
           ) : (
             <div className="mt-5 flex flex-col gap-0">
               <InfoRow label="Name" value={String(perm.name ?? '')} />

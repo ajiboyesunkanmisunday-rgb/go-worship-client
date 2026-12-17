@@ -16,6 +16,7 @@ import {
 import { useLoad } from '@/lib/api/use-load';
 import { toast } from 'sonner';
 import { LoadError } from '@/components/shared/load-error';
+import { ListSkeleton } from '@/components/shared/list-skeleton';
 
 /**
  * System → Audit Logs (778:38441). Matches the design: heading + "Track all
@@ -109,7 +110,7 @@ function AuditTable({ tab, onOpen }: { tab: AuditTab; onOpen: (log: Log) => void
     return <LoadError message="Audit logs could not be loaded." onRetry={events.reload} />;
   }
   if (!events.data) {
-    return <p className="py-10 text-center text-[14px] text-brand-gray-500">Loading…</p>;
+    return <ListSkeleton />;
   }
 
   const logs = events.data.map(mapLogRow);

@@ -21,6 +21,7 @@ import { useLoad } from '@/lib/api/use-load';
 import { mostUsedPlan } from '@/lib/plan-view';
 import * as Dialog from '@radix-ui/react-dialog';
 import { toast } from 'sonner';
+import { ListSkeleton } from '@/components/shared/list-skeleton';
 
 const TABS = ['Plans', 'Features', 'Subscriptions'];
 
@@ -271,7 +272,7 @@ export default function SystemPlansPage() {
             </div>
 
             {subDetailLoading ? (
-              <p className="py-6 text-center text-[13px] text-brand-gray-400">Loading…</p>
+              <ListSkeleton />
             ) : subDetail ? (
               <div className="flex flex-col gap-4">
                 <div className="grid grid-cols-2 gap-3 text-[12px]">

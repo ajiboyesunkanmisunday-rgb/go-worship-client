@@ -32,6 +32,7 @@ import { JsonFileInput } from '@/components/landing/json-file-input';
 import { parseTemplateContent, requireSameTemplate, type TemplateFile } from '@/lib/template-content';
 import { isPublishedTemplate, needsNewVersion, newVersionNumber } from '@/lib/template-text';
 import * as Dialog from '@radix-ui/react-dialog';
+import { ListSkeleton } from '@/components/shared/list-skeleton';
 
 function ContentModal({ template, onClose }: { template: SiteTemplate; onClose: () => void }) {
   const content = useLoad(
@@ -51,7 +52,7 @@ function ContentModal({ template, onClose }: { template: SiteTemplate; onClose: 
           {content.failed ? (
             <LoadError message="The template content could not be loaded." onRetry={content.reload} />
           ) : !content.data ? (
-            <p role="status" className="py-8 text-center text-[13px] text-brand-gray-500">Loading…</p>
+            <ListSkeleton />
           ) : (
             <pre className="rounded-[8px] bg-[#f6f8fc] p-4 text-[11px] overflow-x-auto whitespace-pre-wrap text-[#333]">
               {JSON.stringify(content.data, null, 2)}
@@ -328,7 +329,7 @@ export default function MinistrySiteTemplatesPage() {
         {templates.failed ? (
           <LoadError message="Site templates could not be loaded." onRetry={templates.reload} />
         ) : !templates.data ? (
-          <p role="status" className="py-8 text-center text-[13px] text-brand-gray-500">Loading…</p>
+          <ListSkeleton />
         ) : templates.data.length === 0 ? (
           <p className="py-8 text-center text-[13px] text-brand-gray-500">No site templates available.</p>
         ) : shown.length === 0 ? (

@@ -18,6 +18,7 @@ import { messageExtras } from '@/lib/notification-link';
 import { toast } from 'sonner';
 import * as Dialog from '@radix-ui/react-dialog';
 import { StepUpMfaDialog, isStepUpChallenge, type StepUpMfaChallengeResponse } from '@/components/shared/step-up-mfa-dialog';
+import { ListSkeleton } from '@/components/shared/list-skeleton';
 
 type Target = { id?: string; name?: string; type?: string; label?: string };
 
@@ -162,7 +163,7 @@ export default function SystemCommunicationPage() {
             {sentFailed ? (
               <LoadError message="Sent messages could not be loaded." onRetry={reloadSent} />
             ) : !sent ? (
-              <p className="py-8 text-center text-[13px] text-brand-gray-500">Loading…</p>
+              <ListSkeleton />
             ) : sent.length === 0 ? (
               <p className="py-8 text-center text-[13px] text-brand-gray-500">No messages sent yet</p>
             ) : (

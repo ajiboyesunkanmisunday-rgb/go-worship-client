@@ -9,6 +9,7 @@ import { executeRecaptcha } from '@/lib/recaptcha';
 import { ArrowLeft, Mail } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
+import { ListSkeleton } from '@/components/shared/list-skeleton';
 
 const ROLE_STYLE: Record<string, string> = {
   'Super Admin': 'bg-[#fde8e8] text-[#eb0000]',
@@ -79,7 +80,7 @@ export function PlatformUserDetail({ id, inDialog = false }: { id: string; inDia
   if (loading) {
     return (
       <div className="flex flex-col gap-5">
-        <p className="py-20 text-center text-[14px] text-brand-gray-500">Loading…</p>
+        <ListSkeleton />
       </div>
     );
   }
