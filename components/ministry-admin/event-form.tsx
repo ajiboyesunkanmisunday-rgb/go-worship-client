@@ -39,7 +39,7 @@ const EVENT_TYPES: Array<[EventType, string]> = [
 function Field({ label, children, error }: { label: string; children: React.ReactNode; error?: string }) {
   return (
     <label className="flex flex-col gap-1.5">
-      <span className="text-[13px] font-medium text-[#333]">{label}</span>
+      <span className="field-label">{label}</span>
       {children}
       {error && <span role="alert" className="text-[12px] text-destructive">{error}</span>}
     </label>

@@ -108,7 +108,7 @@ function Field({
 }) {
   return (
     <label className={cn('flex flex-col gap-1.5', className)}>
-      <span className="text-[13px] font-medium text-[#333]">{label}</span>
+      <span className="field-label">{label}</span>
       {children}
       {hint && <span className="text-[12px] text-brand-gray-500">{hint}</span>}
     </label>

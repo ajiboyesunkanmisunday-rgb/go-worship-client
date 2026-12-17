@@ -163,7 +163,7 @@ export function UserForm() {
           </Field>
 
           <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1 text-[13px] font-medium text-[#333]">Roles&#42;</legend>
+            <legend className="mb-1 field-label">Roles&#42;</legend>
             {roles.flatMap(({ code, name }) => (code ? [{ code, name }] : [])).map(({ code, name }) => (
               <label key={code} className="flex items-center gap-2 text-[14px]">
                 <input

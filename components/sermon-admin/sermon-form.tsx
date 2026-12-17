@@ -86,7 +86,7 @@ function FileSlot({
   const ref = useRef<HTMLInputElement>(null);
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="text-[13px] font-medium text-[#333]">{slot.label}</span>
+      <span className="field-label">{slot.label}</span>
       <button
         type="button"
         disabled={disabled}

@@ -276,7 +276,7 @@ function RoleDetailDrawer({
                               className="mt-0.5 size-4 shrink-0 accent-brand-blue"
                             />
                             <span className="flex flex-col">
-                              <span className="text-[13px] font-medium text-[#333]">{p.name ?? p.code}</span>
+                              <span className="field-label">{p.name ?? p.code}</span>
                               {p.description && (
                                 <span className="text-[11px] text-brand-gray-500">{p.description}</span>
                               )}
