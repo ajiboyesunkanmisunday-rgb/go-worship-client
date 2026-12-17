@@ -13,6 +13,7 @@ import { getDonationFunds, getTenantCampuses } from '@/lib/api/tenant';
 import { useLoad } from '@/lib/api/use-load';
 import { formatMoney } from '@/lib/utils';
 import { ListSkeleton } from '@/components/shared/list-skeleton';
+import { EmptyState } from '@/components/shared/empty-state';
 
 const words = (value?: string) =>
   value ? value.charAt(0) + value.slice(1).toLowerCase().replaceAll('_', ' ') : '—';
@@ -50,7 +51,7 @@ function Payments({ donationId }: { donationId: string }) {
       ) : !attempts.data ? (
         <p role="status" className="mt-2 text-[13px] text-brand-gray-500">Loading…</p>
       ) : attempts.data.length === 0 ? (
-        <p className="mt-2 text-[13px] text-brand-gray-500">No payment is linked to this gift.</p>
+        <EmptyState title="No payment is linked to this gift" compact />
       ) : (
         <ul className="mt-2 divide-y divide-[#f0f0f0] text-[13px]">
           {attempts.data.map((attempt) => (
@@ -113,7 +114,7 @@ export function Donations() {
         ) : !list.data ? (
           <ListSkeleton />
         ) : rows.length === 0 ? (
-          <p className="py-8 text-center text-[13px] text-brand-gray-500">No gifts have been recorded yet.</p>
+          <EmptyState title="No gifts have been recorded yet" />
         ) : (
           <div className="overflow-x-auto">
             <table className="grid-table min-w-[600px]">

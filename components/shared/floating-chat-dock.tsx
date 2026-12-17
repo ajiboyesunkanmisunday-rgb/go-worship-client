@@ -37,6 +37,7 @@ import {
   useState,
 } from 'react';
 import { ListSkeleton } from '@/components/shared/list-skeleton';
+import { EmptyState } from '@/components/shared/empty-state';
 
 type Target = { id: string; label: string };
 
@@ -328,7 +329,7 @@ export function FloatingChatDock() {
                   <ListSkeleton />
                 ) : conversations.length === 0 ? (
                   <div className="flex flex-1 flex-col items-center justify-center gap-2 p-3 text-center">
-                    <p className="text-[11px] text-brand-gray-400">No chats yet.</p>
+                    <EmptyState title="No chats yet" compact />
                     <button type="button" onClick={() => setView('picker')} className="text-[11px] text-brand-blue hover:underline">Start one</button>
                   </div>
                 ) : (

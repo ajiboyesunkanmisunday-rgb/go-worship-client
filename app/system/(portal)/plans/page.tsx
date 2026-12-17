@@ -22,6 +22,7 @@ import { mostUsedPlan } from '@/lib/plan-view';
 import * as Dialog from '@radix-ui/react-dialog';
 import { toast } from 'sonner';
 import { ListSkeleton } from '@/components/shared/list-skeleton';
+import { EmptyState } from '@/components/shared/empty-state';
 
 const TABS = ['Plans', 'Features', 'Subscriptions'];
 
@@ -214,7 +215,7 @@ export default function SystemPlansPage() {
         ) : plans.failed ? (
           <LoadError className="mt-6" message="Subscription plans could not be loaded." onRetry={plans.reload} />
         ) : planList.length === 0 ? (
-          <p className="py-8 text-center text-[13px] text-brand-gray-500">No subscription plans found.</p>
+          <EmptyState title="No subscription plans found" />
         ) : tab === 0 ? (
           <div className="mt-6 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
             {planList.map((plan) => (
@@ -222,7 +223,7 @@ export default function SystemPlansPage() {
             ))}
           </div>
         ) : planList.every((plan) => !plan.features?.length) ? (
-          <p className="py-8 text-center text-[13px] text-brand-gray-500">No plan lists any features yet.</p>
+          <EmptyState title="No plan lists any features yet" />
         ) : (
           <div className="mt-6 overflow-x-auto">
             <table className="grid-table min-w-[560px]">
@@ -304,7 +305,7 @@ export default function SystemPlansPage() {
 
               </div>
             ) : (
-              <p className="py-6 text-center text-[13px] text-brand-gray-400">No subscription data.</p>
+              <EmptyState title="No subscription data" compact />
             )}
           </Dialog.Content>
         </Dialog.Portal>

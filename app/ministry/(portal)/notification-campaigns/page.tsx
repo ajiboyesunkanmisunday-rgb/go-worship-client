@@ -18,6 +18,7 @@ import { matchesSearch } from '@/lib/list-search';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { ListSkeleton } from '@/components/shared/list-skeleton';
+import { EmptyState } from '@/components/shared/empty-state';
 
 const CHANNELS: { value: CreateCampaignPayload['notificationType']; label: string }[] = [
   { value: 'CUSTOM_EMAIL', label: 'Email' },
@@ -212,7 +213,7 @@ export default function NotificationCampaignsPage() {
         ) : !campaigns.data ? (
           <ListSkeleton />
         ) : campaigns.data.length === 0 ? (
-          <p className="py-10 text-center text-[13px] text-brand-gray-400">No campaigns yet.</p>
+          <EmptyState title="No campaigns yet" />
         ) : shown.length === 0 ? (
           <p className="py-10 text-center text-[13px] text-brand-gray-400">No campaigns match “{query.trim()}”.</p>
         ) : (

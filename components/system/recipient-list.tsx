@@ -8,6 +8,7 @@ import {
 } from '@/lib/api/system';
 import { useLoad } from '@/lib/api/use-load';
 import { LoadError } from '@/components/shared/load-error';
+import { EmptyState } from '@/components/shared/empty-state';
 
 type TenantOption = { id?: string; label?: string };
 
@@ -25,7 +26,7 @@ export function RecipientList({ batchId }: { batchId: string }) {
 
   const [recipients, tenants] = data;
   if (recipients.length === 0) {
-    return <p className="py-4 text-center text-[13px] text-brand-gray-500">No recipients found.</p>;
+    return <EmptyState title="No recipients found" compact />;
   }
   const tenantNames = new Map((tenants as TenantOption[]).map((t) => [t.id, t.label]));
 

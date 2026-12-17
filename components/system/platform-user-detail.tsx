@@ -10,6 +10,7 @@ import { ArrowLeft, Mail } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { ListSkeleton } from '@/components/shared/list-skeleton';
+import { EmptyState } from '@/components/shared/empty-state';
 
 const ROLE_STYLE: Record<string, string> = {
   'Super Admin': 'bg-[#fde8e8] text-[#eb0000]',
@@ -154,7 +155,7 @@ export function PlatformUserDetail({ id, inDialog = false }: { id: string; inDia
             Given by the user&apos;s roles. Roles cannot be changed here.
           </p>
           {permissions.length === 0 ? (
-            <p className="mt-3 text-[13px] text-brand-gray-500">No permissions.</p>
+            <EmptyState title="No permissions" compact />
           ) : (
             <div className="mt-3 flex flex-wrap gap-1.5">
               {permissions.map((name) => (

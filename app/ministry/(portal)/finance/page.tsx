@@ -38,6 +38,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { ListSkeleton } from '@/components/shared/list-skeleton';
+import { EmptyState } from '@/components/shared/empty-state';
 
 async function loadFinanceDashboard() {
   const stats = await getUnifiedDashboard('LAST_30_DAYS', 'USD', 'FINANCE');
@@ -299,7 +300,7 @@ export default function MinistryFinancePage() {
             <SectionHeading>Giving Trend</SectionHeading>
             <p className="mt-0.5 text-[13px] text-brand-gray-500">{givingSeries?.label || 'Giving over the last 30 days'}</p>
             {givingTrend.length === 0 ? (
-              <p className="py-10 text-center text-[13px] text-brand-gray-500">No giving trend is available for this period.</p>
+              <EmptyState title="No giving trend is available for this period" />
             ) : (
               <div className="mt-4 h-[180px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
@@ -353,7 +354,7 @@ export default function MinistryFinancePage() {
             <tbody>
               {funds.data.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="text-center text-brand-gray-500">No donation funds yet</td>
+                  <td colSpan={6}><EmptyState title="No donation funds yet" compact /></td>
                 </tr>
               ) : funds.data.map((fund, i) => (
                 <tr key={fund.id ?? i} >
@@ -509,7 +510,7 @@ export default function MinistryFinancePage() {
             {billingPaymentLoading ? (
               <ListSkeleton />
             ) : billingPaymentDetail === null ? (
-              <p className="py-6 text-center text-[13px] text-brand-gray-500">No detail available.</p>
+              <EmptyState title="No detail available" compact />
             ) : (
               <div className="grid grid-cols-2 gap-3 text-[13px]">
                 {(Object.entries(billingPaymentDetail) as [string, unknown][])

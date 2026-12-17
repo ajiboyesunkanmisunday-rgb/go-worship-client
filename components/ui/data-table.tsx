@@ -20,7 +20,7 @@ import {
   TableHeader,
   TableRow,
 } from './table';
-import { NoDataPlaceholder } from './no-data-placeholder';
+import { EmptyState } from '@/components/shared/empty-state';
 import { Button } from './button';
 import {
   ChevronLeft,
@@ -197,10 +197,7 @@ export function DataTable<
         />
       ) : (
         table.getRowModel().rows.length === 0 && (
-          <NoDataPlaceholder
-            message={props.noDataMessage}
-            className="max-w-[300px]"
-          />
+          <EmptyState title={props.noDataMessage ?? 'No results found'} />
         )
       )}
 

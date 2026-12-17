@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { emailTenantInvoice, getTenantInvoicePayments, type TenantInvoice } from '@/lib/api/tenant';
 import { useLoad } from '@/lib/api/use-load';
 import { codeLabel, formatMoney } from '@/lib/utils';
+import { EmptyState } from '@/components/shared/empty-state';
 
 const day = (iso?: string) => (iso ? new Date(iso).toLocaleDateString(undefined, { dateStyle: 'medium' }) : '');
 
@@ -59,7 +60,7 @@ export function InvoiceDetails({ invoice, onClose }: { invoice: TenantInvoice; o
       ) : !payments.data ? (
         <p role="status" className="mt-2 text-[13px] text-brand-gray-500">Loading payment attempts…</p>
       ) : payments.data.length === 0 ? (
-        <p className="mt-2 text-[13px] text-brand-gray-500">No payment has been attempted for this invoice.</p>
+        <EmptyState title="No payment has been attempted for this invoice" compact />
       ) : (
         <ul className="mt-1 divide-y divide-[#f2f2f2] text-[12px]">
           {payments.data.map((payment) => (

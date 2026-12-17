@@ -29,6 +29,7 @@ import { toast } from 'sonner';
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis } from 'recharts';
 import * as Dialog from '@radix-ui/react-dialog';
 import { ListSkeleton } from '@/components/shared/list-skeleton';
+import { EmptyState } from '@/components/shared/empty-state';
 
 const STATUS_LABELS: Record<string, string> = {
   DRAFT: 'Draft',
@@ -218,7 +219,7 @@ function AttendancePanel({ eventId }: { eventId: string }) {
       </div>
       <div className="overflow-y-auto px-6 pb-6">
         {data.records.length === 0 ? (
-          <p className="py-8 text-center text-[13px] text-brand-gray-500">No attendance recorded yet.</p>
+          <EmptyState title="No attendance recorded yet" />
         ) : (
           <table className="grid-table">
             <thead>
@@ -476,7 +477,7 @@ export default function MinistryEventsPage() {
                 ))}
               </div>
             ) : (
-              <p className="py-6 text-center text-[13px] text-brand-gray-500">No detail available.</p>
+              <EmptyState title="No detail available" compact />
             )}
           </Dialog.Content>
         </Dialog.Portal>

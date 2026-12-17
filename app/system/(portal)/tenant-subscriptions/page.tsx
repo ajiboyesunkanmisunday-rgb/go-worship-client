@@ -13,6 +13,7 @@ import { LoadError } from '@/components/shared/load-error';
 import { FinancialHistory, type TenantFocus } from '@/components/shared/financial-history';
 import { HISTORY_BUTTON, HistoryExport } from '@/components/shared/history-export';
 import { ListSkeleton } from '@/components/shared/list-skeleton';
+import { EmptyState } from '@/components/shared/empty-state';
 
 type SubRow = {
   id: string;
@@ -181,7 +182,7 @@ export default function TenantSubscriptionsPage() {
         ) : failure === 'failed' ? (
           <LoadError message="Subscriptions could not be loaded." onRetry={() => reload(page, filter)} />
         ) : rows.length === 0 ? (
-          <p className="py-10 text-center text-[13px] text-brand-gray-400">No subscriptions found.</p>
+          <EmptyState title="No subscriptions found" />
         ) : (
           <>
             <div className="relative overflow-x-auto">

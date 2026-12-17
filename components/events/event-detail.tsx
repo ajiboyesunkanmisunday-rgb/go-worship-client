@@ -6,9 +6,9 @@ import Link from 'next/link';
 import { ChurchLetterhead } from '@/components/shared/church-letterhead';
 import type { SiteBranding } from '@/lib/api/bootstrap';
 import { cn } from '@/lib/utils';
-import { NoDataPlaceholder } from '../ui/no-data-placeholder';
 import { EventsLoadError } from './events-load-error';
 import { findMemberEvent, formatEventTime, useMemberEvents } from './use-member-events';
+import { EmptyState } from '@/components/shared/empty-state';
 
 type Props = {
   isIntercepted?: boolean;
@@ -32,11 +32,7 @@ export function EventDetail({ isIntercepted = false, id, branding }: Props) {
     content = <EventsLoadError unavailable={state.unavailable} onRetry={reload} />;
   } else if (!event) {
     content = (
-      <NoDataPlaceholder
-        message="Sorry, we couldn't find the event you were looking for."
-        color="var(--brand-blue)"
-        iconClassName="size-[45px]"
-      />
+      <EmptyState title="We couldn't find that event" hint="It may have been removed or the link may be wrong." />
     );
   } else {
     content = (

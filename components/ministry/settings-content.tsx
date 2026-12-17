@@ -52,6 +52,7 @@ import { ConfirmModal } from '@/components/shared/confirm-modal';
 import { LoadError } from '@/components/shared/load-error';
 import { StackTabs } from '@/components/shared/stack-tabs';
 import { toast } from 'sonner';
+import { EmptyState } from '@/components/shared/empty-state';
 
 const TABS = [
   'Profile',
@@ -426,7 +427,7 @@ function SubscriptionTab() {
         ) : !invoices.data ? (
           <p role="status" className="text-[14px] text-brand-gray-500">Loading invoices…</p>
         ) : !invoices.data.totalElements ? (
-          <p className="text-[14px] text-brand-gray-500">No invoices yet.</p>
+          <EmptyState title="No invoices yet" compact />
         ) : (
           <>
             <div className="overflow-x-auto">
@@ -766,7 +767,7 @@ function PaymentBillingTab() {
         ) : merchantAccount ? (
           <MerchantAccountStatus account={merchantAccount} />
         ) : (
-          <p className="text-[13px] text-brand-gray-500">No merchant account configured. Start onboarding to accept payments.</p>
+          <EmptyState title="No merchant account configured. Start onboarding to accept payments" compact />
         )}
       </div>
 
@@ -778,7 +779,7 @@ function PaymentBillingTab() {
         ) : !payments.data ? (
           <p role="status" className="text-[14px] text-brand-gray-500">Loading payments…</p>
         ) : payments.data.length === 0 ? (
-          <p className="text-[14px] text-brand-gray-500">No billing payment records available.</p>
+          <EmptyState title="No billing payment records available" compact />
         ) : (
           <div className="overflow-x-auto">
             <table className="grid-table min-w-[480px]">
@@ -1004,7 +1005,7 @@ function CampusesTab() {
           <Loader2 className="size-4 animate-spin" /> Loading campuses…
         </div>
       ) : campuses.length === 0 ? (
-        <p className="py-6 text-center text-[13px] text-brand-gray-400">No campuses yet. Add your first campus above.</p>
+        <EmptyState title="No campuses yet. Add your first campus above" compact />
       ) : (
         <div className="overflow-x-auto rounded-[12px] border border-[#ededed]">
           <table className="grid-table min-w-[480px]">

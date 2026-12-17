@@ -22,6 +22,7 @@ import { useStepUp } from '@/components/ministry/use-step-up';
 import { inMailbox, type Mailbox } from '@/lib/mailbox';
 import { cn } from '@/lib/utils';
 import { ListSkeleton } from '@/components/shared/list-skeleton';
+import { EmptyState } from '@/components/shared/empty-state';
 
 type TargetOption = { id: string; label: string; category: string; organization?: string; teamLabel?: string };
 
@@ -310,7 +311,7 @@ export function MessagesScreen({ description }: { description: string }) {
             ) : conversations.length === 0 ? (
               <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
                 <Inbox className="size-10 text-brand-gray-300" />
-                <p className="text-[14px] font-medium text-[#333]">No messages yet</p>
+                <EmptyState title="No messages yet" compact />
                 <p className="text-[13px] text-brand-gray-400">Messages you send or receive appear here.</p>
                 <button
                   type="button"
@@ -489,7 +490,7 @@ export function MessagesScreen({ description }: { description: string }) {
                 ) : messagesFailed ? (
                   <LoadError message="This conversation could not be loaded." onRetry={() => loadMessages(selected)} />
                 ) : messages.length === 0 ? (
-                  <p className="text-center text-[13px] text-brand-gray-400">No messages yet.</p>
+                  <EmptyState title="No messages yet" compact />
                 ) : (
                   messages.map((msg) => (
                     <ChatMessage key={msg.id} message={msg} time={formatTime(msg.createdAt)} />

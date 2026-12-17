@@ -6,6 +6,7 @@ import { Pager } from '@/components/shared/pager';
 import { UnavailableNotice, isUnavailableError } from '@/components/shared/unavailable-notice';
 import { api } from '@/lib/api/client';
 import { formatMoney } from '@/lib/utils';
+import { EmptyState } from '@/components/shared/empty-state';
 
 type Contribution = {
   id: string;
@@ -79,7 +80,7 @@ export function ContributionHistory({ memberId }: { memberId?: string }) {
       {data && (
         <div className="surface p-6">
           {rows.length === 0 ? (
-            <p className="py-8 text-center text-[13px] text-brand-gray-500">No contributions found.</p>
+            <EmptyState title="No contributions found" />
           ) : (
             <div className="relative overflow-x-auto">
               <table className="grid-table">

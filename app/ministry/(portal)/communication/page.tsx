@@ -14,6 +14,7 @@ import { Plus, X } from 'lucide-react';
 import { getTenantCampaigns, getTenantCommunicationsSent, type SentCommunication } from '@/lib/api/tenant';
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis } from 'recharts';
 import * as Dialog from '@radix-ui/react-dialog';
+import { EmptyState } from '@/components/shared/empty-state';
 
 const CHART_COLORS = ['var(--brand-blue)', '#22a45d', '#ff8d28', 'var(--brand-lighter-blue)', '#eb0000'];
 
@@ -108,7 +109,7 @@ export default function MinistryCommunicationPage() {
             </thead>
             <tbody>
               {batches.length === 0 ? (
-                <tr><td colSpan={5} className="text-center text-brand-gray-400">No messages sent yet.</td></tr>
+                <tr><td colSpan={5}><EmptyState title="No messages sent yet" compact /></td></tr>
               ) : batches.map((m) => {
                 const rate = readRate(m);
                 return (

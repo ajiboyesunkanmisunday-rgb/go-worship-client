@@ -22,6 +22,7 @@ import { useLoad } from '@/lib/api/use-load';
 import type { DashboardPortal } from '@/lib/dashboard-links';
 import { cn } from '@/lib/utils';
 import { CountUp } from '@/components/shared/count-up';
+import { EmptyState } from '@/components/shared/empty-state';
 
 const FAMILY_LABELS: Record<string, string> = {
   ENGAGEMENT: 'Engagement',
@@ -268,7 +269,7 @@ export function ActivityPanel({
       ) : loading ? (
         <p role="status" className="mt-6 text-[13px] text-brand-gray-500">Loading…</p>
       ) : shown.length === 0 ? (
-        <p className="mt-6 text-[13px] text-brand-gray-500">No recent activity.</p>
+        <EmptyState title="No recent activity" compact />
       ) : (
         <ul className="mt-5 flex flex-col gap-4 text-[12px]">
           {shown.map((item) => (

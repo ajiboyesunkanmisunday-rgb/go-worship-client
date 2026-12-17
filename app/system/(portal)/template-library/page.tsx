@@ -29,6 +29,7 @@ import { TemplateSiteViewer } from '@/components/landing/template-site-viewer';
 import { NewDesignBadge, TemplateDesignDetails } from '@/components/landing/template-design-details';
 import { useLoad } from '@/lib/api/use-load';
 import { browseCatalog, catalogCollections, CATALOG_SORTS, libraryCopyJson } from '@/lib/template-catalog';
+import { EmptyState } from '@/components/shared/empty-state';
 
 function TemplateCard({
   item,
@@ -510,7 +511,7 @@ export default function SystemTemplateLibraryPage() {
       ) : items.length === 0 ? (
         <div className="rounded-[14px] bg-white border border-[#EDEDED] py-16 text-center">
           <BookOpen className="mx-auto mb-3 size-10 text-[#9AA4B2]" />
-          <p className="text-[14px] font-medium text-[#333]">No templates found</p>
+          <EmptyState title="No templates found" compact />
           <p className="mt-1 text-[13px] text-[#666]">Try adjusting your search or filters, or upload a new template.</p>
         </div>
       ) : (

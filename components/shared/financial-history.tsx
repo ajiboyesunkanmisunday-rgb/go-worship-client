@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { UnavailableNotice, isUnavailableError } from '@/components/shared/unavailable-notice';
 import { api } from '@/lib/api/client';
 import { HISTORY_BUTTON as BUTTON, HistoryExport } from '@/components/shared/history-export';
+import { EmptyState } from '@/components/shared/empty-state';
 
 type HistoryResponse = {
   title?: string;
@@ -109,7 +110,7 @@ export function FinancialHistory({ scope, tenant }: Props) {
       {data && (
         <div className="surface p-6">
           {rows.length === 0 ? (
-            <p className="py-8 text-center text-[13px] text-brand-gray-500">No records are available.</p>
+            <EmptyState title="No records are available" />
           ) : (
             <div className="relative overflow-x-auto">
               <table aria-label={title} className="grid-table">

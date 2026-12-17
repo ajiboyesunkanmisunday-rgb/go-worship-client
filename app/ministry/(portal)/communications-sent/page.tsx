@@ -11,6 +11,7 @@ import { matchesSearch } from '@/lib/list-search';
 import { useLoad } from '@/lib/api/use-load';
 import { cn } from '@/lib/utils';
 import { ListSkeleton } from '@/components/shared/list-skeleton';
+import { EmptyState } from '@/components/shared/empty-state';
 
 const TYPE_LABELS = { MESSAGE: 'Message', NOTIFICATION: 'Notification', CHAT: 'Chat' };
 
@@ -45,7 +46,7 @@ export default function CommunicationsSentPage() {
         ) : !sent.data ? (
           <ListSkeleton />
         ) : sent.data.length === 0 ? (
-          <p className="py-10 text-center text-[13px] text-brand-gray-400">No sent broadcasts yet.</p>
+          <EmptyState title="No sent broadcasts yet" />
         ) : shown.length === 0 ? (
           <p className="py-10 text-center text-[13px] text-brand-gray-400">No broadcasts match “{query.trim()}”.</p>
         ) : (

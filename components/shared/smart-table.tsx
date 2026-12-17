@@ -1,5 +1,6 @@
 'use client';
 
+import { EmptyState } from '@/components/shared/empty-state';
 import { cn } from '@/lib/utils';
 import { Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -252,9 +253,7 @@ export function SmartTable({
               <tr>
                 <td colSpan={headers.length}>
                   {emptyNode ?? (
-                    <p className="py-10 text-center text-[13px] text-brand-gray-500">
-                      No results found
-                    </p>
+                    <EmptyState title="No results found" hint="Try a different search or clear the filters." />
                   )}
                 </td>
               </tr>

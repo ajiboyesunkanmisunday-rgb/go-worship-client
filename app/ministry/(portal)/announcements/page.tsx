@@ -11,6 +11,7 @@ import { LoadError } from '@/components/shared/load-error';
 import { useLoad } from '@/lib/api/use-load';
 import { toast } from 'sonner';
 import { ListSkeleton } from '@/components/shared/list-skeleton';
+import { EmptyState } from '@/components/shared/empty-state';
 
 export default function MinistryAnnouncementsPage() {
   const [subject, setSubject] = useState('');
@@ -119,7 +120,7 @@ export default function MinistryAnnouncementsPage() {
             ) : !announcements ? (
               <ListSkeleton />
             ) : announcements.length === 0 ? (
-              <p className="py-8 text-center text-[13px] text-brand-gray-500">No announcements sent yet.</p>
+              <EmptyState title="No announcements sent yet" />
             ) : (
               announcements.map((item) => {
                 const isOpen = expanded === item.batchId;

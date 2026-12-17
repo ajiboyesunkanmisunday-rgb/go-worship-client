@@ -1,5 +1,6 @@
 'use client';
 
+import { EmptyState } from '@/components/shared/empty-state';
 import { Search } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { matchesSearch } from '@/lib/list-search';
@@ -119,13 +120,9 @@ export function TableCard({
 
       <div className="mt-4 overflow-x-auto">{children}</div>
 
-      <p
-        data-empty
-        style={{ display: 'none' }}
-        className="py-10 text-center text-[13px] text-brand-gray-500"
-      >
-        No results found
-      </p>
+      <div data-empty style={{ display: 'none' }}>
+        <EmptyState title="No results found" hint="Try a different search or clear the filters." />
+      </div>
 
       <div className="mt-6 flex justify-center">
         <span className="flex size-8 items-center justify-center rounded-[8px] bg-brand-blue text-[13px] text-white">

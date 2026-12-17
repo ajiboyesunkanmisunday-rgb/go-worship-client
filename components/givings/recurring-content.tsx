@@ -55,6 +55,7 @@ import {
   type RecurringGivingFrequency,
 } from '@/lib/api/giving';
 import { ListSkeleton } from '@/components/shared/list-skeleton';
+import { EmptyState } from '@/components/shared/empty-state';
 
 const FREQUENCIES: RecurringGivingFrequency[] = [
   'WEEKLY',
@@ -441,7 +442,7 @@ export function RecurringContent() {
         )}
 
         {schedules.length === 0 ? (
-          <p className="text-[14px] text-[#888]">No recurring gifts set up yet.</p>
+          <EmptyState title="No recurring gifts set up yet" compact />
         ) : (
           <ul className="flex flex-col gap-3">
             {schedules.map((s) => (

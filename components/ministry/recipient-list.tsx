@@ -4,6 +4,7 @@ import { useCallback } from 'react';
 import { LoadError } from '@/components/shared/load-error';
 import { useLoad } from '@/lib/api/use-load';
 import { getTenantCommunicationRecipients, getTenantCommunicationTargets } from '@/lib/api/tenant';
+import { EmptyState } from '@/components/shared/empty-state';
 
 export const DELIVERY_LABELS: Record<string, string> = {
   QUEUED: 'Queued',
@@ -32,7 +33,7 @@ export function RecipientList({ batchId }: { batchId: string }) {
 
   if (failed) return <LoadError message="Recipients could not be loaded." onRetry={reload} />;
   if (!data) return <p role="status" className="py-3 text-[12px] text-brand-gray-500">Loading recipients…</p>;
-  if (data.length === 0) return <p className="py-3 text-[12px] text-brand-gray-500">No recipients are recorded.</p>;
+  if (data.length === 0) return <EmptyState title="No recipients are recorded" compact />;
 
   return (
     <table className="grid-table">

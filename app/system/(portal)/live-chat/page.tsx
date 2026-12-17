@@ -19,6 +19,7 @@ import { markReceivedRead } from '@/lib/api/read-receipts';
 import { useLoad } from '@/lib/api/use-load';
 import { cn } from '@/lib/utils';
 import { ListSkeleton } from '@/components/shared/list-skeleton';
+import { EmptyState } from '@/components/shared/empty-state';
 
 type Target = { id: string; label: string; category?: string; organization?: string };
 
@@ -248,7 +249,7 @@ export default function SystemLiveChatPage() {
             ) : conversations.length === 0 ? (
               <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
                 <MessageCircle className="size-10 text-brand-gray-300" />
-                <p className="text-[14px] font-medium text-[#333]">No conversations yet</p>
+                <EmptyState title="No conversations yet" compact />
                 <p className="text-[13px] text-brand-gray-400">Start a chat with one of your tenants.</p>
                 <button
                   type="button"
@@ -406,7 +407,7 @@ export default function SystemLiveChatPage() {
                 ) : messagesFailed ? (
                   <LoadError message="This conversation could not be loaded." onRetry={() => loadMessages(selected)} />
                 ) : messages.length === 0 ? (
-                  <p className="text-center text-[13px] text-brand-gray-400">No messages yet.</p>
+                  <EmptyState title="No messages yet" compact />
                 ) : (
                   messages.map((msg) => (
                     <ChatMessage key={msg.id} message={msg} time={formatTime(msg.createdAt)} />

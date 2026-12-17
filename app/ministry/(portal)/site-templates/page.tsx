@@ -33,6 +33,7 @@ import { parseTemplateContent, requireSameTemplate, type TemplateFile } from '@/
 import { isPublishedTemplate, needsNewVersion, newVersionNumber } from '@/lib/template-text';
 import * as Dialog from '@radix-ui/react-dialog';
 import { ListSkeleton } from '@/components/shared/list-skeleton';
+import { EmptyState } from '@/components/shared/empty-state';
 
 function ContentModal({ template, onClose }: { template: SiteTemplate; onClose: () => void }) {
   const content = useLoad(
@@ -331,7 +332,7 @@ export default function MinistrySiteTemplatesPage() {
         ) : !templates.data ? (
           <ListSkeleton />
         ) : templates.data.length === 0 ? (
-          <p className="py-8 text-center text-[13px] text-brand-gray-500">No site templates available.</p>
+          <EmptyState title="No site templates available" />
         ) : shown.length === 0 ? (
           <p className="py-8 text-center text-[13px] text-brand-gray-500">No templates match “{query.trim()}”.</p>
         ) : (

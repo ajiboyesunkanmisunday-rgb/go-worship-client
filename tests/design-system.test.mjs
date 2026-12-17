@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 const PUBLIC = [
@@ -104,4 +104,12 @@ test('controls are large enough to tap on a phone', () => {
   const css = readFileSync('app/globals.css', 'utf8');
   assert.match(css, /\.field-control,[\s\S]*min-height: 2\.75rem;[\s\S]*font-size: 1rem;/);
   assert.match(readFileSync('components/ui/button.tsx', 'utf8'), /max-sm:min-h-\[44px\]/);
+});
+
+test('empty lists use the shared EmptyState', () => {
+  assert.deepEqual(
+    offenders((text) => /<p className="[^"]*(?:py-(?:6|8|10)|text-center)[^"]*">No [a-z ]+(?:yet|found|available)\.?<\/p>/i.test(text)),
+    []
+  );
+  assert.ok(!existsSync('components/ui/no-data-placeholder.tsx'));
 });

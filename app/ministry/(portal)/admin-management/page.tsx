@@ -13,6 +13,7 @@ import { Plus } from 'lucide-react';
 import { getTenantRoles, getTenantRoleByCode, getTenantPermissions, getTenantPermissionById, getTenantPermissionByCode, type TenantPermission } from '@/lib/api/tenant';
 import { toast } from 'sonner';
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis } from 'recharts';
+import { EmptyState } from '@/components/shared/empty-state';
 
 export default function MinistryAdminManagementPage() {
   const roles = useLoad(getTenantRoles);
@@ -107,7 +108,7 @@ export default function MinistryAdminManagementPage() {
               {!roles.data ? (
                 <tr><td colSpan={6} className="text-center text-brand-gray-400">Loading roles…</td></tr>
               ) : roles.data.length === 0 ? (
-                <tr><td colSpan={6} className="text-center text-brand-gray-400">No roles found.</td></tr>
+                <tr><td colSpan={6}><EmptyState title="No roles found" compact /></td></tr>
               ) : roles.data.map((r) => (
                 <tr key={r.id ?? r.code} >
                   <td>{r.code ?? r.id}</td>

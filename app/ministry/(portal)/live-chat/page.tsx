@@ -19,6 +19,7 @@ import { useLoad } from '@/lib/api/use-load';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { ListSkeleton } from '@/components/shared/list-skeleton';
+import { EmptyState } from '@/components/shared/empty-state';
 
 function formatDate(iso: string) {
   try {
@@ -91,7 +92,7 @@ function Thread({
         ) : !messages.data ? (
           <ListSkeleton />
         ) : messages.data.length === 0 ? (
-          <p className="text-center text-[13px] text-brand-gray-400">No messages yet.</p>
+          <EmptyState title="No messages yet" compact />
         ) : (
           messages.data.map((msg) => (
             <ChatMessage key={msg.id} message={msg} time={formatDate(msg.createdAt)} />
@@ -163,7 +164,7 @@ export default function MinistryLiveChatPage() {
           ) : !conversations.data ? (
             <ListSkeleton />
           ) : conversations.data.length === 0 ? (
-            <p className="p-4 text-center text-[13px] text-brand-gray-400">No conversations yet.</p>
+            <EmptyState title="No conversations yet" compact />
           ) : (
             conversations.data.map((conv) => (
               <button

@@ -19,6 +19,7 @@ import { toast } from 'sonner';
 import * as Dialog from '@radix-ui/react-dialog';
 import { StepUpMfaDialog, isStepUpChallenge, type StepUpMfaChallengeResponse } from '@/components/shared/step-up-mfa-dialog';
 import { ListSkeleton } from '@/components/shared/list-skeleton';
+import { EmptyState } from '@/components/shared/empty-state';
 
 type Target = { id?: string; name?: string; type?: string; label?: string };
 
@@ -165,7 +166,7 @@ export default function SystemCommunicationPage() {
             ) : !sent ? (
               <ListSkeleton />
             ) : sent.length === 0 ? (
-              <p className="py-8 text-center text-[13px] text-brand-gray-500">No messages sent yet</p>
+              <EmptyState title="No messages sent yet" />
             ) : (
               sent.map((b) => (
                 <div key={b.batchId} className="rounded-[10px] border border-[#f0f0f0] p-4">

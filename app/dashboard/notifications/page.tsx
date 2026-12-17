@@ -20,6 +20,7 @@ import { useLoad } from '@/lib/api/use-load';
 import { Archive, Bell } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
+import { EmptyState } from '@/components/shared/empty-state';
 
 function formatDate(iso: string) {
   try {
@@ -177,7 +178,7 @@ export default function NotificationsPage() {
         {items?.length === 0 && (
           <div className="surface flex flex-col items-center justify-center gap-3 py-16">
             <Bell className="size-10 text-brand-gray-300" />
-            <p className="text-[15px] text-brand-gray-400">No notifications yet.</p>
+            <EmptyState title="No notifications yet" compact />
           </div>
         )}
 

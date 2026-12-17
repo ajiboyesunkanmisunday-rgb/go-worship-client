@@ -33,6 +33,7 @@ import { toast } from 'sonner';
 import { StepUpMfaDialog, isStepUpChallenge, type StepUpMfaChallengeResponse } from '@/components/shared/step-up-mfa-dialog';
 import { TenantMerchantPanel } from '@/components/system/tenant-merchant-panel';
 import { TenantLifecycle } from './tenant-lifecycle';
+import { EmptyState } from '@/components/shared/empty-state';
 
 /**
  * System → Tenant detail page. Header with status badge and lifecycle actions, two
@@ -213,7 +214,7 @@ export function TenantDetail({
             ) : !gateways.data ? (
               <p className="mt-4 text-[13px] text-brand-gray-400">Loading…</p>
             ) : gateways.data.length === 0 ? (
-              <p className="mt-4 text-[13px] text-brand-gray-400">No payment gateways are assigned to this tenant.</p>
+              <EmptyState title="No payment gateways are assigned to this tenant" compact />
             ) : (
               <div className="mt-4 overflow-x-auto">
                 <table className="grid-table min-w-[560px]">

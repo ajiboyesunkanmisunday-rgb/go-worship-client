@@ -21,6 +21,7 @@ import {
 } from '@/lib/api/tenant';
 import { toast } from 'sonner';
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis } from 'recharts';
+import { EmptyState } from '@/components/shared/empty-state';
 
 const STATUS_COLORS: Record<string, string> = {
   Published: 'text-[#34a853]',
@@ -119,7 +120,7 @@ export default function MinistryMediaPage() {
               {!series.data ? (
                 <tr><td colSpan={6} className="text-center text-brand-gray-400">Loading series…</td></tr>
               ) : rows.length === 0 ? (
-                <tr><td colSpan={6} className="text-center text-brand-gray-400">No series found.</td></tr>
+                <tr><td colSpan={6}><EmptyState title="No series found" compact /></td></tr>
               ) : rows.map((s) => (
                 <tr key={s.id} >
                   <td>{s.name}</td>

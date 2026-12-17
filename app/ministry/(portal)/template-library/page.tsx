@@ -14,6 +14,7 @@ import { TemplateSiteViewer } from '@/components/landing/template-site-viewer';
 import { NewDesignBadge, TemplateDesignDetails } from '@/components/landing/template-design-details';
 import { useLoad } from '@/lib/api/use-load';
 import { browseCatalog, catalogCollections, CATALOG_SORTS } from '@/lib/template-catalog';
+import { EmptyState } from '@/components/shared/empty-state';
 
 /** Designs for the platform's own website are not offered to churches. */
 async function loadChurchDesigns(): Promise<TemplateLibraryItem[]> {
@@ -259,7 +260,7 @@ export default function TemplateLibraryPage() {
       ) : sorted.length === 0 ? (
         <div className="surface py-16 text-center">
           <Library className="mx-auto mb-3 size-10 text-brand-gray-300" />
-          <p className="text-[14px] text-brand-gray-500">No templates found.</p>
+          <EmptyState title="No templates found" compact />
           <p className="mt-1 text-[13px] text-brand-gray-400">
             {templates.length > 0 ? 'Try a different search or collection.' : 'The library has no designs yet.'}
           </p>

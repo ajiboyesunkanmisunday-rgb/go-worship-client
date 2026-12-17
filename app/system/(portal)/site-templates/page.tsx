@@ -31,6 +31,7 @@ import { TemplateEditor } from '@/components/landing/template-editor';
 import { needsNewVersion, newVersionNumber, nextTemplateVersion } from '@/lib/template-text';
 import { requireSameTemplate, type TemplateFile } from '@/lib/template-content';
 import { ListSkeleton } from '@/components/shared/list-skeleton';
+import { EmptyState } from '@/components/shared/empty-state';
 
 type SiteTemplate = Record<string, unknown> & {
   id?: string;
@@ -253,7 +254,7 @@ function ContentModal({ template, onClose }: { template: SiteTemplate; onClose: 
               {JSON.stringify(content, null, 2)}
             </pre>
           ) : (
-            <p className="py-8 text-center text-[13px] text-brand-gray-500">No content found.</p>
+            <EmptyState title="No content found" />
           )}
         </Dialog.Content>
       </Dialog.Portal>
@@ -492,7 +493,7 @@ export default function SystemSiteTemplatesPage() {
         ) : listState === 'failed' ? (
           <LoadError message="Site templates could not be loaded." onRetry={refresh} />
         ) : templates.length === 0 ? (
-          <p className="py-8 text-center text-[13px] text-brand-gray-500">No site templates configured.</p>
+          <EmptyState title="No site templates configured" />
         ) : shown.length === 0 ? (
           <p className="py-8 text-center text-[13px] text-brand-gray-500">No templates match “{query.trim()}”.</p>
         ) : (

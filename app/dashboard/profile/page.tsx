@@ -10,6 +10,7 @@ import { getProfile, listSessions, revokeSession } from '@/lib/api/auth';
 import { useLoad } from '@/lib/api/use-load';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { EmptyState } from '@/components/shared/empty-state';
 
 async function loadMemberProfile(): Promise<UserProfile> {
   const p = await getProfile();
@@ -90,7 +91,7 @@ export default function ProfilePage() {
         ) : !sessions.data ? (
           <p className="mt-2 text-[13px] text-brand-gray-500">Loading your sessions…</p>
         ) : sessions.data.length === 0 ? (
-          <p className="mt-2 text-[13px] text-brand-gray-500">No active sessions to show.</p>
+          <EmptyState title="No active sessions to show" compact />
         ) : (
           <div className="mt-4 flex flex-col gap-3">
             {sessions.data.map((s) => {

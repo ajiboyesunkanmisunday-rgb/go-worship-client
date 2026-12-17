@@ -7,6 +7,7 @@ import { SmartTable, type SmartRow } from '@/components/shared/smart-table';
 import { getTenantMembers, type TenantMember } from '@/lib/api/tenant';
 import { useLoad } from '@/lib/api/use-load';
 import { cn } from '@/lib/utils';
+import { EmptyState } from '@/components/shared/empty-state';
 
 const userTypeLabel = (u: TenantMember) =>
   u.userType
@@ -90,7 +91,7 @@ export default function MinistryUsersPage() {
           itemName="user"
           emptyNode={
             users.data.length === 0 ? (
-              <p className="py-10 text-center text-[13px] text-brand-gray-500">No users found</p>
+              <EmptyState title="No users found" />
             ) : undefined
           }
         />

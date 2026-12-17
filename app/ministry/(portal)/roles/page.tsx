@@ -8,6 +8,7 @@ import { useLoad } from '@/lib/api/use-load';
 import { ListSearch } from '@/components/shared/list-search';
 import { matchesSearch } from '@/lib/list-search';
 import { ListSkeleton } from '@/components/shared/list-skeleton';
+import { EmptyState } from '@/components/shared/empty-state';
 
 export default function MinistryRolesPage() {
   const roles = useLoad(getTenantRoles);
@@ -39,7 +40,7 @@ export default function MinistryRolesPage() {
         ) : roles.data.length === 0 ? (
           <div className="py-10 text-center">
             <ShieldCheck className="mx-auto mb-3 size-10 text-brand-gray-300" />
-            <p className="text-[14px] text-brand-gray-500">No roles yet.</p>
+            <EmptyState title="No roles yet" compact />
           </div>
         ) : shown.length === 0 ? (
           <p className="py-10 text-center text-[13px] text-brand-gray-400">No roles match “{query.trim()}”.</p>
