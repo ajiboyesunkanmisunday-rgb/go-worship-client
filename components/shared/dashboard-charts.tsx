@@ -177,7 +177,7 @@ export function ChartCard({
           value={view}
           onChange={(e) => setChoice(e.target.value as ChartView)}
           aria-label={`Chart type for ${chart.title}`}
-          className="h-8 rounded-[8px] border border-[#e2e8f0] bg-white px-2 text-[12px] font-medium"
+          className="h-8 rounded-[8px] border border-[#e2e8f0] bg-white px-2 text-[12px] font-medium max-sm:h-10"
         >
           {views.map((option) => (
             <option key={option} value={option}>

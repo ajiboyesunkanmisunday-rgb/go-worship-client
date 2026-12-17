@@ -62,7 +62,7 @@ export function NotificationsBell({
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
         className={cn(
-          'relative transition-colors',
+          'relative -m-2.5 p-2.5 transition-colors',
           tone === 'dark'
             ? 'text-white/70 hover:text-white'
             : 'text-brand-gray-500 hover:text-black',

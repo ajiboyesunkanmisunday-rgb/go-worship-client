@@ -9,7 +9,7 @@ export function SortToggle({ newest, onChange }: { newest: boolean; onChange: (n
           type="button"
           aria-pressed={newest === option}
           onClick={() => onChange(option)}
-          className={cn('rounded-full px-4 py-1.5 text-white', newest === option ? 'bg-[#333]' : 'bg-[#8a8a8a]')}
+          className={cn('rounded-full px-4 py-1.5 text-white max-sm:py-2.5', newest === option ? 'bg-[#333]' : 'bg-[#8a8a8a]')}
         >
           {option ? 'Newest' : 'Oldest'}
         </button>

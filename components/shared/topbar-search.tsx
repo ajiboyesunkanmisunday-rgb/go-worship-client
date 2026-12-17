@@ -85,7 +85,7 @@ export function TopbarSearch({
         placeholder="Search this page"
         aria-label="Search this page"
         className={cn(
-          'w-full bg-transparent text-[13px] outline-none',
+          'h-full w-full bg-transparent text-[13px] outline-none max-sm:text-[16px]',
           dark
             ? 'text-white placeholder:text-white/60'
             : 'placeholder:text-brand-gray-500'

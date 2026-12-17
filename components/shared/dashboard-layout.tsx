@@ -283,7 +283,7 @@ export function ActivityPanel({
           ))}
         </ul>
       )}
-      <Link href={href} className="mx-auto mt-auto rounded-full bg-brand-blue px-5 py-1.5 text-[11px] text-white no-underline">
+      <Link href={href} className="mx-auto mt-auto rounded-full bg-brand-blue px-5 py-1.5 text-[11px] text-white no-underline max-sm:py-3">
         View all
       </Link>
     </div>

@@ -399,6 +399,13 @@
   table.grid-table tbody tr:hover {
     background-color: #fff;
   }
+  table.grid-table td a,
+  table.grid-table td button {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    padding-inline: 0.5rem;
+  }
 
   .field-control,
   .tool-field,
