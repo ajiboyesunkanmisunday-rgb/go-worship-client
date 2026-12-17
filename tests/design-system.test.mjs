@@ -120,3 +120,22 @@ test('confirmations use the shared ConfirmModal, not browser pop-ups or copies',
   const source = readFileSync('components/shared/confirm-modal.tsx', 'utf8');
   assert.doesNotMatch(source, /[\u{1F300}-\u{1FAFF}]/u);
 });
+
+test('icon-only controls in the topbars and row actions show a short label', () => {
+  const labelled = {
+    'components/ministry/portal-shell.tsx': ['Menu'],
+    'components/system/portal-shell.tsx': ['Menu'],
+    'components/shared/notifications-bell.tsx': ['Alerts'],
+    'components/ministry/settings-content.tsx': ['Edit', 'Delete'],
+    'components/system/user-row-menu.tsx': ['Actions'],
+    'components/shared/template-card.tsx': ['More'],
+    'components/system/plan-card.tsx': ['Edit'],
+  };
+  for (const [file, words] of Object.entries(labelled)) {
+    const source = readFileSync(file, 'utf8');
+    for (const word of words) assert.ok(source.includes(`<span className="icon-label">${word}</span>`), `${file}: ${word}`);
+  }
+  assert.match(readFileSync('components/shared/floating-chat-dock.tsx', 'utf8'), /icon-label">\{open \? 'Close' : 'Chat'\}/);
+  const css = readFileSync('app/globals.css', 'utf8');
+  for (const name of ['icon-stack', 'icon-label']) assert.equal(css.split(`@utility ${name} `).length, 2, name);
+});

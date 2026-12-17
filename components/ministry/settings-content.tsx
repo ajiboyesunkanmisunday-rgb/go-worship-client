@@ -1031,11 +1031,13 @@ function CampusesTab() {
                   </td>
                   <td>
                     <div className="flex items-center gap-2">
-                      <button type="button" onClick={() => openEdit(c)} aria-label={`Edit ${c.name}`} className="text-brand-gray-400 hover:text-brand-blue">
+                      <button type="button" onClick={() => openEdit(c)} aria-label={`Edit ${c.name}`} className="icon-stack text-brand-gray-500 hover:text-brand-blue">
                         <PencilLine className="size-3.5" />
+                        <span className="icon-label">Edit</span>
                       </button>
-                      <button type="button" onClick={() => setDeleteId(c.id)} aria-label={`Delete ${c.name}`} className="text-brand-gray-400 hover:text-[#eb0000]">
+                      <button type="button" onClick={() => setDeleteId(c.id)} aria-label={`Delete ${c.name}`} className="icon-stack text-brand-gray-500 hover:text-[#eb0000]">
                         <Trash2 className="size-3.5" />
+                        <span className="icon-label">Delete</span>
                       </button>
                     </div>
                   </td>

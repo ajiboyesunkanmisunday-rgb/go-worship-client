@@ -475,11 +475,12 @@ export function FloatingChatDock() {
         aria-expanded={open}
         onClick={() => { if (wasDraggedRef.current) return; setOpen((v) => !v); }}
         className={cn(
-          'relative flex size-14 items-center justify-center rounded-full bg-brand-blue text-white shadow-[0_4px_16px_rgba(0,117,255,0.4)] transition-transform',
+          'icon-stack relative size-14 rounded-full bg-brand-blue text-white shadow-[0_4px_16px_rgba(0,117,255,0.4)] transition-transform',
           isDragging ? 'cursor-grabbing' : 'cursor-grab hover:scale-105 active:scale-95',
         )}
       >
         {open ? <X className="size-5" /> : <MessageSquare className="size-5" />}
+        <span className="icon-label">{open ? 'Close' : 'Chat'}</span>
         {!open && unreadChats > 0 && (
           <span className="absolute right-0.5 top-0.5 flex h-5 min-w-[20px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">
             {unreadChats > 99 ? '99+' : unreadChats}

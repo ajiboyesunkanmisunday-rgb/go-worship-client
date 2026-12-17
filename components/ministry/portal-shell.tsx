@@ -284,9 +284,10 @@ function Topbar({ staff, onMenuClick }: { staff: boolean; onMenuClick: () => voi
           type="button"
           onClick={onMenuClick}
           aria-label="Open navigation menu"
-          className="flex size-9 items-center justify-center rounded-[8px] text-[#555] hover:bg-[#f5f5f5] lg:hidden"
+          className="icon-stack min-h-9 min-w-9 rounded-[8px] px-1 text-[#555] hover:bg-[#f5f5f5] lg:hidden"
         >
           <Menu className="size-5" />
+          <span className="icon-label">Menu</span>
         </button>
         <TopbarSearch />
       </div>

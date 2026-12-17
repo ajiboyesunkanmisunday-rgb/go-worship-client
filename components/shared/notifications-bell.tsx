@@ -58,19 +58,20 @@ export function NotificationsBell({
     <div className="relative" ref={ref}>
       <button
         type="button"
-        aria-label={`Notifications${unread > 0 ? `, ${unread} unread` : ''}`}
+        aria-label={`Alerts${unread > 0 ? `, ${unread} unread` : ''}`}
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
         className={cn(
-          'relative -m-2.5 p-2.5 transition-colors',
+          'icon-stack relative -m-2.5 p-2.5 transition-colors',
           tone === 'dark'
             ? 'text-white/70 hover:text-white'
             : 'text-brand-gray-500 hover:text-black',
         )}
       >
-        <Bell className={tone === 'dark' ? 'size-5' : 'size-6'} />
+        <Bell className="size-5" />
+        <span className="icon-label">Alerts</span>
         {unread > 0 && (
-          <span className="absolute right-0 top-0 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-red-500 px-1 text-[9px] font-bold text-white">
+          <span className="absolute right-1.5 top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-red-500 px-1 text-[9px] font-bold text-white">
             {unread > 99 ? '99+' : unread}
           </span>
         )}

@@ -48,9 +48,10 @@ export function PlanCard({ plan, mostUsed }: { plan: SystemBillingPlan; mostUsed
             href={`/system/plans/${encodeURIComponent(id)}/edit`}
             aria-label={`Edit ${plan.name}`}
             title="Edit plan"
-            className="flex size-[54px] shrink-0 items-center justify-center rounded-full bg-white text-[#333] hover:text-brand-blue"
+            className="icon-stack size-[54px] shrink-0 rounded-full bg-white text-[#333] hover:text-brand-blue"
           >
-            <SquarePen aria-hidden="true" className="size-6" />
+            <SquarePen aria-hidden="true" className="size-5" />
+            <span className="icon-label">Edit</span>
           </Link>
         </div>
         <ul className="mt-2 list-disc space-y-2 pl-5 text-[12px]">

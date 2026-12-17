@@ -220,9 +220,10 @@ function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
           type="button"
           onClick={onMenuClick}
           aria-label="Open navigation menu"
-          className="flex size-9 items-center justify-center rounded-[8px] text-white/80 hover:bg-white/10 lg:hidden"
+          className="icon-stack min-h-9 min-w-9 rounded-[8px] px-1 text-white/80 hover:bg-white/10 lg:hidden"
         >
           <Menu className="size-5" />
+          <span className="icon-label">Menu</span>
         </button>
         <TopbarSearch tone="dark" />
       </div>

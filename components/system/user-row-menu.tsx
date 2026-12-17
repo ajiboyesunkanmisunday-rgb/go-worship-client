@@ -19,9 +19,10 @@ export function UserRowMenu({ userId }: { userId: string }) {
         <button
           type="button"
           aria-label="Row actions"
-          className="flex size-7 items-center justify-center rounded-[6px] text-brand-gray-500 transition-colors hover:bg-[#f2f2f2]"
+          className="icon-stack min-h-7 min-w-7 rounded-[6px] px-1 text-brand-gray-500 transition-colors hover:bg-[#f2f2f2]"
         >
           <MoreHorizontal className="size-4" />
+          <span className="icon-label">Actions</span>
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-[160px]">

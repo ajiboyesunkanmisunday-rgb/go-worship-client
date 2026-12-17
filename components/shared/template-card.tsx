@@ -129,9 +129,10 @@ export function TemplateCard({
               <button
                 type="button"
                 aria-label={`More actions for ${name}`}
-                className="ml-auto flex size-9 items-center justify-center rounded-[8px] border border-[#ddd] text-brand-gray-500 transition-colors hover:bg-[#f6f8fc]"
+                className="icon-stack ml-auto min-h-9 min-w-9 rounded-[8px] border border-[#ddd] px-1 text-brand-gray-500 transition-colors hover:bg-[#f6f8fc]"
               >
                 <MoreHorizontal aria-hidden="true" className="size-4" />
+                <span className="icon-label">More</span>
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="min-w-[200px]">
