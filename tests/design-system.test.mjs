@@ -93,3 +93,15 @@ test('form controls and labels use the shared field styles', () => {
     assert.equal(css.split(`@utility ${name} `).length, 2, name);
   }
 });
+
+test('table rows turn into labelled cards on a phone', () => {
+  const css = readFileSync('app/globals.css', 'utf8');
+  assert.match(css, /@media \(max-width: 40rem\)[\s\S]*table\.grid-table td\[data-label\]/);
+  assert.match(readFileSync('app/layout.tsx', 'utf8'), /<TableLabels \/>/);
+});
+
+test('controls are large enough to tap on a phone', () => {
+  const css = readFileSync('app/globals.css', 'utf8');
+  assert.match(css, /\.field-control,[\s\S]*min-height: 2\.75rem;[\s\S]*font-size: 1rem;/);
+  assert.match(readFileSync('components/ui/button.tsx', 'utf8'), /max-sm:min-h-\[44px\]/);
+});

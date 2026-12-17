@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils';
 import { CSSProperties, ReactNode, Suspense } from 'react';
 import { Toaster } from '@/components/ui/sonner';
 import { RefreshOnSiteChange } from '@/components/shared/refresh-on-site-change';
+import { TableLabels } from '@/components/shared/table-labels';
 import { fetchRequestBranding } from '@/lib/api/bootstrap';
 import { brandColourVars } from '@/lib/api/template-design';
 
@@ -50,6 +51,7 @@ export default async function RootLayout({ children, modal }: Props) {
           {modal}
         </NuqsAdapter>
         <RefreshOnSiteChange />
+        <TableLabels />
         <Suspense>
           <Toaster />
         </Suspense>
