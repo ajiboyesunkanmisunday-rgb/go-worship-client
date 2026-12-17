@@ -576,6 +576,10 @@ export default function SystemTemplateLibraryPage() {
 
       <ConfirmModal
         open={!!removing}
+        title="Remove this template?"
+        description="It is removed from the template library."
+        confirmLabel="Remove"
+        destructive
         onOpenChange={(open) => { if (!open) setRemoving(null); }}
         onConfirm={() => {
           if (removing) void handleRemove(removing);

@@ -22,6 +22,10 @@ export function EditDeleteActions({ editHref, onDelete }: { editHref: string; on
       </button>
       <ConfirmModal
         open={open}
+        title="Delete this sermon?"
+        description="The sermon is removed from your library."
+        confirmLabel="Delete"
+        destructive
         onOpenChange={setOpen}
         onConfirm={() => { setOpen(false); onDelete?.(); }}
       />

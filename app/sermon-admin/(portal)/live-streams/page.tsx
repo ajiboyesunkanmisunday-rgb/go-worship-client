@@ -19,6 +19,7 @@ import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
+import { ConfirmModal } from '@/components/shared/confirm-modal';
 
 const STATUS_LABELS: Record<string, string> = {
   DRAFT: 'Draft',
@@ -69,6 +70,7 @@ export default function LiveStreamsPage() {
   const [editing, setEditing] = useState<TenantLiveStream | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [toRemove, setToRemove] = useState<TenantLiveStream | null>(null);
 
   const openNew = () => {
     setEditing(null);
@@ -92,7 +94,6 @@ export default function LiveStreamsPage() {
 
   const handleDelete = async (s: TenantLiveStream) => {
     if (!s.id) return;
-    if (!confirm('Remove this live stream?')) return;
     setBusy(true);
     try {
       await deleteTenantLiveStream(s.id);
@@ -291,7 +292,7 @@ export default function LiveStreamsPage() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => void handleDelete(s)}
+                          onClick={() => setToRemove(s)}
                           disabled={busy}
                           className="flex size-8 items-center justify-center rounded-[6px] border border-[#e5e5e5] hover:bg-[#fff0ee] disabled:opacity-50"
                           aria-label="Delete"
@@ -321,6 +322,20 @@ export default function LiveStreamsPage() {
           </div>
         )}
       </div>
+      <ConfirmModal
+        open={toRemove !== null}
+        onOpenChange={(open) => { if (!open) setToRemove(null); }}
+        title="Remove this live stream?"
+        description="The stream is removed from your site."
+        confirmLabel="Remove"
+        destructive
+        busy={busy}
+        onConfirm={() => {
+          const stream = toRemove;
+          setToRemove(null);
+          if (stream) void handleDelete(stream);
+        }}
+      />
     </div>
   );
 }

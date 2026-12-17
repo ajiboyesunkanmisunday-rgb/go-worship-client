@@ -260,6 +260,10 @@ export function MemberOverview({ id }: { id?: string }) {
       </div>
       <ConfirmModal
         open={confirming !== null}
+        title={confirming ? `${confirming.label}?` : undefined}
+        description={confirming?.danger ? 'This cannot be undone.' : 'Please confirm before continuing.'}
+        confirmLabel={confirming?.label}
+        destructive={confirming?.danger}
         onOpenChange={(open) => { if (!open) setConfirming(null); }}
         onConfirm={() => {
           const action = confirming;

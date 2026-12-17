@@ -67,6 +67,10 @@ export function TenantLifecycle({ tenant, onChanged }: { tenant: SystemTenant; o
       <ConfirmModal
         open={confirming !== null}
         onOpenChange={(open) => { if (!open) setConfirming(null); }}
+        title={confirming === 'suspend' ? 'Suspend this tenant?' : 'Activate this tenant?'}
+        confirmLabel={confirming === 'suspend' ? 'Suspend' : 'Activate'}
+        destructive={confirming === 'suspend'}
+        busy={busy}
         description={
           confirming === 'suspend'
             ? `${tenant.name} will be marked Suspended until it is activated again.`

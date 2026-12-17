@@ -541,6 +541,7 @@ export default function SystemSiteTemplatesPage() {
         open={pending !== null}
         onOpenChange={(open) => { if (!open) setPending(null); }}
         description={pending?.description}
+        confirmLabel="Continue"
         onConfirm={() => {
           const run = pending?.run;
           setPending(null);

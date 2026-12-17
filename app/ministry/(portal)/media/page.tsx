@@ -163,6 +163,10 @@ export default function MinistryMediaPage() {
 
       <ConfirmModal
         open={deleteId !== null}
+        title="Delete this series?"
+        description="The series is removed. Its sermons stay in your library."
+        confirmLabel="Delete"
+        destructive
         onOpenChange={(open) => { if (!open) setDeleteId(null); }}
         onConfirm={() => {
           const id = deleteId;

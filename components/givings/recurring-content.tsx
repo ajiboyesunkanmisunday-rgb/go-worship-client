@@ -56,6 +56,7 @@ import {
 } from '@/lib/api/giving';
 import { ListSkeleton } from '@/components/shared/list-skeleton';
 import { EmptyState } from '@/components/shared/empty-state';
+import { ConfirmModal } from '@/components/shared/confirm-modal';
 
 const FREQUENCIES: RecurringGivingFrequency[] = [
   'WEEKLY',
@@ -77,6 +78,7 @@ const schema = z.object({
 type Schema = z.infer<typeof schema>;
 
 export function RecurringContent() {
+  const [confirming, setConfirming] = useState<{ kind: 'gift' | 'card'; id: string } | null>(null);
   const [methods, setMethods] = useState<PaymentMethod[]>([]);
   const [schedules, setSchedules] = useState<RecurringGiving[]>([]);
   const [loading, setLoading] = useState(true);
@@ -169,7 +171,6 @@ export function RecurringContent() {
   };
 
   const handleCancel = async (id: string) => {
-    if (!confirm('Cancel this recurring gift?')) return;
     setBusy(true);
     try {
       await cancelCustomerRecurringGiving(id);
@@ -196,7 +197,6 @@ export function RecurringContent() {
   };
 
   const handleDeleteCard = async (id: string) => {
-    if (!confirm('Remove this payment method?')) return;
     setBusy(true);
     try {
       await revokeCustomerPaymentMethod(id);
@@ -262,7 +262,7 @@ export function RecurringContent() {
                   <button
                     type="button"
                     disabled={busy}
-                    onClick={() => handleDeleteCard(m.id)}
+                    onClick={() => setConfirming({ kind: 'card', id: m.id })}
                     className="text-[13px] text-destructive hover:underline disabled:opacity-50"
                   >
                     Remove
@@ -496,7 +496,7 @@ export function RecurringContent() {
                     <button
                       type="button"
                       disabled={busy}
-                      onClick={() => handleCancel(s.id)}
+                      onClick={() => setConfirming({ kind: 'gift', id: s.id })}
                       className="text-[13px] text-destructive hover:underline disabled:opacity-50"
                     >
                       Cancel
@@ -508,6 +508,23 @@ export function RecurringContent() {
           </ul>
         )}
       </section>
+      <ConfirmModal
+        open={confirming !== null}
+        onOpenChange={(open) => { if (!open) setConfirming(null); }}
+        title={confirming?.kind === 'gift' ? 'Cancel this recurring gift?' : 'Remove this payment method?'}
+        description={confirming?.kind === 'gift' ? 'No further gifts will be taken.' : 'The card is removed from your account.'}
+        confirmLabel={confirming?.kind === 'gift' ? 'Cancel gift' : 'Remove'}
+        cancelLabel="Keep it"
+        destructive
+        busy={busy}
+        onConfirm={() => {
+          const target = confirming;
+          setConfirming(null);
+          if (!target) return;
+          if (target.kind === 'gift') void handleCancel(target.id);
+          else void handleDeleteCard(target.id);
+        }}
+      />
     </div>
   );
 }

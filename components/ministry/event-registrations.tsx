@@ -136,6 +136,11 @@ export function EventRegistrations({ eventId }: { eventId: string }) {
 
       <ConfirmModal
         open={toCancel !== null}
+        title="Cancel this registration?"
+        description="The person is removed from the attendee list for this event."
+        confirmLabel="Cancel registration"
+        cancelLabel="Keep it"
+        destructive
         onOpenChange={(open) => { if (!open) setToCancel(null); }}
         onConfirm={() => {
           const id = toCancel;

@@ -404,7 +404,16 @@ export function TemplateEditor({
               }}
             />
           )}
-          <ConfirmModal open={confirmingClose} onOpenChange={setConfirmingClose} onConfirm={onClose} />
+          <ConfirmModal
+            open={confirmingClose}
+            onOpenChange={setConfirmingClose}
+            onConfirm={onClose}
+            title="Leave without saving?"
+            description="Your unsaved changes are lost."
+            confirmLabel="Leave"
+            cancelLabel="Keep editing"
+            destructive
+          />
           {stepUpDialog}
         </Dialog.Content>
       </Dialog.Portal>

@@ -336,6 +336,10 @@ export function PlanForm({ mode, id }: { mode: 'create' | 'edit'; id?: string })
 
         <ConfirmModal
           open={confirmingDelete}
+          title="Delete this plan?"
+          description="The plan is removed. Tenants already on it are not changed."
+          confirmLabel="Delete"
+          destructive
           onOpenChange={setConfirmingDelete}
           onConfirm={() => {
             setConfirmingDelete(false);

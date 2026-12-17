@@ -165,6 +165,11 @@ export function SermonOverview({ backTo, id }: { backTo?: string; id?: string } 
               </Button>
               <ConfirmModal
                 open={confirmingDelete}
+                title="Delete this sermon?"
+                description="The sermon is removed from your library."
+                confirmLabel="Delete"
+                destructive
+                busy={busy}
                 onOpenChange={setConfirmingDelete}
                 onConfirm={() => void remove(id)}
               />

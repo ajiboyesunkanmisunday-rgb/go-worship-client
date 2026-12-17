@@ -278,7 +278,10 @@ export function BrandImages({
       <ConfirmModal
         open={confirmingDelete}
         onOpenChange={setConfirmingDelete}
-        description={`The ${slot.label.toLowerCase()} will be removed.`}
+        title={`Remove the ${slot.label.toLowerCase()}?`}
+        description="The image is removed from your branding."
+        confirmLabel="Remove"
+        destructive
         onConfirm={() => {
           setConfirmingDelete(false);
           if (!savedId) return;

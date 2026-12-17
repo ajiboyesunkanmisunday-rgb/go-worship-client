@@ -529,6 +529,10 @@ export default function MinistryFinancePage() {
 
       <ConfirmModal
         open={fundToDeactivate !== null}
+        title="Deactivate this fund?"
+        description="Donors can no longer give to it. Past gifts are kept."
+        confirmLabel="Deactivate"
+        destructive
         onOpenChange={(v) => { if (!v) setFundToDeactivate(null); }}
         onConfirm={() => {
           const fundId = fundToDeactivate?.id;

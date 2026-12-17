@@ -293,7 +293,10 @@ export default function MinistryBrandingPage() {
       <ConfirmModal
         open={confirmingDelete}
         onOpenChange={setConfirmingDelete}
-        description="Delete branding? The public pages return to the default appearance."
+        title="Delete branding?"
+        description="Your public pages return to the default appearance."
+        confirmLabel="Delete"
+        destructive
         onConfirm={() => {
           setConfirmingDelete(false);
           void change(deleteTenantBranding, 'Branding deleted.', 'Could not delete branding.', loaded.reload)

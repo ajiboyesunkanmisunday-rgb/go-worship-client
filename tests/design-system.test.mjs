@@ -113,3 +113,10 @@ test('empty lists use the shared EmptyState', () => {
   );
   assert.ok(!existsSync('components/ui/no-data-placeholder.tsx'));
 });
+
+test('confirmations use the shared ConfirmModal, not browser pop-ups or copies', () => {
+  assert.deepEqual(offenders((text) => /\b(?:window\.)?confirm\(/.test(text)), []);
+  assert.deepEqual(offenders((text) => /^function ConfirmModal\b/.test(text)), []);
+  const source = readFileSync('components/shared/confirm-modal.tsx', 'utf8');
+  assert.doesNotMatch(source, /[\u{1F300}-\u{1FAFF}]/u);
+});

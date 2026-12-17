@@ -287,6 +287,11 @@ export default function NotificationCampaignsPage() {
 
       <ConfirmModal
         open={pending !== null}
+        title={pending?.action === 'send' ? 'Send this campaign now?' : 'Cancel this campaign?'}
+        description={pending?.action === 'send' ? 'It is sent to its recipients immediately.' : 'It will not be sent.'}
+        confirmLabel={pending?.action === 'send' ? 'Send now' : 'Cancel campaign'}
+        cancelLabel={pending?.action === 'send' ? 'Not yet' : 'Keep it'}
+        destructive={pending?.action === 'cancel'}
         onOpenChange={(v) => { if (!v) setPending(null); }}
         onConfirm={() => void confirmPending()}
       />

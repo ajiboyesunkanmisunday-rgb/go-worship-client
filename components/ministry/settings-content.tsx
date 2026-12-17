@@ -1047,6 +1047,10 @@ function CampusesTab() {
       )}
       <ConfirmModal
         open={deleteId !== null}
+        title="Delete this campus?"
+        description="The campus is removed from your church."
+        confirmLabel="Delete"
+        destructive
         onOpenChange={(open) => { if (!open) setDeleteId(null); }}
         onConfirm={() => {
           const id = deleteId;

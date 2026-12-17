@@ -18,6 +18,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { StepUpMfaDialog, isStepUpChallenge, type StepUpMfaChallengeResponse } from '@/components/shared/step-up-mfa-dialog';
 import { LoadError } from '@/components/shared/load-error';
 import { ListSkeleton } from '@/components/shared/list-skeleton';
+import { ConfirmModal } from '@/components/shared/confirm-modal';
 
 const CATALOG = [
   { type: 'LEADREMIT_PAY', name: 'LeadremitPay' },
@@ -28,6 +29,7 @@ const ENVIRONMENTS = ['LOCAL', 'SANDBOX', 'STAGING', 'PRODUCTION'] as const;
 const label = (env: string) => env.charAt(0) + env.slice(1).toLowerCase();
 
 export default function SystemPaymentGatewaysPage() {
+  const [confirming, setConfirming] = useState<{ kind: 'environment' } | { kind: 'default'; gateway: SystemPaymentGateway } | null>(null);
   const [gateways, setGateways] = useState<SystemPaymentGateway[]>([]);
   const [runtime, setRuntime] = useState<GatewayRuntimeStatus | null>(null);
   const [environment, setEnvironment] = useState('');
@@ -76,9 +78,13 @@ export default function SystemPaymentGatewaysPage() {
     }
   };
 
+  const requestSwitchRuntime = () => {
+    if (!runtime || !environment || environment === runtime.environment || busy) return;
+    setConfirming({ kind: 'environment' });
+  };
+
   const handleSwitchRuntime = () => {
     if (!runtime || !environment || environment === runtime.environment || busy) return;
-    if (!window.confirm(`Switch all new application payments from ${runtime.environment} to ${environment}? Existing payments keep their original environment. Saved payment methods must match the selected environment.`)) return;
     void runWrite(
       () => setSystemPaymentGatewayRuntime({ expectedEnvironment: runtime.environment, environment }),
       'New payments now use the selected environment.',
@@ -97,7 +103,6 @@ export default function SystemPaymentGatewaysPage() {
 
   const handleSetDefault = (gw: SystemPaymentGateway) => {
     if (!gw.id || busy) return;
-    if (!window.confirm(`Use ${gw.displayName || gw.gatewayType} as the platform default for ${gw.environment}?`)) return;
     void runWrite(
       () => setSystemPlatformDefaultGateway(gw.id as string, gw.environment),
       'Platform default gateway set.',
@@ -155,7 +160,7 @@ export default function SystemPaymentGatewaysPage() {
             <button
               type="button"
               disabled={busy || loading || !environment || environment === runtime.environment || !runtime.configuredEnvironments.includes(environment)}
-              onClick={handleSwitchRuntime}
+              onClick={requestSwitchRuntime}
               className="h-[38px] rounded-[8px] bg-brand-blue px-4 text-[13px] font-medium text-white disabled:opacity-50 hover:opacity-90"
             >
               {busy ? 'Working…' : `Use ${environment ? label(environment) : 'selected environment'} for new payments`}
@@ -233,7 +238,7 @@ export default function SystemPaymentGatewaysPage() {
                         <button
                           type="button"
                           disabled={busy || loading || !provider.active || !available}
-                          onClick={() => handleSetDefault(provider)}
+                          onClick={() => setConfirming({ kind: 'default', gateway: provider })}
                           className="h-[38px] rounded-[8px] border border-[#ddd] text-[13px] font-medium disabled:opacity-50 hover:opacity-80"
                         >
                           Set as default
@@ -316,6 +321,26 @@ export default function SystemPaymentGatewaysPage() {
           onClose={() => setChallenge(null)}
         />
       )}
+      <ConfirmModal
+        open={confirming !== null}
+        onOpenChange={(open) => { if (!open) setConfirming(null); }}
+        title={confirming?.kind === 'environment' ? `Switch new payments to ${environment}?` : 'Make this the platform default?'}
+        description={
+          confirming?.kind === 'environment'
+            ? 'Existing payments keep their original environment. Saved payment methods must match the selected environment.'
+            : confirming?.kind === 'default'
+              ? `${confirming.gateway.displayName || confirming.gateway.gatewayType} becomes the default for ${confirming.gateway.environment}.`
+              : undefined
+        }
+        confirmLabel={confirming?.kind === 'environment' ? 'Switch' : 'Make default'}
+        busy={busy}
+        onConfirm={() => {
+          const target = confirming;
+          setConfirming(null);
+          if (target?.kind === 'environment') handleSwitchRuntime();
+          else if (target) handleSetDefault(target.gateway);
+        }}
+      />
     </div>
   );
 }

@@ -188,6 +188,8 @@ function EditModal({ template, newVersion, onClose, onSaved }: {
 }
 
 /** The changes that take a template out of use, each confirmed first. */
+const REMOVAL_LABELS = { unpublish: 'Unpublish', archive: 'Archive', delete: 'Delete' } as const;
+
 const REMOVALS = {
   unpublish: {
     run: unpublishSiteTemplate,
@@ -416,7 +418,10 @@ export default function MinistrySiteTemplatesPage() {
       <ConfirmModal
         open={pending !== null}
         onOpenChange={(open) => { if (!open) setPending(null); }}
+        title={pending ? `${REMOVAL_LABELS[pending.action]} this template?` : undefined}
         description={pending ? REMOVALS[pending.action].warning : undefined}
+        confirmLabel={pending ? REMOVAL_LABELS[pending.action] : undefined}
+        destructive={pending?.action === 'delete'}
         onConfirm={confirmPending}
       />
       {stepUpDialog}

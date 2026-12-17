@@ -362,7 +362,9 @@ function AdministratorCard({ management }: { management: Management }) {
       <ConfirmModal
         open={confirmingReissue}
         onOpenChange={setConfirmingReissue}
+        title="Send a new invitation?"
         description="A new invitation will be emailed to the administrator."
+        confirmLabel="Send invitation"
         onConfirm={() => {
           setConfirmingReissue(false);
           void handleReissue();

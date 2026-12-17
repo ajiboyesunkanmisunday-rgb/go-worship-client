@@ -127,6 +127,9 @@ export function ProfileMenu({
 
       <ConfirmModal
         open={logout}
+        title="Log out?"
+        description="You will need to sign in again to continue."
+        confirmLabel="Log out"
         onOpenChange={setLogout}
         onConfirm={() => {
           setLogout(false);
