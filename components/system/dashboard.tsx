@@ -164,7 +164,7 @@ export function SystemDashboard() {
   return (
     <div className="flex flex-col gap-5">
       <DashboardHeader
-        title="Platform Overview"
+        title="Platform overview"
         subtitle={`Monitor your multi-tenant church platform${view.access ? ` · ${view.access}` : ''}`}
       >
         <ViewSelect families={view.families} value={view.family} onChange={view.choose} />
@@ -236,7 +236,7 @@ export function SystemDashboard() {
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <HeadlineCard
-          label="Trial Tenants"
+          label="Trial tenants"
           value={tenantCounts.data ? formatCount(tenantCounts.data.trial) : '—'}
           caption={tenantCounts.data && `of ${formatCount(tenantCounts.data.total)} tenants`}
           tone="rose"

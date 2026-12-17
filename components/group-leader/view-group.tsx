@@ -14,7 +14,7 @@ export function ViewGroup() {
     <SheetPage
       className="w-full max-w-[665px]!"
       backLink={back}
-      title="Group Overview"
+      title="Group overview"
     >
       <div className="flex h-full w-full flex-col gap-6 overflow-y-auto px-6 pt-[64px] pb-10 md:px-[60px]">
         <div className="flex items-center gap-3">
@@ -26,7 +26,7 @@ export function ViewGroup() {
           >
             <ArrowLeft className="size-6" />
           </button>
-          <h1 className="text-page-title text-brand-blue">Group Overview</h1>
+          <h1 className="text-page-title text-brand-blue">Group overview</h1>
         </div>
 
         <GroupsUnavailable />

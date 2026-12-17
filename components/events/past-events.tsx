@@ -5,7 +5,7 @@ import { EventsSheet } from './events-sheet';
 export function PastEvents({ isIntercepted = false }: { isIntercepted?: boolean }) {
   return (
     <EventsSheet
-      title="Past Events"
+      title="Past events"
       description="Events you registered for that have taken place."
       emptyMessage="No past events."
       list="past"

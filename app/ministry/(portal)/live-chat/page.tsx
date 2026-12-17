@@ -142,7 +142,7 @@ export default function MinistryLiveChatPage() {
           <MessageCircle className="size-5 text-brand-blue" />
         </span>
         <div>
-          <h1 className="text-page-title">Live Chat</h1>
+          <h1 className="text-page-title">Live chat</h1>
           <p className="mt-1 text-page-subtitle">
             Conversations between your organisation and members.
           </p>

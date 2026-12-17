@@ -69,7 +69,7 @@ export function SitePagesList({ scope }: { scope: SitePageScope }) {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-page-title">Website Information</h1>
+        <h1 className="text-page-title">Website information</h1>
         <p className="mt-1 text-page-subtitle">
           Publish clear information for your visitors. Only{' '}
           {scope === 'system' ? 'platform administrators' : 'your church’s administrators'} can update these pages.

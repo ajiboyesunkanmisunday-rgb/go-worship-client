@@ -132,7 +132,7 @@ export default function SystemPaymentGatewaysPage() {
   return (
     <div className="flex flex-col gap-5">
       <div className="flex items-center justify-between">
-        <h1 className="text-page-title">Payment Gateways</h1>
+        <h1 className="text-page-title">Payment gateways</h1>
         <button
           type="button"
           onClick={() => void load()}

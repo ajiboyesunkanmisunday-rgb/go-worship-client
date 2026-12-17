@@ -66,6 +66,6 @@ test('a message box can shrink so its send button stays on screen', () => {
 
 test('settings keep payment buttons and long values inside a narrow screen', () => {
   const settings = read('components/ministry/settings-content.tsx');
-  assert.match(settings, /Merchant Account<\/h3>\s*<div className="flex flex-wrap gap-2">/);
+  assert.match(settings, /Merchant account<\/h3>\s*<div className="flex flex-wrap gap-2">/);
   assert.match(settings, /min-w-0 break-all text-right font-medium/);
 });

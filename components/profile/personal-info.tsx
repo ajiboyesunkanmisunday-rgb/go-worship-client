@@ -86,11 +86,11 @@ function ProfileInfo({ user }: ProfileInfoProps) {
   return (
     <div className="w-full grid grid-cols-2 md:grid-cols-3 gap-x-4 gap-y-6  md:gap-6">
       <ProfileInfoItem
-        label="First Name"
+        label="First name"
         content={user?.firstName || 'Not Specified'}
       />
       <ProfileInfoItem
-        label="Last Name"
+        label="Last name"
         content={user?.lastName || 'Not Specified'}
       />
       <ProfileInfoItem
@@ -99,7 +99,7 @@ function ProfileInfo({ user }: ProfileInfoProps) {
         className="col-span-2 md:col-span-1"
       />
       <ProfileInfoItem
-        label="Phone Number"
+        label="Phone number"
         content={user?.phoneNumber || 'Not Specified'}
         className="col-span-2 md:col-span-1"
       />

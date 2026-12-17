@@ -63,7 +63,7 @@ export function SermonOverview({ backTo, id }: { backTo?: string; id?: string } 
     <SheetPage
       className="w-full max-w-[665px]!"
       backLink={back}
-      title="Sermon Overview"
+      title="Sermon overview"
     >
       <div className="flex h-full w-full flex-col gap-6 overflow-y-auto px-6 pt-[64px] pb-10 md:px-[60px]">
         <button
@@ -75,7 +75,7 @@ export function SermonOverview({ backTo, id }: { backTo?: string; id?: string } 
           <ArrowLeft className="size-6" />
         </button>
 
-        <h1 className="text-page-title text-center">Sermon Overview</h1>
+        <h1 className="text-page-title text-center">Sermon overview</h1>
 
         {sermon.failed ? (
           <LoadError message="This sermon could not be loaded." onRetry={id ? sermon.reload : undefined} />

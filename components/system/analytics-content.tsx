@@ -149,7 +149,7 @@ export function SystemAnalyticsContent() {
       {tab === 'Finances' && (
         <>
           <div className="surface p-6">
-            <h2 className="text-section-title">Financial Overview</h2>
+            <h2 className="text-section-title">Financial overview</h2>
             {dashboard.failed ? (
               <LoadError className="mt-4" message="The financial overview could not be loaded." onRetry={dashboard.reload} />
             ) : dashboard.loading ? (
@@ -167,7 +167,7 @@ export function SystemAnalyticsContent() {
       {tab === 'Tenants' && (
         <LoadedTable
           load={tenants}
-          title="Recent Tenants"
+          title="Recent tenants"
           headers={['Tenant', 'Status', 'Created', 'Action']}
           rows={tenantRows}
           failure="Tenants could not be loaded."
@@ -177,7 +177,7 @@ export function SystemAnalyticsContent() {
       {tab === 'Users' && (
         <LoadedTable
           load={users}
-          title="Recent Users"
+          title="Recent users"
           headers={['Name', 'Email', 'Role', 'Status', 'Joined', 'Action']}
           rows={userRows}
           failure="Users could not be loaded."
@@ -187,7 +187,7 @@ export function SystemAnalyticsContent() {
       {tab === 'Subscription' && (
         <LoadedTable
           load={subscriptions}
-          title="Recent Subscriptions"
+          title="Recent subscriptions"
           headers={['Tenant', 'Plan', 'Status', 'Renewal']}
           rows={subscriptionRows}
           failure="Subscriptions could not be loaded."

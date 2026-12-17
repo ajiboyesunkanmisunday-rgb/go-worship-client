@@ -104,7 +104,7 @@ export function PlatformUserDetail({ id, inDialog = false }: { id: string; inDia
           <button type="button" onClick={() => router.push(back)} aria-label="Go back" className="text-black transition-opacity hover:opacity-70">
             <ArrowLeft className="size-6" />
           </button>
-          <h1 className="text-page-title">Platform User Details</h1>
+          <h1 className="text-page-title">Platform user details</h1>
         </div>
       )}
 
@@ -125,8 +125,8 @@ export function PlatformUserDetail({ id, inDialog = false }: { id: string; inDia
         <div className="flex flex-col">
           <InfoRow label="Status" value={user.status} />
           <InfoRow label="Email" value={user.email} />
-          <InfoRow label="Last Login" value={user.lastLogin || 'Never'} />
-          <InfoRow label="Account Created" value={user.createdAt} />
+          <InfoRow label="Last login" value={user.lastLogin || 'Never'} />
+          <InfoRow label="Account created" value={user.createdAt} />
           <InfoRow label="Username" value={user.username} />
           <InfoRow label="Locked" value={yesNo(user.locked)} />
           <InfoRow label="Two-factor sign-in" value={user.mfaEnabled ? statusLabel(user.mfaMethod || 'ON') : yesNo(user.mfaEnabled)} />

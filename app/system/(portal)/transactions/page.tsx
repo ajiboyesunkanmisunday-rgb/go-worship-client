@@ -27,7 +27,7 @@ export default function SystemTransactionsPage() {
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
         <StatCard
-          title="Total Giving"
+          title="Total giving"
           value={dashboard.data?.totalGiving ?? '—'}
           subtitle="Last 30 days"
           variant="blue"

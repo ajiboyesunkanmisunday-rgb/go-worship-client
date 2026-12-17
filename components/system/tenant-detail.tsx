@@ -190,7 +190,7 @@ export function TenantDetail({
             <div className="mt-5 flex flex-col gap-5">
               <DetailRow icon={Mail} label="Email" value={tenant.email ?? '—'} />
               <DetailRow icon={Phone} label="Phone" value={tenant.phone ?? '—'} />
-              <DetailRow icon={Globe} label="Custom Domain" value={tenant.domain || '—'} />
+              <DetailRow icon={Globe} label="Custom domain" value={tenant.domain || '—'} />
             </div>
           </div>
 
@@ -199,7 +199,7 @@ export function TenantDetail({
             <div className="mt-5 flex flex-col gap-5">
               <DetailRow icon={Tag} label="Slug" value={tenant.slug || tenant.id || '—'} />
               <DetailRow icon={CalendarDays} label="Created" value={tenant.createdAt || '—'} />
-              <DetailRow icon={CalendarDays} label="Last Active" value={tenant.lastActive ?? '—'} />
+              <DetailRow icon={CalendarDays} label="Last active" value={tenant.lastActive ?? '—'} />
             </div>
             <TenantRegistration management={management} />
           </div>
@@ -280,12 +280,12 @@ function TenantRegistration({ management }: { management: Management }) {
   const t = data.tenant;
   return (
     <div className={cn(FIELD_GRID, 'mt-5 border-t border-[#f2f2f2] pt-5')}>
-      <Field label="Short Name" value={t.shortName ?? '—'} />
-      <Field label="Legal Name" value={t.legalName ?? '—'} />
+      <Field label="Short name" value={t.shortName ?? '—'} />
+      <Field label="Legal name" value={t.legalName ?? '—'} />
       <Field label="Tenant ID" value={t.id} />
-      <Field label="Hosted Address" value={t.subDomain ? `${t.subDomain}.go-worship.com` : '—'} />
-      <Field label="Domain Verified" value={t.customDomainVerified ? 'Yes' : 'No'} />
-      <Field label="Billing Email" value={t.billingEmail ?? '—'} />
+      <Field label="Hosted address" value={t.subDomain ? `${t.subDomain}.go-worship.com` : '—'} />
+      <Field label="Domain verified" value={t.customDomainVerified ? 'Yes' : 'No'} />
+      <Field label="Billing email" value={t.billingEmail ?? '—'} />
       <Field label="Country" value={t.countryCode ?? '—'} />
       <Field label="Currency" value={t.currency ?? '—'} />
       <Field label="Updated" value={shortDate(t.updatedAt)} />
@@ -325,10 +325,10 @@ function AdministratorCard({ management }: { management: Management }) {
       </div>
       {admin ? (
         <div className={FIELD_GRID}>
-          <Field label="Display Name" value={admin.displayName ?? '—'} />
+          <Field label="Display name" value={admin.displayName ?? '—'} />
           <Field label="Email" value={admin.email} />
           <Field label="Status" value={admin.status} />
-          <Field label="First Login Required" value={admin.firstLoginRequired ? 'Yes' : 'No'} />
+          <Field label="First login required" value={admin.firstLoginRequired ? 'Yes' : 'No'} />
         </div>
       ) : (
         <p className="text-[13px] text-brand-gray-400">No administrator assigned.</p>

@@ -15,7 +15,7 @@ export default function GroupLeaderMembersPage() {
     <div className="flex flex-col gap-5">
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[0.55fr_1.45fr]">
         <div className="grid grid-cols-2 gap-4">
-          <StatCard title="Total Members" value={total} variant="blue" />
+          <StatCard title="Total members" value={total} variant="blue" />
           <StatCard title="Active members" value={active} variant="white" />
         </div>
         <QuickAccess />

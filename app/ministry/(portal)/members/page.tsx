@@ -54,13 +54,13 @@ export default function MinistryMembersPage() {
       <h1 className="text-page-title">Members</h1>
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard title="Total Members" value={String(members.length)} variant="blue" />
-        <StatCard title="Active Members" value={String(active)} variant="green" />
-        <StatCard title="Inactive Members" value={String(inactive)} variant="white" />
+        <StatCard title="Total members" value={String(members.length)} variant="blue" />
+        <StatCard title="Active members" value={String(active)} variant="green" />
+        <StatCard title="Inactive members" value={String(inactive)} variant="white" />
         <ActionCard
           href="/ministry/members/add"
-          title="Add Member"
-          subtitle="Click here to add member"
+          title="Add member"
+          subtitle="Register a new member"
           icon={
             <span className="flex size-9 items-center justify-center rounded-full bg-brand-blue">
               <Plus className="size-5 text-white" />
@@ -103,7 +103,7 @@ export default function MinistryMembersPage() {
       )}
 
       <SmartTable
-        title="All Members"
+        title="All members"
         headers={['Full Name', 'Email', 'Phone', 'Status', 'Joined', 'Groups', 'Action']}
         rows={rows}
         filterOptions={['Active', 'Inactive']}

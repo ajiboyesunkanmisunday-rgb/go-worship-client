@@ -351,12 +351,12 @@ export default function MinistryEventsPage() {
       <h1 className="text-page-title">Events</h1>
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-        <StatCard title="Total Events" value={String(events.length)} variant="blue" />
-        <StatCard title="Upcoming Events" value={String(upcoming)} variant="green" />
+        <StatCard title="Total events" value={String(events.length)} variant="blue" />
+        <StatCard title="Upcoming events" value={String(upcoming)} variant="green" />
         <ActionCard
           href="/ministry/events/create"
-          title="Create Event"
-          subtitle="Click here to create events"
+          title="Create event"
+          subtitle="Schedule a service or gathering"
           icon={
             <span className="flex size-9 items-center justify-center rounded-full bg-[#22a45d]">
               <Plus className="size-5 text-white" />
@@ -383,7 +383,7 @@ export default function MinistryEventsPage() {
       )}
 
       <TableCard
-        title="All Events"
+        title="All events"
         filterOptions={Object.values(STATUS_LABELS)}
         filterAll="All status"
       >

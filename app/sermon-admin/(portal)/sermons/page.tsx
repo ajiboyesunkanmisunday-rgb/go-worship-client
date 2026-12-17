@@ -69,9 +69,9 @@ export default function SermonAdminSermonsPage() {
     <div className="flex flex-col gap-5">
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[0.9fr_1.1fr]">
         <div className="grid grid-cols-2 gap-4">
-          <StatCard title="Total Sermons" value={sermons.data ? String(sermons.data.length) : '—'} variant="blue" />
+          <StatCard title="Total sermons" value={sermons.data ? String(sermons.data.length) : '—'} variant="blue" />
           <StatCard
-            title="Draft Sermons"
+            title="Draft sermons"
             value={sermons.data ? String(sermons.data.filter((s) => publicationStatus(s) === 'Draft').length) : '—'}
             variant="white"
           />
@@ -87,7 +87,7 @@ export default function SermonAdminSermonsPage() {
         <LoadingCard label="Loading sermons…" />
       ) : (
         <DataCard
-          title="Recent Activity"
+          title="Recent activity"
           headers={['Sermon Title', 'Speaker', 'Series', 'Date', 'Status', 'Recording', '']}
           rows={rows}
           filterOptions={PUBLICATION_STATUSES}

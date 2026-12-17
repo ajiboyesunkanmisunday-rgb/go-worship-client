@@ -83,9 +83,9 @@ export function EngagementContent() {
           </div>
 
           <div className="flex flex-col gap-4">
-            <StatCard title="Active Members" value={active === undefined ? '—' : String(active)} variant="blue" />
+            <StatCard title="Active members" value={active === undefined ? '—' : String(active)} variant="blue" />
             <StatCard
-              title="Inactive Members"
+              title="Inactive members"
               value={total === undefined || active === undefined ? '—' : String(total - active)}
               variant="white"
             />

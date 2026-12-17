@@ -20,12 +20,12 @@ const loadOperations = () => getUnifiedDashboard('LAST_30_DAYS', 'USD', 'TENANT_
 export function QuickAccess() {
   return (
     <div className="surface p-5">
-      <h2 className="text-section-title">Quick Access</h2>
+      <h2 className="text-section-title">Quick access</h2>
       <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <QuickAccessCard
           href="/group-leader/groups/create"
-          title="Create Group"
-          subtitle="Click here to create group"
+          title="Create group"
+          subtitle="Start a new group"
           icon={
             <span className={GREEN_ICON}>
               <Plus className="size-5" />
@@ -34,8 +34,8 @@ export function QuickAccess() {
         />
         <QuickAccessCard
           href="/group-leader/members"
-          title="View Member List"
-          subtitle="Click here to view member"
+          title="Member list"
+          subtitle="Browse your group's members"
           icon={
             <span className={GREEN_ICON}>
               <SquareCheckBig className="size-5" />
@@ -44,8 +44,8 @@ export function QuickAccess() {
         />
         <QuickAccessCard
           href="/group-leader/engagement"
-          title="Engagement Metrics"
-          subtitle="Click here to view engagement"
+          title="Engagement"
+          subtitle="See how your group is doing"
           icon={
             <span className={GREEN_ICON}>
               <ClipboardList className="size-5" />
@@ -90,10 +90,10 @@ export function GroupLeaderDashboard() {
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard title="Total Groups" value="—" variant="blue" subtitle="Not available yet" />
-        <StatCard title="Total Member" value={members.data ? String(members.data.length) : '—'} variant="white" />
-        <StatCard title="New Members" value={metricValue(summary.data, 'NEW_USERS')} variant="white" />
-        <StatCard title="Recent Attendance" value={metricValue(summary.data, 'ATTENDANCE_RECORDS')} variant="white" />
+        <StatCard title="Total groups" value="—" variant="blue" subtitle="Not available yet" />
+        <StatCard title="Total members" value={members.data ? String(members.data.length) : '—'} variant="white" />
+        <StatCard title="New members" value={metricValue(summary.data, 'NEW_USERS')} variant="white" />
+        <StatCard title="Recent attendance" value={metricValue(summary.data, 'ATTENDANCE_RECORDS')} variant="white" />
       </div>
 
       {summary.failed && <LoadError message="The dashboard figures could not be loaded." onRetry={summary.reload} />}

@@ -51,10 +51,10 @@ export function SermonAdminDashboard() {
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard title="Total Series" value={series.data ? String(series.data.length) : '—'} variant="blue" />
-        <StatCard title="Total Sermons" value={sermons.data ? String(sermons.data.length) : '—'} variant="white" />
-        <StatCard title="Published Sermons" value={countSermons('Published')} variant="white" />
-        <StatCard title="Draft Sermons" value={countSermons('Draft')} variant="white" />
+        <StatCard title="Total series" value={series.data ? String(series.data.length) : '—'} variant="blue" />
+        <StatCard title="Total sermons" value={sermons.data ? String(sermons.data.length) : '—'} variant="white" />
+        <StatCard title="Published sermons" value={countSermons('Published')} variant="white" />
+        <StatCard title="Draft sermons" value={countSermons('Draft')} variant="white" />
       </div>
 
       {sermons.failed && <LoadError message="Sermons could not be loaded." onRetry={sermons.reload} />}

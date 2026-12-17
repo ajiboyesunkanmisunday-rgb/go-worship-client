@@ -65,7 +65,7 @@ export function SystemSettings() {
 
       {tab === 'General' && (
         <SettingsLink
-          title="Platform Branding"
+          title="Platform branding"
           text="The platform name, support email, web address, tagline, colors, fonts and images."
           href="/system/branding"
           action="Open branding"
@@ -74,7 +74,7 @@ export function SystemSettings() {
 
       {tab === 'Payments' && (
         <SettingsLink
-          title="Payment Gateways"
+          title="Payment gateways"
           text="Providers, platform defaults and the payment environment are managed per environment."
           href="/system/payment-gateways"
           action="Manage gateways"

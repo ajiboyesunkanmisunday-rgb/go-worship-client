@@ -17,8 +17,8 @@ export default function MinistryAdminRegistrationsPage() {
   return (
     <div className="flex flex-col gap-5">
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-4">
-        <StatCard title="Total Events" value={totals.total} variant="purple" />
-        <StatCard title="Upcoming Events" value={totals.upcoming} />
+        <StatCard title="Total events" value={totals.total} variant="purple" />
+        <StatCard title="Upcoming events" value={totals.upcoming} />
         <div className="lg:col-span-2">
           <QuickAccessCard />
         </div>

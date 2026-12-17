@@ -152,7 +152,7 @@ export function Analytics() {
 
       <div className="grid w-full grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
         <StatCard
-          title="Total Given"
+          title="Total given"
           value={totalGiven}
           bg="#E9F2FE"
           patternColor="#00479B"
@@ -163,7 +163,7 @@ export function Analytics() {
           }
         />
         <StatCard
-          title="Total Group"
+          title="Total groups"
           value="—"
           note="Groups are not available yet"
           bg="#FFF7E9"
@@ -173,7 +173,7 @@ export function Analytics() {
           }
         />
         <StatCard
-          title="Upcoming Event"
+          title="Upcoming events"
           value={events.status === 'ready' ? String(events.upcoming.length) : '—'}
           note={events.status === 'failed' ? 'Could not load events' : undefined}
           bg="#FFFFFF"

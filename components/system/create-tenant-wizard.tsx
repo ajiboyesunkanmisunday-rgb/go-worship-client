@@ -281,7 +281,7 @@ export function CreateTenantWizard() {
           <ArrowLeft className="size-6" />
         </button>
         <div>
-          <h1 className="text-page-title">Create New Tenant</h1>
+          <h1 className="text-page-title">Create new tenant</h1>
           <p className="text-page-subtitle">
             Set up a new church on the platform
           </p>

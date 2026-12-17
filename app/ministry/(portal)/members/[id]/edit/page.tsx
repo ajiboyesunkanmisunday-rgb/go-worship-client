@@ -94,7 +94,7 @@ export default function MinistryEditMemberPage({
   };
 
   return (
-    <SheetPage className="w-full max-w-[665px]!" backLink={back} title="Edit Member">
+    <SheetPage className="w-full max-w-[665px]!" backLink={back} title="Edit member">
       <div className="flex h-full w-full flex-col gap-6 overflow-y-auto px-6 pt-[64px] pb-10 md:px-[60px]">
         <button
           type="button"
@@ -106,7 +106,7 @@ export default function MinistryEditMemberPage({
         </button>
 
         <div className="text-center">
-          <h1 className="text-page-title">Edit Member</h1>
+          <h1 className="text-page-title">Edit member</h1>
           <p className="mt-1 text-page-subtitle">
             Change the member&apos;s name or give them another role.
           </p>

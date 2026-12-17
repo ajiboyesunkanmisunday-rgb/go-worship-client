@@ -133,7 +133,7 @@ export default function SystemPlansPage() {
   return (
     <div className="flex flex-col gap-5">
       <div>
-        <h1 className="text-page-title">Plans &amp; Billing</h1>
+        <h1 className="text-page-title">Plans &amp; billing</h1>
         <p className="mt-1 text-[16px] font-light text-[#3e3e3e]">Manage subscription plans and billing</p>
       </div>
 

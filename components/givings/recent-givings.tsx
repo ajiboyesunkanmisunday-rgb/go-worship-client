@@ -3,5 +3,5 @@
 import { GivingHistory } from './giving-history';
 
 export function RecentGivings() {
-  return <GivingHistory title="Recent Giving" />;
+  return <GivingHistory title="Recent giving" />;
 }

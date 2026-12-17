@@ -94,8 +94,8 @@ export function StatCard({
 
 const QUICK_ACTIONS = [
   {
-    title: 'Create Event',
-    subtitle: 'Click here to create Events',
+    title: 'Create event',
+    subtitle: 'Schedule a service or gathering',
     href: '/ministry-admin/events/create',
     icon: (
       <span className="flex size-9 items-center justify-center rounded-full bg-[#22a45d]">
@@ -105,13 +105,13 @@ const QUICK_ACTIONS = [
   },
   {
     title: 'Check-in',
-    subtitle: 'Click here to check in',
+    subtitle: 'Record who is attending',
     href: '/ministry-admin/check-in',
     icon: <CheckSquare className="size-8 text-brand-blue" />,
   },
   {
     title: 'Attendance',
-    subtitle: 'Click here to view attendance',
+    subtitle: 'See attendance over time',
     href: '/ministry-admin/attendance',
     icon: <NotebookText className="size-8 text-brand-blue" />,
   },

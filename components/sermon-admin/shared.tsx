@@ -41,7 +41,7 @@ export function QuickAccess() {
       <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <QuickCard
           href="/sermon-admin/media"
-          title="Uploaded Media"
+          title="Uploaded media"
           subtitle="View media library"
           icon={
             <span className="flex size-9 items-center justify-center rounded-[8px] bg-[#ff8d28]">
@@ -51,8 +51,8 @@ export function QuickAccess() {
         />
         <QuickCard
           href="/sermon-admin/sermons/create"
-          title="Add new Sermon"
-          subtitle="Click here to add sermons"
+          title="Add sermon"
+          subtitle="Upload or record a sermon"
           icon={
             <span className="flex size-9 items-center justify-center rounded-[8px] bg-[#22a45d]">
               <Plus className="size-5 text-white" />
@@ -61,8 +61,8 @@ export function QuickAccess() {
         />
         <QuickCard
           href="/sermon-admin/series/create"
-          title="Create new series"
-          subtitle="Click here to create series"
+          title="Create series"
+          subtitle="Group sermons into a series"
           icon={
             <span className="flex size-9 items-center justify-center rounded-[8px] bg-[#22a45d]">
               <Plus className="size-5 text-white" />

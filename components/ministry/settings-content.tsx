@@ -229,7 +229,7 @@ function OrganizationTab() {
 
   return (
     <div className="surface p-6">
-      <h3 className="text-card-title mb-4">Organization Details</h3>
+      <h3 className="text-card-title mb-4">Organization details</h3>
       <div className="grid gap-4 sm:grid-cols-2">
         {fields.map(({ key, label, placeholder }) => (
           <div key={key} className="flex flex-col gap-1.5">
@@ -339,7 +339,7 @@ function SubscriptionTab() {
     <div className="flex flex-col gap-6">
       {/* Current Plan */}
       <div className="surface p-6">
-        <h3 className="text-card-title mb-4">Current Plan</h3>
+        <h3 className="text-card-title mb-4">Current plan</h3>
         {subscription.failed ? (
           <LoadError message="Your subscription could not be loaded." onRetry={subscription.reload} />
         ) : sub ? (
@@ -368,7 +368,7 @@ function SubscriptionTab() {
       {/* Lifecycle */}
       {lifecycle && (
         <div className="surface p-6">
-          <h3 className="text-card-title mb-4">Subscription Lifecycle</h3>
+          <h3 className="text-card-title mb-4">Subscription lifecycle</h3>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {[
               { label: 'Current Status', value: lifecycle.currentStatus || '—', colored: true },
@@ -389,7 +389,7 @@ function SubscriptionTab() {
       {plans.failed && <LoadError message="Available plans could not be loaded." onRetry={plans.reload} />}
       {plans.data && plans.data.length > 0 && (
         <div className="surface p-6">
-          <h3 className="text-card-title mb-4">Available Plans</h3>
+          <h3 className="text-card-title mb-4">Available plans</h3>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {plans.data.map((plan) => (
               <div key={plan.id} className="flex flex-col gap-2 rounded-[10px] border border-[#e5e7eb] p-4">
@@ -420,7 +420,7 @@ function SubscriptionTab() {
 
       {/* Invoices */}
       <div className="surface p-6">
-        <h3 className="text-card-title mb-4">Invoice History</h3>
+        <h3 className="text-card-title mb-4">Invoice history</h3>
         {invoices.failed ? (
           <LoadError message="Invoices could not be loaded." onRetry={invoices.reload} />
         ) : !invoices.data ? (
@@ -750,7 +750,7 @@ function PaymentBillingTab() {
       {/* Merchant Account */}
       <div className="surface p-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h3 className="text-card-title">Merchant Account</h3>
+          <h3 className="text-card-title">Merchant account</h3>
           <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="outline" onClick={() => void handleStartOnboarding()} disabled={onboarding} className="gap-1.5">
               {onboarding ? <Loader2 className="size-3.5 animate-spin" /> : null}
@@ -772,7 +772,7 @@ function PaymentBillingTab() {
 
       {/* Billing Payments */}
       <div className="surface p-6">
-        <h3 className="text-card-title mb-4">Billing Payments</h3>
+        <h3 className="text-card-title mb-4">Billing payments</h3>
         {payments.failed ? (
           <LoadError message="Billing payments could not be loaded." onRetry={payments.reload} />
         ) : !payments.data ? (

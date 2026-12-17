@@ -13,7 +13,7 @@ export default function SermonAdminEditSeriesPage() {
   const series = useLoad(useCallback(() => getTenantSeriesById(id), [id]));
 
   return (
-    <SeriesSheet title="Edit Series" heading="Edit Series" intro="Update this sermon series.">
+    <SeriesSheet title="Edit series" heading="Edit series" intro="Update this sermon series.">
       {series.failed ? (
         <LoadError message="This series could not be loaded." onRetry={series.reload} />
       ) : !series.data ? (

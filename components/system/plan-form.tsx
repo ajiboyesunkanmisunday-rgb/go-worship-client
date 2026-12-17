@@ -173,7 +173,7 @@ export function PlanForm({ mode, id }: { mode: 'create' | 'edit'; id?: string })
           </Field>
 
           {isEdit && (
-            <Field label="Plan Code" error={fieldErrors.code}>
+            <Field label="Plan code" error={fieldErrors.code}>
               <Input
                 name="code"
                 className="h-10"
@@ -234,7 +234,7 @@ export function PlanForm({ mode, id }: { mode: 'create' | 'edit'; id?: string })
                 defaultValue={isEdit ? plan.price : undefined}
               />
             </Field>
-            <Field label="Trial Days">
+            <Field label="Trial days">
               <Input
                 name="trialPeriodDays"
                 type="number"

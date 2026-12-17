@@ -58,7 +58,7 @@ export function SeriesTable({
 
   return (
     <DataCard
-      title="Recent Activity"
+      title="Recent activity"
       headers={['Series Name', 'Description', 'No. of Sermons', 'Status', 'Created On', '']}
       rows={rows}
       filterOptions={PUBLICATION_STATUSES}

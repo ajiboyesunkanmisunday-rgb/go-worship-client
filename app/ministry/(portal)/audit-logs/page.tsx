@@ -155,7 +155,7 @@ export default function MinistryAuditLogsPage() {
     <div className="flex flex-col gap-5">
       <div>
         <div>
-          <h1 className="text-page-title">Audit Logs</h1>
+          <h1 className="text-page-title">Audit logs</h1>
           <p className="text-page-subtitle">
             Security events in your organisation
           </p>
@@ -204,7 +204,7 @@ export default function MinistryAuditLogsPage() {
                   <LogField label="IP Address"><span className="font-mono text-[13px]">{detailExtra.ipAddress}</span></LogField>
                 )}
                 {detailExtra.userAgent && (
-                  <LogField label="User Agent"><span className="break-all text-[12px] text-brand-gray-500">{detailExtra.userAgent}</span></LogField>
+                  <LogField label="User agent"><span className="break-all text-[12px] text-brand-gray-500">{detailExtra.userAgent}</span></LogField>
                 )}
                 {detailExtra.metadata && (
                   <div className="col-span-2">

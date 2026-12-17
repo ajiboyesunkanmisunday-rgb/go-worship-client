@@ -101,7 +101,7 @@ export function NewMessageForm() {
     <SheetPage
       className="w-full max-w-[665px]!"
       backLink={back}
-      title="New Message"
+      title="New message"
     >
       <div className="flex h-full w-full flex-col gap-6 overflow-y-auto px-6 pt-[64px] pb-10 md:px-[60px]">
         <button
@@ -114,7 +114,7 @@ export function NewMessageForm() {
         </button>
 
         <div className="text-center">
-          <h1 className="text-page-title">New Message</h1>
+          <h1 className="text-page-title">New message</h1>
           <p className="mt-1 text-page-subtitle">
             The message is delivered inside Go Worship as soon as you send it. To send by email or
             SMS, or at a later time, use{' '}

@@ -77,7 +77,7 @@ export function AttendanceContent() {
             value={metricValue(year.data, 'REGISTRATIONS')}
             variant="purple"
           />
-          <StatCard title="Check-ins Today" value={metricValue(today.data, 'CHECKED_IN')} />
+          <StatCard title="Check-ins today" value={metricValue(today.data, 'CHECKED_IN')} />
           {today.failed && <LoadError message="Today's check-ins could not be loaded." onRetry={today.reload} />}
         </div>
       </div>

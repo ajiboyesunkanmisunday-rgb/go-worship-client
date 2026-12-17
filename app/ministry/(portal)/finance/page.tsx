@@ -279,13 +279,13 @@ export default function MinistryFinancePage() {
       ) : (
         <>
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-            <StatCard title="Total Giving" value={stats.totalGiving} variant="blue" trend={givingTrend.map((d) => d.value)} />
-            <StatCard title="Offline Giving" value={metric('OFFLINE')} variant="white" />
-            <StatCard title="Recurring Givers" value={metric('RECURRING')} variant="green" />
-            <StatCard title="Failed Transactions" value={metric('FAILED')} variant="white" />
+            <StatCard title="Total giving" value={stats.totalGiving} variant="blue" trend={givingTrend.map((d) => d.value)} />
+            <StatCard title="Offline giving" value={metric('OFFLINE')} variant="white" />
+            <StatCard title="Recurring givers" value={metric('RECURRING')} variant="green" />
+            <StatCard title="Failed transactions" value={metric('FAILED')} variant="white" />
             <ActionCard
-              title="Giving List"
-              subtitle="See the transactions below"
+              title="Giving list"
+              subtitle="Every gift, in the list below"
               icon={
                 <span className="flex size-9 items-center justify-center rounded-full bg-[#eb0000]">
                   <DollarSign className="size-5 text-white" />

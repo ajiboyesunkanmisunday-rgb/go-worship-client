@@ -58,9 +58,9 @@ const TONES: Tone[] = ['brand', 'mint', 'teal', 'ice'];
 
 const SHORTCUTS = [
   { href: '/ministry/media/uploads', title: 'Uploaded Media', subtitle: 'Open the media library', icon: Folder, color: 'text-[#ff8d28]' },
-  { href: '/ministry/media/new', title: 'Add new Sermon', subtitle: 'Click here to add sermons', icon: FolderPlus, color: 'text-[#22a45d]' },
-  { href: '/ministry/media/series/new', title: 'Create new series', subtitle: 'Click here to create a series', icon: FolderPlus, color: 'text-[#22a45d]' },
-  { href: '/ministry/communication/new', title: 'New Message', subtitle: 'Click here to send messages', icon: MessageSquarePlus, color: 'text-[#22a45d]' },
+  { href: '/ministry/media/new', title: 'Add sermon', subtitle: 'Upload or record a sermon', icon: FolderPlus, color: 'text-[#22a45d]' },
+  { href: '/ministry/media/series/new', title: 'Create series', subtitle: 'Group sermons into a series', icon: FolderPlus, color: 'text-[#22a45d]' },
+  { href: '/ministry/communication/new', title: 'New Message', subtitle: 'Write to your members', icon: MessageSquarePlus, color: 'text-[#22a45d]' },
 ];
 
 const loadGiving = () =>

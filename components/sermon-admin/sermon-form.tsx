@@ -144,7 +144,7 @@ const SERVICE_TYPES = [
 ];
 
 const COPY = {
-  add: { title: 'Add New Sermon', submit: 'Save Sermon' },
+  add: { title: 'Add sermon', submit: 'Save Sermon' },
   edit: { title: 'Edit Sermon', submit: 'Save Changes' },
 } as const;
 
@@ -406,7 +406,7 @@ function SermonFields({
           />
         </Field>
 
-        <Field label="Sermon Date">
+        <Field label="Sermon date">
           <Input
             name="date"
             type="date"
@@ -445,7 +445,7 @@ function SermonFields({
           </Field>
         </div>
 
-        <Field label="Assign Series">
+        <Field label="Assign series">
           <NativeSelect
             name="series"
             className="h-10"

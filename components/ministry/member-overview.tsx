@@ -156,7 +156,7 @@ export function MemberOverview({ id }: { id?: string }) {
     <SheetPage
       className="w-full max-w-[665px]!"
       backLink={back}
-      title="Member Overview"
+      title="Member overview"
     >
       <div className="flex h-full w-full flex-col gap-6 overflow-y-auto px-6 pt-[64px] pb-10 md:px-[60px]">
         <div className="flex items-center gap-3">
@@ -209,9 +209,9 @@ export function MemberOverview({ id }: { id?: string }) {
               <SectionHeading>Member Information</SectionHeading>
               <ReadonlyField label="Full Name*" value={record.name} />
               <ReadonlyField label="Email Address*" value={record.email} />
-              <ReadonlyField label="Phone Number" value={record.phone} />
+              <ReadonlyField label="Phone number" value={record.phone} />
               <ReadonlyField label="Status" value={record.locked ? `${record.status} (locked)` : record.status} />
-              <ReadonlyField label="Date Joined" value={record.joinedAt} />
+              <ReadonlyField label="Date joined" value={record.joinedAt} />
               {roles.failed ? (
                 <LoadError message="Roles could not be loaded." onRetry={roles.reload} />
               ) : roles.data && roles.data.length > 0 ? (

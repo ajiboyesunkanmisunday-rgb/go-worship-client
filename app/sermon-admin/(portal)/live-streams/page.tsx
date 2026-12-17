@@ -138,7 +138,7 @@ export default function LiveStreamsPage() {
             <Radio className="size-5 text-brand-blue" />
           </span>
           <div>
-            <h1 className="text-page-title">Live Streams</h1>
+            <h1 className="text-page-title">Live streams</h1>
             <p className="text-page-subtitle">Schedule and manage live services.</p>
           </div>
         </div>

@@ -14,8 +14,8 @@ export default function GroupLeaderGroupsPage() {
     <div className="flex flex-col gap-5">
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[0.55fr_1.45fr]">
         <div className="grid grid-cols-2 gap-4">
-          <StatCard title="Total Groups" value="—" variant="blue" subtitle="Not available yet" />
-          <StatCard title="Total Member" value={members.data ? String(members.data.length) : '—'} variant="white" />
+          <StatCard title="Total groups" value="—" variant="blue" subtitle="Not available yet" />
+          <StatCard title="Total members" value={members.data ? String(members.data.length) : '—'} variant="white" />
         </div>
         <QuickAccess />
       </div>

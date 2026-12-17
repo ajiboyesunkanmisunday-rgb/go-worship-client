@@ -17,9 +17,9 @@ export default function SermonAdminSeriesPage() {
     <div className="flex flex-col gap-5">
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[0.9fr_1.1fr]">
         <div className="grid grid-cols-2 gap-4">
-          <StatCard title="Total Series" value={series.data ? String(series.data.length) : '—'} variant="blue" />
+          <StatCard title="Total series" value={series.data ? String(series.data.length) : '—'} variant="blue" />
           <StatCard
-            title="Draft Series"
+            title="Draft series"
             value={series.data ? String(series.data.filter((s) => publicationStatus(s) === 'Draft').length) : '—'}
             variant="white"
           />

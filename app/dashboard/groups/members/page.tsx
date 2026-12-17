@@ -1,5 +1,5 @@
 import { GroupsUnavailableSheet } from '@/components/groups/groups-unavailable';
 
 export default function GroupMembersPage() {
-  return <GroupsUnavailableSheet title="My Group Member" />;
+  return <GroupsUnavailableSheet title="My group member" />;
 }

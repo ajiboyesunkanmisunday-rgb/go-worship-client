@@ -97,19 +97,19 @@ export function Analytics() {
 
       <div className="w-full grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-4">
         <AnalyticsCard
-          title="Upcoming Events"
+          title="Upcoming events"
           value={count('upcoming')}
           className="bg-[#E9F2FE]"
           href="/dashboard/events/upcoming"
         />
         <AnalyticsCard
-          title="Registered Events"
+          title="Registered events"
           value={count('registered')}
           className="bg-[#FFF7E9]"
           href="/dashboard/events/registered"
         />
         <AnalyticsCard
-          title="Past Events"
+          title="Past events"
           value={count('past')}
           className="bg-[#FFFFFF]"
           iconBgColor="#F6F6F6"

@@ -43,19 +43,19 @@ export default function MinistryCommunicationPage() {
       <h1 className="text-page-title">Communication</h1>
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-        <StatCard title="Total Messages" value={batches ? String(batches.length) : '—'} variant="white" />
-        <StatCard title="Total Recipients" value={total((b) => b.totalRecipients ?? 0)} variant="green" />
+        <StatCard title="Total messages" value={batches ? String(batches.length) : '—'} variant="white" />
+        <StatCard title="Total recipients" value={total((b) => b.totalRecipients ?? 0)} variant="green" />
         <StatCard
-          title="Unread Messages"
+          title="Unread messages"
           value={total((b) => Math.max((b.totalRecipients ?? 0) - (b.readRecipients ?? 0), 0))}
           variant="white"
         />
-        <StatCard title="Scheduled Campaigns" value={scheduled} variant="white" />
+        <StatCard title="Scheduled campaigns" value={scheduled} variant="white" />
         <ActionCard
           variant="blue"
           href="/ministry/communication/new"
-          title="New Message"
-          subtitle="Click here to Send messages"
+          title="New message"
+          subtitle="Write to your members"
           icon={
             <span className="flex size-9 items-center justify-center rounded-full bg-white/20">
               <Plus className="size-5 text-white" />
@@ -97,7 +97,7 @@ export default function MinistryCommunicationPage() {
       ) : !batches ? (
         <p role="status" className="text-[13px] text-brand-gray-500">Loading messages…</p>
       ) : (
-        <TableCard title="Recent Messages" filterOptions={Object.values(DELIVERY_LABELS)} filterAll="All status">
+        <TableCard title="Recent messages" filterOptions={Object.values(DELIVERY_LABELS)} filterAll="All status">
           <table className="grid-table min-w-[760px]">
             <thead>
               <tr>

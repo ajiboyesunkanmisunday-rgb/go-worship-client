@@ -470,7 +470,7 @@ export default function SystemRolesPage() {
           <ShieldCheck className="size-5 text-brand-blue" />
         </span>
         <div>
-          <h1 className="text-page-title">Roles &amp; Permissions</h1>
+          <h1 className="text-page-title">Roles &amp; permissions</h1>
           <p className="mt-1 text-page-subtitle">
             Platform roles and what each one can do
           </p>

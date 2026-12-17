@@ -72,15 +72,15 @@ export default function MinistryMediaPage() {
       <h1 className="text-page-title">Media</h1>
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-        <StatCard title="Total Series" value={series.data ? String(series.data.length) : '—'} variant="blue" />
-        <StatCard title="Total Sermon" value={sermons.data ? String(sermons.data.length) : '—'} variant="green" />
+        <StatCard title="Total series" value={series.data ? String(series.data.length) : '—'} variant="blue" />
+        <StatCard title="Total sermons" value={sermons.data ? String(sermons.data.length) : '—'} variant="green" />
         <StatCard
-          title="Draft Sermons"
+          title="Draft sermons"
           value={sermons.data ? String(sermons.data.filter((s) => publicationStatus(s) === 'Draft').length) : '—'}
           variant="green"
         />
-        <ActionCard href="/ministry/media/new" title="Add New Sermon" subtitle="Click here to add sermons" icon={folderIcon} />
-        <ActionCard href="/ministry/media/series/new" title="Create new series" subtitle="Click here to create a series" icon={folderIcon} />
+        <ActionCard href="/ministry/media/new" title="Add sermon" subtitle="Upload or record a sermon" icon={folderIcon} />
+        <ActionCard href="/ministry/media/series/new" title="Create series" subtitle="Group sermons into a series" icon={folderIcon} />
       </div>
 
       {sermons.failed && <LoadError message="Sermons could not be loaded." onRetry={sermons.reload} />}

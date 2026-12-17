@@ -69,5 +69,5 @@ export function MemberList({ members, limit }: { members: Load<TenantMember[]>; 
     };
   });
 
-  return <SmartTable title="Member List" headers={['Name', 'Phone', 'Email', 'Join Date', 'Status']} rows={rows} />;
+  return <SmartTable title="Member list" headers={['Name', 'Phone', 'Email', 'Join Date', 'Status']} rows={rows} />;
 }

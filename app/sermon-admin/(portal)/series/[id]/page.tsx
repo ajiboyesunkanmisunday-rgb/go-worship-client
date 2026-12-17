@@ -36,7 +36,7 @@ export default function SermonAdminSeriesDetailPage() {
   const sermonCount = sermons.data ? String(sermons.data.filter((s) => s.seriesId === id).length) : '—';
 
   return (
-    <SheetPage className="w-full max-w-[665px]!" backLink={back} title="Series Overview">
+    <SheetPage className="w-full max-w-[665px]!" backLink={back} title="Series overview">
       <div className="flex h-full w-full flex-col gap-6 overflow-y-auto px-6 pt-[64px] pb-10 md:px-[60px]">
         <button
           type="button"
@@ -47,7 +47,7 @@ export default function SermonAdminSeriesDetailPage() {
           <ArrowLeft className="size-6" />
         </button>
 
-        <h1 className="text-page-title text-center">Series Overview</h1>
+        <h1 className="text-page-title text-center">Series overview</h1>
 
         {series.failed ? (
           <LoadError message="This series could not be loaded." onRetry={series.reload} />

@@ -21,8 +21,8 @@ export default function MinistryAdminCheckInPage() {
   return (
     <div className="flex flex-col gap-5">
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-4">
-        <StatCard title="Total Check in" value={metricValue(allTime.data, 'CHECKED_IN')} variant="purple" />
-        <StatCard title="Total Events" value={events.data ? String(events.data.length) : '—'} />
+        <StatCard title="Total check-ins" value={metricValue(allTime.data, 'CHECKED_IN')} variant="purple" />
+        <StatCard title="Total events" value={events.data ? String(events.data.length) : '—'} />
         <div className="lg:col-span-2">
           <QuickAccessCard />
         </div>

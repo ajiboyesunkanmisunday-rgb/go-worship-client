@@ -51,10 +51,10 @@ export function GroupLeaderDashboard() {
       </div>
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard title="Total Events" value={totals.total} variant="purple" />
-        <StatCard title="Total Registrations" value={metricValue(summary.data, 'REGISTRATIONS')} />
-        <StatCard title="Upcoming Events" value={totals.upcoming} />
-        <StatCard title="Total Checkin" value={metricValue(summary.data, 'CHECKED_IN')} />
+        <StatCard title="Total events" value={totals.total} variant="purple" />
+        <StatCard title="Total registrations" value={metricValue(summary.data, 'REGISTRATIONS')} />
+        <StatCard title="Upcoming events" value={totals.upcoming} />
+        <StatCard title="Total check-ins" value={metricValue(summary.data, 'CHECKED_IN')} />
       </div>
 
       {summary.failed && <LoadError message="The event figures could not be loaded." onRetry={summary.reload} />}
@@ -66,7 +66,7 @@ export function GroupLeaderDashboard() {
         </div>
       )}
 
-      <EventsTable title="Recent Events" events={events} limit={5} />
+      <EventsTable title="Recent events" events={events} limit={5} />
     </div>
   );
 }

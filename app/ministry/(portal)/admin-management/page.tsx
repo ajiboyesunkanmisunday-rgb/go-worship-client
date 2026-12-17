@@ -50,17 +50,17 @@ export default function MinistryAdminManagementPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <h1 className="text-page-title">Admin Management</h1>
+      <h1 className="text-page-title">Admin management</h1>
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard title="Total Roles" value={count(roles.data?.length ?? 0)} variant="green" />
-        <StatCard title="Active Roles" value={count(activeCount)} variant="green" />
-        <StatCard title="Inactive Roles" value={count(inactiveCount)} variant="white" />
+        <StatCard title="Total roles" value={count(roles.data?.length ?? 0)} variant="green" />
+        <StatCard title="Active roles" value={count(activeCount)} variant="green" />
+        <StatCard title="Inactive roles" value={count(inactiveCount)} variant="white" />
         <ActionCard
           variant="white"
           href="/ministry/users/invite"
-          title="Create new Account"
-          subtitle="Click here to create a new account"
+          title="Add administrator"
+          subtitle="Invite someone to help run the church"
           icon={
             <span className="flex size-9 items-center justify-center rounded-full bg-brand-blue/10">
               <Plus className="size-5 text-brand-blue" />

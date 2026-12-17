@@ -259,7 +259,7 @@ export function ActivityPanel({
   return (
     <div className={cn(PANEL, 'flex min-w-0 flex-col')}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-section-title">Recent Activity</h2>
+        <h2 className="text-section-title">Recent activity</h2>
         <SortToggle newest={newest} onChange={setNewest} />
       </div>
       {failed ? (
