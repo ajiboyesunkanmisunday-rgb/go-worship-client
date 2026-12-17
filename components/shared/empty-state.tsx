@@ -27,7 +27,7 @@ export function EmptyState({ title, hint, action, compact = false, className }: 
       >
         <Inbox className="size-6" />
       </span>
-      <p className="text-card-title text-brand-gray-700">{title}</p>
+      <p className="text-card-title text-[#1a1a1a]">{title}</p>
       {hint && <p className="max-w-[340px] text-[13px] leading-5 text-brand-gray-500">{hint}</p>}
       {action && <div className="mt-3">{action}</div>}
     </div>
