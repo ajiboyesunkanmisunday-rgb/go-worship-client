@@ -112,7 +112,7 @@ export function CustomDomainPanel() {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="rounded-[14px] bg-white p-6">
+      <div className="surface p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="text-[13px] font-medium text-brand-gray-500">Current domain</p>
@@ -150,7 +150,7 @@ export function CustomDomainPanel() {
         {message && <p className="mt-3 text-[13px] text-brand-gray-500">{message}</p>}
       </div>
 
-      <div className="rounded-[14px] bg-white p-6">
+      <div className="surface p-6">
         <SectionHeading className="mb-4">
           {current.data.domain ? 'Update domain' : 'Configure domain'}
         </SectionHeading>
@@ -171,7 +171,7 @@ export function CustomDomainPanel() {
       </div>
 
       {records.length > 0 && (
-        <div className="rounded-[14px] bg-white p-6">
+        <div className="surface p-6">
           <SectionHeading className="mb-1">Required DNS records</SectionHeading>
           <p className="mb-4 text-[13px] text-brand-gray-500">
             Add these exact records at your DNS provider. Changes may take up to 48 hours to propagate.
@@ -197,7 +197,7 @@ export function CustomDomainPanel() {
         </div>
       )}
 
-      <div className="rounded-[14px] bg-white p-6">
+      <div className="surface p-6">
         <SectionHeading className="mb-4">How to connect your domain</SectionHeading>
         <ol className="flex flex-col gap-4">
           {STEPS.map(({ label, desc }, i) => (

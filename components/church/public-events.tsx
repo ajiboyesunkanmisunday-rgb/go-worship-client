@@ -62,14 +62,14 @@ export function PublicEvents() {
       )}
       {!events && !unavailable && !failed && <p role="status" className="text-[13px] text-brand-gray-400">Loading upcoming events…</p>}
       {events && !unavailable && events.length === 0 && page === 0 && (
-        <p className="rounded-[14px] bg-white p-8 text-center text-[13px] text-brand-gray-500">
+        <p className="surface p-8 text-center text-[13px] text-brand-gray-500">
           No upcoming events have been published yet.
         </p>
       )}
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {events?.map((event) => (
-          <article key={event.id} className="flex flex-col gap-2 rounded-[14px] bg-white p-5 shadow-sm">
+          <article key={event.id} className="surface flex flex-col gap-2 p-5 shadow-sm">
             <div className="flex items-center gap-4">
               <DateTile value={event.startAt} />
               <div className="min-w-0">

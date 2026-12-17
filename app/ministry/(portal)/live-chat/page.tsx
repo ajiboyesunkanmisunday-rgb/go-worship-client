@@ -142,14 +142,14 @@ export default function MinistryLiveChatPage() {
           <MessageCircle className="size-5 text-brand-blue" />
         </span>
         <div>
-          <h1 className="text-[26px] font-bold lg:text-[32px]">Live Chat</h1>
-          <p className="mt-1 text-[14px] text-brand-gray-500">
+          <h1 className="text-page-title">Live Chat</h1>
+          <p className="mt-1 text-page-subtitle">
             Conversations between your organisation and members.
           </p>
         </div>
       </div>
 
-      <div className="flex h-[600px] overflow-hidden rounded-[14px] bg-white">
+      <div className="surface flex h-[600px] overflow-hidden">
         {/* On a phone the list and the open conversation take turns. */}
         <div
           className={cn(

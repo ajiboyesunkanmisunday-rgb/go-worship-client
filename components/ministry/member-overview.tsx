@@ -168,7 +168,7 @@ export function MemberOverview({ id }: { id?: string }) {
           >
             <ArrowLeft className="size-6" />
           </button>
-          <h1 className="text-[20px] font-bold text-brand-blue">
+          <h1 className="text-page-title text-brand-blue">
             Member Overview
           </h1>
         </div>

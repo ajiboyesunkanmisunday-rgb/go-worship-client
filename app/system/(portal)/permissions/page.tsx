@@ -172,8 +172,8 @@ export default function SystemPermissionsPage() {
           <KeyRound className="size-5 text-brand-blue" />
         </span>
         <div>
-          <h1 className="text-[26px] font-bold lg:text-[32px]">System permissions</h1>
-          <p className="mt-1 text-[14px] text-brand-gray-500">
+          <h1 className="text-page-title">System permissions</h1>
+          <p className="mt-1 text-page-subtitle">
             Manage authorized access within each account scope.
           </p>
         </div>
@@ -197,7 +197,7 @@ export default function SystemPermissionsPage() {
       </div>
 
       {loading ? (
-        <div className="rounded-[14px] bg-white p-10 text-center">
+        <div className="surface p-10 text-center">
           <Loader2 className="mx-auto size-6 animate-spin text-brand-blue" />
         </div>
       ) : failed ? (

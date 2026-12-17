@@ -71,8 +71,8 @@ export function WebsiteEnquiries() {
           <p className="text-[11px] font-semibold uppercase tracking-wide text-brand-gray-500 mb-0.5">
             COMMUNICATION CENTER
           </p>
-          <h1 className="text-[26px] font-bold lg:text-[32px]">Website enquiries</h1>
-          <p className="mt-1 text-[14px] text-brand-gray-500">
+          <h1 className="text-page-title">Website enquiries</h1>
+          <p className="mt-1 text-page-subtitle">
             Messages submitted via the public contact form. Sender details are typed by the visitor and are not verified.
           </p>
         </div>
@@ -83,7 +83,7 @@ export function WebsiteEnquiries() {
           The enquiry inbox cannot be opened for this account.
         </UnavailableNotice>
       ) : (
-        <div className="rounded-[14px] bg-white p-6">
+        <div className="surface p-6">
           <div className="mb-4 flex gap-2">
             {[false, true].map((folder) => (
               <button

@@ -120,7 +120,7 @@ export function TenantDetail({
           )}
           <div>
             <div className="flex items-center gap-3">
-              <h1 className="text-[26px] font-bold">{tenant.name}</h1>
+              <h1 className="text-page-title">{tenant.name}</h1>
               <span className={cn(
                 'rounded-full px-3 py-1 text-[12px] font-medium',
                 tenant.status === 'Active' ? 'bg-[#eafaf0] text-[#22a45d]' :
@@ -334,7 +334,7 @@ function AdministratorCard({ management }: { management: Management }) {
         <p className="text-[13px] text-brand-gray-400">No administrator assigned.</p>
       )}
       <div className="mt-5 border-t border-[#f2f2f2] pt-5">
-        <h3 className="text-[15px] font-semibold">First-login invitation</h3>
+        <h3 className="text-card-title">First-login invitation</h3>
         <p className="mt-1 text-[13px] text-brand-gray-500">
           Send a fresh invitation to the existing administrator. Previous links stay invalid. An established
           password is never reset by this action.

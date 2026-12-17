@@ -158,7 +158,7 @@ export function DataTable<
       )}
     >
       <div className="w-full flex justify-between items-center gap-4 flex-wrap px-6 lg:px-0">
-        <h2 className="font-bold leading-[100%] tracking-[0%] md:text-[21px]">
+        <h2 className="text-section-title">
           {props.title || ''}
         </h2>
 

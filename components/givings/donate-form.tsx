@@ -157,10 +157,10 @@ export function DonateForm() {
             height={22}
             className="h-[22px] w-[64px]"
           />
-          <h1 className="text-[26px] leading-[110%] font-bold -tracking-[0.02em] lg:text-[32px]">
+          <h1 className="text-page-title">
             {config?.tenantDisplayName ?? ''} Giving Platform
           </h1>
-          <p className="max-w-[400px] font-poppins text-[15px] font-light">
+          <p className="max-w-[400px] text-[15px] font-light">
             A generous person will prosper; whoever refreshes others will be
             refreshed.
           </p>

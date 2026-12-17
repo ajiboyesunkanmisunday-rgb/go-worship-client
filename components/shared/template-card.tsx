@@ -72,7 +72,7 @@ export function TemplateCard({
     >
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="break-words text-[16px] font-semibold">{name}</h3>
+          <h3 className="text-card-title break-words">{name}</h3>
           {note && <p className="mt-0.5 text-[12px] text-brand-gray-500">{note}</p>}
         </div>
         <span className={cn('shrink-0 rounded-full px-2.5 py-1 text-[11px] font-medium', STATUS_STYLE[tone])}>

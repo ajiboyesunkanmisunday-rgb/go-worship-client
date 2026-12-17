@@ -70,7 +70,7 @@ function TenantStatusPie({ active, trial, total }: { active: number; trial: numb
 
   return (
     <div className="relative flex min-h-[148px] flex-col justify-between rounded-[15px] border border-[#dfdfdf] bg-white p-5">
-      <span className="font-poppins text-[16px]">Tenant Status</span>
+      <span className="text-[16px]">Tenant Status</span>
       <div className="flex items-center gap-3">
         <div className="h-[70px] w-[70px] shrink-0">
           <ResponsiveContainer width="100%" height="100%">
@@ -204,7 +204,7 @@ export function SystemDashboard() {
           })}
         </div>
       ) : (
-        <p className="rounded-[14px] bg-white px-5 py-8 text-center text-[13px] text-brand-gray-500">
+        <p className="surface px-5 py-8 text-center text-[13px] text-brand-gray-500">
           No data available for this category.
         </p>
       )}

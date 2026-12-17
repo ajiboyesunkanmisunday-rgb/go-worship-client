@@ -151,8 +151,8 @@ export default function SystemBrandingPage() {
   return (
     <div className="flex flex-col gap-8">
       <div>
-        <h1 className="text-[26px] font-bold lg:text-[32px]">Platform Branding</h1>
-        <p className="mt-1 text-[14px] text-[#666]">
+        <h1 className="text-page-title">Platform Branding</h1>
+        <p className="mt-1 text-page-subtitle">
           Manage public-facing brand identity and media assets.
         </p>
       </div>

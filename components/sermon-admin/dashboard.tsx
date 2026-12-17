@@ -38,9 +38,9 @@ export function SermonAdminDashboard() {
   return (
     <div className="flex flex-col gap-5">
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1fr_1.15fr]">
-        <div className="relative overflow-hidden rounded-[14px] bg-white p-6">
-          <h1 className="text-[28px] font-bold lg:text-[32px]">Hello{userName ? `, ${userName}` : ''} 👋</h1>
-          <p className="mt-2 max-w-[320px] text-[14px] text-brand-gray-500">
+        <div className="surface relative overflow-hidden p-6">
+          <h1 className="text-page-title">Hello{userName ? `, ${userName}` : ''} 👋</h1>
+          <p className="mt-2 max-w-[320px] text-page-subtitle">
             Welcome to the {orgName || 'Go Worship'} platform
           </p>
           <span className="pointer-events-none absolute -right-8 top-8 size-[210px] rounded-full border-[6px] border-[#eef1fb]" />

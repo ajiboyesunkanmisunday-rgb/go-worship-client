@@ -75,8 +75,8 @@ export default function InviteStaffPage() {
     <div className="flex flex-col gap-5">
       <div>
         <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-brand-gray-500">ACCESS ADMINISTRATION</p>
-        <h1 className="text-[26px] font-bold lg:text-[32px]">Invite a staff member</h1>
-        <p className="mt-1 text-[14px] text-brand-gray-500">
+        <h1 className="text-page-title">Invite a staff member</h1>
+        <p className="mt-1 text-page-subtitle">
           Staff use a tenant role such as Manager or Support. Platform roles and Tenant Administrator cannot be chosen here.
         </p>
       </div>
@@ -94,7 +94,7 @@ export default function InviteStaffPage() {
       )}
 
       {!unavailable && (
-        <form key={formKey} onSubmit={(e) => void handleSubmit(e)} aria-busy={busy} className="grid gap-4 rounded-[14px] bg-white p-6 md:grid-cols-2">
+        <form key={formKey} onSubmit={(e) => void handleSubmit(e)} aria-busy={busy} className="surface grid gap-4 p-6 md:grid-cols-2">
           <label className={LABEL}>
             Email
             <input name="email" type="email" required maxLength={180} className={FIELD} />

@@ -8,9 +8,9 @@ export async function MemberOnly({ title, children }: { title: string; children:
   if (!isStaffOnlyAccount(roles)) return children;
 
   return (
-    <section className="mx-auto flex max-w-[520px] flex-col items-center gap-3 rounded-[14px] bg-white p-8 text-center">
-      <h1 className="text-[20px] font-bold">{title}</h1>
-      <p className="text-[14px] text-brand-gray-500">
+    <section className="surface mx-auto flex max-w-[520px] flex-col items-center gap-3 p-8 text-center">
+      <h1 className="text-page-title">{title}</h1>
+      <p className="text-page-subtitle">
         You are signed in with an administrator account. Sign in with a church member account to use this page.
       </p>
       <Link

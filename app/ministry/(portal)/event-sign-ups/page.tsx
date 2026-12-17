@@ -17,8 +17,8 @@ export default function EventSignUpsPage() {
   return (
     <div className="flex flex-col gap-5">
       <div>
-        <h1 className="text-[26px] font-bold lg:text-[32px]">Event sign-ups</h1>
-        <p className="mt-1 text-[13px] text-brand-gray-500">
+        <h1 className="text-page-title">Event sign-ups</h1>
+        <p className="mt-1 text-page-subtitle">
           People who have signed up for your church&apos;s events.
         </p>
       </div>
@@ -28,7 +28,7 @@ export default function EventSignUpsPage() {
       ) : !events.data ? (
         <p role="status" className="text-[13px] text-brand-gray-500">Loading events…</p>
       ) : events.data.length === 0 ? (
-        <p className="rounded-[14px] bg-white px-5 py-8 text-center text-[13px] text-brand-gray-500">
+        <p className="surface px-5 py-8 text-center text-[13px] text-brand-gray-500">
           There are no events yet.
         </p>
       ) : (
@@ -48,7 +48,7 @@ export default function EventSignUpsPage() {
             </select>
           </label>
           {eventId && (
-            <div className="overflow-x-auto rounded-[14px] bg-white p-5">
+            <div className="surface overflow-x-auto p-5">
               <EventRegistrations key={eventId} eventId={eventId} />
             </div>
           )}

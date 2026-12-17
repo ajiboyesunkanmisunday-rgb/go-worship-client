@@ -60,7 +60,7 @@ export function PaymentOutcome({
         <Icon className="size-9" strokeWidth={2.5} aria-hidden />
       </div>
       <div role="status" aria-live="polite" className="flex flex-col items-center gap-1">
-        <h1 className="text-[22px] font-semibold text-[#1a1a1a]">{title}</h1>
+        <h1 className="text-page-title text-[#1a1a1a]">{title}</h1>
         <p className="text-[14px] text-[#5b5757]">{detail}</p>
       </div>
       {reference && <p className="text-[13px] text-[#5b5757]">Reference: {reference}</p>}

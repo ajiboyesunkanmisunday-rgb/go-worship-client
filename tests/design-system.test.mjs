@@ -1,0 +1,56 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+
+const PUBLIC = [
+  'components/landing',
+  'components/church',
+  'components/checkout',
+  'components/auth/wizard-shell.tsx',
+  'components/shared/published-page.tsx',
+  'components/system/plan-card.tsx',
+  'app/documentation',
+  'app/plans',
+  'app/downloads',
+  'app/contact',
+  'app/privacy',
+  'app/terms',
+  'app/api',
+];
+
+function sources(dir) {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name);
+    if (PUBLIC.some((prefix) => path.startsWith(prefix))) return [];
+    if (entry.isDirectory()) return sources(path);
+    return path.endsWith('.tsx') ? [path] : [];
+  });
+}
+
+const files = [...sources('app'), ...sources('components')];
+const lines = (file) => readFileSync(file, 'utf8').split('\n').map((text, index) => ({ text, at: `${file}:${index + 1}` }));
+const offenders = (test) => files.flatMap((file) => lines(file).filter(({ text }) => test(text)).map(({ at }) => at));
+
+test('every page title uses the shared title size', () => {
+  assert.deepEqual(
+    offenders((text) => /<h1 className="/.test(text) && !/<h1 className="text-page-title\b/.test(text)),
+    []
+  );
+  assert.deepEqual(offenders((text) => /<h1 className="[^"]*text-\[\d+px\]/.test(text)), []);
+});
+
+test('section headings take their size from the shared scale', () => {
+  assert.deepEqual(offenders((text) => /<h2 className="[^"]*\btext-\[\d+px\]/.test(text)), []);
+});
+
+test('the application uses one typeface', () => {
+  assert.deepEqual(offenders((text) => /\bfont-poppins\b/.test(text)), []);
+});
+
+test('the shared type scale and surface are defined once', () => {
+  const css = readFileSync('app/globals.css', 'utf8');
+  for (const name of ['text-page-title', 'text-page-subtitle', 'text-section-title', 'text-card-title', 'surface']) {
+    assert.equal(css.split(`@utility ${name} `).length, 2, name);
+  }
+});

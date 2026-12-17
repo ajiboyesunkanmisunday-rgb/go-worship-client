@@ -26,7 +26,7 @@ export function ViewGroup() {
           >
             <ArrowLeft className="size-6" />
           </button>
-          <h1 className="text-[20px] font-bold text-brand-blue">Group Overview</h1>
+          <h1 className="text-page-title text-brand-blue">Group Overview</h1>
         </div>
 
         <GroupsUnavailable />

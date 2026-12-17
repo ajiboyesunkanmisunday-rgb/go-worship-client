@@ -31,7 +31,7 @@ export function AttendanceContent() {
         <div className="rounded-[15px] bg-white p-6 lg:col-span-2">
           <div className="mb-2 flex items-center justify-between gap-4">
             <div>
-              <h2 className="text-[24px] font-medium">Attendance</h2>
+              <h2 className="text-section-title">Attendance</h2>
               <p className="text-[32px] font-bold text-brand-blue">{totalAttendance?.toLocaleString() ?? '—'}</p>
             </div>
             <span className="rounded-[6px] bg-[#f4f7ff] px-3 py-1.5 text-[12px] text-brand-gray-500">

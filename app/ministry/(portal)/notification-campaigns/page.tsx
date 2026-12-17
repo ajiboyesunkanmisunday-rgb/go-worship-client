@@ -127,13 +127,13 @@ export default function NotificationCampaignsPage() {
         <p className="text-[11px] font-semibold uppercase tracking-wide text-brand-gray-500 mb-1">
           COMMUNICATIONS
         </p>
-        <h1 className="text-[26px] font-bold lg:text-[32px]">Notification campaigns</h1>
-        <p className="mt-1 text-[14px] text-brand-gray-500">
+        <h1 className="text-page-title">Notification campaigns</h1>
+        <p className="mt-1 text-page-subtitle">
           Create, schedule, send and cancel campaigns.
         </p>
       </div>
 
-      <div className="rounded-[14px] bg-white p-6">
+      <div className="surface p-6">
         <form onSubmit={(e) => void handleCreate(e)} className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <label className="flex flex-col gap-1.5 text-[12px] font-medium text-[#333]">
             Name
@@ -205,7 +205,7 @@ export default function NotificationCampaignsPage() {
 
       <ListSearch value={query} onChange={setQuery} label="Search campaigns" />
 
-      <div className="rounded-[14px] bg-white p-6">
+      <div className="surface p-6">
         {campaigns.failed ? (
           <LoadError message="Campaigns could not be loaded." onRetry={campaigns.reload} />
         ) : !campaigns.data ? (

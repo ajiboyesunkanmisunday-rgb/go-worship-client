@@ -90,7 +90,7 @@ export function DashboardHeader({
   return (
     <div className="flex flex-wrap items-start justify-between gap-4">
       <div>
-        <h1 className="text-[28px] font-normal tracking-[-0.02em] lg:text-[32px]">{title}</h1>
+        <h1 className="text-page-title">{title}</h1>
         <p className="mt-1 text-[15px] font-light text-[#3e3e3e]">{subtitle}</p>
       </div>
       <div className="flex flex-wrap items-center gap-2">{children}</div>
@@ -158,7 +158,7 @@ export function HeadlineCard({
       }
     >
       <div className="flex items-start justify-between gap-2">
-        <p className="min-w-0 font-poppins text-[14px] sm:text-[16px]">{label}</p>
+        <p className="min-w-0 text-[14px] sm:text-[16px]">{label}</p>
         <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white sm:size-11">
           <ArrowUpRight className="size-5 text-[#333]" />
         </span>
@@ -172,7 +172,7 @@ export function HeadlineCard({
       >
         {value}
       </p>
-      <p className="min-h-[16px] font-poppins text-[11px] font-light">{caption}</p>
+      <p className="min-h-[16px] text-[11px] font-light">{caption}</p>
     </div>
   );
 }
@@ -218,7 +218,7 @@ export function TrendPanel({
   }
   return (
     <div className={cn(PANEL, 'flex min-w-0 flex-col')}>
-      <h2 className="text-[20px]">{chart.title}</h2>
+      <h2 className="text-card-title">{chart.title}</h2>
       {failed ? (
         <LoadError className="mt-4" message={`${chart.title} could not be loaded.`} onRetry={onRetry} />
       ) : (
@@ -259,7 +259,7 @@ export function ActivityPanel({
   return (
     <div className={cn(PANEL, 'flex min-w-0 flex-col')}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-[17px] font-semibold text-brand-blue">Recent Activity</h2>
+        <h2 className="text-section-title">Recent Activity</h2>
         <SortToggle newest={newest} onChange={setNewest} />
       </div>
       {failed ? (
@@ -269,7 +269,7 @@ export function ActivityPanel({
       ) : shown.length === 0 ? (
         <p className="mt-6 text-[13px] text-brand-gray-500">No recent activity.</p>
       ) : (
-        <ul className="mt-5 flex flex-col gap-4 font-poppins text-[12px]">
+        <ul className="mt-5 flex flex-col gap-4 text-[12px]">
           {shown.map((item) => (
             <li key={item.key} className="flex items-start justify-between gap-3">
               <div className="min-w-0 flex-1">
@@ -322,7 +322,7 @@ export function MoreFigures({
     return (
       <section key={section.type} className="flex flex-col gap-4">
         <div>
-          <h2 className="text-[17px] font-semibold text-brand-blue">{titles.join(' · ')}</h2>
+          <h2 className="text-section-title">{titles.join(' · ')}</h2>
           {subtitles[section.type] && <p className="mt-0.5 text-[13px] text-brand-gray-500">{subtitles[section.type]}</p>}
         </div>
         {charts.length > 0 && <ChartGrid charts={charts} lines={lines} />}
@@ -332,10 +332,10 @@ export function MoreFigures({
               const { value, unavailable } = metricValue(metric);
               return (
                 <div key={metric.code} className="min-w-0 rounded-[10px] bg-white p-4">
-                  <p className="font-poppins text-[13px]">{metric.label}</p>
+                  <p className="text-[13px]">{metric.label}</p>
                   <p className="mt-1 break-words text-[22px] font-semibold text-brand-blue">{value}</p>
                   {!unavailable && (
-                    <p className="font-poppins text-[11px] font-light text-brand-gray-500">
+                    <p className="text-[11px] font-light text-brand-gray-500">
                       {metricCaption(metric, section.metrics)}
                     </p>
                   )}

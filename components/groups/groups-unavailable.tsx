@@ -37,7 +37,7 @@ export function GroupsUnavailableSheet({ title }: { title: string }) {
           className="mt-6 h-[22px] w-[64px]"
         />
 
-        <h1 className="mt-3 mb-6 font-poppins text-[24px] font-medium -tracking-[0.01em] lg:text-[27px]">
+        <h1 className="text-page-title mt-3 mb-6 ">
           {title}
         </h1>
 

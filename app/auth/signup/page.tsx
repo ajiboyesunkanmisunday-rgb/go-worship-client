@@ -22,10 +22,10 @@ export default function SignupPage() {
         />
 
         <div className="flex flex-col gap-2">
-          <h1 className="text-[28px] font-bold -tracking-[0.03em] lg:text-[40px]">
+          <h1 className="text-page-title">
             Create a free account
           </h1>
-          <p className="max-w-[320px] font-poppins text-[16px] font-light lg:text-[17px]">
+          <p className="max-w-[320px] text-[16px] font-light lg:text-[17px]">
             {welcomeLine(context)}
           </p>
         </div>

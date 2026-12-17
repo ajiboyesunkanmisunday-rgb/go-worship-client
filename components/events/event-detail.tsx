@@ -44,11 +44,11 @@ export function EventDetail({ isIntercepted = false, id, branding }: Props) {
         <ChurchLetterhead branding={branding} />
 
         <div className="w-full flex flex-col justify-start items-start gap-4">
-          <h1 className="font-medium text-[18px] md:text-[22px] leading-[119%] tracking-[0%]">
+          <h1 className="text-page-title">
             {event.title}
           </h1>
 
-          <p className="text-[14px] text-brand-gray-500">
+          <p className="text-page-subtitle">
             {[formatEventTime(event.startAt), event.location].filter(Boolean).join(' · ')}
           </p>
 

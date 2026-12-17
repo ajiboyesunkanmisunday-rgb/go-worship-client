@@ -50,12 +50,12 @@ export function WizardShell({
           className="absolute top-32 left-20 z-10 max-w-[181px]"
         />
         <div className="absolute inset-x-0 top-[30%] z-10 flex flex-col items-center gap-4 px-10 text-center text-white">
-          <h2 className="font-poppins text-[32px] leading-[1.08] font-bold -tracking-[0.01em] xl:text-[40px]">
+          <h2 className="text-[32px] leading-[1.08] font-bold -tracking-[0.01em] xl:text-[40px]">
             Grace Flows
             <br />
             Through Generosity
           </h2>
-          <p className="max-w-[400px] font-poppins text-[15px] leading-[1.37] font-light xl:text-[17px]">
+          <p className="max-w-[400px] text-[15px] leading-[1.37] font-light xl:text-[17px]">
             &ldquo;Give, and it will be given to you. A good measure, pressed
             down, shaken together and running over, will be poured into your
             lap.&rdquo;

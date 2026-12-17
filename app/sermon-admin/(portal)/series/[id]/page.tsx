@@ -47,7 +47,7 @@ export default function SermonAdminSeriesDetailPage() {
           <ArrowLeft className="size-6" />
         </button>
 
-        <h1 className="text-center text-[24px] font-bold">Series Overview</h1>
+        <h1 className="text-page-title text-center">Series Overview</h1>
 
         {series.failed ? (
           <LoadError message="This series could not be loaded." onRetry={series.reload} />

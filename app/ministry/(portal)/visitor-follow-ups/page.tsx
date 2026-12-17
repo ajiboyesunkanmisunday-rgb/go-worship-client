@@ -184,8 +184,8 @@ export default function VisitorFollowUpsPage() {
     <div className="flex flex-col gap-5">
       <div>
         <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-brand-gray-500">COMMUNITY & SERVICES</p>
-        <h1 className="text-[26px] font-bold lg:text-[32px]">Visitor and member follow-up</h1>
-        <p className="mt-1 text-[14px] text-brand-gray-500">
+        <h1 className="text-page-title">Visitor and member follow-up</h1>
+        <p className="mt-1 text-page-subtitle">
           Give every conversation an owner, a next step and a follow-up date.
         </p>
       </div>
@@ -198,7 +198,7 @@ export default function VisitorFollowUpsPage() {
 
       {!unavailable && (
         <>
-          <form onSubmit={(e) => void handleSave(e)} aria-busy={busy} className="rounded-[14px] bg-white p-6">
+          <form onSubmit={(e) => void handleSave(e)} aria-busy={busy} className="surface p-6">
             <div className="mb-4 flex items-center justify-between">
               <SectionHeading>{editing ? 'Update follow-up' : 'Plan a follow-up'}</SectionHeading>
               {editing && (
@@ -265,7 +265,7 @@ export default function VisitorFollowUpsPage() {
             </fieldset>
           </form>
 
-          <section className="rounded-[14px] bg-white p-6">
+          <section className="surface p-6">
             <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
               <SectionHeading>Care worklist</SectionHeading>
               <div className="flex flex-wrap items-end gap-3">

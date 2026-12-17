@@ -62,10 +62,10 @@ export default function ProfilePage() {
       className={cn('w-full flex flex-col justify-start items-start gap-8')}
     >
       <div className="w-full flex flex-col justify-self-start items-start gap-3">
-        <h1 className="text-[26px] lg:text-[32px] leading-[100%] tracking-[0%] font-bold">
+        <h1 className="text-page-title">
           My Profile
         </h1>
-        <p className="font-poppins font-light text-[15px] text-brand-gray-500">
+        <p className="text-page-subtitle">
           Manage your personal details, security, and sign-in settings.
         </p>
       </div>
@@ -80,7 +80,7 @@ export default function ProfilePage() {
       <SecurityLogin />
 
       <div className="w-full rounded-[12.68px] bg-[#FBFBFB] p-6 md:p-10 lg:px-[55px] lg:py-[28px]">
-        <h2 className="font-semibold text-[18px] text-brand-blue">Active Sessions</h2>
+        <h2 className="text-section-title">Active Sessions</h2>
         {sessions.failed ? (
           <LoadError
             className="mt-3"

@@ -326,7 +326,7 @@ export default function MinistryEventsPage() {
   if (eventsFailed || !events) {
     return (
       <div className="flex flex-col gap-5">
-        <h1 className="text-[26px] font-bold lg:text-[32px]">Events</h1>
+        <h1 className="text-page-title">Events</h1>
         {eventsFailed ? (
           <LoadError message="Events could not be loaded." onRetry={loadEvents} />
         ) : (
@@ -348,7 +348,7 @@ export default function MinistryEventsPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <h1 className="text-[26px] font-bold lg:text-[32px]">Events</h1>
+      <h1 className="text-page-title">Events</h1>
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
         <StatCard title="Total Events" value={String(events.length)} variant="blue" />
@@ -366,7 +366,7 @@ export default function MinistryEventsPage() {
       </div>
 
       {events.length > 0 && statusCounts.length > 0 && (
-        <div className="rounded-[14px] bg-white p-6">
+        <div className="surface p-6">
           <SectionHeading>Event Status Breakdown</SectionHeading>
           <div className="mt-4 h-[160px] w-full">
             <ResponsiveContainer width="100%" height="100%">

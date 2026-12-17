@@ -257,7 +257,7 @@ export default function MinistrySiteTemplatesPage() {
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <h1 className="text-[26px] font-bold lg:text-[32px]">Tenant site templates</h1>
+        <h1 className="text-page-title">Tenant site templates</h1>
         <Link
           href="/ministry/template-library"
           className="flex h-[40px] shrink-0 items-center gap-2 rounded-[8px] bg-brand-blue px-4 text-[13px] font-medium text-white hover:opacity-90"
@@ -272,7 +272,7 @@ export default function MinistrySiteTemplatesPage() {
       )}
 
       {resolved && (
-        <div className="rounded-[14px] bg-white p-5">
+        <div className="surface p-5">
           <p className="text-[11px] font-semibold uppercase tracking-wide text-brand-gray-500 mb-2">
             Current website template
           </p>
@@ -309,7 +309,7 @@ export default function MinistrySiteTemplatesPage() {
         </div>
       )}
 
-      <div className="rounded-[14px] bg-white p-6">
+      <div className="surface p-6">
         <div className="mb-4 flex items-center justify-between">
           <SectionHeading>Installed templates</SectionHeading>
           <button

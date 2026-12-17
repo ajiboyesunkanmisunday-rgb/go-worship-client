@@ -29,7 +29,7 @@ export function CreateGroupForm({
           <ArrowLeft className="size-6" />
         </button>
 
-        <h1 className="text-center text-[24px] font-bold">{title}</h1>
+        <h1 className="text-page-title text-center">{title}</h1>
 
         <GroupsUnavailable />
 

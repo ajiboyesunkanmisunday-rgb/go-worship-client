@@ -79,14 +79,14 @@ export default function SystemNotificationsPage() {
           <Bell className="size-5 text-brand-blue" />
         </span>
         <div>
-          <h1 className="text-[26px] font-bold lg:text-[32px]">Notifications</h1>
-          <p className="mt-1 text-[14px] text-brand-gray-500">
+          <h1 className="text-page-title">Notifications</h1>
+          <p className="mt-1 text-page-subtitle">
             Updates and announcements sent to your account.
           </p>
         </div>
       </div>
 
-      <div className="rounded-[14px] bg-white p-6">
+      <div className="surface p-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex gap-1 rounded-[8px] border border-[#e5e5e5] p-0.5">
             {(['all', 'unread'] as Tab[]).map((t) => (

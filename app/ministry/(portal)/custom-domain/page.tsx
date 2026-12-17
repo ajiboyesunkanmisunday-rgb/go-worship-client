@@ -9,8 +9,8 @@ export default function CustomDomainPage() {
           <Globe className="size-5 text-brand-blue" />
         </span>
         <div>
-          <h1 className="text-[26px] font-bold lg:text-[32px]">Custom domain</h1>
-          <p className="mt-1 text-[14px] text-brand-gray-500">
+          <h1 className="text-page-title">Custom domain</h1>
+          <p className="mt-1 text-page-subtitle">
             Connect your own domain to your church&apos;s public website.
           </p>
         </div>

@@ -11,8 +11,8 @@ export default function PasswordPolicyPage() {
           <Lock className="size-5 text-brand-blue" />
         </span>
         <div>
-          <h1 className="text-[26px] font-bold lg:text-[32px]">Password policy</h1>
-          <p className="mt-1 text-[14px] text-brand-gray-500">
+          <h1 className="text-page-title">Password policy</h1>
+          <p className="mt-1 text-page-subtitle">
             Change your own password. Platform-wide password rules cannot be edited here yet.
           </p>
         </div>

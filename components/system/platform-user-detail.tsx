@@ -104,7 +104,7 @@ export function PlatformUserDetail({ id, inDialog = false }: { id: string; inDia
           <button type="button" onClick={() => router.push(back)} aria-label="Go back" className="text-black transition-opacity hover:opacity-70">
             <ArrowLeft className="size-6" />
           </button>
-          <h1 className="text-[22px] font-bold">Platform User Details</h1>
+          <h1 className="text-page-title">Platform User Details</h1>
         </div>
       )}
 
@@ -148,7 +148,7 @@ export function PlatformUserDetail({ id, inDialog = false }: { id: string; inDia
 
       {permissions && (
         <div className="rounded-[16px] bg-white p-6 shadow-sm">
-          <h2 className="text-[15px] font-bold">Permissions</h2>
+          <h2 className="text-section-title">Permissions</h2>
           <p className="mt-1 text-[12px] text-brand-gray-500">
             Given by the user&apos;s roles. Roles cannot be changed here.
           </p>

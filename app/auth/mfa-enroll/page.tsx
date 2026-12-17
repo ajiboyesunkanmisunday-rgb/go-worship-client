@@ -120,7 +120,7 @@ function MfaEnrollInner({ shellProps }: { shellProps?: ShellProps }) {
       flat={shellProps?.flat}
     >
       <div className="mx-auto flex w-full max-w-[460px] flex-col gap-6">
-        <h1 className="text-[28px] font-bold -tracking-[0.03em] lg:text-[36px]">
+        <h1 className="text-page-title">
           Set up two-factor authentication
         </h1>
         <p className="text-[15px] font-light text-[#555]">

@@ -104,8 +104,8 @@ export default function MfaSecurityPage() {
           <Lock className="size-5 text-brand-blue" />
         </span>
         <div>
-          <h1 className="text-[26px] font-bold lg:text-[32px]">MFA &amp; security</h1>
-          <p className="mt-1 text-[14px] text-brand-gray-500">
+          <h1 className="text-page-title">MFA &amp; security</h1>
+          <p className="mt-1 text-page-subtitle">
             Set up how you verify your own sign-in, and the sign-in policies for your organisation.
           </p>
         </div>
@@ -121,7 +121,7 @@ export default function MfaSecurityPage() {
         <>
           {/* Security posture summary */}
           {posture && Object.keys(posture).length > 0 && (
-            <div className="rounded-[14px] bg-white p-6">
+            <div className="surface p-6">
               <div className="mb-4 flex items-center gap-2">
                 <Shield className="size-5 text-brand-blue" />
                 <SectionHeading>Security posture</SectionHeading>
@@ -143,7 +143,7 @@ export default function MfaSecurityPage() {
 
           {/* Settings */}
           {settings ? (
-            <div className="rounded-[14px] bg-white p-6">
+            <div className="surface p-6">
               <SectionHeading className="mb-1">Authentication policies</SectionHeading>
               <p className="mb-2 text-[13px] text-brand-gray-400">
                 These policies apply to all users signing in to your organisation.

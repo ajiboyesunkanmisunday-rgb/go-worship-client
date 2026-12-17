@@ -122,8 +122,8 @@ export function SystemAnalyticsContent() {
   return (
     <div className="flex flex-col gap-5">
       <div>
-        <h1 className="text-[26px] font-bold lg:text-[32px]">Analytics</h1>
-        <p className="mt-1 text-[14px] text-brand-gray-500">
+        <h1 className="text-page-title">Analytics</h1>
+        <p className="mt-1 text-page-subtitle">
           Monitor your multi-tenant church platform
         </p>
       </div>
@@ -148,8 +148,8 @@ export function SystemAnalyticsContent() {
 
       {tab === 'Finances' && (
         <>
-          <div className="rounded-[14px] bg-white p-6">
-            <h2 className="text-[18px] font-bold">Financial Overview</h2>
+          <div className="surface p-6">
+            <h2 className="text-section-title">Financial Overview</h2>
             {dashboard.failed ? (
               <LoadError className="mt-4" message="The financial overview could not be loaded." onRetry={dashboard.reload} />
             ) : dashboard.loading ? (

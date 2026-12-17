@@ -20,8 +20,8 @@ export default function MinistryRolesPage() {
           <ShieldCheck className="size-5 text-brand-blue" />
         </span>
         <div>
-          <h1 className="text-[26px] font-bold lg:text-[32px]">Roles</h1>
-          <p className="mt-1 text-[14px] text-brand-gray-500">
+          <h1 className="text-page-title">Roles</h1>
+          <p className="mt-1 text-page-subtitle">
             The roles that can be assigned to people in your church. Roles are set up by the platform
             and cannot be added or removed here.
           </p>
@@ -30,7 +30,7 @@ export default function MinistryRolesPage() {
 
       <ListSearch value={query} onChange={setQuery} label="Search roles" />
 
-      <div className="rounded-[14px] bg-white p-6">
+      <div className="surface p-6">
         {roles.failed ? (
           <LoadError message="Roles could not be loaded." onRetry={roles.reload} />
         ) : !roles.data ? (

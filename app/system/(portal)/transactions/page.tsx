@@ -15,8 +15,8 @@ export default function SystemTransactionsPage() {
   return (
     <div className="flex flex-col gap-5">
       <div>
-        <h1 className="text-[26px] font-bold lg:text-[32px]">Transactions</h1>
-        <p className="mt-1 text-[14px] text-brand-gray-500">
+        <h1 className="text-page-title">Transactions</h1>
+        <p className="mt-1 text-page-subtitle">
           Manage all church transactions on the platform
         </p>
       </div>

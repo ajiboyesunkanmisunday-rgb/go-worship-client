@@ -140,7 +140,7 @@ export function Analytics() {
   return (
     <div className="flex w-full flex-col items-start justify-start gap-8">
       <div className="flex flex-col items-start justify-start gap-3">
-        <h1 className="text-[24px] leading-[100%] font-bold md:text-[32px]">
+        <h1 className="text-page-title">
           Hello{userName ? `, ${userName}` : ''} 👋
         </h1>
         {church && (

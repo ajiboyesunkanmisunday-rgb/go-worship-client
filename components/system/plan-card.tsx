@@ -43,7 +43,7 @@ export function PlanCard({ plan, mostUsed }: { plan: SystemBillingPlan; mostUsed
 
       <div className="flex flex-1 flex-col px-3 pt-4 sm:px-6">
         <div className="flex items-center justify-between gap-3">
-          <h3 className="text-[16px] font-bold">{features.length > 0 ? 'Features You’ll Love:' : 'What’s included:'}</h3>
+          <h3 className="text-card-title">{features.length > 0 ? 'Features You’ll Love:' : 'What’s included:'}</h3>
           <Link
             href={`/system/plans/${encodeURIComponent(id)}/edit`}
             aria-label={`Edit ${plan.name}`}

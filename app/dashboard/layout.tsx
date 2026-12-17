@@ -22,8 +22,8 @@ export default async function DashboardLayout({
     return (
       <main className="flex min-h-screen items-center justify-center bg-[#F4F7FF] p-8">
         <div className="flex max-w-[440px] flex-col items-center gap-4 rounded-[16px] bg-white p-10 text-center shadow-sm">
-          <h1 className="text-[22px] font-bold text-[#1a1a1a]">Account Suspended</h1>
-          <p className="text-[15px] font-light text-[#6B7280]">
+          <h1 className="text-page-title text-[#1a1a1a]">Account Suspended</h1>
+          <p className="text-page-subtitle">
             Access to this platform has been suspended. Please contact your
             administrator or{' '}
             <a href="mailto:support@go-worship.com" className="text-brand-blue underline">

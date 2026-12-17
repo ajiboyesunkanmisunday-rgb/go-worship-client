@@ -31,7 +31,7 @@ export function TagForm({
           <ArrowLeft className="size-6" />
         </button>
 
-        <h1 className="text-center text-[24px] font-bold">{title}</h1>
+        <h1 className="text-page-title text-center">{title}</h1>
 
         <UnavailableNotice title="Tags are not available yet">
           Tags cannot be added or changed at the moment.

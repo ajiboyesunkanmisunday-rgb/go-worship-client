@@ -470,8 +470,8 @@ export default function SystemRolesPage() {
           <ShieldCheck className="size-5 text-brand-blue" />
         </span>
         <div>
-          <h1 className="text-[26px] font-bold lg:text-[32px]">Roles &amp; Permissions</h1>
-          <p className="mt-1 text-[14px] text-brand-gray-500">
+          <h1 className="text-page-title">Roles &amp; Permissions</h1>
+          <p className="mt-1 text-page-subtitle">
             Platform roles and what each one can do
           </p>
         </div>
@@ -486,11 +486,11 @@ export default function SystemRolesPage() {
       >
       {activeTab === 'Roles' ? (
         roleList.loading ? (
-          <div className="rounded-[14px] bg-white p-8 text-center text-[14px] text-brand-gray-400">Loading roles…</div>
+          <div className="surface p-8 text-center text-[14px] text-brand-gray-400">Loading roles…</div>
         ) : roleList.failed ? (
           <LoadError message="Roles could not be loaded." onRetry={roleList.reload} />
         ) : roles.length === 0 ? (
-          <div className="rounded-[14px] bg-white p-6"><EmptyState label="roles" /></div>
+          <div className="surface p-6"><EmptyState label="roles" /></div>
         ) : (
           <SmartTable
             headers={['Role', 'Type', 'Scope', 'Status', 'Action']}
@@ -532,7 +532,7 @@ export default function SystemRolesPage() {
             </div>
           )}
           {permissionList.loading ? (
-            <div className="rounded-[14px] bg-white p-8 text-center text-[14px] text-brand-gray-400">Loading permissions…</div>
+            <div className="surface p-8 text-center text-[14px] text-brand-gray-400">Loading permissions…</div>
           ) : permissionList.failed ? (
             <LoadError message="Permissions could not be loaded." onRetry={permissionList.reload} />
           ) : (

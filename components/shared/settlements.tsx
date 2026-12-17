@@ -60,8 +60,8 @@ export function Settlements() {
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-[26px] font-bold lg:text-[32px]">Settlements</h1>
-          <p className="mt-1 max-w-2xl text-[14px] text-brand-gray-500">
+          <h1 className="text-page-title">Settlements</h1>
+          <p className="mt-1 max-w-2xl text-page-subtitle">
             Payments collected for your account. An approved payment is settled later; settlement does not confirm that
             the money has reached your bank.
           </p>
@@ -72,7 +72,7 @@ export function Settlements() {
         </button>
       </div>
 
-      <div className="rounded-[14px] bg-white p-6">
+      <div className="surface p-6">
         {list.failed ? (
           <LoadError message="Settlements could not be loaded." onRetry={list.reload} />
         ) : list.loading ? (

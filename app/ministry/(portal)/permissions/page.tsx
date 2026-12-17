@@ -24,8 +24,8 @@ export default function MinistryPermissionsPage() {
         <p className="text-[11px] font-semibold uppercase tracking-wide text-brand-gray-500 mb-1">
           ACCESS ADMINISTRATION
         </p>
-        <h1 className="text-[26px] font-bold lg:text-[32px]">Permissions</h1>
-        <p className="mt-1 text-[14px] text-brand-gray-500">
+        <h1 className="text-page-title">Permissions</h1>
+        <p className="mt-1 text-page-subtitle">
           The permissions that roles in your church can include.
         </p>
       </div>
@@ -40,7 +40,7 @@ export default function MinistryPermissionsPage() {
         />
       </div>
 
-      <div className="rounded-[14px] bg-white">
+      <div className="surface">
         {permissions.failed ? (
           <LoadError message="Permissions could not be loaded." onRetry={permissions.reload} />
         ) : !permissions.data ? (

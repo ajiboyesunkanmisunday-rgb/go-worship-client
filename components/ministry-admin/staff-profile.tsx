@@ -34,7 +34,7 @@ export function StaffProfile({ defaultRole }: { defaultRole: string }) {
 
   return (
     <div className="flex w-full flex-col items-start gap-8">
-      <h1 className="text-[26px] leading-[100%] font-bold lg:text-[32px]">
+      <h1 className="text-page-title">
         Profile
       </h1>
 

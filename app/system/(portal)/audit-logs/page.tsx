@@ -164,8 +164,8 @@ export default function SystemAuditLogsPage() {
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-[26px] font-bold lg:text-[32px]">Audit Logs</h1>
-          <p className="text-[14px] text-brand-gray-500">
+          <h1 className="text-page-title">Audit Logs</h1>
+          <p className="text-page-subtitle">
             Track changes made across the platform
           </p>
         </div>

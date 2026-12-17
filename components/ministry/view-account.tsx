@@ -60,7 +60,7 @@ export function ViewAccount({ id }: { id: string }) {
           <>
             <div className="flex items-start justify-between gap-4">
               <div>
-                <h1 className="text-[22px] font-bold">{role.data.name ?? role.data.code}</h1>
+                <h1 className="text-page-title">{role.data.name ?? role.data.code}</h1>
                 <p className="mt-2 text-[12px] text-brand-gray-500">
                   Status:{' '}
                   <span className="font-medium text-[#333]">{role.data.active === false ? 'Inactive' : 'Active'}</span>

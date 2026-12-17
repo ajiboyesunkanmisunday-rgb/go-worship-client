@@ -86,7 +86,7 @@ export function RegisterForm() {
             height={22}
             className="h-[22px] w-[64px]"
           />
-          <h1 className="max-w-[420px] text-[24px] leading-[120%] font-bold -tracking-[0.02em] lg:text-[28px]">
+          <h1 className="text-page-title max-w-[420px]">
             Register for {event?.title ?? 'event'}
           </h1>
           {event && (

@@ -360,7 +360,7 @@ function TemplateGroup({
         )}
       >
         <div>
-          <h2 className="text-[22px] font-bold leading-tight">{title}</h2>
+          <h2 className="text-section-title text-inherit!">{title}</h2>
           <p className={cn('mt-0.5 text-[13px]', platform ? 'text-white/80' : 'text-brand-gray-500')}>{note}</p>
         </div>
         <span
@@ -428,8 +428,8 @@ export default function SystemTemplateLibraryPage() {
       <div className="flex flex-col gap-1">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-[26px] font-bold lg:text-[32px]">Template library</h1>
-            <p className="mt-1 text-[14px] text-[#666]">
+            <h1 className="text-page-title">Template library</h1>
+            <p className="mt-1 text-page-subtitle">
               Explore reusable designs. Preview first, install a draft, then make it your own.
             </p>
           </div>

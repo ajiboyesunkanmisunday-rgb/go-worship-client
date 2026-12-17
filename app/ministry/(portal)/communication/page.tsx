@@ -40,7 +40,7 @@ export default function MinistryCommunicationPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <h1 className="text-[26px] font-bold lg:text-[32px]">Communication</h1>
+      <h1 className="text-page-title">Communication</h1>
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
         <StatCard title="Total Messages" value={batches ? String(batches.length) : '—'} variant="white" />
@@ -75,7 +75,7 @@ export default function MinistryCommunicationPage() {
       {campaigns.failed && <LoadError message="Campaigns could not be loaded." onRetry={campaigns.reload} />}
 
       {statusData.length > 0 && (
-        <div className="rounded-[14px] bg-white p-6">
+        <div className="surface p-6">
           <SectionHeading>Message Status Breakdown</SectionHeading>
           <p className="mt-0.5 text-[13px] text-brand-gray-500">Distribution by delivery status</p>
           <div className="mt-4 h-[150px] w-full">

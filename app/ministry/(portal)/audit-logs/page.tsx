@@ -155,8 +155,8 @@ export default function MinistryAuditLogsPage() {
     <div className="flex flex-col gap-5">
       <div>
         <div>
-          <h1 className="text-[26px] font-bold lg:text-[32px]">Audit Logs</h1>
-          <p className="text-[14px] text-brand-gray-500">
+          <h1 className="text-page-title">Audit Logs</h1>
+          <p className="text-page-subtitle">
             Security events in your organisation
           </p>
         </div>
@@ -165,7 +165,7 @@ export default function MinistryAuditLogsPage() {
       {securityEvents.failed ? (
         <LoadError message="Audit logs could not be loaded." onRetry={securityEvents.reload} />
       ) : !securityEvents.data ? (
-        <div role="status" className="rounded-[14px] bg-white p-8 text-center text-[14px] text-brand-gray-400">
+        <div role="status" className="surface p-8 text-center text-[14px] text-brand-gray-400">
           Loading audit logs…
         </div>
       ) : (

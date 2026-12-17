@@ -224,7 +224,7 @@ export function IdleTimeout({ loginPath = '/auth/login' }: { loginPath?: string 
         </div>
 
         <div className="flex flex-col gap-2">
-          <h2 className="text-[22px] font-bold text-[#111]">Are you still there?</h2>
+          <h2 className="text-card-title">Are you still there?</h2>
           <p className="text-[14px] leading-relaxed text-[#555]">
             For your security you will be logged out soon because there has been no activity.
           </p>

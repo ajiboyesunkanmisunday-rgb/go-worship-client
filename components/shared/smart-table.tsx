@@ -135,7 +135,7 @@ export function SmartTable({
     <div className={cn('rounded-[14px] bg-white p-6', className)}>
       <div className="flex flex-wrap items-center justify-between gap-4">
         {title && (
-          <h2 className="text-[20px] font-bold text-brand-blue">{title}</h2>
+          <h2 className="text-section-title">{title}</h2>
         )}
 
         <div className="flex flex-wrap items-center gap-3">

@@ -232,8 +232,8 @@ export function RegisterChurchForm() {
         {!registered && step === 1 && (
           <form onSubmit={handleStep1} className="flex flex-col gap-5">
             <div>
-              <h1 className="text-[24px] font-bold">Register your church</h1>
-              <p className="mt-1 text-[14px] text-brand-gray-500">
+              <h1 className="text-page-title">Register your church</h1>
+              <p className="mt-1 text-page-subtitle">
                 Set up your church&apos;s presence on Go-Worship.
               </p>
             </div>
@@ -350,8 +350,8 @@ export function RegisterChurchForm() {
         {!registered && step === 2 && (
           <form onSubmit={handleStep2} className="flex flex-col gap-5">
             <div>
-              <h1 className="text-[24px] font-bold">Create admin account</h1>
-              <p className="mt-1 text-[14px] text-brand-gray-500">
+              <h1 className="text-page-title">Create admin account</h1>
+              <p className="mt-1 text-page-subtitle">
                 This will be the primary administrator for <strong>{churchName}</strong>.
               </p>
             </div>

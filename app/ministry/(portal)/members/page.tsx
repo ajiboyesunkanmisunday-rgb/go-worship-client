@@ -51,7 +51,7 @@ export default function MinistryMembersPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <h1 className="text-[26px] font-bold lg:text-[32px]">Members</h1>
+      <h1 className="text-page-title">Members</h1>
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard title="Total Members" value={String(members.length)} variant="blue" />
@@ -70,7 +70,7 @@ export default function MinistryMembersPage() {
       </div>
 
       {members.length > 0 && (
-        <div className="rounded-[14px] bg-white p-6">
+        <div className="surface p-6">
           <SectionHeading>Member Distribution</SectionHeading>
           <p className="mt-0.5 text-[13px] text-brand-gray-500">Active vs inactive breakdown</p>
           <div className="mt-4 flex flex-wrap items-center gap-6">

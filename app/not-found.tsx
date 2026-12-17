@@ -17,10 +17,10 @@ export default function NotFound() {
         <p className="font-plus-jakarta-sans text-[80px] font-bold leading-none text-brand-blue lg:text-[120px]">
           404
         </p>
-        <h1 className="text-[24px] font-bold lg:text-[32px]">
+        <h1 className="text-page-title">
           Page not found
         </h1>
-        <p className="max-w-[440px] text-[15px] font-light text-brand-gray-500 lg:text-[17px]">
+        <p className="max-w-[440px] text-page-subtitle">
           The page you&apos;re looking for doesn&apos;t exist or may have been
           moved. Let&apos;s get you back on track.
         </p>

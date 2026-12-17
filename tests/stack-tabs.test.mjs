@@ -86,7 +86,7 @@ test('the template library sets each kind of template in its own banded group', 
   const source = readFileSync('app/system/(portal)/template-library/page.tsx', 'utf8');
   assert.match(source, /<TemplateGroup\s+title="System owner templates"[^>]*tone="platform"/);
   assert.match(source, /<TemplateGroup\s+title="Church & community templates"[^>]*tone="church"/);
-  assert.match(source, /text-\[22px\] font-bold/);
+  assert.match(source, /text-section-title/);
 });
 
 test('the church portal shares the newer designs', () => {

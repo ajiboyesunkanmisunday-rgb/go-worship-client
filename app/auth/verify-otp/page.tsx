@@ -274,7 +274,7 @@ function NoPendingSignIn() {
   return (
     <AuthLayout imgSrc="/auth/church.jpg" imgAlt="Church">
       <div className="mx-auto flex w-full max-w-[460px] flex-col gap-4">
-        <h1 className="text-[28px] font-bold -tracking-[0.03em]">Nothing to verify</h1>
+        <h1 className="text-page-title">Nothing to verify</h1>
         <p className="text-[15px] font-light">
           Sign in to receive a verification code. To reset your password, use the link we
           email you.

@@ -209,8 +209,8 @@ export function SermonForm({
         </button>
 
         <div className="text-center">
-          <h1 className="text-[24px] font-bold">{copy.title}</h1>
-          <p className="mt-1 text-[13px] text-brand-gray-500">Create and update sermon content.</p>
+          <h1 className="text-page-title">{copy.title}</h1>
+          <p className="mt-1 text-page-subtitle">Create and update sermon content.</p>
         </div>
 
         {existing.failed ? (

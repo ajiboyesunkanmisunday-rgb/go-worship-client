@@ -39,7 +39,7 @@ export default function CheckoutGivingPage() {
         />
 
         <div className="flex flex-col items-center gap-1 text-center">
-          <h1 className="text-[26px] font-bold leading-[1.15] text-[#1a1a1a] lg:text-[30px]">
+          <h1 className="text-page-title text-[#1a1a1a]">
             {church && (
               <>
                 {church}

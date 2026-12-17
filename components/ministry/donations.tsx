@@ -43,7 +43,7 @@ function Payments({ donationId }: { donationId: string }) {
 
   return (
     <section className="mt-6">
-      <h3 className="text-[14px] font-semibold">Payment attempts</h3>
+      <h3 className="text-card-title">Payment attempts</h3>
       {attempts.failed ? (
         <LoadError className="mt-2" message="Payment attempts could not be loaded." onRetry={attempts.reload} />
       ) : !attempts.data ? (
@@ -93,8 +93,8 @@ export function Donations() {
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-[26px] font-bold lg:text-[32px]">Donations</h1>
-          <p className="mt-1 text-[14px] text-brand-gray-500">Every gift recorded for your church.</p>
+          <h1 className="text-page-title">Donations</h1>
+          <p className="mt-1 text-page-subtitle">Every gift recorded for your church.</p>
         </div>
         <button
           type="button"
@@ -106,7 +106,7 @@ export function Donations() {
         </button>
       </div>
 
-      <div className="rounded-[14px] bg-white p-6">
+      <div className="surface p-6">
         {list.failed ? (
           <LoadError message="Donations could not be loaded." onRetry={list.reload} />
         ) : !list.data ? (

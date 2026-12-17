@@ -171,7 +171,7 @@ export function MinistryDashboard() {
             })}
           </div>
         ) : (
-          <p className="rounded-[14px] bg-white px-5 py-8 text-center text-[13px] text-brand-gray-500">
+          <p className="surface px-5 py-8 text-center text-[13px] text-brand-gray-500">
             No data available for this category.
           </p>
         )}
@@ -197,8 +197,8 @@ export function MinistryDashboard() {
           {SHORTCUTS.map(({ href, title, subtitle, icon: Icon, color }) => (
             <Link key={href} href={href} className="flex flex-col gap-1 rounded-[6px] bg-white p-3 no-underline hover:opacity-80">
               <Icon aria-hidden="true" className={`size-6 ${color}`} />
-              <span className="font-poppins text-[12px] font-medium text-brand-blue">{title}</span>
-              <span className="font-poppins text-[10px] text-[#333]">{subtitle}</span>
+              <span className="text-[12px] font-medium text-brand-blue">{title}</span>
+              <span className="text-[10px] text-[#333]">{subtitle}</span>
             </Link>
           ))}
         </nav>

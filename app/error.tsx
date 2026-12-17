@@ -30,10 +30,10 @@ export default function Error({
         <p className="font-plus-jakarta-sans text-[80px] font-bold leading-none text-brand-orange lg:text-[120px]">
           Oops
         </p>
-        <h1 className="text-[24px] font-bold lg:text-[32px]">
+        <h1 className="text-page-title">
           Something went wrong
         </h1>
-        <p className="max-w-[440px] text-[15px] font-light text-brand-gray-500 lg:text-[17px]">
+        <p className="max-w-[440px] text-page-subtitle">
           An unexpected error occurred while loading this page. You can try
           again, or head back home.
         </p>

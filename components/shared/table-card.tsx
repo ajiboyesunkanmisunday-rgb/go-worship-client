@@ -79,9 +79,9 @@ export function TableCard({
   };
 
   return (
-    <div ref={ref} className="rounded-[14px] bg-white p-6">
+    <div ref={ref} className="surface p-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h2 className="text-[20px] font-bold text-brand-blue">{title}</h2>
+        <h2 className="text-section-title">{title}</h2>
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex h-9 items-center gap-2 rounded-[6px] border-[0.5px] border-[#cdcdcd] px-3">
             <Search className="size-3.5 shrink-0 text-brand-gray-500" />

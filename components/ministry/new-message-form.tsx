@@ -114,8 +114,8 @@ export function NewMessageForm() {
         </button>
 
         <div className="text-center">
-          <h1 className="text-[24px] font-bold">New Message</h1>
-          <p className="mt-1 text-[13px] text-brand-gray-500">
+          <h1 className="text-page-title">New Message</h1>
+          <p className="mt-1 text-page-subtitle">
             The message is delivered inside Go Worship as soon as you send it. To send by email or
             SMS, or at a later time, use{' '}
             <Link href="/ministry/notification-campaigns" className="text-brand-blue">

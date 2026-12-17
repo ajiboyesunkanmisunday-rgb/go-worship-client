@@ -104,7 +104,7 @@ export default function NotificationsPage() {
             <Bell className="size-5 text-[#34a853]" />
           </span>
           <div>
-            <h1 className="text-[22px] font-bold">Notifications</h1>
+            <h1 className="text-page-title">Notifications</h1>
             {items && (
               <p className="text-[13px] text-brand-gray-500">
                 {items.filter((i) => !i.read).length} unread
@@ -175,7 +175,7 @@ export default function NotificationsPage() {
         )}
 
         {items?.length === 0 && (
-          <div className="flex flex-col items-center justify-center gap-3 rounded-[14px] bg-white py-16">
+          <div className="surface flex flex-col items-center justify-center gap-3 py-16">
             <Bell className="size-10 text-brand-gray-300" />
             <p className="text-[15px] text-brand-gray-400">No notifications yet.</p>
           </div>

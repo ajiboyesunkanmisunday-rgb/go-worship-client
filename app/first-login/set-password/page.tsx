@@ -106,10 +106,10 @@ function SetPasswordInner() {
         />
 
         <div className="flex w-full flex-col gap-2">
-          <h1 className="text-[28px] font-bold -tracking-[0.03em] lg:text-[40px]">
+          <h1 className="text-page-title">
             Create your password
           </h1>
-          <p className="font-poppins text-[16px] font-light lg:text-[18px]">
+          <p className="text-[16px] font-light lg:text-[18px]">
             For your security, please replace the temporary password you were
             sent before continuing.
           </p>

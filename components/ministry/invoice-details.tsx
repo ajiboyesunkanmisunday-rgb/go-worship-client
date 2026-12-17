@@ -53,7 +53,7 @@ export function InvoiceDetails({ invoice, onClose }: { invoice: TenantInvoice; o
         ]}
       />
 
-      <h3 className="mt-5 text-[14px] font-semibold">Payment attempts</h3>
+      <h3 className="text-card-title mt-5">Payment attempts</h3>
       {payments.failed ? (
         <LoadError message="Payment attempts could not be loaded." onRetry={payments.reload} className="mt-2" />
       ) : !payments.data ? (

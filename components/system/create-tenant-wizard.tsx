@@ -242,9 +242,9 @@ export function CreateTenantWizard() {
 
   if (result === 'success' && dnsRecords.length > 0) {
     return (
-      <div className="mx-auto flex w-full max-w-[860px] flex-col gap-4 rounded-[14px] bg-white p-6">
-        <h1 className="text-[22px] font-bold">Tenant created</h1>
-        <p className="text-[14px] text-brand-gray-500">
+      <div className="surface mx-auto flex w-full max-w-[860px] flex-col gap-4 p-6">
+        <h1 className="text-page-title">Tenant created</h1>
+        <p className="text-page-subtitle">
           Send these DNS records to {basic.adminName}. {basic.customDomain} starts working once they are added at its
           DNS provider and verified under Custom domain in the church portal.
         </p>
@@ -281,8 +281,8 @@ export function CreateTenantWizard() {
           <ArrowLeft className="size-6" />
         </button>
         <div>
-          <h1 className="text-[26px] font-bold">Create New Tenant</h1>
-          <p className="text-[14px] text-brand-gray-500">
+          <h1 className="text-page-title">Create New Tenant</h1>
+          <p className="text-page-subtitle">
             Set up a new church on the platform
           </p>
         </div>

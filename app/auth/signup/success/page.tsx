@@ -15,10 +15,10 @@ export default function SignupSuccessPage() {
         <span className="text-[80px] leading-none lg:text-[96px]">🎉</span>
 
         <div className="flex flex-col items-center gap-2">
-          <h1 className="text-[32px] font-bold -tracking-[0.02em] lg:text-[40px]">
+          <h1 className="text-page-title">
             Congratulations
           </h1>
-          <p className="max-w-[420px] font-poppins text-[16px] font-light lg:text-[18px]">
+          <p className="max-w-[420px] text-[16px] font-light lg:text-[18px]">
             You&apos;ve successfully signed up for your {church ?? 'church'} account.
           </p>
         </div>

@@ -14,15 +14,15 @@ export function StaffOverview({ roles }: { roles: string[] }) {
   return (
     <div className="flex flex-col gap-5">
       <div>
-        <h1 className="text-[26px] font-bold lg:text-[32px]">{name ? `Hello, ${name}` : 'Hello'}</h1>
-        <p className="mt-1 text-[14px] text-brand-gray-500">What you can do with your church staff account.</p>
+        <h1 className="text-page-title">{name ? `Hello, ${name}` : 'Hello'}</h1>
+        <p className="mt-1 text-page-subtitle">What you can do with your church staff account.</p>
       </div>
       <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {STAFF_ITEMS.filter((item) => item.summary && allowed.includes(item.href)).map((item) => (
           <li key={item.href}>
             <Link
               href={item.href}
-              className="flex h-full items-start gap-3 rounded-[14px] bg-white p-5 transition-colors hover:bg-[#f4f7ff]"
+              className="surface flex h-full items-start gap-3 p-5 transition-colors hover:bg-[#f4f7ff]"
             >
               <item.icon className="mt-0.5 size-5 shrink-0 text-brand-blue" />
               <span>

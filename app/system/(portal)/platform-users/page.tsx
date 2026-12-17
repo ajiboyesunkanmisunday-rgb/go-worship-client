@@ -79,8 +79,8 @@ export default function SystemPlatformUsersPage() {
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-[26px] font-bold lg:text-[32px]">Platform Users</h1>
-          <p className="mt-1 text-[14px] text-brand-gray-500">
+          <h1 className="text-page-title">Platform Users</h1>
+          <p className="mt-1 text-page-subtitle">
             Manage admin users and permissions
           </p>
         </div>

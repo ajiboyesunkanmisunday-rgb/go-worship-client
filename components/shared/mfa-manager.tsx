@@ -277,11 +277,11 @@ export function MfaManager() {
   }
 
   return (
-    <div className="rounded-[14px] bg-white p-6">
+    <div className="surface p-6">
       {/* Header */}
       <div className="flex items-center gap-2.5">
         <ShieldCheck className="size-5 text-[#22a45d]" aria-hidden="true" />
-        <h2 className="text-[18px] font-bold">Two-factor authentication</h2>
+        <h2 className="text-section-title">Two-factor authentication</h2>
         {loading || loadFailed ? null : anyEnabled ? (
           <span className="rounded-full bg-[#e7f7ee] px-2.5 py-0.5 text-[11px] font-medium text-[#22a45d]">On</span>
         ) : (

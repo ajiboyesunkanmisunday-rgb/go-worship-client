@@ -11,8 +11,8 @@ export default function MfaSecurityPage() {
           <Fingerprint className="size-5 text-brand-blue" />
         </span>
         <div>
-          <h1 className="text-[26px] font-bold lg:text-[32px]">MFA &amp; security</h1>
-          <p className="mt-1 text-[14px] text-brand-gray-500">
+          <h1 className="text-page-title">MFA &amp; security</h1>
+          <p className="mt-1 text-page-subtitle">
             Manage how you verify your own sign-in. Platform-wide requirements cannot be edited here yet.
           </p>
         </div>

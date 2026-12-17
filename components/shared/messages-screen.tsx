@@ -239,8 +239,8 @@ export function MessagesScreen({ description }: { description: string }) {
           <Inbox className="size-5 text-brand-blue" />
         </span>
         <div>
-          <h1 className="text-[26px] font-bold lg:text-[32px]">Messages</h1>
-          <p className="mt-1 text-[14px] text-brand-gray-500">{description}</p>
+          <h1 className="text-page-title">Messages</h1>
+          <p className="mt-1 text-page-subtitle">{description}</p>
         </div>
       </div>
 

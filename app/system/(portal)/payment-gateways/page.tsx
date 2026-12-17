@@ -132,7 +132,7 @@ export default function SystemPaymentGatewaysPage() {
   return (
     <div className="flex flex-col gap-5">
       <div className="flex items-center justify-between">
-        <h1 className="text-[26px] font-bold lg:text-[32px]">Payment Gateways</h1>
+        <h1 className="text-page-title">Payment Gateways</h1>
         <button
           type="button"
           onClick={() => void load()}
@@ -144,8 +144,8 @@ export default function SystemPaymentGatewaysPage() {
       </div>
 
       {runtime && (
-        <div className="rounded-[14px] bg-white p-6">
-          <h2 className="text-[16px] font-bold mb-1">Application payment environment</h2>
+        <div className="surface p-6">
+          <h2 className="text-section-title mb-1">Application payment environment</h2>
           <p className="text-[13px] text-[#666] mb-3">
             New payments use: <strong>{runtime.environment}</strong>. This applies to all tenants and subscription billing.
             Credentials, an active LeadremitPay provider and a system-owner subscription assignment must be configured first.
@@ -172,7 +172,7 @@ export default function SystemPaymentGatewaysPage() {
         <p className="py-10 text-center text-[13px] text-brand-gray-500">Loading…</p>
       ) : (
         <>
-          <div className="flex flex-wrap items-end justify-between gap-4 rounded-[14px] bg-white p-6">
+          <div className="surface flex flex-wrap items-end justify-between gap-4 p-6">
             <div className="flex flex-col gap-1.5">
               <label htmlFor="gateway-environment" className="text-[13px] font-medium">Environment</label>
               <select
@@ -197,9 +197,9 @@ export default function SystemPaymentGatewaysPage() {
               const provider = configured.find((g) => g.gatewayType === item.type);
               const available = item.type === 'LEADREMIT_PAY';
               return (
-                <article key={item.type} className="flex flex-col gap-4 rounded-[14px] bg-white p-6">
+                <article key={item.type} className="surface flex flex-col gap-4 p-6">
                   <div className="flex items-start justify-between gap-3">
-                    <h3 className="text-[16px] font-bold">{provider?.displayName || item.name}</h3>
+                    <h3 className="text-card-title">{provider?.displayName || item.name}</h3>
                     <span
                       className={cn(
                         'rounded-full px-2.5 py-1 text-[11px] font-medium',

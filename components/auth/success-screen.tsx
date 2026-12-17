@@ -34,10 +34,10 @@ export function SuccessScreen({
       />
 
       <div className="flex flex-col items-center gap-2 text-center">
-        <h1 className="text-[32px] font-semibold -tracking-[0.03em] lg:text-[40px]">
+        <h1 className="text-page-title">
           {title}
         </h1>
-        <p className="max-w-[400px] font-poppins text-[16px] font-light lg:text-[18px]">
+        <p className="max-w-[400px] text-[16px] font-light lg:text-[18px]">
           {displaySubtitle}
         </p>
       </div>

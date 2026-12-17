@@ -56,12 +56,12 @@ export function AnalyticsContent() {
 
   return (
     <div className="flex flex-col gap-5">
-      <h1 className="text-[26px] font-bold lg:text-[32px]">
+      <h1 className="text-page-title">
         Analytics Dashboard
       </h1>
 
       <StackTabs tabs={TABS} value={tab} onChange={setTab} label="Analytics areas">
-      <div className="rounded-[14px] bg-white p-6">
+      <div className="surface p-6">
         <SectionHeading>{tab} overview</SectionHeading>
         {tab !== 'Finance' ? (
           <p className="py-10 text-center text-[13px] text-brand-gray-500">
@@ -128,7 +128,7 @@ export function AnalyticsContent() {
       {organization.failed ? (
         <LoadError message="The organisation overview could not be loaded." onRetry={organization.reload} />
       ) : organization.data && Object.keys(organization.data).length > 0 && (
-        <div className="rounded-[14px] bg-white p-6">
+        <div className="surface p-6">
           <SectionHeading className="mb-4">Organisation Overview</SectionHeading>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
             {Object.entries(organization.data).map(([key, val]) => {

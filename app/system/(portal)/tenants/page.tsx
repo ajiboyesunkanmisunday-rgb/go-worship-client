@@ -84,10 +84,10 @@ export default function SystemTenantsPage() {
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-[26px] font-bold lg:text-[32px]">
+          <h1 className="text-page-title">
             Tenants Management
           </h1>
-          <p className="mt-1 text-[14px] text-brand-gray-500">
+          <p className="mt-1 text-page-subtitle">
             Manage churches, plans, and account status
           </p>
         </div>

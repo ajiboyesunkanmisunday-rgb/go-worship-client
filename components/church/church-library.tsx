@@ -61,8 +61,8 @@ function Modal({ title, onClose, children }: { title: string; onClose: () => voi
 function Heading({ title, description }: { title: string; description: string }) {
   return (
     <div>
-      <h1 className="text-[26px] font-bold lg:text-[32px]">{title}</h1>
-      <p className="mt-1 text-[14px] text-brand-gray-500">{description}</p>
+      <h1 className="text-page-title">{title}</h1>
+      <p className="mt-1 text-page-subtitle">{description}</p>
     </div>
   );
 }
@@ -155,7 +155,7 @@ export function SermonLibrary({ audience = 'member' }: { audience?: ChurchAudien
       )}
       {!sermons && !unavailable && !failed && <p role="status" className="text-[13px] text-brand-gray-400">Loading messages…</p>}
       {sermons && !unavailable && items.length === 0 && (
-        <p className="rounded-[14px] bg-white p-8 text-center text-[13px] text-brand-gray-500">
+        <p className="surface p-8 text-center text-[13px] text-brand-gray-500">
           {search || seriesId ? 'No messages match your search.' : 'No messages have been published yet.'}
         </p>
       )}
@@ -259,7 +259,7 @@ export function LiveServices({ audience = 'member' }: { audience?: ChurchAudienc
       )}
       {!streams && !unavailable && !failed && <p role="status" className="text-[13px] text-brand-gray-400">Loading live services…</p>}
       {streams && !unavailable && items.length === 0 && (
-        <p className="rounded-[14px] bg-white p-8 text-center text-[13px] text-brand-gray-500">
+        <p className="surface p-8 text-center text-[13px] text-brand-gray-500">
           No broadcasts have been published yet.
         </p>
       )}

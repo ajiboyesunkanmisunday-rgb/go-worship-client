@@ -57,8 +57,8 @@ export default function MinistryAnnouncementsPage() {
           <Megaphone className="size-5 text-brand-blue" />
         </span>
         <div>
-          <h1 className="text-[26px] font-bold lg:text-[32px]">Announcements</h1>
-          <p className="mt-1 text-[14px] text-brand-gray-500">
+          <h1 className="text-page-title">Announcements</h1>
+          <p className="mt-1 text-page-subtitle">
             Announcements are delivered inside Go Worship to everyone in your church.
           </p>
         </div>
@@ -66,7 +66,7 @@ export default function MinistryAnnouncementsPage() {
 
       <div className="grid gap-5 lg:grid-cols-[1fr_380px]">
         {/* Compose */}
-        <div className="rounded-[14px] bg-white p-6">
+        <div className="surface p-6">
           <SectionHeading>New Announcement</SectionHeading>
           <form onSubmit={(e) => void handleSend(e)} className="mt-5 flex flex-col gap-4">
             <div className="flex flex-col gap-1.5">
@@ -110,7 +110,7 @@ export default function MinistryAnnouncementsPage() {
         </div>
 
         {/* Sent history */}
-        <div className="rounded-[14px] bg-white p-6">
+        <div className="surface p-6">
           <SectionHeading>Sent Announcements</SectionHeading>
           <div className="mt-4 flex flex-col gap-3">
             {sent.failed ? (

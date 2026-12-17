@@ -55,8 +55,8 @@ export default function MinistryUsersPage() {
         <p className="text-[11px] font-semibold uppercase tracking-wide text-brand-gray-500 mb-1">
           ACCESS ADMINISTRATION
         </p>
-        <h1 className="text-[26px] font-bold lg:text-[32px]">Tenant users</h1>
-        <p className="mt-1 text-[14px] text-brand-gray-500">
+        <h1 className="text-page-title">Tenant users</h1>
+        <p className="mt-1 text-page-subtitle">
           Manage authorized access within each account scope.
         </p>
       </div>
@@ -80,7 +80,7 @@ export default function MinistryUsersPage() {
       {users.failed ? (
         <LoadError message="Could not load users." onRetry={users.reload} />
       ) : !users.data ? (
-        <p className="rounded-[14px] bg-white py-12 text-center text-[13px] text-brand-gray-500">Loading users…</p>
+        <p className="surface py-12 text-center text-[13px] text-brand-gray-500">Loading users…</p>
       ) : (
         <SmartTable
           headers={['Display name', 'Email', 'User type', 'Created', 'Created by', 'Details']}

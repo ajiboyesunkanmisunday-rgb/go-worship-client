@@ -110,8 +110,8 @@ export default function CheckoutLinksPage() {
     <div className="flex flex-col gap-5">
       <div>
         <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-brand-gray-500">PAYMENTS & BILLING</p>
-        <h1 className="text-[26px] font-bold lg:text-[32px]">Checkout links</h1>
-        <p className="mt-1 text-[14px] text-brand-gray-500">
+        <h1 className="text-page-title">Checkout links</h1>
+        <p className="mt-1 text-page-subtitle">
           Create a donation link and a printable QR code for a campus and fund.
         </p>
       </div>
@@ -125,7 +125,7 @@ export default function CheckoutLinksPage() {
       {loading && <p className="text-[13px] text-brand-gray-400">Loading…</p>}
 
       {!loading && !unavailable && !loadError && (
-        <form onSubmit={(e) => void handleSubmit(e)} aria-busy={busy} className="grid grid-cols-1 gap-4 rounded-[14px] bg-white p-6 md:grid-cols-2">
+        <form onSubmit={(e) => void handleSubmit(e)} aria-busy={busy} className="surface grid grid-cols-1 gap-4 p-6 md:grid-cols-2">
           <label className="flex flex-col gap-1.5 text-[12px] font-medium text-[#333]">
             Campus
             <select name="campusId" required defaultValue="" className={FIELD}>
@@ -168,7 +168,7 @@ export default function CheckoutLinksPage() {
       )}
 
       {link && checkoutUrl && (
-        <section aria-label="Generated checkout link" className="flex flex-col gap-4 rounded-[14px] bg-white p-6">
+        <section aria-label="Generated checkout link" className="surface flex flex-col gap-4 p-6">
           <SectionHeading>Donation checkout</SectionHeading>
           {qrUrl && !qrBroken ? (
             // The QR image is served by the API and cannot go through next/image.

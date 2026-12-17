@@ -48,7 +48,7 @@ export function DirectMessages() {
   return (
     <section className="rounded-[16px] border border-[#ebebeb] bg-white p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-[16px] font-bold text-[#111]">Other messages</h2>
+        <h2 className="text-section-title">Other messages</h2>
         <div role="group" aria-label="Show messages" className="flex gap-1 rounded-[8px] border border-[#e5e5e5] p-0.5">
           {[false, true].map((unread) => (
             <button

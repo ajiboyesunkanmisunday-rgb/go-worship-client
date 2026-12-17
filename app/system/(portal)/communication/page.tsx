@@ -77,14 +77,14 @@ export default function SystemCommunicationPage() {
           <Send className="size-5 text-brand-blue" />
         </span>
         <div>
-          <h1 className="text-[26px] font-bold lg:text-[32px]">Send notification</h1>
-          <p className="mt-1 text-[14px] text-brand-gray-500">Send platform-wide notifications to tenants</p>
+          <h1 className="text-page-title">Send notification</h1>
+          <p className="mt-1 text-page-subtitle">Send platform-wide notifications to tenants</p>
         </div>
       </div>
 
       <div className="grid gap-5 lg:grid-cols-[1fr_380px]">
         {/* Compose */}
-        <div className="rounded-[14px] bg-white p-6">
+        <div className="surface p-6">
           <SectionHeading>New message</SectionHeading>
           <form onSubmit={(e) => void handleSend(e)} className="mt-5 flex flex-col gap-4">
             <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-[1fr_200px]">
@@ -156,7 +156,7 @@ export default function SystemCommunicationPage() {
         </div>
 
         {/* Sent history */}
-        <div className="rounded-[14px] bg-white p-6">
+        <div className="surface p-6">
           <SectionHeading>Sent messages</SectionHeading>
           <div className="mt-4 flex flex-col gap-3">
             {sentFailed ? (

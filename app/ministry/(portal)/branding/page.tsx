@@ -51,8 +51,8 @@ export default function MinistryBrandingPage() {
 
   const title = (
     <div>
-      <h1 className="text-[26px] font-bold lg:text-[32px]">Organisation Branding</h1>
-      <p className="mt-1 text-[14px] text-[#666]">
+      <h1 className="text-page-title">Organisation Branding</h1>
+      <p className="mt-1 text-page-subtitle">
         Customise the brand identity, colors, and assets shown on your church&apos;s public pages.
       </p>
     </div>

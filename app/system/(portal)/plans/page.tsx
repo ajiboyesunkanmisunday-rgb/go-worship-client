@@ -133,7 +133,7 @@ export default function SystemPlansPage() {
   return (
     <div className="flex flex-col gap-5">
       <div>
-        <h1 className="text-[28px] font-semibold lg:text-[32px]">Plans &amp; Billing</h1>
+        <h1 className="text-page-title">Plans &amp; Billing</h1>
         <p className="mt-1 text-[16px] font-light text-[#3e3e3e]">Manage subscription plans and billing</p>
       </div>
 
@@ -152,7 +152,7 @@ export default function SystemPlansPage() {
         Revenue and payment amounts are not reported for the platform.
       </p>
 
-      <div className="rounded-[14px] bg-white p-4 sm:p-6">
+      <div className="surface p-4 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-1 rounded-[14px] bg-[#f5f5f5] p-1.5 text-[12px]">
             {TABS.map((t, i) => (

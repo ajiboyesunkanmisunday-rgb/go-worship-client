@@ -352,7 +352,7 @@ function SignInFormInner({
               />
             )}
           </h1>
-          <p className={`max-w-[320px] font-poppins text-[16px] font-light lg:text-[17px] ${flat ? 'text-brand-black/85' : ''}`}>
+          <p className={`max-w-[320px] text-[16px] font-light lg:text-[17px] ${flat ? 'text-brand-black/85' : ''}`}>
             {subtitleText}
           </p>
         </div>

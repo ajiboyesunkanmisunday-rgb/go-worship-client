@@ -125,7 +125,7 @@ export function PaymentLinkGiving({ token }: { token: string }) {
       onSubmit={(e) => void give(e)}
       className="mx-auto flex w-full max-w-[493px] flex-col items-center gap-5 rounded-[28px] bg-white px-6 py-8 lg:px-10 lg:py-10"
     >
-      <h1 className="text-center text-[26px] font-bold leading-[1.15] text-[#1a1a1a] lg:text-[30px]">
+      <h1 className="text-page-title text-center text-[#1a1a1a]">
         Give to {config.tenantDisplayName ?? 'your church'}
       </h1>
       <label className={LABEL}>

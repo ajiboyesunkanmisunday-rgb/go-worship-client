@@ -138,8 +138,8 @@ export default function LiveStreamsPage() {
             <Radio className="size-5 text-brand-blue" />
           </span>
           <div>
-            <h1 className="text-[26px] font-bold">Live Streams</h1>
-            <p className="text-[14px] text-brand-gray-500">Schedule and manage live services.</p>
+            <h1 className="text-page-title">Live Streams</h1>
+            <p className="text-page-subtitle">Schedule and manage live services.</p>
           </div>
         </div>
         <Button onClick={openNew} className="shrink-0">
@@ -149,7 +149,7 @@ export default function LiveStreamsPage() {
       </div>
 
       {showForm && (
-        <div className="rounded-[14px] bg-white p-6">
+        <div className="surface p-6">
           <SectionHeading className="mb-4">{editing ? 'Edit live service' : 'Schedule a live service'}</SectionHeading>
           <p className="mb-4 text-[13px] text-brand-gray-500">
             Start your broadcast on YouTube or Vimeo, then paste the player URL here.
@@ -241,7 +241,7 @@ export default function LiveStreamsPage() {
         </div>
       )}
 
-      <div className="rounded-[14px] bg-white p-6">
+      <div className="surface p-6">
         {list.failed ? (
           <LoadError message="Live streams could not be loaded." onRetry={list.reload} />
         ) : list.loading ? (

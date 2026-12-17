@@ -130,8 +130,8 @@ export function UserForm() {
         </button>
 
         <div>
-          <h1 className="text-[22px] font-bold text-brand-blue">Add new user</h1>
-          <p className="mt-1 text-[13px] text-brand-gray-500">
+          <h1 className="text-page-title text-brand-blue">Add new user</h1>
+          <p className="mt-1 text-page-subtitle">
             Invite a new user to the admin platform
           </p>
         </div>

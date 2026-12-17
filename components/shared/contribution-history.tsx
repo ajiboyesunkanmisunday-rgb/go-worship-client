@@ -60,10 +60,10 @@ export function ContributionHistory({ memberId }: { memberId?: string }) {
   return (
     <div className="flex flex-col gap-5">
       <div>
-        <h1 className="text-[26px] font-bold lg:text-[32px]">
+        <h1 className="text-page-title">
           {memberId ? 'Member contribution history' : 'My contributions'}
         </h1>
-        <p className="mt-1 text-[14px] text-brand-gray-500">
+        <p className="mt-1 text-page-subtitle">
           {memberId ? 'Records belonging to this member in your church.' : 'Your contribution details, visible only to your account.'}
         </p>
       </div>
@@ -77,7 +77,7 @@ export function ContributionHistory({ memberId }: { memberId?: string }) {
       {!data && !error && !unavailable && <p className="text-[13px] text-brand-gray-400">Loading…</p>}
 
       {data && (
-        <div className="rounded-[14px] bg-white p-6">
+        <div className="surface p-6">
           {rows.length === 0 ? (
             <p className="py-8 text-center text-[13px] text-brand-gray-500">No contributions found.</p>
           ) : (

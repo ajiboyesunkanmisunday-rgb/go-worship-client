@@ -49,7 +49,7 @@ export function GivingsChart() {
             <p className="text-[12px] sm:text-[13px] md:text-[14px] font-medium leading-[150%]">
               Total Given
             </p>
-            <h1 className="text-[24px] sm:text-[28px] md:text-[32px] lg:text-[36px] xl:text-[40px] font-bold leading-[100%] tracking-[0%] text-[#232323]">
+            <h1 className="text-page-title">
               {state.status === 'loading'
                 ? '—'
                 : total

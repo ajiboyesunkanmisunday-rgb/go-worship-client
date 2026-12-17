@@ -10,7 +10,7 @@ import { consumeFirstLoginToken } from '@/lib/api/auth';
 function LinkSpent({ loginPath, reason }: { loginPath: string; reason: string }) {
   return (
     <>
-      <h1 className="text-[28px] font-bold -tracking-[0.03em]">This link cannot be used again</h1>
+      <h1 className="text-page-title">This link cannot be used again</h1>
       <p role="alert" className="mt-3 text-[15px] font-light text-brand-gray-600">
         {reason}
       </p>
@@ -69,7 +69,7 @@ export function FirstLoginContent({ loginPath }: { loginPath: string }) {
         <LinkSpent loginPath={loginPath} reason={error} />
       ) : (
         <>
-          <h1 className="text-[28px] font-bold -tracking-[0.03em]">Verify your invitation</h1>
+          <h1 className="text-page-title">Verify your invitation</h1>
           <p className="mt-3 max-w-[380px] text-[15px] font-light text-brand-gray-600">
             Continue to verify your invitation, then enter the temporary password from your
             email. Nothing is used up until you continue, so you can open this link again if you are interrupted.

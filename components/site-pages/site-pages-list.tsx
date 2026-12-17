@@ -69,8 +69,8 @@ export function SitePagesList({ scope }: { scope: SitePageScope }) {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-[26px] font-bold lg:text-[32px]">Website Information</h1>
-        <p className="mt-1 text-[14px] text-[#666]">
+        <h1 className="text-page-title">Website Information</h1>
+        <p className="mt-1 text-page-subtitle">
           Publish clear information for your visitors. Only{' '}
           {scope === 'system' ? 'platform administrators' : 'your church’s administrators'} can update these pages.
         </p>
@@ -125,7 +125,7 @@ export function SitePagesList({ scope }: { scope: SitePageScope }) {
               </div>
 
               <div>
-                <h3 className="text-[16px] font-bold text-[#111]">{kind.label}</h3>
+                <h3 className="text-card-title">{kind.label}</h3>
                 <p className="mt-1 text-[12px] leading-relaxed text-[#666]">{kind.about}</p>
                 <p className="mt-1 text-[12px] text-brand-gray-500">
                   {!page ? 'No content yet' : pub ? 'Public' : ready ? 'Draft / hidden' : 'No content yet'}

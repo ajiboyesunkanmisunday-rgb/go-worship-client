@@ -224,7 +224,7 @@ export function RecurringContent() {
       {/* Saved payment methods */}
       <section className="flex flex-col gap-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-[18px] font-bold">Payment methods</h2>
+          <h2 className="text-section-title">Payment methods</h2>
           <Button size="sm" variant="outline" onClick={() => setAddingCard(true)}>
             Add payment method
           </Button>
@@ -296,7 +296,7 @@ export function RecurringContent() {
       {/* Recurring schedules */}
       <section className="flex flex-col gap-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-[18px] font-bold">Recurring gifts</h2>
+          <h2 className="text-section-title">Recurring gifts</h2>
           {methods.length > 0 && (
             <Button size="sm" onClick={() => setShowForm((v) => !v)}>
               {showForm ? 'Cancel' : '+ Set up recurring gift'}
@@ -325,7 +325,7 @@ export function RecurringContent() {
               onSubmit={form.handleSubmit(onSubmit)}
               className="flex max-w-[480px] flex-col gap-4 rounded-[12px] border border-[#e5e7eb] p-5"
             >
-              <h3 className="text-[15px] font-bold">New recurring gift</h3>
+              <h3 className="text-card-title">New recurring gift</h3>
 
               <div className="grid grid-cols-2 gap-3">
                 <FormField

@@ -17,8 +17,8 @@ export function ChurchRegistered({
   return (
     <div className="flex flex-col gap-5">
       <div>
-        <h1 className="text-[24px] font-bold">Your church is registered</h1>
-        <p className="mt-2 text-[14px] text-brand-gray-500">Check your email for the next steps.</p>
+        <h1 className="text-page-title">Your church is registered</h1>
+        <p className="mt-2 text-page-subtitle">Check your email for the next steps.</p>
       </div>
       {ownDomain && records.length > 0 && (
         <div className="flex flex-col gap-2">

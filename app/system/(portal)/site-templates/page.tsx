@@ -393,8 +393,8 @@ export default function SystemSiteTemplatesPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-[26px] font-bold lg:text-[32px]">Platform site templates</h1>
-          <p className="mt-1 text-[13px] text-brand-gray-500">
+          <h1 className="text-page-title">Platform site templates</h1>
+          <p className="mt-1 text-page-subtitle">
             Published template content controls the layout, navigation and styles visitors see.
           </p>
         </div>
@@ -408,7 +408,7 @@ export default function SystemSiteTemplatesPage() {
       </div>
 
       {/* Browse template library */}
-      <div className="flex items-center justify-between rounded-[14px] bg-white px-5 py-4">
+      <div className="surface flex items-center justify-between px-5 py-4">
         <p className="text-[13px] text-brand-gray-500">
           Install a design from the library, then edit and publish your draft here.
         </p>
@@ -422,7 +422,7 @@ export default function SystemSiteTemplatesPage() {
 
       {/* Current website template */}
       {(activeName || resolved) && (
-        <div className="rounded-[14px] bg-white p-5">
+        <div className="surface p-5">
           <p className="text-[11px] font-semibold uppercase tracking-wide text-brand-gray-500 mb-3">
             Current website template
           </p>
@@ -467,7 +467,7 @@ export default function SystemSiteTemplatesPage() {
       )}
 
       {/* Installed templates table */}
-      <div className="rounded-[14px] bg-white p-6">
+      <div className="surface p-6">
         <div className="mb-4 flex items-center justify-between gap-3">
           <SectionHeading>Installed templates</SectionHeading>
           <button

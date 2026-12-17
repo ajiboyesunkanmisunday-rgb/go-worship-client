@@ -195,8 +195,8 @@ export default function TemplateLibraryPage() {
             <span className="inline-block rounded-full bg-brand-blue/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-widest text-brand-blue">
               Design your next chapter
             </span>
-            <h1 className="mt-1.5 text-[26px] font-bold lg:text-[32px]">Template library</h1>
-            <p className="mt-1 text-[14px] text-brand-gray-500">
+            <h1 className="text-page-title mt-1.5">Template library</h1>
+            <p className="mt-1 text-page-subtitle">
               Explore reusable designs. Preview first, install a draft, then make it your own.
             </p>
           </div>
@@ -257,7 +257,7 @@ export default function TemplateLibraryPage() {
       ) : !library.data ? (
         <p role="status" className="py-10 text-center text-[13px] text-brand-gray-400">Loading templates…</p>
       ) : sorted.length === 0 ? (
-        <div className="rounded-[14px] bg-white py-16 text-center">
+        <div className="surface py-16 text-center">
           <Library className="mx-auto mb-3 size-10 text-brand-gray-300" />
           <p className="text-[14px] text-brand-gray-500">No templates found.</p>
           <p className="mt-1 text-[13px] text-brand-gray-400">

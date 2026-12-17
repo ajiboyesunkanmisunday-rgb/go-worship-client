@@ -20,7 +20,7 @@ function SettingsLink({ title, text, href, action }: { title: string; text: stri
   return (
     <div className="flex flex-wrap items-center justify-between gap-4 rounded-[14px] border border-[#eee] p-6">
       <div>
-        <h2 className="text-[16px] font-bold">{title}</h2>
+        <h2 className="text-section-title">{title}</h2>
         <p className="mt-0.5 text-[13px] text-brand-gray-500">{text}</p>
       </div>
       <Link
@@ -39,8 +39,8 @@ export function SystemSettings() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-[26px] font-bold lg:text-[32px]">Settings</h1>
-        <p className="text-[14px] text-brand-gray-500">
+        <h1 className="text-page-title">Settings</h1>
+        <p className="text-page-subtitle">
           Configure platform settings and integrations
         </p>
       </div>

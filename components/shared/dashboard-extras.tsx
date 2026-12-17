@@ -76,14 +76,14 @@ export function SectionExtras({ section, portal }: { section: DashboardSection; 
   return (
     <>
       {section.breakdowns.map((breakdown) => (
-        <div key={breakdown.code} className="rounded-[14px] bg-white p-6">
+        <div key={breakdown.code} className="surface p-6">
           <p className="text-[14px] font-semibold">{breakdown.label}</p>
           <BarList items={breakdown.items} />
         </div>
       ))}
 
       {section.tables.map((table) => (
-        <div key={table.code} className="rounded-[14px] bg-white p-6">
+        <div key={table.code} className="surface p-6">
           <p className="text-[14px] font-semibold">{table.title}</p>
           {table.rows.length === 0 ? (
             <p className="mt-3 text-[13px] text-brand-gray-500">Nothing to show for this period.</p>

@@ -228,8 +228,8 @@ function OrganizationTab() {
   ];
 
   return (
-    <div className="rounded-[14px] bg-white p-6">
-      <h3 className="mb-4 text-[15px] font-semibold">Organization Details</h3>
+    <div className="surface p-6">
+      <h3 className="text-card-title mb-4">Organization Details</h3>
       <div className="grid gap-4 sm:grid-cols-2">
         {fields.map(({ key, label, placeholder }) => (
           <div key={key} className="flex flex-col gap-1.5">
@@ -338,8 +338,8 @@ function SubscriptionTab() {
   return (
     <div className="flex flex-col gap-6">
       {/* Current Plan */}
-      <div className="rounded-[14px] bg-white p-6">
-        <h3 className="mb-4 text-[15px] font-semibold">Current Plan</h3>
+      <div className="surface p-6">
+        <h3 className="text-card-title mb-4">Current Plan</h3>
         {subscription.failed ? (
           <LoadError message="Your subscription could not be loaded." onRetry={subscription.reload} />
         ) : sub ? (
@@ -367,8 +367,8 @@ function SubscriptionTab() {
 
       {/* Lifecycle */}
       {lifecycle && (
-        <div className="rounded-[14px] bg-white p-6">
-          <h3 className="mb-4 text-[15px] font-semibold">Subscription Lifecycle</h3>
+        <div className="surface p-6">
+          <h3 className="text-card-title mb-4">Subscription Lifecycle</h3>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {[
               { label: 'Current Status', value: lifecycle.currentStatus || '—', colored: true },
@@ -388,8 +388,8 @@ function SubscriptionTab() {
       {/* Available Plans */}
       {plans.failed && <LoadError message="Available plans could not be loaded." onRetry={plans.reload} />}
       {plans.data && plans.data.length > 0 && (
-        <div className="rounded-[14px] bg-white p-6">
-          <h3 className="mb-4 text-[15px] font-semibold">Available Plans</h3>
+        <div className="surface p-6">
+          <h3 className="text-card-title mb-4">Available Plans</h3>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {plans.data.map((plan) => (
               <div key={plan.id} className="flex flex-col gap-2 rounded-[10px] border border-[#e5e7eb] p-4">
@@ -419,8 +419,8 @@ function SubscriptionTab() {
       )}
 
       {/* Invoices */}
-      <div className="rounded-[14px] bg-white p-6">
-        <h3 className="mb-4 text-[15px] font-semibold">Invoice History</h3>
+      <div className="surface p-6">
+        <h3 className="text-card-title mb-4">Invoice History</h3>
         {invoices.failed ? (
           <LoadError message="Invoices could not be loaded." onRetry={invoices.reload} />
         ) : !invoices.data ? (
@@ -502,7 +502,7 @@ function ProfileTab() {
   const account = profile.data;
 
   return (
-    <div className="rounded-[14px] bg-white p-6">
+    <div className="surface p-6">
       {profile.failed ? (
         <LoadError message="Your contact details could not be loaded." onRetry={profile.reload} />
       ) : account ? (
@@ -568,7 +568,7 @@ function NotificationsTab() {
   const messages = history.data ?? [];
 
   return (
-    <div className="rounded-[14px] bg-white p-6">
+    <div className="surface p-6">
       {preferences.failed ? (
         <LoadError message="Notification settings could not be loaded." onRetry={preferences.reload} />
       ) : !settings ? (
@@ -748,9 +748,9 @@ function PaymentBillingTab() {
   return (
     <div className="flex flex-col gap-6">
       {/* Merchant Account */}
-      <div className="rounded-[14px] bg-white p-6">
+      <div className="surface p-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h3 className="text-[15px] font-semibold">Merchant Account</h3>
+          <h3 className="text-card-title">Merchant Account</h3>
           <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="outline" onClick={() => void handleStartOnboarding()} disabled={onboarding} className="gap-1.5">
               {onboarding ? <Loader2 className="size-3.5 animate-spin" /> : null}
@@ -771,8 +771,8 @@ function PaymentBillingTab() {
       </div>
 
       {/* Billing Payments */}
-      <div className="rounded-[14px] bg-white p-6">
-        <h3 className="mb-4 text-[15px] font-semibold">Billing Payments</h3>
+      <div className="surface p-6">
+        <h3 className="text-card-title mb-4">Billing Payments</h3>
         {payments.failed ? (
           <LoadError message="Billing payments could not be loaded." onRetry={payments.reload} />
         ) : !payments.data ? (
@@ -1071,7 +1071,7 @@ export function SettingsContent() {
   const [tab, setTab] = useState('Profile');
   return (
     <div className="flex flex-col gap-5">
-      <h1 className="text-[26px] font-bold lg:text-[32px]">Settings</h1>
+      <h1 className="text-page-title">Settings</h1>
 
       <StackTabs tabs={TABS} value={tab} onChange={setTab} label="Settings sections">
         <TabContent tab={tab} />

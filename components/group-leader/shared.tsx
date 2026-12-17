@@ -25,7 +25,7 @@ export function QuickAccessCard({
   return (
     <Link
       href={href}
-      className="flex flex-col gap-3 rounded-[14px] bg-white p-5 no-underline transition-colors hover:bg-[#f4f7ff]"
+      className="surface flex flex-col gap-3 p-5 no-underline transition-colors hover:bg-[#f4f7ff]"
     >
       {icon}
       <div>

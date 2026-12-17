@@ -98,7 +98,7 @@ export function AddMember() {
           <ArrowLeft className="size-6" />
         </button>
 
-        <h1 className="text-center text-[24px] font-bold">Add new member</h1>
+        <h1 className="text-page-title text-center">Add new member</h1>
 
         <div className="flex justify-center">
           <span className="flex size-[64px] items-center justify-center rounded-full bg-brand-blue">

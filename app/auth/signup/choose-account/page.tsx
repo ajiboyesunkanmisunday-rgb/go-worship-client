@@ -69,7 +69,7 @@ export default function ChooseAccountPage() {
         />
 
         <div className="flex flex-col gap-2">
-          <h1 className="text-[28px] font-bold -tracking-[0.02em] lg:text-[40px]">
+          <h1 className="text-page-title">
             Choose your account
           </h1>
           <p className="max-w-[520px] text-[16px] font-light lg:text-[20px]">

@@ -31,15 +31,15 @@ export default function SystemCommunicationsSentPage() {
   return (
     <div className="flex flex-col gap-5">
       <div>
-        <h1 className="text-[26px] font-bold lg:text-[32px]">Sent broadcasts</h1>
-        <p className="mt-1 text-[14px] text-brand-gray-500">
+        <h1 className="text-page-title">Sent broadcasts</h1>
+        <p className="mt-1 text-page-subtitle">
           History of all system-wide broadcasts sent to tenants.
         </p>
       </div>
 
       <ListSearch value={query} onChange={setQuery} label="Search sent broadcasts" placeholder="Search by subject" />
 
-      <div className="rounded-[14px] bg-white overflow-hidden">
+      <div className="surface overflow-hidden">
         {failed ? (
           <LoadError className="py-8" message="Sent broadcasts could not be loaded." onRetry={reload} />
         ) : !sent ? (

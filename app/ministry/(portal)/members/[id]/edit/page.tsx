@@ -106,8 +106,8 @@ export default function MinistryEditMemberPage({
         </button>
 
         <div className="text-center">
-          <h1 className="text-[24px] font-bold">Edit Member</h1>
-          <p className="mt-1 text-[13px] text-brand-gray-500">
+          <h1 className="text-page-title">Edit Member</h1>
+          <p className="mt-1 text-page-subtitle">
             Change the member&apos;s name or give them another role.
           </p>
         </div>

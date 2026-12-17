@@ -62,7 +62,7 @@ export function SectionMetrics({
         {section.metrics.map((m, i) => renderCard(m, i))}
       </div>
       {hasChart && (
-        <div className="rounded-[14px] bg-white p-6">
+        <div className="surface p-6">
           <ChartContainer config={barConfig} className="h-[200px] w-full">
             <BarChart data={chartPoints} margin={{ top: 8, right: 8, bottom: 4, left: 4 }}>
               <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={8} tick={{ fontSize: 11 }} interval={0} />
@@ -119,7 +119,7 @@ export function SectionBlock({
         </div>
       )}
       {hasChart && (
-        <div className="rounded-[14px] bg-white p-6">
+        <div className="surface p-6">
           <ChartContainer config={colorConfig} className="h-[200px] w-full">
             <BarChart data={chartPoints} margin={{ top: 8, right: 8, bottom: 4, left: 4 }}>
               <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={8} tick={{ fontSize: 11 }} interval={0} />

@@ -87,7 +87,7 @@ export function NotificationsBell({
           )}
         >
           <div className="flex items-center justify-between">
-            <h2 className="text-[18px] font-bold text-brand-blue">Notifications</h2>
+            <h2 className="text-card-title text-brand-blue">Notifications</h2>
             {viewAllHref && (
               <Link
                 href={viewAllHref}

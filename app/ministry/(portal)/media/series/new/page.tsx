@@ -47,11 +47,11 @@ export default function NewSeriesPage() {
   return (
     <div className="flex flex-col gap-5">
       <div>
-        <h1 className="text-[26px] font-bold lg:text-[32px]">Create a series</h1>
-        <p className="mt-1 text-[14px] text-brand-gray-500">Group related sermons under one title.</p>
+        <h1 className="text-page-title">Create a series</h1>
+        <p className="mt-1 text-page-subtitle">Group related sermons under one title.</p>
       </div>
 
-      <form onSubmit={(e) => void handleSubmit(e)} aria-busy={busy} className="grid max-w-[640px] gap-4 rounded-[14px] bg-white p-6">
+      <form onSubmit={(e) => void handleSubmit(e)} aria-busy={busy} className="surface grid max-w-[640px] gap-4 p-6">
         <label className={LABEL}>
           Series title
           <input required maxLength={150} value={title} onChange={(e) => setTitle(e.target.value)} className={`h-[40px] ${FIELD}`} />

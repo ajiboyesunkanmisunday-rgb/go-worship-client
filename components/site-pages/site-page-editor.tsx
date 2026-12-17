@@ -145,8 +145,8 @@ export function SitePageEditor({ scope }: { scope: SitePageScope }) {
         </Link>
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-widest text-[#999]">/{slug}</p>
-          <h1 className="mt-0.5 text-[22px] font-bold lg:text-[28px]">{label}</h1>
-          <p className="text-[13px] text-[#666]">
+          <h1 className="text-page-title mt-0.5">{label}</h1>
+          <p className="text-page-subtitle">
             Status:{' '}
             <span className={cn('font-medium', page?.published ? 'text-[#34a853]' : 'text-[#999]')}>
               {page?.published ? 'Published' : 'Draft / hidden'}

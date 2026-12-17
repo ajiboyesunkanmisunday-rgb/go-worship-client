@@ -104,8 +104,8 @@ export default function ChatProfilesPage() {
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-[26px] font-bold lg:text-[32px]">Chat profiles</h1>
-          <p className="mt-1 text-[14px] text-brand-gray-500">
+          <h1 className="text-page-title">Chat profiles</h1>
+          <p className="mt-1 text-page-subtitle">
             Set the name, team label and greeting people see in Live Chat.
           </p>
         </div>
@@ -124,7 +124,7 @@ export default function ChatProfilesPage() {
       )}
 
       {!unavailable && (
-        <form onSubmit={(e) => void handleSave(e)} aria-busy={busy} className="grid max-w-[640px] gap-4 rounded-[14px] bg-white p-6">
+        <form onSubmit={(e) => void handleSave(e)} aria-busy={busy} className="surface grid max-w-[640px] gap-4 p-6">
           <label className={LABEL}>
             Staff account
             <select

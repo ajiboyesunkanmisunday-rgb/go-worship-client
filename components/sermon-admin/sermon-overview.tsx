@@ -75,7 +75,7 @@ export function SermonOverview({ backTo, id }: { backTo?: string; id?: string } 
           <ArrowLeft className="size-6" />
         </button>
 
-        <h1 className="text-center text-[24px] font-bold">Sermon Overview</h1>
+        <h1 className="text-page-title text-center">Sermon Overview</h1>
 
         {sermon.failed ? (
           <LoadError message="This sermon could not be loaded." onRetry={id ? sermon.reload : undefined} />

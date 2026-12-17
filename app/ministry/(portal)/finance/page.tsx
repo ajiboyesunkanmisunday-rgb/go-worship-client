@@ -260,7 +260,7 @@ export default function MinistryFinancePage() {
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <h1 className="text-[26px] font-bold lg:text-[32px]">Finance</h1>
+        <h1 className="text-page-title">Finance</h1>
         <button
           type="button"
           onClick={() => void handleExport()}
@@ -294,7 +294,7 @@ export default function MinistryFinancePage() {
             />
           </div>
 
-          <div className="rounded-[14px] bg-white p-6">
+          <div className="surface p-6">
             <SectionHeading>Giving Trend</SectionHeading>
             <p className="mt-0.5 text-[13px] text-brand-gray-500">{givingSeries?.label || 'Giving over the last 30 days'}</p>
             {givingTrend.length === 0 ? (
@@ -320,7 +320,7 @@ export default function MinistryFinancePage() {
       )}
 
       {/* Donation Funds */}
-      <div className="rounded-[14px] bg-white p-6">
+      <div className="surface p-6">
         <div className="flex items-center justify-between">
           <div>
             <SectionHeading>Donation Funds</SectionHeading>
@@ -405,7 +405,7 @@ export default function MinistryFinancePage() {
       )}
 
       {/* Document Lookup */}
-      <div className="rounded-[14px] bg-white p-6">
+      <div className="surface p-6">
         <SectionHeading className="mb-3">Document Lookup</SectionHeading>
         <div className="flex flex-wrap items-center gap-3">
           <input
@@ -434,7 +434,7 @@ export default function MinistryFinancePage() {
       </div>
 
       {/* Checkout Links */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-[14px] bg-white p-6">
+      <div className="surface flex flex-wrap items-center justify-between gap-4 p-6">
         <div>
           <SectionHeading>Checkout Links</SectionHeading>
           <p className="mt-0.5 text-[13px] text-brand-gray-500">

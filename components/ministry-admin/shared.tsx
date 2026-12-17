@@ -39,7 +39,7 @@ export function StatCard({
       <div className="flex items-start justify-between">
         <p
           className={cn(
-            'font-poppins text-[19px]',
+            'text-[19px]',
             purple ? 'text-white' : 'text-[#333]'
           )}
         >
@@ -130,10 +130,10 @@ export function QuickAccessCard() {
           >
             {a.icon}
             <div>
-              <p className="font-poppins text-[16px] font-medium text-brand-blue">
+              <p className="text-[16px] font-medium text-brand-blue">
                 {a.title}
               </p>
-              <p className="mt-1 font-poppins text-[12px] text-[#333]">
+              <p className="mt-1 text-[12px] text-[#333]">
                 {a.subtitle}
               </p>
             </div>
@@ -198,10 +198,10 @@ export function EventsTable({
     return {
       text: [e.name, date, location, status.label],
       cells: [
-        <span key="n" className="font-poppins text-[12px] font-light">{e.name}</span>,
-        <span key="d" className="font-poppins text-[12px] font-light">{date}</span>,
-        <span key="l" className="font-poppins text-[12px] font-light">{location}</span>,
-        <span key="s" className={cn('font-poppins text-[12px] font-light', status.color)}>
+        <span key="n" className="text-[12px] font-light">{e.name}</span>,
+        <span key="d" className="text-[12px] font-light">{date}</span>,
+        <span key="l" className="text-[12px] font-light">{location}</span>,
+        <span key="s" className={cn('text-[12px] font-light', status.color)}>
           {status.label}
         </span>,
       ],

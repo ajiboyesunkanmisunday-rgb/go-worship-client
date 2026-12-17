@@ -266,7 +266,7 @@ export function TenantMerchantPanel({ tenantId }: { tenantId: string }) {
           </div>
 
           <form className="mt-6 flex flex-col gap-3 border-t border-[#f2f2f2] pt-5" onSubmit={saveCredentials}>
-            <h3 className="text-[15px] font-semibold">Configure tenant merchant account</h3>
+            <h3 className="text-card-title">Configure tenant merchant account</h3>
             <p className="text-[12px] text-brand-gray-500">
               Use this tenant’s own LeadremitPay merchant credentials for the selected environment. Private keys are
               encrypted and never displayed after saving.
@@ -351,7 +351,7 @@ export function TenantMerchantPanel({ tenantId }: { tenantId: string }) {
             onSubmit={review}
             key={`${revision}-${environment}`}
           >
-            <h3 className="text-[15px] font-semibold">Review merchant application</h3>
+            <h3 className="text-card-title">Review merchant application</h3>
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="flex flex-col gap-1 text-[12px] text-brand-gray-500">
                 Decision

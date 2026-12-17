@@ -34,14 +34,14 @@ export function EventsSheet({ title, description, emptyMessage, list, isIntercep
           <h2
             className={cn(
               'text-[#212121] text-center text-[20px] md:text-[32px]',
-              'font-bold font-poppins leading-[109%] tracking-[-1%]'
+              'font-bold leading-[109%] tracking-[-1%]'
             )}
           >
             {title}
           </h2>
           <p
             className={cn(
-              'font-poppins font-light text-center text-[18px]',
+              'font-light text-center text-[18px]',
               'leading-[149%] tracking-[0%] max-w-[332px] md:max-w-[427px]'
             )}
           >

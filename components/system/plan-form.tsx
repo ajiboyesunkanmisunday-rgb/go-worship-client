@@ -152,10 +152,10 @@ export function PlanForm({ mode, id }: { mode: 'create' | 'edit'; id?: string })
         </button>
 
         <div>
-          <h1 className="text-[22px] font-bold text-brand-blue">
+          <h1 className="text-page-title text-brand-blue">
             {isEdit ? 'Edit plan' : 'Create New Plan'}
           </h1>
-          <p className="mt-1 text-[13px] text-brand-gray-500">
+          <p className="mt-1 text-page-subtitle">
             {isEdit
               ? "Edit a plan's details for tenants"
               : 'Add a new subscription plan for tenants'}

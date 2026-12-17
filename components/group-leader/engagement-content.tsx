@@ -66,7 +66,7 @@ export function EngagementContent() {
     <div className="flex flex-col gap-5">
       {members.failed && <LoadError message="Member figures could not be loaded." onRetry={members.reload} />}
 
-      <div className="rounded-[14px] bg-white p-6">
+      <div className="surface p-6">
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1.6fr_0.7fr]">
           <div>
             <p className="text-[22px] font-bold text-[#1a1a1a]">Engagement Score</p>

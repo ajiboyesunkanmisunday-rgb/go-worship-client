@@ -207,8 +207,8 @@ export default function SystemLiveChatPage() {
           <MessageCircle className="size-5 text-brand-blue" />
         </span>
         <div>
-          <h1 className="text-[26px] font-bold lg:text-[32px]">Live Chat</h1>
-          <p className="mt-1 text-[14px] text-brand-gray-500">Chat directly with your tenants.</p>
+          <h1 className="text-page-title">Live Chat</h1>
+          <p className="mt-1 text-page-subtitle">Chat directly with your tenants.</p>
         </div>
       </div>
 

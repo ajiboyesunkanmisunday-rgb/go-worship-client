@@ -87,8 +87,8 @@ export function FinancialHistory({ scope, tenant }: Props) {
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-[26px] font-bold lg:text-[32px]">{title}</h1>
-          <p className="mt-1 text-[14px] text-brand-gray-500">{description}</p>
+          <h1 className="text-page-title">{title}</h1>
+          <p className="mt-1 text-page-subtitle">{description}</p>
         </div>
         {!unavailable && <HistoryExport path={path} title={title} disabled={!data} />}
       </div>
@@ -107,7 +107,7 @@ export function FinancialHistory({ scope, tenant }: Props) {
       {!data && !error && !unavailable && <p className="text-[13px] text-brand-gray-400">Loading…</p>}
 
       {data && (
-        <div className="rounded-[14px] bg-white p-6">
+        <div className="surface p-6">
           {rows.length === 0 ? (
             <p className="py-8 text-center text-[13px] text-brand-gray-500">No records are available.</p>
           ) : (

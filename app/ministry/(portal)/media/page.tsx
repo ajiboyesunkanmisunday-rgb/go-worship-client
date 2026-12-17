@@ -69,7 +69,7 @@ export default function MinistryMediaPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <h1 className="text-[26px] font-bold lg:text-[32px]">Media</h1>
+      <h1 className="text-page-title">Media</h1>
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
         <StatCard title="Total Series" value={series.data ? String(series.data.length) : '—'} variant="blue" />
@@ -86,7 +86,7 @@ export default function MinistryMediaPage() {
       {sermons.failed && <LoadError message="Sermons could not be loaded." onRetry={sermons.reload} />}
 
       {statusData.length > 0 && (
-        <div className="rounded-[14px] bg-white p-6">
+        <div className="surface p-6">
           <SectionHeading>Series by Status</SectionHeading>
           <p className="mt-0.5 text-[13px] text-brand-gray-500">Publication status breakdown</p>
           <div className="mt-4 h-[150px] w-full">

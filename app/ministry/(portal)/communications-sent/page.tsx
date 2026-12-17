@@ -29,8 +29,8 @@ export default function CommunicationsSentPage() {
           <p className="text-[11px] font-semibold uppercase tracking-wide text-brand-gray-500 mb-0.5">
             COMMUNICATION CENTER · Sent
           </p>
-          <h1 className="text-[26px] font-bold lg:text-[32px]">Sent broadcasts</h1>
-          <p className="mt-1 text-[14px] text-brand-gray-500">
+          <h1 className="text-page-title">Sent broadcasts</h1>
+          <p className="mt-1 text-page-subtitle">
             History of notifications and messages sent to your congregation.
           </p>
         </div>
@@ -38,7 +38,7 @@ export default function CommunicationsSentPage() {
 
       <ListSearch value={query} onChange={setQuery} label="Search sent broadcasts" placeholder="Search by subject" />
 
-      <div className="rounded-[14px] bg-white p-6">
+      <div className="surface p-6">
         {sent.failed ? (
           <LoadError message="Sent broadcasts could not be loaded." onRetry={sent.reload} />
         ) : !sent.data ? (

@@ -8,8 +8,8 @@ export default function MinistryPasswordPolicyPage() {
         <p className="text-[11px] font-semibold uppercase tracking-wide text-brand-gray-500 mb-1">
           ACCESS ADMINISTRATION
         </p>
-        <h1 className="text-[26px] font-bold lg:text-[32px]">Password policy</h1>
-        <p className="mt-1 text-[14px] text-brand-gray-500">
+        <h1 className="text-page-title">Password policy</h1>
+        <p className="mt-1 text-page-subtitle">
           Password requirements that apply to your church&apos;s users.
         </p>
       </div>

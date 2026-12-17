@@ -50,7 +50,7 @@ export default function MinistryAdminManagementPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <h1 className="text-[26px] font-bold lg:text-[32px]">Admin Management</h1>
+      <h1 className="text-page-title">Admin Management</h1>
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard title="Total Roles" value={count(roles.data?.length ?? 0)} variant="green" />
@@ -70,7 +70,7 @@ export default function MinistryAdminManagementPage() {
       </div>
 
       {roles.data && roles.data.length > 0 && (
-        <div className="rounded-[14px] bg-white p-6">
+        <div className="surface p-6">
           <SectionHeading>Role Distribution</SectionHeading>
           <p className="mt-0.5 text-[13px] text-brand-gray-500">Active vs inactive breakdown</p>
           <div className="mt-4 h-[140px] w-full max-w-[280px]">
@@ -132,7 +132,7 @@ export default function MinistryAdminManagementPage() {
       )}
 
       {/* Role/Permission Search */}
-      <div className="rounded-[14px] bg-white p-6">
+      <div className="surface p-6">
         <SectionHeading className="mb-4">Role &amp; Permission Lookup</SectionHeading>
         <div className="flex flex-wrap gap-4">
           <div className="flex w-full items-center gap-2 sm:w-auto">
@@ -175,7 +175,7 @@ export default function MinistryAdminManagementPage() {
       {permissions.failed && <LoadError message="Permissions could not be loaded." onRetry={permissions.reload} />}
 
       {permissions.data && permissions.data.length > 0 && (
-        <div className="rounded-[14px] bg-white p-6">
+        <div className="surface p-6">
           <SectionHeading className="mb-4">Permissions</SectionHeading>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[600px] border-collapse text-[12px]">

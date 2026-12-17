@@ -133,8 +133,8 @@ export default function TenantSubscriptionsPage() {
             <Layers className="size-5 text-brand-blue" />
           </span>
           <div>
-            <h1 className="text-[26px] font-bold lg:text-[32px]">Tenant subscriptions</h1>
-            <p className="mt-1 text-[14px] text-brand-gray-500">
+            <h1 className="text-page-title">Tenant subscriptions</h1>
+            <p className="mt-1 text-page-subtitle">
               Review current billing periods and open a tenant’s subscription history.
             </p>
           </div>
@@ -142,7 +142,7 @@ export default function TenantSubscriptionsPage() {
         <HistoryExport path="/system/subscriptions/history" title="Tenant subscriptions" />
       </div>
 
-      <div className="rounded-[14px] bg-white p-6">
+      <div className="surface p-6">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap gap-1 rounded-[8px] border border-[#e5e5e5] p-0.5">
             {STATUS_TABS.map((s) => (
