@@ -125,7 +125,7 @@ export default function NotificationCampaignsPage() {
     <div className="flex flex-col gap-5">
       <div>
         <p className="text-[11px] font-semibold uppercase tracking-wide text-brand-gray-500 mb-1">
-          COMMUNICATIONS
+          OUTREACH
         </p>
         <h1 className="text-page-title">Notification campaigns</h1>
         <p className="mt-1 text-page-subtitle">

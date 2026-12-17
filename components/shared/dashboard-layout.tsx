@@ -27,12 +27,12 @@ const FAMILY_LABELS: Record<string, string> = {
   FINANCE: 'Finance',
   COMMUNICATIONS: 'Communications',
   PLATFORM: 'Platform',
-  TENANT_OPERATIONS: 'Tenant Operations',
+  TENANT_OPERATIONS: 'Tenant operations',
   CONTENT: 'Content',
   SECURITY: 'Security',
-  GUEST_SELF_SERVICE: 'Guest Self Service',
-  CUSTOMER_SELF_SERVICE: 'Customer Self Service',
-  CAMPUS_OPERATIONS: 'Campus Operations',
+  GUEST_SELF_SERVICE: 'Guest self-service',
+  CUSTOMER_SELF_SERVICE: 'Customer self-service',
+  CAMPUS_OPERATIONS: 'Campus operations',
 };
 
 const DEFAULT_FAMILIES = Object.keys(FAMILY_LABELS);

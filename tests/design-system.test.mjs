@@ -75,3 +75,12 @@ test('the platform dashboard groups its sections under tabs', () => {
   assert.match(source, /<StackTabs/);
   assert.match(source, /SECTION_AREA/);
 });
+
+test('the church and platform menus keep incoming mail apart from outgoing broadcasts', () => {
+  for (const file of ['components/ministry/portal-shell.tsx', 'components/system/portal-shell.tsx']) {
+    const source = readFileSync(file, 'utf8');
+    assert.match(source, /label: 'INBOX'/, file);
+    assert.match(source, /label: 'OUTREACH'/, file);
+    assert.doesNotMatch(source, /label: 'COMMUNICATIONS'/, file);
+  }
+});

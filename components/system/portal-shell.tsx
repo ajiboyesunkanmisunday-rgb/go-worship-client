@@ -81,16 +81,21 @@ const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
-    label: 'COMMUNICATIONS',
+    label: 'INBOX',
     items: [
       { href: '/system/enquiries', label: 'Website enquiries', icon: Globe },
       { href: '/system/messages', label: 'Messages', icon: Inbox },
       { href: '/system/notifications', label: 'Notifications', icon: Bell },
-      { href: '/system/live-chat', label: 'Live Chat', icon: MessageCircle },
+      { href: '/system/live-chat', label: 'Live chat', icon: MessageCircle },
+      { href: '/system/support', label: 'Support management', icon: LifeBuoy },
+    ],
+  },
+  {
+    label: 'OUTREACH',
+    items: [
       { href: '/system/announcements', label: 'Announcements', icon: Megaphone },
       { href: '/system/communication', label: 'Send notification', icon: Send },
       { href: '/system/communications-sent', label: 'Sent broadcasts', icon: SendHorizontal },
-      { href: '/system/support', label: 'Support management', icon: LifeBuoy },
     ],
   },
   {
