@@ -124,7 +124,7 @@ export function TemplateCard({
               <button
                 type="button"
                 aria-label={`More actions for ${name}`}
-                className="icon-stack ml-auto min-h-9 min-w-9 rounded-[8px] border border-[#ddd] px-1 text-brand-gray-500 transition-colors hover:bg-[#f6f8fc]"
+                className="icon-stack ml-auto min-h-9 min-w-9 max-sm:min-h-11 max-sm:min-w-11 rounded-[8px] border border-[#ddd] px-1 text-brand-gray-500 transition-colors hover:bg-[#f6f8fc]"
               >
                 <MoreHorizontal aria-hidden="true" className="size-4" />
                 <span className="icon-label">More</span>
