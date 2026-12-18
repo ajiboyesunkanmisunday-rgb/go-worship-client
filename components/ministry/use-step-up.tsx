@@ -18,17 +18,23 @@ export function useStepUp() {
   const [pending, setPending] = useState<{
     challenge: StepUpMfaChallengeResponse;
     onVerified: () => void;
+    onCancel?: () => void;
   } | null>(null);
 
-  async function runWithStepUp<T>(change: () => Promise<T>, onDone: (result?: T) => void) {
+  async function runWithStepUp<T>(change: () => Promise<T>, onDone: (result?: T) => void, onCancel?: () => void) {
     const result = await change();
-    if (isStepUpChallenge(result)) setPending({ challenge: result, onVerified: () => onDone() });
+    if (isStepUpChallenge(result)) setPending({ challenge: result, onVerified: () => onDone(), onCancel });
     else onDone(result);
   }
 
+  const cancel = () => {
+    pending?.onCancel?.();
+    setPending(null);
+  };
+
   // Wrapped in a Radix dialog so it stays usable above any other open modal.
   const stepUpDialog = pending && (
-    <Dialog.Root open onOpenChange={(open) => { if (!open) setPending(null); }}>
+    <Dialog.Root open onOpenChange={(open) => { if (!open) cancel(); }}>
       <Dialog.Portal>
         <Dialog.Content
           aria-describedby={undefined}
@@ -43,7 +49,7 @@ export function useStepUp() {
               setPending(null);
               pending.onVerified();
             }}
-            onClose={() => setPending(null)}
+            onClose={cancel}
           />
         </Dialog.Content>
       </Dialog.Portal>

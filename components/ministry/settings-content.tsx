@@ -53,6 +53,7 @@ import { LoadError } from '@/components/shared/load-error';
 import { StackTabs } from '@/components/shared/stack-tabs';
 import { toast } from 'sonner';
 import { EmptyState } from '@/components/shared/empty-state';
+import { useUndoableDelete } from '@/components/shared/use-undoable-delete';
 
 const TABS = [
   'Profile',
@@ -879,6 +880,7 @@ function CampusesTab() {
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({ code: '', name: '', address: '' });
   const { runWithStepUp, stepUpDialog } = useStepUp();
+  const undoable = useUndoableDelete();
 
   const campuses: Campus[] = (loaded.data ?? [])
     .map((c) => ({
@@ -888,7 +890,7 @@ function CampusesTab() {
       address: String(c.address ?? ''),
       active: c.active !== false,
     }))
-    .filter((c) => c.id || c.name);
+    .filter((c) => (c.id || c.name) && !undoable.hidden.has(c.id));
 
   const openAdd = () => { setForm({ code: '', name: '', address: '' }); setAdding(true); setEditId(null); };
   const openEdit = (c: Campus) => { setForm({ code: c.code, name: c.name, address: c.address }); setEditId(c.id); setAdding(false); };
@@ -912,19 +914,19 @@ function CampusesTab() {
     }
   };
 
-  const deleteCampus = async (id: string) => {
-    try {
-      await runWithStepUp(
-        () => deleteTenantCampus(id),
-        () => {
-          toast.success('Campus deleted.');
-          loaded.reload();
-        }
-      );
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Could not delete the campus.');
-    }
-  };
+  const deleteCampus = (id: string) =>
+    undoable.remove(id, 'Campus deleted.', async (restore) => {
+      try {
+        await runWithStepUp(
+          () => deleteTenantCampus(id),
+          () => loaded.reload(),
+          restore
+        );
+      } catch (e) {
+        restore();
+        toast.error(e instanceof Error ? e.message : 'Could not delete the campus.');
+      }
+    });
 
   const activeForm = adding || editId !== null;
 

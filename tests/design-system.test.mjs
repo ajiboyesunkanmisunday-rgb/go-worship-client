@@ -191,3 +191,16 @@ test('dashboards work out their date range in the browser, not while rendering o
     assert.doesNotMatch(source, /new Date\(\)/, file);
   }
 });
+
+test('deleting a series or a campus can be undone before the request is sent', () => {
+  for (const file of ['app/ministry/(portal)/media/page.tsx', 'components/ministry/settings-content.tsx']) {
+    const source = readFileSync(file, 'utf8');
+    assert.match(source, /useUndoableDelete\(\)/, file);
+    assert.match(source, /undoable\.remove\(/, file);
+    assert.match(source, /undoable\.hidden\.has\(/, file);
+  }
+  const hook = readFileSync('components/shared/use-undoable-delete.ts', 'utf8');
+  assert.match(hook, /label: 'Undo'/);
+  assert.match(hook, /setTimeout\(run, UNDO_WINDOW_MS\)/);
+  assert.match(readFileSync('components/ministry/use-step-up.tsx', 'utf8'), /onCancel/);
+});

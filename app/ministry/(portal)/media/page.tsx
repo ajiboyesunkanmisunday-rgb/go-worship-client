@@ -22,6 +22,7 @@ import {
 import { toast } from 'sonner';
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis } from 'recharts';
 import { EmptyState } from '@/components/shared/empty-state';
+import { useUndoableDelete } from '@/components/shared/use-undoable-delete';
 
 const STATUS_COLORS: Record<string, string> = {
   Published: 'text-[#34a853]',
@@ -39,6 +40,7 @@ export default function MinistryMediaPage() {
   const sermons = useLoad(getTenantSermons);
   const { runWithStepUp, stepUpDialog } = useStepUp();
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const undoable = useUndoableDelete();
 
   async function change(action: () => Promise<unknown>, done: string, failure: string) {
     try {
@@ -51,7 +53,21 @@ export default function MinistryMediaPage() {
     }
   }
 
-  const rows = (series.data ?? []).map((s) => {
+  const deleteSeries = (id: string) =>
+    undoable.remove(id, 'Series deleted.', async (restore) => {
+      try {
+        await runWithStepUp(
+          () => deleteTenantSeries(id),
+          () => series.reload(),
+          restore
+        );
+      } catch (e) {
+        restore();
+        toast.error(e instanceof Error ? e.message : 'Could not delete the series.');
+      }
+    });
+
+  const rows = (series.data ?? []).filter((s) => !undoable.hidden.has(s.id ?? s.seriesId ?? '')).map((s) => {
     const id = s.id ?? s.seriesId ?? '';
     return {
       id,
@@ -73,7 +89,7 @@ export default function MinistryMediaPage() {
       <h1 className="text-page-title">Media</h1>
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-        <StatCard title="Total series" value={series.data ? String(series.data.length) : '—'} variant="blue" />
+        <StatCard title="Total series" value={series.data ? String(rows.length) : '—'} variant="blue" />
         <StatCard title="Total sermons" value={sermons.data ? String(sermons.data.length) : '—'} variant="green" />
         <StatCard
           title="Draft sermons"
@@ -171,7 +187,7 @@ export default function MinistryMediaPage() {
         onConfirm={() => {
           const id = deleteId;
           setDeleteId(null);
-          if (id) void change(() => deleteTenantSeries(id), 'Series deleted.', 'Could not delete the series.');
+          if (id) deleteSeries(id);
         }}
       />
       {stepUpDialog}
