@@ -22,6 +22,7 @@ import { ApiError } from '@/lib/api/client';
 import { workspaceSlug } from '@/lib/workspace-slug';
 import { webAddressError, webAddressHost, type WebAddressType } from '@/lib/web-address';
 import { provisionOutcome } from '@/lib/provision-outcome';
+import { FormActions } from '@/components/shared/form-actions';
 
 /**
  * "Create New Tenant" — the wizard from the System board (778:38441, "Add
@@ -443,12 +444,7 @@ export function CreateTenantWizard() {
             </Field>
           </FormSection>
 
-          <div className="flex items-center justify-between gap-3">
-            <Button type="button" variant="outline" onClick={() => router.push(back)}>
-              Cancel
-            </Button>
-            <Button type="submit">Continue</Button>
-          </div>
+          <FormActions label="Continue" onCancel={() => router.push(back)} />
         </form>
       )}
 

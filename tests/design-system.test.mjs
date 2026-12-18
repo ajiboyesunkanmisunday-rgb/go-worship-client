@@ -139,3 +139,18 @@ test('icon-only controls in the topbars and row actions show a short label', () 
   const css = readFileSync('app/globals.css', 'utf8');
   for (const name of ['icon-stack', 'icon-label']) assert.equal(css.split(`@utility ${name} `).length, 2, name);
 });
+
+test('primary form buttons use the shared Button, not hand-styled ones', () => {
+  const PUBLIC_FORMS = ['components/shared/public-contact-form.tsx', 'components/givings/collect-js-form.tsx'];
+  const stray = files.filter((file) => {
+    if (PUBLIC_FORMS.includes(file)) return false;
+    return /<button\b[^>]*className="[^"]*\bbg-brand-blue\b[^"]*\brounded-\[8px\]/.test(readFileSync(file, 'utf8'));
+  });
+  assert.deepEqual(stray, []);
+});
+
+test('long forms end with the pinned FormActions footer', () => {
+  for (const file of ['app/sermon-admin/(portal)/live-streams/page.tsx', 'components/system/create-tenant-wizard.tsx']) {
+    assert.match(readFileSync(file, 'utf8'), /<FormActions\b/, file);
+  }
+});

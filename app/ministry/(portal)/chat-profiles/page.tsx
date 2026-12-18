@@ -13,6 +13,7 @@ import {
   type ChatProfile,
   type ChatProfileOption,
 } from '@/lib/api/auth';
+import { Button } from '@/components/ui/button';
 
 const EMPTY_PROFILE: ChatProfile = { displayName: '', teamLabel: '', greeting: '' };
 const FIELD = 'field-control';
@@ -177,13 +178,13 @@ export default function ChatProfilesPage() {
                 />
               </label>
               <div className="flex flex-wrap gap-2">
-                <button
+                <Button
                   type="submit"
                   disabled={busy || !profile.displayName.trim()}
-                  className="h-[40px] rounded-[8px] bg-brand-blue px-5 text-[13px] font-medium text-white hover:opacity-90 disabled:opacity-50"
+                  
                 >
                   {saved ? 'Save profile' : 'Create profile'}
-                </button>
+                </Button>
                 {saved && (
                   <button
                     type="button"

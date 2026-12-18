@@ -34,6 +34,7 @@ import { isPublishedTemplate, needsNewVersion, newVersionNumber } from '@/lib/te
 import * as Dialog from '@radix-ui/react-dialog';
 import { ListSkeleton } from '@/components/shared/list-skeleton';
 import { EmptyState } from '@/components/shared/empty-state';
+import { Button } from '@/components/ui/button';
 
 function ContentModal({ template, onClose }: { template: SiteTemplate; onClose: () => void }) {
   const content = useLoad(
@@ -175,9 +176,9 @@ function EditModal({ template, newVersion, onClose, onSaved }: {
             )}
             <div className="flex items-center justify-end gap-3 pt-1">
               <button type="button" onClick={onClose} className="text-[13px] text-brand-gray-500 hover:opacity-70">Cancel</button>
-              <button type="submit" disabled={saving} className="h-[40px] rounded-[8px] bg-brand-blue px-5 text-[13px] font-medium text-white disabled:opacity-50">
+              <Button type="submit" disabled={saving} >
                 {saving ? 'Saving…' : 'Save'}
-              </button>
+              </Button>
             </div>
           </form>
           {stepUpDialog}

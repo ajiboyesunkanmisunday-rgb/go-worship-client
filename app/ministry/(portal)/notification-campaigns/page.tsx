@@ -19,6 +19,7 @@ import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { ListSkeleton } from '@/components/shared/list-skeleton';
 import { EmptyState } from '@/components/shared/empty-state';
+import { Button } from '@/components/ui/button';
 
 const CHANNELS: { value: CreateCampaignPayload['notificationType']; label: string }[] = [
   { value: 'CUSTOM_EMAIL', label: 'Email' },
@@ -195,13 +196,13 @@ export default function NotificationCampaignsPage() {
               className={cn(FIELD, 'h-[40px]')}
             />
           </label>
-          <button
+          <Button
             type="submit"
             disabled={creating}
-            className="h-[40px] self-end rounded-[8px] bg-brand-blue px-5 text-[13px] font-medium text-white disabled:opacity-50 hover:opacity-90"
+            className="self-end"
           >
             {creating ? 'Saving…' : form.scheduledAt ? 'Schedule campaign' : 'Save campaign'}
-          </button>
+          </Button>
         </form>
       </div>
 

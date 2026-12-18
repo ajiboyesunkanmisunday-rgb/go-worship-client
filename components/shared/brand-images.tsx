@@ -15,6 +15,7 @@ import {
   type BrandScope,
 } from '@/lib/brand-asset';
 import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
 
 const CHECKERS = {
   backgroundImage: 'repeating-conic-gradient(#e6e9ef 0% 25%, #fff 0% 50%)',
@@ -254,14 +255,14 @@ export function BrandImages({
               Use saved image
             </button>
           )}
-          <button
+          <Button
             type="button"
             onClick={() => void upload()}
             disabled={!chosen || busy}
-            className="h-10 rounded-[8px] bg-brand-blue px-4 text-[13px] font-medium text-white disabled:opacity-50"
+            
           >
             {busy ? 'Uploading…' : 'Upload brand image'}
-          </button>
+          </Button>
           {!chosen && savedId && (
             <button
               type="button"

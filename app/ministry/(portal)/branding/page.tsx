@@ -26,6 +26,7 @@ import {
   type TenantBrandingFull,
 } from '@/lib/api/tenant';
 import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
 
 export default function MinistryBrandingPage() {
   const loaded = useLoad(getTenantBranding);
@@ -201,13 +202,13 @@ export default function MinistryBrandingPage() {
             <TextField label="Documentation URL" type="url" maxLength={512} value={branding.docsUrl} onChange={set('docsUrl')} />
           </div>
           <div className="mt-6 flex items-center gap-3">
-            <button
+            <Button
               type="submit"
               disabled={saving}
-              className="flex h-10 items-center rounded-[8px] bg-brand-blue px-6 text-[13px] font-medium text-white disabled:opacity-50 hover:opacity-90"
+              
             >
               {saving ? 'Saving…' : 'Save changes'}
-            </button>
+            </Button>
           </div>
         </form>
       </section>
@@ -229,13 +230,13 @@ export default function MinistryBrandingPage() {
             </fieldset>
           ))}
           <div className="mt-6 flex items-center gap-3">
-            <button
+            <Button
               type="submit"
               disabled={saving}
-              className="flex h-10 items-center rounded-[8px] bg-brand-blue px-6 text-[13px] font-medium text-white disabled:opacity-50 hover:opacity-90"
+              
             >
               {saving ? 'Saving…' : 'Save colors'}
-            </button>
+            </Button>
           </div>
         </form>
       </section>

@@ -13,6 +13,7 @@ import {
   type DonationFund,
   type TenantCampus,
 } from '@/lib/api/tenant';
+import { Button } from '@/components/ui/button';
 
 const FIELD = 'field-control';
 
@@ -153,13 +154,13 @@ export default function CheckoutLinksPage() {
             <input name="expiresAt" type="datetime-local" required className={FIELD} />
           </label>
           <div className="md:col-span-2">
-            <button
+            <Button
               type="submit"
               disabled={busy || missingSetup}
-              className="h-[40px] rounded-[8px] bg-brand-blue px-5 text-[13px] font-medium text-white hover:opacity-90 disabled:opacity-50"
+              
             >
               {busy ? 'Creating…' : 'Create link and QR code'}
-            </button>
+            </Button>
             {missingSetup && (
               <p className="mt-2 text-[12px] text-brand-gray-500">A campus and an active fund are required first.</p>
             )}

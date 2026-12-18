@@ -32,6 +32,7 @@ import { needsNewVersion, newVersionNumber, nextTemplateVersion } from '@/lib/te
 import { requireSameTemplate, type TemplateFile } from '@/lib/template-content';
 import { ListSkeleton } from '@/components/shared/list-skeleton';
 import { EmptyState } from '@/components/shared/empty-state';
+import { Button } from '@/components/ui/button';
 
 type SiteTemplate = Record<string, unknown> & {
   id?: string;
@@ -218,13 +219,13 @@ function TemplateForm({
       </div>
       <div className="flex items-center gap-3 pt-1">
         <button type="button" onClick={onClose} className="text-[13px] text-brand-gray-500 hover:opacity-70">Cancel</button>
-        <button
+        <Button
           type="submit"
           disabled={saving || contentState !== 'ready' || !form.name || !form.code || !form.templateType}
-          className="flex h-10 items-center gap-2 rounded-[8px] bg-brand-blue px-5 text-[13px] font-medium text-white disabled:opacity-50"
+          
         >
           {saving ? 'Saving…' : newVersion ? 'Save new draft' : initial ? 'Save Changes' : 'Create Template'}
-        </button>
+        </Button>
       </div>
     </form>
   );
@@ -400,13 +401,13 @@ export default function SystemSiteTemplatesPage() {
             Published template content controls the layout, navigation and styles visitors see.
           </p>
         </div>
-        <button
+        <Button
           type="button"
           onClick={() => setCreateOpen(true)}
-          className="flex items-center gap-2 rounded-[8px] bg-brand-blue px-4 py-2 text-[13px] font-medium text-white hover:opacity-90"
+          className="py-2"
         >
           <Plus className="size-4" /> Add template
-        </button>
+        </Button>
       </div>
 
       {/* Browse template library */}
@@ -447,13 +448,13 @@ export default function SystemSiteTemplatesPage() {
             </div>
             <div className="flex flex-wrap items-center gap-3">
               {activeTemplate && (
-                <button
+                <Button
                   type="button"
                   onClick={() => setTextTemplate(activeTemplate)}
-                  className="flex items-center gap-2 rounded-[8px] bg-brand-blue px-4 py-2 text-[13px] font-medium text-white hover:opacity-90"
+                  className="py-2"
                 >
                   <Type aria-hidden="true" className="size-4" /> Edit website content
-                </button>
+                </Button>
               )}
               <a
                 href="/"

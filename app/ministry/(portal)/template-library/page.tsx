@@ -15,6 +15,7 @@ import { NewDesignBadge, TemplateDesignDetails } from '@/components/landing/temp
 import { useLoad } from '@/lib/api/use-load';
 import { browseCatalog, catalogCollections, CATALOG_SORTS } from '@/lib/template-catalog';
 import { EmptyState } from '@/components/shared/empty-state';
+import { Button } from '@/components/ui/button';
 
 /** Designs for the platform's own website are not offered to churches. */
 async function loadChurchDesigns(): Promise<TemplateLibraryItem[]> {
@@ -157,14 +158,14 @@ function PreviewModal({ tpl, onClose }: { tpl: TemplateLibraryItem; onClose: () 
                   Close
                 </button>
               </Dialog.Close>
-              <button
+              <Button
                 type="button"
                 disabled={installing || !tpl.content}
                 onClick={() => void handleInstall()}
-                className="flex h-[38px] items-center gap-2 rounded-[8px] bg-brand-blue px-5 text-[13px] font-semibold text-white hover:opacity-90 disabled:opacity-50"
+                className="h-[38px]"
               >
                 {installing ? 'Installing…' : 'Install template'}
-              </button>
+              </Button>
             </div>
           </div>
         </Dialog.Content>

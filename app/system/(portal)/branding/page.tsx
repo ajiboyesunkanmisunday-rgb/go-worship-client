@@ -27,6 +27,7 @@ import { BrandSummary } from '@/components/shared/brand-summary';
 import { ColorField } from '@/components/shared/color-field';
 import { ContrastWarning } from '@/components/shared/contrast-warning';
 import { TextField } from '@/components/shared/text-field';
+import { Button } from '@/components/ui/button';
 
 const BRANDING_STATUSES = ['ACTIVE', 'DRAFT', 'INACTIVE', 'ARCHIVED'];
 const BRANDING_THEMES = ['LIGHT', 'DARK', 'SYSTEM', 'CUSTOM'];
@@ -225,13 +226,13 @@ export default function SystemBrandingPage() {
         </BrandingSection>
 
         <div>
-          <button
+          <Button
             type="submit"
             disabled={saving || !loaded}
-            className="flex h-10 items-center rounded-[8px] bg-brand-blue px-6 text-[13px] font-medium text-white hover:opacity-90 disabled:opacity-50"
+            
           >
             {saving ? 'Saving…' : 'Save branding'}
-          </button>
+          </Button>
         </div>
       </form>
 

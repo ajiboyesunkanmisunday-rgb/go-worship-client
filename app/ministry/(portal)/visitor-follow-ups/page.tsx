@@ -17,6 +17,7 @@ import {
 } from '@/lib/api/tenant';
 import { ListSkeleton } from '@/components/shared/list-skeleton';
 import { EmptyState } from '@/components/shared/empty-state';
+import { Button } from '@/components/ui/button';
 
 const STATUSES: VisitorFollowUpStatus[] = ['PENDING', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'];
 const CHANNELS: VisitorContactChannel[] = ['EMAIL', 'SMS', 'BOTH'];
@@ -257,9 +258,9 @@ export default function VisitorFollowUpsPage() {
                 <textarea maxLength={2000} value={form.notes} onChange={(e) => setField('notes', e.target.value)} className="field-control min-h-[96px] p-3" />
               </label>
               <div className="md:col-span-2">
-                <button type="submit" className="h-[40px] rounded-[8px] bg-brand-blue px-5 text-[13px] font-medium text-white hover:opacity-90 disabled:opacity-50">
+                <Button type="submit" >
                   {busy ? 'Saving…' : 'Save follow-up'}
-                </button>
+                </Button>
                 <p className="mt-2 text-[12px] text-brand-gray-500">
                   This schedules a staff task. It does not email or text the visitor.
                 </p>

@@ -9,6 +9,7 @@ import { RecipientList } from '@/components/system/recipient-list';
 import { toast } from 'sonner';
 import { StepUpMfaDialog, isStepUpChallenge, type StepUpMfaChallengeResponse } from '@/components/shared/step-up-mfa-dialog';
 import { ListSkeleton } from '@/components/shared/list-skeleton';
+import { Button } from '@/components/ui/button';
 
 function formatDate(iso: string) {
   try {
@@ -103,14 +104,14 @@ export default function SystemAnnouncementsPage() {
               />
             </div>
 
-            <button
+            <Button
               type="submit"
               disabled={submitting || !subject.trim() || !body.trim()}
-              className="flex h-10 items-center justify-center gap-2 self-end rounded-[8px] bg-brand-blue px-5 text-[13px] font-medium text-white disabled:opacity-50 hover:opacity-90"
+              className="self-end"
             >
               <Send className="size-4" />
               {submitting ? 'Sending…' : 'Send Announcement'}
-            </button>
+            </Button>
           </form>
         </div>
 

@@ -39,6 +39,7 @@ import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { ListSkeleton } from '@/components/shared/list-skeleton';
 import { EmptyState } from '@/components/shared/empty-state';
+import { Button } from '@/components/ui/button';
 
 async function loadFinanceDashboard() {
   const stats = await getUnifiedDashboard('LAST_30_DAYS', 'USD', 'FINANCE');
@@ -328,14 +329,13 @@ export default function MinistryFinancePage() {
             <SectionHeading>Donation Funds</SectionHeading>
             <p className="mt-0.5 text-[13px] text-brand-gray-500">Manage giving categories</p>
           </div>
-          <button
+          <Button
             type="button"
             onClick={openCreateFund}
-            className="flex h-[36px] items-center gap-1.5 rounded-[8px] bg-brand-blue px-4 text-[13px] font-medium text-white hover:bg-brand-blue/90"
           >
             <Plus className="size-4" />
             Add Fund
-          </button>
+          </Button>
         </div>
         {funds.failed ? (
           <LoadError message="Donation funds could not be loaded." onRetry={funds.reload} className="mt-5" />

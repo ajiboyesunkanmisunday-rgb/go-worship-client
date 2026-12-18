@@ -20,6 +20,7 @@ import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
 import { ConfirmModal } from '@/components/shared/confirm-modal';
+import { FormActions } from '@/components/shared/form-actions';
 
 const STATUS_LABELS: Record<string, string> = {
   DRAFT: 'Draft',
@@ -229,15 +230,11 @@ export default function LiveStreamsPage() {
                 />
               </div>
             </div>
-            <div className="flex gap-3">
-              <Button type="submit" disabled={busy}>
-                {busy && <Loader2 className="mr-2 size-4 animate-spin" />}
-                {editing ? 'Save changes' : 'Create broadcast'}
-              </Button>
-              <Button type="button" variant="outline" onClick={() => setShowForm(false)} disabled={busy}>
-                Cancel
-              </Button>
-            </div>
+            <FormActions
+              label={<>{busy && <Loader2 className="size-4 animate-spin" />}{editing ? 'Save changes' : 'Create broadcast'}</>}
+              disabled={busy}
+              onCancel={() => setShowForm(false)}
+            />
           </form>
         </div>
       )}

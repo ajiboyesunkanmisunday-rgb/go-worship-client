@@ -587,7 +587,7 @@ function NotificationsTab() {
             onChange={() => toggle('inactiveTenantRemindersEnabled')}
           />
           <div className="mt-4 flex justify-end">
-            <Button size="sm" onClick={save} disabled={saving} className="gap-1.5">
+            <Button size="sm" onClick={save} disabled={saving}>
               {saving ? <Loader2 className="size-3.5 animate-spin" /> : null}
               Save
             </Button>
@@ -936,13 +936,12 @@ function CampusesTab() {
           <p className="text-[12px] text-brand-gray-500">Manage the physical campuses for your organisation.</p>
         </div>
         {!activeForm && (
-          <button
+          <Button
             type="button"
             onClick={openAdd}
-            className="flex items-center gap-1.5 rounded-[8px] bg-brand-blue px-4 py-2 text-[13px] font-medium text-white hover:opacity-90"
           >
             <Plus className="size-3.5" /> Add Campus
-          </button>
+          </Button>
         )}
       </div>
 

@@ -20,6 +20,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { StepUpMfaDialog, isStepUpChallenge, type StepUpMfaChallengeResponse } from '@/components/shared/step-up-mfa-dialog';
 import { ListSkeleton } from '@/components/shared/list-skeleton';
 import { EmptyState } from '@/components/shared/empty-state';
+import { Button } from '@/components/ui/button';
 
 type Target = { id?: string; name?: string; type?: string; label?: string };
 
@@ -145,14 +146,14 @@ export default function SystemCommunicationPage() {
             <MessageExtras error={linkError} announcements={commType === 'NOTIFICATION'} />
 
             <div className="mt-1 border-t border-[#f2f2f2] pt-4 flex justify-end">
-            <button
+            <Button
               type="submit"
               disabled={submitting || !subject.trim() || !body.trim()}
-              className="flex h-10 items-center justify-center gap-2 rounded-[8px] bg-brand-blue px-5 text-[13px] font-medium text-white disabled:opacity-50"
+              
             >
               <Send className="size-4" />
               {submitting ? 'Sending…' : 'Send message'}
-            </button>
+            </Button>
             </div>
           </form>
         </div>

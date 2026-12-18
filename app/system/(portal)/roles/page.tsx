@@ -25,6 +25,7 @@ import { byRank, isSystemCreated } from '@/lib/platform-roles';
 import { LoadError } from '@/components/shared/load-error';
 import { toast } from 'sonner';
 import { StepUpMfaDialog, isStepUpChallenge, type StepUpMfaChallengeResponse } from '@/components/shared/step-up-mfa-dialog';
+import { Button } from '@/components/ui/button';
 
 function statusClass(status: string) {
   if (status === 'Active') return 'bg-[#e7f7ee] text-[#34a853]';
@@ -301,28 +302,28 @@ function RoleDetailDrawer({
                     >
                       Cancel
                     </button>
-                    <button
+                    <Button
                       type="button"
                       disabled={saving || !details.name.trim()}
                       onClick={() => void saveDetails()}
-                      className="flex h-[38px] items-center gap-2 rounded-[8px] bg-brand-blue px-5 text-[13px] font-medium text-white disabled:opacity-50"
+                      className="h-[38px]"
                     >
                       {saving && <Loader2 className="size-4 animate-spin" />}
                       {saving ? 'Saving…' : 'Save details'}
-                    </button>
+                    </Button>
                   </>
                 ) : locked ? (
                   <p className="text-[12px] text-brand-gray-500">
                     Created by the system. It cannot be edited or deleted.
                   </p>
                 ) : (
-                  <button
+                  <Button
                     type="button"
                     onClick={() => setDetails({ name: role?.name ?? '', description: role?.description ?? '' })}
-                    className="ml-auto flex h-9 items-center gap-2 rounded-[8px] bg-brand-blue px-4 text-[13px] font-medium text-white"
+                    className="ml-auto h-9"
                   >
                     Edit name and description <ChevronRight className="size-4" />
-                  </button>
+                  </Button>
                 )}
               </div>
             )}

@@ -16,6 +16,7 @@ import {
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { StepUpMfaDialog, isStepUpChallenge, type StepUpMfaChallengeResponse } from '@/components/shared/step-up-mfa-dialog';
+import { Button } from '@/components/ui/button';
 
 const PAGE_META: Record<string, string> = {
   terms:     'Terms and conditions',
@@ -252,15 +253,15 @@ export function SitePageEditor({ scope }: { scope: SitePageScope }) {
           </p>
 
           <div className="mt-5 flex flex-wrap items-center gap-3">
-            <button
+            <Button
               type="button"
               disabled={busy}
               onClick={() => void handleSave(true)}
-              className="flex h-10 items-center gap-2 rounded-[8px] bg-brand-blue px-5 text-[13px] font-medium text-white disabled:opacity-50 hover:opacity-90"
+              
             >
               <Globe className="size-4" />
               {busy ? 'Saving…' : 'Save and publish'}
-            </button>
+            </Button>
             <button
               type="button"
               disabled={busy}

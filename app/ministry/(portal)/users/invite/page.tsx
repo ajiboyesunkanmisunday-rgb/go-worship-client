@@ -8,6 +8,7 @@ import { UnavailableNotice, isUnavailableError } from '@/components/shared/unava
 import { ApiError } from '@/lib/api/client';
 import { getTenantRoles, inviteTenantStaff, type TenantRole } from '@/lib/api/tenant';
 import { byRank } from '@/lib/platform-roles';
+import { Button } from '@/components/ui/button';
 
 const FIELD = 'field-control';
 const LABEL = 'flex flex-col gap-1.5 field-label';
@@ -119,13 +120,13 @@ export default function InviteStaffPage() {
             </select>
           </label>
           <div className="md:col-span-2">
-            <button
+            <Button
               type="submit"
               disabled={busy || loading || eligible.length === 0}
-              className="h-[40px] rounded-[8px] bg-brand-blue px-5 text-[13px] font-medium text-white hover:opacity-90 disabled:opacity-50"
+              
             >
               {busy ? 'Creating invitation…' : 'Invite staff member'}
-            </button>
+            </Button>
             {!loading && eligible.length === 0 && (
               <p className="mt-2 text-[12px] text-brand-gray-500">No tenant roles are available to assign.</p>
             )}

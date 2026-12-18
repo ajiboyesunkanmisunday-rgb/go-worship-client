@@ -30,6 +30,7 @@ import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis } from 'rechar
 import * as Dialog from '@radix-ui/react-dialog';
 import { ListSkeleton } from '@/components/shared/list-skeleton';
 import { EmptyState } from '@/components/shared/empty-state';
+import { Button } from '@/components/ui/button';
 
 const STATUS_LABELS: Record<string, string> = {
   DRAFT: 'Draft',
@@ -556,10 +557,10 @@ export default function MinistryEventsPage() {
                   onChange={(e) => setRepeatForm((f) => ({ ...f, timeZone: e.target.value }))}
                   className="tool-button" />
               </label>
-              <button type="submit" disabled={repeatSaving}
-                className="h-[40px] rounded-[8px] bg-brand-blue text-[13px] font-medium text-white disabled:opacity-50">
+              <Button type="submit" disabled={repeatSaving}
+                >
                 {repeatSaving ? 'Creating…' : 'Create draft dates'}
-              </button>
+              </Button>
             </form>
           </Dialog.Content>
         </Dialog.Portal>

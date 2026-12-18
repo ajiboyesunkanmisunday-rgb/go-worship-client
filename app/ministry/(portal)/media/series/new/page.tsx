@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { StepUpMfaDialog, isStepUpChallenge, type StepUpMfaChallengeResponse } from '@/components/shared/step-up-mfa-dialog';
 import { createTenantSeries } from '@/lib/api/tenant';
+import { Button } from '@/components/ui/button';
 
 const FIELD = 'field-control';
 const LABEL = 'flex flex-col gap-1.5 field-label';
@@ -61,13 +62,13 @@ export default function NewSeriesPage() {
           <textarea rows={4} maxLength={500} value={description} onChange={(e) => setDescription(e.target.value)} className={`py-2 ${FIELD}`} />
         </label>
         <div className="flex gap-2">
-          <button
+          <Button
             type="submit"
             disabled={busy || !title.trim()}
-            className="h-[40px] rounded-[8px] bg-brand-blue px-5 text-[13px] font-medium text-white hover:opacity-90 disabled:opacity-50"
+            
           >
             {busy ? 'Creating…' : 'Create series'}
-          </button>
+          </Button>
           <Link
             href="/ministry/media"
             className="tool-button no-underline"

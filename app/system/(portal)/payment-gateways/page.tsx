@@ -19,6 +19,7 @@ import { StepUpMfaDialog, isStepUpChallenge, type StepUpMfaChallengeResponse } f
 import { LoadError } from '@/components/shared/load-error';
 import { ListSkeleton } from '@/components/shared/list-skeleton';
 import { ConfirmModal } from '@/components/shared/confirm-modal';
+import { Button } from '@/components/ui/button';
 
 const CATALOG = [
   { type: 'LEADREMIT_PAY', name: 'LeadremitPay' },
@@ -157,14 +158,13 @@ export default function SystemPaymentGatewaysPage() {
             Credentials, an active LeadremitPay provider and a system-owner subscription assignment must be configured first.
           </p>
           <div className="flex flex-wrap items-center gap-3">
-            <button
+            <Button
               type="button"
               disabled={busy || loading || !environment || environment === runtime.environment || !runtime.configuredEnvironments.includes(environment)}
               onClick={requestSwitchRuntime}
-              className="h-[38px] rounded-[8px] bg-brand-blue px-4 text-[13px] font-medium text-white disabled:opacity-50 hover:opacity-90"
             >
               {busy ? 'Working…' : `Use ${environment ? label(environment) : 'selected environment'} for new payments`}
-            </button>
+            </Button>
             {environment && !runtime.configuredEnvironments.includes(environment) && (
               <span className="text-[12px] text-amber-600">API credentials are incomplete for this environment.</span>
             )}
@@ -305,9 +305,9 @@ export default function SystemPaymentGatewaysPage() {
               )}
               <div className="flex items-center gap-3 pt-1">
                 <button type="button" onClick={() => setSetup(null)} disabled={busy} className="text-[13px] text-brand-gray-500 hover:opacity-70">Cancel</button>
-                <button type="submit" disabled={busy || !displayName.trim()} className="flex h-10 items-center gap-2 rounded-[8px] bg-brand-blue px-5 text-[13px] font-medium text-white disabled:opacity-50">
+                <Button type="submit" disabled={busy || !displayName.trim()} >
                   {busy ? 'Saving…' : 'Save provider'}
-                </button>
+                </Button>
               </div>
             </form>
           </Dialog.Content>
