@@ -48,6 +48,7 @@ import { currentHref } from '@/lib/current-page';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, useEffect } from 'react';
+import { PageJump, PageJumpButton } from '@/components/shared/page-jump';
 
 type NavItem = { href: string; label: string; icon: React.ComponentType<{ className?: string }> };
 type NavGroup = { label: string; items: NavItem[] };
@@ -229,6 +230,7 @@ function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
       </div>
 
       <div className="flex items-center gap-4">
+        <PageJumpButton tone="dark" />
         <NotificationsBell tone="dark" viewAllHref="/system/notifications" />
         <AdminProfileMenu
           profileHref="/system/settings"
@@ -322,6 +324,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
             {children}
           </main>
         </div>
+        <PageJump groups={NAV_GROUPS} />
         <FloatingChatDock />
       </div>
     </CommunicationProvider>

@@ -175,3 +175,11 @@ test('long text forms keep an unsaved draft and drop it on sign-out', () => {
   }
   assert.match(readFileSync('components/shared/use-sign-out.ts', 'utf8'), /clearAllFormDrafts\(/);
 });
+
+test('both portals offer the jump-to-page search', () => {
+  for (const file of ['components/ministry/portal-shell.tsx', 'components/system/portal-shell.tsx']) {
+    const source = readFileSync(file, 'utf8');
+    assert.match(source, /<PageJump groups=\{/, file);
+    assert.match(source, /<PageJumpButton\b/, file);
+  }
+});

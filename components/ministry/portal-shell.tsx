@@ -52,6 +52,7 @@ import { currentHref } from '@/lib/current-page';
 import { UnavailableNotice } from '@/components/shared/unavailable-notice';
 import { STAFF_ITEMS } from '@/components/ministry/staff-nav';
 import { WrongAccountNotice } from '@/components/shared/wrong-account-notice';
+import { PageJump, PageJumpButton } from '@/components/shared/page-jump';
 
 type NavItem = { href: string; label: string; icon: React.ComponentType<{ className?: string }> };
 type NavGroup = { number: string; label: string; items: NavItem[] };
@@ -293,6 +294,7 @@ function Topbar({ staff, onMenuClick }: { staff: boolean; onMenuClick: () => voi
       </div>
 
       <div className="flex items-center gap-5">
+        <PageJumpButton />
         <NotificationsBell viewAllHref="/ministry/notifications" />
 
         <ChurchIdentity />
@@ -344,6 +346,7 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
             )}
           </main>
         </div>
+        <PageJump groups={groups} />
         <FloatingChatDock />
       </div>
     </CommunicationProvider>
