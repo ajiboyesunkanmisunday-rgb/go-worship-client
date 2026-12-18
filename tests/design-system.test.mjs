@@ -154,3 +154,10 @@ test('long forms end with the pinned FormActions footer', () => {
     assert.match(readFileSync(file, 'utf8'), /<FormActions\b/, file);
   }
 });
+
+test('outlined buttons use the shared tool-button, not their own border and radius', () => {
+  assert.deepEqual(
+    offenders((text) => /className="[^"]*border-\[#ddd\][^"]*rounded-\[(?:6|8)px\][^"]*text-\[1[1-4]px\]/.test(text) && !/size-/.test(text)),
+    []
+  );
+});

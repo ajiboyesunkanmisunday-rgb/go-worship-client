@@ -16,7 +16,7 @@ export function RefreshButton({
       onClick={onClick}
       disabled={busy}
       className={cn(
-        'flex h-[36px] items-center gap-1.5 rounded-[8px] border border-[#e2e8f0] bg-white px-3 text-[13px] font-medium text-brand-gray-500 hover:text-brand-blue disabled:opacity-50',
+        'tool-button gap-1.5 text-brand-gray-500 hover:text-brand-blue',
         className
       )}
     >

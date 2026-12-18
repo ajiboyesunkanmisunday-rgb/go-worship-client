@@ -7,6 +7,7 @@ import { LoadError } from '@/components/shared/load-error';
 import { getAccountPublicProfile, updateAccountPublicProfile, type AccountPublicProfile } from '@/lib/api/system';
 import { useLoad } from '@/lib/api/use-load';
 import { socialToText, textToSocial } from '@/lib/social-links';
+import { Button } from '@/components/ui/button';
 
 const FIELD = 'field-control';
 
@@ -119,13 +120,9 @@ export function PublicContactForm() {
           Accept website enquiries in the admin inbox
         </label>
         <div className="md:col-span-2">
-          <button
-            type="submit"
-            disabled={saving}
-            className="flex h-10 items-center rounded-[8px] bg-brand-blue px-6 text-[13px] font-medium text-white hover:opacity-90 disabled:opacity-50"
-          >
+          <Button type="submit" disabled={saving}>
             {saving ? 'Saving…' : 'Save public contact details'}
-          </button>
+          </Button>
         </div>
       </form>
       {stepUpDialog}

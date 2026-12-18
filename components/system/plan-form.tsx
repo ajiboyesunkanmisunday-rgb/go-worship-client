@@ -139,7 +139,7 @@ export function PlanForm({ mode, id }: { mode: 'create' | 'edit'; id?: string })
     <SheetPage
       className="w-full max-w-[665px]!"
       backLink={back}
-      title={isEdit ? 'Edit plan' : 'Create New Plan'}
+      title={isEdit ? 'Edit plan' : 'Create plan'}
     >
       <div className="flex h-full w-full flex-col gap-6 overflow-y-auto px-6 pt-[64px] pb-10 md:px-[60px]">
         <button
@@ -153,7 +153,7 @@ export function PlanForm({ mode, id }: { mode: 'create' | 'edit'; id?: string })
 
         <div>
           <h1 className="text-page-title text-brand-blue">
-            {isEdit ? 'Edit plan' : 'Create New Plan'}
+            {isEdit ? 'Edit plan' : 'Create plan'}
           </h1>
           <p className="mt-1 text-page-subtitle">
             {isEdit

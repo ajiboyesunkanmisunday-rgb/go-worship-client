@@ -159,7 +159,7 @@ export function NewMessageForm() {
           <MessageExtras error={fieldErrors.link} announcementNote="It is then sent as a notification instead of a message." />
 
           <FormActions
-            label={submitting ? 'Sending…' : 'Send Message'}
+            label={submitting ? 'Sending…' : 'Send message'}
             disabled={submitting}
             onCancel={() => router.push(back)}
           />

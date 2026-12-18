@@ -239,7 +239,7 @@ export default function SystemPaymentGatewaysPage() {
                           type="button"
                           disabled={busy || loading || !provider.active || !available}
                           onClick={() => setConfirming({ kind: 'default', gateway: provider })}
-                          className="h-[38px] rounded-[8px] border border-[#ddd] text-[13px] font-medium disabled:opacity-50 hover:opacity-80"
+                          className="tool-button"
                         >
                           Set as default
                         </button>
@@ -250,7 +250,7 @@ export default function SystemPaymentGatewaysPage() {
                       type="button"
                       disabled={busy || loading || !environment}
                       onClick={() => openSetup(item)}
-                      className="h-[38px] rounded-[8px] border border-[#ddd] text-[13px] font-medium disabled:opacity-50 hover:opacity-80"
+                      className="tool-button"
                     >
                       Configure {item.name}
                     </button>

@@ -321,7 +321,7 @@ export default function MinistrySiteTemplatesPage() {
             type="button"
             onClick={reload}
             disabled={templates.loading}
-            className="flex items-center gap-1.5 rounded-[6px] border border-[#ddd] px-3 py-1.5 text-[12px] font-medium text-brand-gray-500 hover:bg-[#f5f5f5] disabled:opacity-50"
+            className="tool-button gap-1.5 text-brand-gray-500"
           >
             <RefreshCw aria-hidden="true" className={cn('size-3.5', templates.loading && 'animate-spin')} />
             Refresh

@@ -107,14 +107,14 @@ export default function MinistryAnnouncementsPage() {
               className="self-end"
             >
               <Send className="size-4" />
-              {submitting ? 'Sending…' : 'Send Announcement'}
+              {submitting ? 'Sending…' : 'Send announcement'}
             </Button>
           </form>
         </div>
 
         {/* Sent history */}
         <div className="surface p-6">
-          <SectionHeading>Sent Announcements</SectionHeading>
+          <SectionHeading>Sent announcements</SectionHeading>
           <div className="mt-4 flex flex-col gap-3">
             {sent.failed ? (
               <LoadError message="Sent announcements could not be loaded." onRetry={sent.reload} />

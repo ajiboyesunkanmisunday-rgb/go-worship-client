@@ -489,7 +489,7 @@ export default function MinistryFinancePage() {
                 {savingFund ? 'Saving…' : editingFund ? 'Save Changes' : 'Create Fund'}
               </button>
               <Dialog.Close asChild>
-                <button type="button" className="flex h-10 flex-1 items-center justify-center rounded-[8px] border border-[#ddd] text-[14px] text-[#333] hover:bg-[#f5f5f5]">
+                <button type="button" className="tool-button h-10 flex-1">
                   Cancel
                 </button>
               </Dialog.Close>

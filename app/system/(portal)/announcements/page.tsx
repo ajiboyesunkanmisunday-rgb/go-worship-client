@@ -110,14 +110,14 @@ export default function SystemAnnouncementsPage() {
               className="self-end"
             >
               <Send className="size-4" />
-              {submitting ? 'Sending…' : 'Send Announcement'}
+              {submitting ? 'Sending…' : 'Send announcement'}
             </Button>
           </form>
         </div>
 
         {/* Sent history */}
         <div className="surface p-6">
-          <p className="text-[16px] font-bold">Sent Announcements</p>
+          <p className="text-card-title">Sent announcements</p>
           <div className="mt-4 flex flex-col gap-3">
             {failed ? (
               <LoadError message="Sent announcements could not be loaded." onRetry={reload} />

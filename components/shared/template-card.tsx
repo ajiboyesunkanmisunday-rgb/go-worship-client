@@ -10,6 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { Button } from '@/components/ui/button';
 
 export type TemplateTone = 'active' | 'published' | 'draft' | 'archived';
 
@@ -44,8 +45,6 @@ const STATUS_STYLE: Record<TemplateTone, string> = {
   draft: 'bg-[#fff4e5] text-[#9a5200]',
   archived: 'bg-[#f2f2f2] text-brand-gray-500',
 };
-
-const BUTTON = 'flex h-9 items-center gap-1.5 rounded-[8px] px-3.5 text-[13px] font-medium transition-colors';
 
 /** One installed template: what it is, where it stands, and what can be done with it. */
 export function TemplateCard({
@@ -104,20 +103,16 @@ export function TemplateCard({
       </dl>
 
       <footer className="mt-auto flex flex-wrap items-center gap-2 border-t border-[#f2f2f2] pt-4">
-        <button
-          type="button"
-          onClick={main.onSelect}
-          className={cn(BUTTON, 'bg-brand-blue text-white hover:opacity-90')}
-        >
+        <Button type="button" size="sm" onClick={main.onSelect}>
           {MainIcon && <MainIcon aria-hidden="true" className="size-4" />}
           {main.label}
-        </button>
+        </Button>
         {actions.map(({ label, onSelect, icon: Icon }) => (
           <button
             key={label}
             type="button"
             onClick={onSelect}
-            className={cn(BUTTON, 'border border-[#ddd] text-[#333] hover:bg-[#f6f8fc]')}
+            className="tool-button gap-1.5"
           >
             {Icon && <Icon aria-hidden="true" className="size-4" />}
             {label}
