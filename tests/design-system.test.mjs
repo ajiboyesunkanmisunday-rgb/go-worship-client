@@ -183,3 +183,11 @@ test('both portals offer the jump-to-page search', () => {
     assert.match(source, /<PageJumpButton\b/, file);
   }
 });
+
+test('dashboards work out their date range in the browser, not while rendering on the server', () => {
+  for (const file of ['components/system/dashboard.tsx', 'components/ministry/dashboard.tsx']) {
+    const source = readFileSync(file, 'utf8');
+    assert.match(source, /useLastDaysLabel\(/, file);
+    assert.doesNotMatch(source, /new Date\(\)/, file);
+  }
+});

@@ -28,6 +28,7 @@ import { getTenantBillingPayments, getTenantBranding, getTenantSermons } from '@
 import { useLoad } from '@/lib/api/use-load';
 import { SECTION_SUBTITLES } from '@/lib/dashboard-text';
 import { EmptyState } from '@/components/shared/empty-state';
+import { useLastDaysLabel } from '@/components/shared/use-last-days-label';
 
 const HEADLINE = [
   'RECEIVED_DONATIONS',
@@ -75,16 +76,9 @@ const loadTransactions = () =>
     [...(page?.content ?? [])].sort((a, b) => paidAt(b) - paidAt(a)).map(toTransaction)
   );
 
-function formatDateRange() {
-  const end = new Date();
-  const start = new Date(end);
-  start.setDate(start.getDate() - 30);
-  const opts: Intl.DateTimeFormatOptions = { month: 'short', day: '2-digit' };
-  return `${start.toLocaleDateString('en-US', opts)} – ${end.toLocaleDateString('en-US', opts)}`;
-}
-
 export function MinistryDashboard() {
   const view = useDashboardView('TENANT_OPERATIONS', 'tenant');
+  const dateRange = useLastDaysLabel();
   const [orgName, setOrgName] = useState('');
   const [lines, setLines] = useState(false);
   const profile = useLoad(getProfile);
@@ -115,7 +109,7 @@ export function MinistryDashboard() {
         subtitle={`${orgName || 'Your church'} at a glance${view.access ? ` · ${view.access}` : ''}`}
       >
         <ViewSelect families={view.families} value={view.family} onChange={view.choose} />
-        <span className="hidden text-[13px] text-brand-gray-500 sm:inline">{formatDateRange()}</span>
+        <span className="hidden text-[13px] text-brand-gray-500 sm:inline">{dateRange}</span>
         <button
           type="button"
           aria-pressed={lines}

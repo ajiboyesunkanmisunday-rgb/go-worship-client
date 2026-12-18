@@ -28,6 +28,7 @@ import { getSystemAuditSensitiveActions, getSystemSubscriptions, getSystemTenant
 import { useLoad } from '@/lib/api/use-load';
 import { SECTION_SUBTITLES } from '@/lib/dashboard-text';
 import { EmptyState } from '@/components/shared/empty-state';
+import { useLastDaysLabel } from '@/components/shared/use-last-days-label';
 
 const HEADLINE = [
   'TOTAL_TENANTS',
@@ -148,13 +149,7 @@ export function SystemDashboard() {
   const series = givingSeries(view.sections);
   const headline = headlineMetrics(view.sections, HEADLINE);
 
-  const dateRangeLabel = (() => {
-    const end = new Date();
-    const start = new Date(end);
-    start.setDate(end.getDate() - 30);
-    const short = (d: Date) => d.toLocaleDateString('en-US', { month: 'short', day: '2-digit' });
-    return `${short(start)} – ${short(end)}`;
-  })();
+  const dateRangeLabel = useLastDaysLabel();
 
   return (
     <div className="flex flex-col gap-5">
