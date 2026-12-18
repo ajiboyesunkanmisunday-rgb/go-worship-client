@@ -192,7 +192,7 @@ export function AccountDetailsForm({ onSuccess }: Props) {
               <FormItem className="col-span-2 md:col-span-1">
                 <FormLabel>Phone Number<Required /></FormLabel>
                 <FormControl>
-                  <Input {...field} placeholder="09047405818" />
+                  <Input {...field} type="tel" inputMode="tel" autoComplete="tel" placeholder="09047405818" />
                 </FormControl>
                 <FormMessage />
               </FormItem>

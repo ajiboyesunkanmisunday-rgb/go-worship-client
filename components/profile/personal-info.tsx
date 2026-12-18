@@ -220,7 +220,7 @@ function ProfileInfoForm({ user, submitRef, onSuccess }: ProfileInfoFormProps) {
             <FormItem className="col-span-2 md:col-span-1">
               <FormLabel>Phone number</FormLabel>
               <FormControl>
-                <Input {...field} placeholder="Phone Number" />
+                <Input {...field} type="tel" inputMode="tel" autoComplete="tel" placeholder="Phone Number" />
               </FormControl>
               <FormMessage />
             </FormItem>
