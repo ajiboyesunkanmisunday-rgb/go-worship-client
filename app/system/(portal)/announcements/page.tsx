@@ -10,6 +10,7 @@ import { toast } from 'sonner';
 import { StepUpMfaDialog, isStepUpChallenge, type StepUpMfaChallengeResponse } from '@/components/shared/step-up-mfa-dialog';
 import { ListSkeleton } from '@/components/shared/list-skeleton';
 import { Button } from '@/components/ui/button';
+import { DraftNotice, useFormDraft } from '@/components/shared/use-form-draft';
 
 function formatDate(iso: string) {
   try {
@@ -26,6 +27,14 @@ function formatDate(iso: string) {
 export default function SystemAnnouncementsPage() {
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
+  const formDraft = useFormDraft(
+    'announcement:platform',
+    { subject, body },
+    (value) => {
+      setSubject(value.subject ?? '');
+      setBody(value.body ?? '');
+    }
+  );
   const [submitting, setSubmitting] = useState(false);
   const { data: sent, failed, reload } = useLoad(getSystemCommunicationsSent);
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -75,8 +84,9 @@ export default function SystemAnnouncementsPage() {
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
         {/* Compose */}
         <div className="surface p-6">
-          <p className="text-[16px] font-bold">New Announcement</p>
+          <p className="text-card-title">New announcement</p>
           <form onSubmit={(e) => void handleSend(e)} className="mt-5 flex flex-col gap-4">
+            <DraftNotice pending={formDraft.pending} onRestore={formDraft.restore} onDiscard={formDraft.discard} />
             <div className="flex flex-col gap-1.5">
               <label className="field-label">
                 Subject <span className="text-[#eb0000]">*</span>

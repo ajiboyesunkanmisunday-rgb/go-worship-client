@@ -161,3 +161,17 @@ test('outlined buttons use the shared tool-button, not their own border and radi
     []
   );
 });
+
+test('long text forms keep an unsaved draft and drop it on sign-out', () => {
+  for (const file of [
+    'components/sermon-admin/sermon-form.tsx',
+    'components/ministry-admin/event-form.tsx',
+    'app/ministry/(portal)/announcements/page.tsx',
+    'app/system/(portal)/announcements/page.tsx',
+  ]) {
+    const source = readFileSync(file, 'utf8');
+    assert.match(source, /useFormDraft\(/, file);
+    assert.match(source, /<DraftNotice\b/, file);
+  }
+  assert.match(readFileSync('components/shared/use-sign-out.ts', 'utf8'), /clearAllFormDrafts\(/);
+});

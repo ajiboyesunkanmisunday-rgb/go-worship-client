@@ -13,10 +13,19 @@ import { toast } from 'sonner';
 import { ListSkeleton } from '@/components/shared/list-skeleton';
 import { EmptyState } from '@/components/shared/empty-state';
 import { Button } from '@/components/ui/button';
+import { DraftNotice, useFormDraft } from '@/components/shared/use-form-draft';
 
 export default function MinistryAnnouncementsPage() {
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
+  const formDraft = useFormDraft(
+    'announcement:church',
+    { subject, body },
+    (value) => {
+      setSubject(value.subject ?? '');
+      setBody(value.body ?? '');
+    }
+  );
   const [submitting, setSubmitting] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
   const sent = useLoad(getTenantCommunicationsSent);
@@ -70,8 +79,9 @@ export default function MinistryAnnouncementsPage() {
       <div className="grid gap-5 lg:grid-cols-[1fr_380px]">
         {/* Compose */}
         <div className="surface p-6">
-          <SectionHeading>New Announcement</SectionHeading>
+          <SectionHeading>New announcement</SectionHeading>
           <form onSubmit={(e) => void handleSend(e)} className="mt-5 flex flex-col gap-4">
+            <DraftNotice pending={formDraft.pending} onRestore={formDraft.restore} onDiscard={formDraft.discard} />
             <div className="flex flex-col gap-1.5">
               <label className="field-label">
                 Subject <span className="text-[#eb0000]">*</span>

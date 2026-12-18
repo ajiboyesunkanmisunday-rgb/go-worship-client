@@ -31,6 +31,7 @@ import {
 } from '@/components/shared/step-up-mfa-dialog';
 import { useLoad } from '@/lib/api/use-load';
 import { uploadFailureMessage, type UploadFailure } from './upload-failure';
+import { DraftNotice, useFormDraft } from '@/components/shared/use-form-draft';
 
 function Field({
   label,
@@ -239,6 +240,7 @@ function SermonFields({
   // that retrying a failed upload updates that record instead of adding another.
   const [saved, setSaved] = useState(sermon);
   const [fields, setFields] = useState(() => toFields(sermon));
+  const formDraft = useFormDraft(`sermon:${sermon?.id ?? 'new'}`, fields, (value) => setFields((current) => ({ ...current, ...value })));
   const series = useLoad(getTenantSeries);
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<keyof Fields, string>>>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -317,6 +319,7 @@ function SermonFields({
         return;
       }
       sermonId ??= result.id;
+      formDraft.clear();
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : 'Could not save the sermon. Try again.');
       setBusy(false);
@@ -376,6 +379,7 @@ function SermonFields({
   return (
     <>
       <form className="flex flex-col gap-5" onSubmit={onSubmit}>
+        <DraftNotice pending={formDraft.pending} onRestore={formDraft.restore} onDiscard={formDraft.discard} />
         <Field label={<>Sermon Title *</>} error={fieldErrors.title}>
           <PencilInput
             name="title"

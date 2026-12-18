@@ -26,6 +26,7 @@ import { useLoad } from '@/lib/api/use-load';
 import { NEW_EVENT, draftFromEvent, eventBody, eventDraftErrors, type EventDraft } from '@/lib/event-draft';
 import { toast } from 'sonner';
 import { ListSkeleton } from '@/components/shared/list-skeleton';
+import { DraftNotice, useFormDraft } from '@/components/shared/use-form-draft';
 
 const EVENT_TYPES: Array<[EventType, string]> = [
   ['SERVICE', 'Service'],
@@ -50,6 +51,7 @@ function Fields({ event, back }: { event?: EventRecord; back: string }) {
   const router = useRouter();
   const campuses = useLoad(getTenantCampuses);
   const [draft, setDraft] = useState<EventDraft>(() => (event ? draftFromEvent(event) : NEW_EVENT));
+  const formDraft = useFormDraft(`event:${event?.id ?? 'new'}`, draft, (value) => setDraft((current) => ({ ...current, ...value })));
   const [errors, setErrors] = useState<ReturnType<typeof eventDraftErrors>>({});
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -62,6 +64,7 @@ function Fields({ event, back }: { event?: EventRecord; back: string }) {
   const campusOptions = campuses.data ?? (event?.campus ? [event.campus] : []);
 
   const saved = () => {
+    formDraft.clear();
     toast.success(event ? 'Event updated' : 'Event created');
     router.push(back);
   };
@@ -88,6 +91,7 @@ function Fields({ event, back }: { event?: EventRecord; back: string }) {
   return (
     <>
       <form className="flex flex-col gap-5" onSubmit={onSubmit} noValidate>
+        <DraftNotice pending={formDraft.pending} onRestore={formDraft.restore} onDiscard={formDraft.discard} />
         <Field label="Event name*" error={errors.name}>
           <Input className="h-10" maxLength={150} value={draft.name} onChange={(e) => set('name', e.target.value)} />
         </Field>
