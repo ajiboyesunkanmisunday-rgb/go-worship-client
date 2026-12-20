@@ -50,3 +50,16 @@ test('subscription history opens in a pop-up and is labelled once', () => {
   assert.match(page, /<RecordDialog/);
   assert.doesNotMatch(page, /View history/);
 });
+
+test('a page shown under a dialog title does not repeat it', () => {
+  assert.match(readFileSync('components/shared/popup.tsx', 'utf8'), /\[data-page-heading\]\]:hidden/);
+  for (const file of [
+    'components/system/create-tenant-wizard.tsx',
+    'components/shared/financial-history.tsx',
+    'components/shared/contribution-history.tsx',
+    'app/ministry/(portal)/users/invite/page.tsx',
+    'app/ministry/(portal)/media/series/new/page.tsx',
+  ]) {
+    assert.match(readFileSync(file, 'utf8'), /data-page-heading/, file);
+  }
+});

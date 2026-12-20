@@ -272,7 +272,7 @@ export function CreateTenantWizard() {
         />
       )}
 
-      <div className="mb-6 flex items-center gap-3">
+      <div className="mb-6 flex items-center gap-3" data-page-heading={step === 1 || undefined}>
         <button
           type="button"
           onClick={() => (step > 1 ? setStep(step - 1) : leave(back))}
@@ -281,7 +281,7 @@ export function CreateTenantWizard() {
         >
           <ArrowLeft className="size-6" />
         </button>
-        <div>
+        <div data-page-heading>
           <h1 className="text-page-title">Create new tenant</h1>
           <p className="text-page-subtitle">
             Set up a new church on the platform

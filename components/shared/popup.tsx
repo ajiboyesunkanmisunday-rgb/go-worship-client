@@ -58,7 +58,8 @@ export function RecordDialog({
         <Dialog.Content
           aria-describedby={undefined}
           className={cn(
-            'fixed top-1/2 left-1/2 z-50 max-h-[92vh] w-[96%] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-[16px] bg-white px-4 pb-6 sm:px-6',
+            // The dialog carries the title, so the page inside drops its own.
+            'fixed top-1/2 left-1/2 z-50 max-h-[92vh] w-[96%] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-[16px] bg-white px-4 pb-6 sm:px-6 [&_[data-page-heading]]:hidden',
             size === 'large' ? 'max-w-[1040px]' : 'max-w-[760px]'
           )}
         >

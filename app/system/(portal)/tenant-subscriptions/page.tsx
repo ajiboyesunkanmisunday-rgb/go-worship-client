@@ -243,7 +243,7 @@ export default function TenantSubscriptionsPage() {
       </div>
 
       {opened && (
-        <RecordDialog title={`History for ${opened.name}`} size="large" onClose={() => setOpened(null)}>
+        <RecordDialog title="Subscription history" size="large" onClose={() => setOpened(null)}>
           <FinancialHistory key={opened.id} scope="system" tenant={opened} />
         </RecordDialog>
       )}

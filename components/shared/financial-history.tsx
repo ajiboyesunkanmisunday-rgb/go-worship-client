@@ -88,7 +88,7 @@ export function FinancialHistory({ scope, tenant }: Props) {
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-page-title">{title}</h1>
+          <h1 data-page-heading className="text-page-title">{title}</h1>
           <p className="mt-1 text-page-subtitle">{description}</p>
         </div>
         {!unavailable && <HistoryExport path={path} title={title} disabled={!data} />}

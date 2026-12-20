@@ -61,7 +61,7 @@ export function ContributionHistory({ memberId }: { memberId?: string }) {
   return (
     <div className="flex flex-col gap-5">
       <div>
-        <h1 className="text-page-title">
+        <h1 data-page-heading className="text-page-title">
           {memberId ? 'Member contribution history' : 'My contributions'}
         </h1>
         <p className="mt-1 text-page-subtitle">

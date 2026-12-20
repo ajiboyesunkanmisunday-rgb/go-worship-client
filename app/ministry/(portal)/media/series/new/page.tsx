@@ -47,7 +47,7 @@ export default function NewSeriesPage() {
   return (
     <div className="flex flex-col gap-5">
       <div>
-        <h1 className="text-page-title">Create a series</h1>
+        <h1 data-page-heading className="text-page-title">Create a series</h1>
         <p className="mt-1 text-page-subtitle">Group related sermons under one title.</p>
       </div>
 

@@ -75,8 +75,8 @@ export default function InviteStaffPage() {
   return (
     <div className="flex flex-col gap-5">
       <div>
-        <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-brand-gray-500">ACCESS ADMINISTRATION</p>
-        <h1 className="text-page-title">Invite a staff member</h1>
+        <p data-page-heading className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-brand-gray-500">ACCESS ADMINISTRATION</p>
+        <h1 data-page-heading className="text-page-title">Invite a staff member</h1>
         <p className="mt-1 text-page-subtitle">
           Staff use a tenant role such as Manager or Support. Platform roles and Tenant Administrator cannot be chosen here.
         </p>
