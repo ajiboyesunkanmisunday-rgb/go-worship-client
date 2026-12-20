@@ -30,7 +30,6 @@ const AUTH_PAGES = [
   '/auth/login',
   '/auth/signup',
   '/auth/forgot-password',
-  '/auth/reset-password',
   '/auth/register-church',
   '/auth/guest',
   '/system/login',

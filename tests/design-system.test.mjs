@@ -204,3 +204,10 @@ test('deleting a series or a campus can be undone before the request is sent', (
   assert.match(hook, /setTimeout\(run, UNDO_WINDOW_MS\)/);
   assert.match(readFileSync('components/ministry/use-step-up.tsx', 'utf8'), /onCancel/);
 });
+
+test('a password reset link works when signed in and ends on the right sign-in', () => {
+  assert.doesNotMatch(readFileSync('proxy.ts', 'utf8').split('const MFA_ROUTES')[0], /'\/auth\/reset-password'/);
+  const page = readFileSync('app/auth/set-password/page.tsx', 'utf8');
+  assert.match(page, /<PasswordChanged \/>/);
+  assert.doesNotMatch(page, /router\.push\('\/auth\/login'\)/);
+});

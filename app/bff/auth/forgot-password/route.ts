@@ -6,6 +6,14 @@ import { readJson, resolveUpstreamFromHeaders, UPSTREAM, upstreamFetch } from '@
 
 const hex16 = () => randomBytes(16).toString('hex');
 
+/** The API words its automated-visitor check for developers. */
+const resetRefusal = (message: unknown) => {
+  if (typeof message !== 'string') return 'Could not send the reset email. Try again.';
+  return /captcha/i.test(message)
+    ? 'The security check did not pass. Reload the page and try again, or try another browser or network.'
+    : message;
+};
+
 export async function POST(req: NextRequest) {
   const body = await readJson(
     new Response(await req.text(), {
@@ -77,7 +85,7 @@ export async function POST(req: NextRequest) {
 
   if (!upstream.ok) {
     return NextResponse.json(
-      { message: data?.message ?? 'Failed to send reset email', code: data?.code },
+      { message: resetRefusal(data?.message), code: data?.code },
       { status: upstream.status }
     );
   }
