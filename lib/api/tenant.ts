@@ -1493,6 +1493,14 @@ export const getTenantPermissionByCode = (code: string) =>
 
 export type CustomDomainDnsRecord = { type: string; name: string; value: string };
 
+export type CustomDomainDnsCheck = {
+  required?: boolean;
+  verified?: boolean;
+  expected?: string;
+  actual?: string | string[];
+  instruction?: string;
+};
+
 export type CustomDomainStatusResponse = {
   success?: boolean;
   customDomainVerified?: boolean;
@@ -1502,6 +1510,7 @@ export type CustomDomainStatusResponse = {
   provisioningMode?: string;
   nextAction?: string;
   requiredDnsRecords?: CustomDomainDnsRecord[];
+  verification?: Partial<Record<'ownership' | 'apexIpv4' | 'apexIpv6' | 'www', CustomDomainDnsCheck>>;
   dnsTarget?: string;
   verifiedAt?: string;
   expiresAt?: string;

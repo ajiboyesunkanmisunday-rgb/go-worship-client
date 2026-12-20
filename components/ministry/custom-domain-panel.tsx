@@ -1,12 +1,13 @@
 'use client';
 
 import { SectionHeading } from '@/components/shared/section-heading';
-import { useState } from 'react';
-import { RefreshCw, Loader2, CheckCircle2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { RefreshCw, Loader2, CheckCircle2, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { useStepUp } from '@/components/ministry/use-step-up';
 import { DnsRecordsTable } from '@/components/shared/dns-records-table';
 import { LoadError } from '@/components/shared/load-error';
+import { ConfirmModal } from '@/components/shared/confirm-modal';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -18,21 +19,30 @@ import {
 } from '@/lib/api/tenant';
 import { useLoad } from '@/lib/api/use-load';
 import { cn } from '@/lib/utils';
-
-const DNS_PENDING_STATUSES = ['PENDING_DNS_CONFIGURATION', 'DNS_VERIFICATION_PENDING', 'DNS_VERIFICATION_FAILED'];
+import { domainState, serverTime, type DomainTone } from '@/lib/custom-domain';
 
 const STEPS = [
-  { label: 'Prepare DNS records', desc: 'Enter your domain above and click "Prepare DNS records". The system will generate the DNS entries you need to add.' },
-  { label: 'Add records at your DNS provider', desc: 'Log in to your domain registrar or DNS provider and add the records exactly as shown.' },
-  { label: 'Verify DNS', desc: 'Once added, click "Verify DNS". DNS changes can take up to 48 hours to propagate globally.' },
-  { label: 'Go live', desc: 'After verification the domain is set up. The status above shows when it is ready.' },
+  { label: 'Prepare the records', desc: 'Enter your domain and select "Prepare DNS records". You are shown the entries to add, and they are emailed to you.' },
+  { label: 'Add them at your DNS provider', desc: 'Sign in where your domain is managed and add each entry exactly as shown. Remove any other A record on the same name.' },
+  { label: 'Check the records', desc: 'Select "Check my records". A new entry usually shows within minutes but can take longer. The request is valid for 24 hours.' },
+  { label: 'Go live', desc: 'Once the records are confirmed the site and its certificate are set up for you.' },
 ];
 
-function statusColor(status: string) {
-  if (status === 'READY') return 'bg-[#e6f9ee] text-[#22a45d]';
-  if (status === 'FAILED' || status === 'DISABLED') return 'bg-[#fff0ee] text-[#e53e3e]';
-  return 'bg-[#fff8e6] text-[#e6900a]';
-}
+const TONES: Record<DomainTone, string> = {
+  waiting: 'bg-[#fff8e6] text-[#8a5a00]',
+  working: 'bg-[#eef2ff] text-brand-blue',
+  live: 'bg-[#e6f9ee] text-[#17794a]',
+  problem: 'bg-[#fff0ee] text-[#c53030]',
+};
+
+const CHECKS = [
+  ['ownership', 'Ownership (TXT)'],
+  ['apexIpv4', 'Address (A)'],
+  ['apexIpv6', 'Address (AAAA)'],
+  ['www', 'www'],
+] as const;
+
+const REFRESH_WHILE_SETTING_UP_MS = 15_000;
 
 function isVerified(result: CustomDomainStatusResponse) {
   return result.customDomainVerified === true || result.status === 'READY' || result.status === 'DNS_VERIFIED';
@@ -44,6 +54,16 @@ export function CustomDomainPanel() {
   const [domain, setDomain] = useState<string | null>(null);
   const [working, setWorking] = useState(false);
   const { runWithStepUp, stepUpDialog } = useStepUp();
+  const [confirmingRestart, setConfirmingRestart] = useState(false);
+  const state = domainState(current.data?.status, current.data?.expiresAt);
+  const settingUp = state?.settingUp ?? false;
+  const reload = current.reload;
+
+  useEffect(() => {
+    if (!settingUp) return;
+    const timer = setInterval(reload, REFRESH_WHILE_SETTING_UP_MS);
+    return () => clearInterval(timer);
+  }, [settingUp, reload]);
 
   const run = async (
     change: () => Promise<CustomDomainStatusResponse>,
@@ -75,19 +95,30 @@ export function CustomDomainPanel() {
     );
   }
 
-  const { status, claimId, message, requiredDnsRecords: records = [] } = current.data;
+  const { status, claimId, message, verification, requiredDnsRecords: records = [] } = current.data;
+  const expiry = serverTime(current.data.expiresAt);
   const domainInput = domain ?? current.data.domain ?? '';
-  const canVerify = Boolean(claimId && status && DNS_PENDING_STATUSES.includes(status));
+  const awaitingRecords = state?.awaitingRecords ?? false;
+  const canVerify = Boolean(claimId && awaitingRecords);
+  const checks = CHECKS.flatMap(([key, title]) => {
+    const check = verification?.[key];
+    return check?.required ? [{ title, ...check }] : [];
+  });
   const canReactivate = status === 'DISABLED' || status === 'FAILED';
 
-  const prepare = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!domainInput.trim()) return;
+  const prepareRecords = () =>
     void run(
       () => prepareTenantCustomDomain({ domain: domainInput.trim() }),
       () => toast.success('DNS records prepared. Add them at your DNS provider.'),
       'Could not prepare the domain.'
     );
+
+  const prepare = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!domainInput.trim()) return;
+    // New records replace the ones already added, so ask before discarding a request that is still open.
+    if (awaitingRecords) setConfirmingRestart(true);
+    else prepareRecords();
   };
 
   const verify = () => {
@@ -96,9 +127,9 @@ export function CustomDomainPanel() {
       () => verifyTenantCustomDomain(claimId),
       (result) => {
         if (result && isVerified(result)) toast.success('Domain verified.');
-        else toast.info(result?.message ?? 'The domain is not verified yet. Check the status shown here.');
+        else toast.info(result?.message ?? 'The records are not showing yet. Wait a few minutes and check again.');
       },
-      'DNS verification failed.'
+      'Could not check the records.'
     );
   };
 
@@ -121,9 +152,9 @@ export function CustomDomainPanel() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            {status && (
-              <span className={cn('rounded-full px-3 py-1 text-[12px] font-semibold', statusColor(status))}>
-                {status.replace(/_/g, ' ')}
+            {state && (
+              <span className={cn('rounded-full px-3 py-1 text-[12px] font-semibold', TONES[state.tone])}>
+                {state.label}
               </span>
             )}
             <button
@@ -138,23 +169,26 @@ export function CustomDomainPanel() {
           </div>
         </div>
 
-        {status === 'READY' && (
-          <div className="mt-4 flex items-center gap-2 rounded-[10px] bg-[#e6f9ee] px-4 py-3">
-            <CheckCircle2 className="size-4 shrink-0 text-[#22a45d]" />
-            <p className="text-[13px] text-[#22a45d]">
-              Your custom domain is active and serving your public site.
-            </p>
+        {state && (
+          <div role="status" className={cn('mt-4 flex items-start gap-2 rounded-[10px] px-4 py-3', TONES[state.tone])}>
+            {state.tone === 'live' && <CheckCircle2 aria-hidden="true" className="mt-0.5 size-4 shrink-0" />}
+            <p className="text-[13px]">{state.detail}</p>
           </div>
         )}
-
+        {awaitingRecords && expiry && (
+          <p className="mt-3 text-[13px] text-brand-gray-500">
+            Records are valid until{' '}
+            {expiry.toLocaleString([], { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}.
+          </p>
+        )}
         {message && <p className="mt-3 text-[13px] text-brand-gray-500">{message}</p>}
       </div>
 
       <div className="surface p-6">
         <SectionHeading className="mb-4">
-          {current.data.domain ? 'Update domain' : 'Configure domain'}
+          {current.data.domain ? 'Change domain or get new records' : 'Configure domain'}
         </SectionHeading>
-        <form onSubmit={prepare} className="flex gap-3">
+        <form onSubmit={prepare} className="flex flex-wrap gap-3">
           <Input
             value={domainInput}
             onChange={(e) => setDomain(e.target.value)}
@@ -163,7 +197,7 @@ export function CustomDomainPanel() {
             className="flex-1"
             required
           />
-          <Button type="submit" disabled={working || !domainInput.trim()}>
+          <Button type="submit" variant={awaitingRecords ? 'outline' : 'default'} disabled={working || !domainInput.trim()}>
             {working && <Loader2 className="mr-2 size-4 animate-spin" />}
             Prepare DNS records
           </Button>
@@ -174,9 +208,37 @@ export function CustomDomainPanel() {
         <div className="surface p-6">
           <SectionHeading className="mb-1">Required DNS records</SectionHeading>
           <p className="mb-4 text-[13px] text-brand-gray-500">
-            Add these exact records at your DNS provider. Changes may take up to 48 hours to propagate.
+            Add these exact records at your DNS provider. The emailed copy has the same list.
           </p>
           <DnsRecordsTable records={records} />
+        </div>
+      )}
+
+      {checks.length > 0 && state?.tone !== 'live' && (
+        <div className="surface p-6">
+          <SectionHeading className="mb-4">Last check</SectionHeading>
+          <ul className="flex flex-col gap-3">
+            {checks.map((check) => (
+              <li key={check.title} className="flex items-start gap-3 text-[13px]">
+                {check.verified ? (
+                  <CheckCircle2 aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-[#22a45d]" />
+                ) : (
+                  <XCircle aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-[#c53030]" />
+                )}
+                <div className="min-w-0 break-all">
+                  <p className="font-semibold text-[#1a1a1a]">
+                    {check.title}: {check.verified ? 'found' : 'not found'}
+                  </p>
+                  {!check.verified && (
+                    <p className="text-brand-gray-500">
+                      {check.expected && <>Expected {check.expected}. </>}
+                      {[check.actual ?? []].flat().length > 0 ? <>Found {[check.actual ?? []].flat().join(', ')}.</> : 'Nothing found.'}
+                    </p>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
 
@@ -185,7 +247,7 @@ export function CustomDomainPanel() {
           {canVerify && (
             <Button onClick={verify} disabled={working}>
               {working && <Loader2 className="mr-2 size-4 animate-spin" />}
-              Verify DNS
+              Check my records
             </Button>
           )}
           {canReactivate && (
@@ -213,6 +275,17 @@ export function CustomDomainPanel() {
           ))}
         </ol>
       </div>
+      <ConfirmModal
+        open={confirmingRestart}
+        onOpenChange={setConfirmingRestart}
+        title="Get new records?"
+        description="The new records replace the ones you have now, so anything you have already added must be updated. To check the records you have, select Cancel and then Check my records."
+        confirmLabel="Get new records"
+        onConfirm={() => {
+          setConfirmingRestart(false);
+          prepareRecords();
+        }}
+      />
       {stepUpDialog}
     </div>
   );
