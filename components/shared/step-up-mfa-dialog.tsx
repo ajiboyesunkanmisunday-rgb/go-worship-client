@@ -17,7 +17,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { toast } from 'sonner';
 import { FormAlert } from '@/components/ui/form-alert';
-import { isWrongCode } from '@/lib/api/wrong-code';
+import { isActionNotApplied, isWrongCode } from '@/lib/api/wrong-code';
 import { Button } from '@/components/ui/button';
 import {
   stepUpBeginMfa,
@@ -129,6 +129,8 @@ export function StepUpMfaDialog({ challenge, onSuccess, onClose, onError }: Prop
         const msg = (e.body as Record<string, string> | null)?.message ?? '';
         if (onError) {
           onError(msg || 'ILLEGAL_STATE');
+        } else if (isActionNotApplied(msg)) {
+          setError('Your code was accepted, but the server could not apply the change. Nothing was saved. Close this dialog and check the details you entered.');
         } else {
           setError(msg || 'The action could not be completed. Close this dialog and try again.');
         }
