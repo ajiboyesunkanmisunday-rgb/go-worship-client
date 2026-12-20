@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useLeave } from '@/components/shared/popup';
 import { ArrowLeft, Check } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
@@ -140,7 +140,7 @@ function Req() {
 }
 
 export function CreateTenantWizard() {
-  const router = useRouter();
+  const leave = useLeave();
   const back = '/system/tenants';
 
   const reference = useLoad(loadReference);
@@ -251,7 +251,7 @@ export function CreateTenantWizard() {
         </p>
         {outcome.length > 0 && <p className="text-[14px]">{outcome.join(' ')}</p>}
         <DnsRecordsTable records={dnsRecords} />
-        <Button className="self-start" onClick={() => router.push(back)}>
+        <Button className="self-start" onClick={() => leave(back)}>
           Back to tenants
         </Button>
       </div>
@@ -275,7 +275,7 @@ export function CreateTenantWizard() {
       <div className="mb-6 flex items-center gap-3">
         <button
           type="button"
-          onClick={() => (step > 1 ? setStep(step - 1) : router.push(back))}
+          onClick={() => (step > 1 ? setStep(step - 1) : leave(back))}
           aria-label="Go back"
           className="text-black transition-opacity hover:opacity-70"
         >
@@ -444,7 +444,7 @@ export function CreateTenantWizard() {
             </Field>
           </FormSection>
 
-          <FormActions label="Continue" onCancel={() => router.push(back)} />
+          <FormActions label="Continue" onCancel={() => leave(back)} />
         </form>
       )}
 
@@ -496,10 +496,10 @@ export function CreateTenantWizard() {
       <ResultModal
         variant="success"
         open={result === 'success'}
-        onOpenChange={(v) => !v && router.push(back)}
+        onOpenChange={(v) => !v && leave(back)}
         message={['Your tenant was successfully created on the platform.', ...outcome].join(' ')}
         actionLabel="Back to tenants"
-        onAction={() => router.push(back)}
+        onAction={() => leave(back)}
       />
     </div>
   );

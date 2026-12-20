@@ -11,7 +11,7 @@ import {
   type StepUpMfaChallengeResponse,
 } from '@/components/shared/step-up-mfa-dialog';
 import { ArrowLeft, UserRound } from 'lucide-react';
-import { useRouter } from 'next/navigation';
+import { useLeave } from '@/components/shared/popup';
 import { toast } from 'sonner';
 import { provisionTenantMember } from '@/lib/api/tenant';
 import { ApiError } from '@/lib/api/client';
@@ -34,7 +34,7 @@ function SectionBar({ label }: { label: string }) {
 }
 
 export function AddMember() {
-  const router = useRouter();
+  const leave = useLeave();
   const back = '/ministry/members';
 
   const [fullName, setFullName] = useState('');
@@ -61,7 +61,7 @@ export function AddMember() {
         setChallenge(data);
       } else {
         toast.success('Member added.');
-        router.push(back);
+        leave(back);
       }
     } catch (err) {
       if (err instanceof ApiError) {
@@ -91,7 +91,7 @@ export function AddMember() {
       >
         <button
           type="button"
-          onClick={() => router.push(back)}
+          onClick={() => leave(back)}
           aria-label="Go back"
           className="w-fit text-black transition-opacity hover:opacity-70"
         >
@@ -144,7 +144,7 @@ export function AddMember() {
         <FormActions
           label={submitting ? 'Adding…' : 'Add member'}
           disabled={submitting}
-          onCancel={() => router.push(back)}
+          onCancel={() => leave(back)}
         />
       </form>
 
@@ -154,7 +154,7 @@ export function AddMember() {
           onSuccess={() => {
             setChallenge(null);
             toast.success('Member added.');
-            router.push(back);
+            leave(back);
           }}
           onClose={() => setChallenge(null)}
         />

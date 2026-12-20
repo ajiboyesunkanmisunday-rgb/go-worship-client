@@ -9,7 +9,7 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { SheetPage } from '@/components/ui/sheet-page';
 import { ArrowLeft, Pencil, UploadCloud, CheckCircle2, Loader2 } from 'lucide-react';
-import { useRouter } from 'next/navigation';
+import { useLeave } from '@/components/shared/popup';
 import { FormEvent, useCallback, useState, useRef } from 'react';
 import {
   getTenantSeries,
@@ -186,7 +186,7 @@ export function SermonForm({
   backTo?: string;
   id?: string;
 }) {
-  const router = useRouter();
+  const leave = useLeave();
   const copy = COPY[mode];
   const back = backTo ?? '/sermon-admin/sermons';
   const existing = useLoad(
@@ -202,7 +202,7 @@ export function SermonForm({
       <div className="flex h-full w-full flex-col gap-6 overflow-y-auto px-6 pt-[64px] pb-10 md:px-[60px]">
         <button
           type="button"
-          onClick={() => router.push(back)}
+          onClick={() => leave(back)}
           aria-label="Go back"
           className="text-black transition-opacity hover:opacity-70"
         >
@@ -235,7 +235,7 @@ function SermonFields({
   submitLabel: string;
   back: string;
 }) {
-  const router = useRouter();
+  const leave = useLeave();
   // The sermon as last saved. It is set after the first save of a new sermon, so
   // that retrying a failed upload updates that record instead of adding another.
   const [saved, setSaved] = useState(sermon);
@@ -276,7 +276,7 @@ function SermonFields({
     } else {
       toast.success('Sermon saved.');
     }
-    router.push(back);
+    leave(back);
   };
 
   const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
@@ -373,7 +373,7 @@ function SermonFields({
       return;
     }
     toast.success(sermon ? 'Sermon updated.' : 'Sermon saved.');
-    router.push(back);
+    leave(back);
   };
 
   return (
@@ -514,7 +514,7 @@ function SermonFields({
             </>
           }
           disabled={busy}
-          onCancel={() => router.push(back)}
+          onCancel={() => leave(back)}
         />
       </form>
       {challenge && (

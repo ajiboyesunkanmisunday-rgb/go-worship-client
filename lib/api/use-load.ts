@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useAfterPopup } from '@/lib/popup-closed';
 
 export type Load<T> = {
   data: T | undefined;
@@ -32,6 +33,14 @@ export function useLoad<T>(load: () => Promise<T>): Load<T> {
   }, [load, attempt]);
 
   const reload = useCallback(() => setAttempt((n) => n + 1), []);
+  // Fetches again in place, so the list keeps its page and filters.
+  const refresh = useCallback(() => {
+    load().then(
+      (data) => setResult((current) => current && { attempt: current.attempt, data, failed: false }),
+      () => setResult((current) => current && { attempt: current.attempt, failed: true })
+    );
+  }, [load]);
+  useAfterPopup(refresh);
   const loading = result?.attempt !== attempt;
 
   return { data: result?.data, loading, failed: !loading && result?.failed === true, reload };

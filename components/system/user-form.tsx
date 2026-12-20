@@ -8,7 +8,7 @@ import { ResultModal } from '@/components/system/result-modal';
 import { StepUpMfaDialog, isStepUpChallenge } from '@/components/shared/step-up-mfa-dialog';
 import type { StepUpMfaChallengeResponse } from '@/components/shared/step-up-mfa-dialog';
 import { ArrowLeft } from 'lucide-react';
-import { useRouter } from 'next/navigation';
+import { useLeave } from '@/components/shared/popup';
 import { toast } from 'sonner';
 import { getSystemRoles, provisionSystemUser, type SystemRole, type SystemUserType } from '@/lib/api/system';
 import { ApiError } from '@/lib/api/client';
@@ -37,7 +37,7 @@ function Field({
 
 /** System → Platform Users → Add new user (board 778:38441). */
 export function UserForm() {
-  const router = useRouter();
+  const leave = useLeave();
   const back = '/system/platform-users';
 
   const [fullName, setFullName] = useState('');
@@ -122,7 +122,7 @@ export function UserForm() {
       <div className="flex h-full w-full flex-col gap-6 overflow-y-auto px-6 pt-[64px] pb-10 md:px-[60px]">
         <button
           type="button"
-          onClick={() => router.push(back)}
+          onClick={() => leave(back)}
           aria-label="Go back"
           className="w-fit text-black transition-opacity hover:opacity-70"
         >
@@ -197,7 +197,7 @@ export function UserForm() {
           onOpenChange={(v) => {
             if (!v) {
               setResult(null);
-              router.push(back);
+              leave(back);
             }
           }}
           message={result ?? ''}

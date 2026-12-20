@@ -6,7 +6,7 @@ import { SheetPage } from '@/components/ui/sheet-page';
 import { LoadError } from '@/components/shared/load-error';
 import { formatDate } from '@/components/sermon-admin/content';
 import { ArrowLeft, Loader2, UserRound } from 'lucide-react';
-import { useRouter } from 'next/navigation';
+import { useLeave } from '@/components/shared/popup';
 import { useCallback } from 'react';
 import { getTenantRoleById } from '@/lib/api/tenant';
 import { useLoad } from '@/lib/api/use-load';
@@ -30,7 +30,7 @@ function Field({ label, value }: { label: string; value: string }) {
 
 /** Admin Management → role detail page. */
 export function ViewAccount({ id }: { id: string }) {
-  const router = useRouter();
+  const leave = useLeave();
   const back = '/ministry/admin-management';
   const role = useLoad(useCallback(() => getTenantRoleById(id), [id]));
 
@@ -43,7 +43,7 @@ export function ViewAccount({ id }: { id: string }) {
       <div className="flex h-full w-full flex-col gap-6 overflow-y-auto px-6 pt-[64px] pb-10 md:px-[60px]">
         <button
           type="button"
-          onClick={() => router.push(back)}
+          onClick={() => leave(back)}
           aria-label="Go back"
           className="w-fit text-black transition-opacity hover:opacity-70"
         >
@@ -84,7 +84,7 @@ export function ViewAccount({ id }: { id: string }) {
           </>
         )}
 
-        <Button size="lg" variant="outline" className="h-10 w-full" onClick={() => router.push(back)}>
+        <Button size="lg" variant="outline" className="h-10 w-full" onClick={() => leave(back)}>
           Close
         </Button>
       </div>

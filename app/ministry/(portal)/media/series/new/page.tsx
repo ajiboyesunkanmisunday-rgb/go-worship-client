@@ -1,7 +1,6 @@
 'use client';
 
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useLeave } from '@/components/shared/popup';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { StepUpMfaDialog, isStepUpChallenge, type StepUpMfaChallengeResponse } from '@/components/shared/step-up-mfa-dialog';
@@ -12,7 +11,7 @@ const FIELD = 'field-control';
 const LABEL = 'flex flex-col gap-1.5 field-label';
 
 export default function NewSeriesPage() {
-  const router = useRouter();
+  const leave = useLeave();
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [busy, setBusy] = useState(false);
@@ -21,7 +20,7 @@ export default function NewSeriesPage() {
   function finished() {
     setChallenge(null);
     toast.success('Series created.');
-    router.push('/ministry/media');
+    leave('/ministry/media');
   }
 
   async function handleSubmit(event: React.FormEvent) {
@@ -69,12 +68,9 @@ export default function NewSeriesPage() {
           >
             {busy ? 'Creating…' : 'Create series'}
           </Button>
-          <Link
-            href="/ministry/media"
-            className="tool-button no-underline"
-          >
+          <button type="button" className="tool-button" onClick={() => leave('/ministry/media')}>
             Cancel
-          </Link>
+          </button>
         </div>
       </form>
 

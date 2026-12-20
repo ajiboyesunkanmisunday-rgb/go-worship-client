@@ -15,7 +15,7 @@ import { churchMessageType } from '@/lib/message-audience';
 import { useStepUp } from '@/components/ministry/use-step-up';
 import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useLeave } from '@/components/shared/popup';
 import { FormEvent, useState } from 'react';
 import {
   sendTenantCommunication,
@@ -57,7 +57,7 @@ const GROUPS: Record<string, Pick<CommunicationPayload, 'audienceMode' | 'audien
  * not been confirmed. Flagged in docs/design-audit.md for the designer.
  */
 export function NewMessageForm() {
-  const router = useRouter();
+  const leave = useLeave();
   const back = '/ministry/communication';
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const targets = useLoad(getTenantCommunicationTargets);
@@ -87,7 +87,7 @@ export function NewMessageForm() {
         () => sendTenantCommunication({ type: churchMessageType(extras.announcement), subject, body, ...audience, ...extras }),
         () => {
           toast.success('Message sent.');
-          router.push(back);
+          leave(back);
         }
       );
     } catch (err) {
@@ -106,7 +106,7 @@ export function NewMessageForm() {
       <div className="flex h-full w-full flex-col gap-6 overflow-y-auto px-6 pt-[64px] pb-10 md:px-[60px]">
         <button
           type="button"
-          onClick={() => router.push(back)}
+          onClick={() => leave(back)}
           aria-label="Go back"
           className="w-fit text-black transition-opacity hover:opacity-70"
         >
@@ -161,7 +161,7 @@ export function NewMessageForm() {
           <FormActions
             label={submitting ? 'Sending…' : 'Send message'}
             disabled={submitting}
-            onCancel={() => router.push(back)}
+            onCancel={() => leave(back)}
           />
         </form>
       </div>

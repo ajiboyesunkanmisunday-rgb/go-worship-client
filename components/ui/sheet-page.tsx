@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { PropsWithChildren } from 'react';
 import { Sheet, SheetContent, SheetTitle } from './sheet';
+import { useLeave } from '@/components/shared/popup';
 import { cn } from '@/lib/utils';
 
 type Props = PropsWithChildren<{
@@ -20,14 +21,8 @@ export function SheetPage({
 }: Props) {
   const router = useRouter();
 
-  const onClose = () => {
-    if (backLink) {
-      router.push(backLink);
-      return;
-    }
-
-    router.back();
-  };
+  const leave = useLeave();
+  const onClose = () => (backLink ? leave(backLink) : router.back());
 
   return (
     <Sheet open onOpenChange={onClose}>

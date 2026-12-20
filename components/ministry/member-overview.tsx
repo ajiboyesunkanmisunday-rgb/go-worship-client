@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils';
 import { ArrowLeft, ChevronDown } from 'lucide-react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
+import { useLeave } from '@/components/shared/popup';
 import { useCallback, useState, useEffect, useRef } from 'react';
 import { useStepUp } from '@/components/ministry/use-step-up';
 import { ConfirmModal } from '@/components/shared/confirm-modal';
@@ -118,6 +119,7 @@ function memberActions(member: TenantMember): MemberAction[] {
 /** Church Admin "Member Overview" slide-over. */
 export function MemberOverview({ id }: { id?: string }) {
   const router = useRouter();
+  const leave = useLeave();
   const back = '/ministry/members';
   const member = useLoad(
     useCallback(async () => {
@@ -141,7 +143,7 @@ export function MemberOverview({ id }: { id?: string }) {
         () => action.change(userId),
         () => {
           toast.success(action.done);
-          if (action.leaves) router.push(back);
+          if (action.leaves) leave(back);
           else member.reload();
         }
       );
@@ -162,7 +164,7 @@ export function MemberOverview({ id }: { id?: string }) {
         <div className="flex items-center gap-3">
           <button
             type="button"
-            onClick={() => router.push(back)}
+            onClick={() => leave(back)}
             aria-label="Go back"
             className="text-black transition-opacity hover:opacity-70"
           >
@@ -252,7 +254,7 @@ export function MemberOverview({ id }: { id?: string }) {
             </>
           )}
           <Button asChild size="lg" variant="outline" className="h-10 w-full">
-            <button type="button" onClick={() => router.push(back)}>
+            <button type="button" onClick={() => leave(back)}>
               Close
             </button>
           </Button>

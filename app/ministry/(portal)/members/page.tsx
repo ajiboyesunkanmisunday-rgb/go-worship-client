@@ -7,16 +7,19 @@ import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { Plus } from 'lucide-react';
 import { getTenantMembers, type TenantMember } from '@/lib/api/tenant';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { useAfterPopup } from '@/lib/popup-closed';
 import { toast } from 'sonner';
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 
 export default function MinistryMembersPage() {
   const [members, setMembers] = useState<TenantMember[]>([]);
 
-  useEffect(() => {
+  const load = useCallback(() => {
     getTenantMembers().then(setMembers).catch(() => { toast.error('Could not load members.'); });
   }, []);
+  useEffect(() => load(), [load]);
+  useAfterPopup(load);
 
   const active = members.filter((m) => m.status === 'Active').length;
   const inactive = members.filter((m) => m.status === 'Inactive').length;

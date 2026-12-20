@@ -10,7 +10,7 @@ import {
   type StepUpMfaChallengeResponse,
 } from '@/components/shared/step-up-mfa-dialog';
 import { ArrowLeft, Pencil } from 'lucide-react';
-import { useRouter } from 'next/navigation';
+import { useLeave } from '@/components/shared/popup';
 import { FormEvent, use, useCallback, useEffect, useState } from 'react';
 import {
   assignTenantUserRole,
@@ -31,7 +31,7 @@ export default function MinistryEditMemberPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = use(params);
-  const router = useRouter();
+  const leave = useLeave();
   const [member, setMember] = useState<TenantMember | null>(null);
   const [memberFailed, setMemberFailed] = useState(false);
   const [roles, setRoles] = useState<{ all: TenantRole[]; assignedIds: string[] } | null>(null);
@@ -86,7 +86,7 @@ export default function MinistryEditMemberPage({
       () => updateTenantUser(id, { displayName }),
       () => {
         toast.success('Member updated.');
-        router.push(`${back}/${id}`);
+        leave(`${back}/${id}`);
       },
       'Could not update the member.'
     );
@@ -98,7 +98,7 @@ export default function MinistryEditMemberPage({
       <div className="flex h-full w-full flex-col gap-6 overflow-y-auto px-6 pt-[64px] pb-10 md:px-[60px]">
         <button
           type="button"
-          onClick={() => router.push(`${back}/${id}`)}
+          onClick={() => leave(`${back}/${id}`)}
           aria-label="Go back"
           className="w-fit text-black transition-opacity hover:opacity-70"
         >
@@ -143,7 +143,7 @@ export default function MinistryEditMemberPage({
             <FormActions
               label={submitting ? 'Saving…' : 'Save Changes'}
               disabled={submitting}
-              onCancel={() => router.push(`${back}/${id}`)}
+              onCancel={() => leave(`${back}/${id}`)}
             />
           </form>
         )}

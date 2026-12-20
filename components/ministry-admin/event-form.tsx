@@ -12,7 +12,7 @@ import {
   type StepUpMfaChallengeResponse,
 } from '@/components/shared/step-up-mfa-dialog';
 import { ArrowLeft } from 'lucide-react';
-import { useRouter } from 'next/navigation';
+import { useLeave } from '@/components/shared/popup';
 import { FormEvent, useCallback, useState } from 'react';
 import {
   createTenantEvent,
@@ -48,7 +48,7 @@ function Field({ label, children, error }: { label: string; children: React.Reac
 }
 
 function Fields({ event, back }: { event?: EventRecord; back: string }) {
-  const router = useRouter();
+  const leave = useLeave();
   const campuses = useLoad(getTenantCampuses);
   const [draft, setDraft] = useState<EventDraft>(() => (event ? draftFromEvent(event) : NEW_EVENT));
   const formDraft = useFormDraft(`event:${event?.id ?? 'new'}`, draft, (value) => setDraft((current) => ({ ...current, ...value })));
@@ -66,7 +66,7 @@ function Fields({ event, back }: { event?: EventRecord; back: string }) {
   const saved = () => {
     formDraft.clear();
     toast.success(event ? 'Event updated' : 'Event created');
-    router.push(back);
+    leave(back);
   };
 
   const onSubmit = async (e: FormEvent) => {
@@ -147,7 +147,7 @@ function Fields({ event, back }: { event?: EventRecord; back: string }) {
         <FormActions
           label={submitting ? 'Saving…' : event ? 'Save changes' : 'Create event'}
           disabled={submitting}
-          onCancel={() => router.push(back)}
+          onCancel={() => leave(back)}
         />
       </form>
 
@@ -183,7 +183,7 @@ function ExistingEvent({ eventId, back }: { eventId: string; back: string }) {
 
 /** Slide-over that creates an event, or edits one when `eventId` is given. */
 export function EventForm({ backPath = '/ministry-admin/events', eventId }: { backPath?: string; eventId?: string }) {
-  const router = useRouter();
+  const leave = useLeave();
   const title = eventId ? 'Edit event' : 'Create event';
 
   return (
@@ -191,7 +191,7 @@ export function EventForm({ backPath = '/ministry-admin/events', eventId }: { ba
       <div className="flex h-full w-full flex-col gap-6 overflow-y-auto px-6 pt-[64px] pb-10 md:px-[60px]">
         <button
           type="button"
-          onClick={() => router.push(backPath)}
+          onClick={() => leave(backPath)}
           aria-label="Go back"
           className="w-fit text-black transition-opacity hover:opacity-70"
         >

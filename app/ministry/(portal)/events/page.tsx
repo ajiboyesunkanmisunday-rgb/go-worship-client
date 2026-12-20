@@ -25,6 +25,7 @@ import {
   type EventRegistration,
 } from '@/lib/api/tenant';
 import { useCallback, useEffect, useState, useRef } from 'react';
+import { useAfterPopup } from '@/lib/popup-closed';
 import { toast } from 'sonner';
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis } from 'recharts';
 import * as Dialog from '@radix-ui/react-dialog';
@@ -274,6 +275,7 @@ export default function MinistryEventsPage() {
       })
       .catch(() => setEventsFailed(true));
   }, []);
+  useAfterPopup(loadEvents);
 
   useEffect(() => { loadEvents(); }, [loadEvents]);
 
