@@ -7,8 +7,7 @@ import { SheetPage } from '@/components/ui/sheet-page';
 import { ResultModal } from '@/components/system/result-modal';
 import { StepUpMfaDialog, isStepUpChallenge } from '@/components/shared/step-up-mfa-dialog';
 import type { StepUpMfaChallengeResponse } from '@/components/shared/step-up-mfa-dialog';
-import { ArrowLeft } from 'lucide-react';
-import { useLeave } from '@/components/shared/popup';
+import { BackArrow, useLeave } from '@/components/shared/popup';
 import { toast } from 'sonner';
 import { getSystemRoles, provisionSystemUser, type SystemRole, type SystemUserType } from '@/lib/api/system';
 import { ApiError } from '@/lib/api/client';
@@ -120,14 +119,7 @@ export function UserForm() {
       )}
 
       <div className="flex h-full w-full flex-col gap-6 overflow-y-auto px-6 pt-[64px] pb-10 md:px-[60px]">
-        <button
-          type="button"
-          onClick={() => leave(back)}
-          aria-label="Go back"
-          className="w-fit text-black transition-opacity hover:opacity-70"
-        >
-          <ArrowLeft className="size-6" />
-        </button>
+        <BackArrow onClick={() => leave(back)} />
 
         <div>
           <h1 className="text-page-title text-brand-blue">Add new user</h1>

@@ -13,9 +13,8 @@ import { MessageExtras } from '@/components/shared/message-extras';
 import { messageExtras } from '@/lib/notification-link';
 import { churchMessageType } from '@/lib/message-audience';
 import { useStepUp } from '@/components/ministry/use-step-up';
-import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
-import { useLeave } from '@/components/shared/popup';
+import { BackArrow, useLeave } from '@/components/shared/popup';
 import { FormEvent, useState } from 'react';
 import {
   sendTenantCommunication,
@@ -104,14 +103,7 @@ export function NewMessageForm() {
       title="New message"
     >
       <div className="flex h-full w-full flex-col gap-6 overflow-y-auto px-6 pt-[64px] pb-10 md:px-[60px]">
-        <button
-          type="button"
-          onClick={() => leave(back)}
-          aria-label="Go back"
-          className="w-fit text-black transition-opacity hover:opacity-70"
-        >
-          <ArrowLeft className="size-6" />
-        </button>
+        <BackArrow onClick={() => leave(back)} />
 
         <div className="text-center">
           <h1 className="text-page-title">New message</h1>

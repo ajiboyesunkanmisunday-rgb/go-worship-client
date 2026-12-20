@@ -1,7 +1,7 @@
 'use client';
 
 import * as Dialog from '@radix-ui/react-dialog';
-import { X } from 'lucide-react';
+import { ArrowLeft, X } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 import { createContext, useContext, useEffect, useState } from 'react';
 import { announcePopupClosed } from '@/lib/popup-closed';
@@ -16,6 +16,17 @@ export function useLeave() {
   const router = useRouter();
   const inPopup = useInPopup();
   return (href: string) => (inPopup ? router.back() : router.push(href));
+}
+
+/** A page's back arrow. A pop-up has a close button that does the same, so it draws none. */
+export function BackArrow({ onClick }: { onClick: () => void }) {
+  const inPopup = useInPopup();
+  if (inPopup) return null;
+  return (
+    <button type="button" onClick={onClick} aria-label="Go back" className="w-fit text-black transition-opacity hover:opacity-70">
+      <ArrowLeft className="size-6" />
+    </button>
+  );
 }
 
 function AnnounceOnClose() {

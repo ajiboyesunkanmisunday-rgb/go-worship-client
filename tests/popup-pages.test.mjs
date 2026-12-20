@@ -63,3 +63,22 @@ test('a page shown under a dialog title does not repeat it', () => {
     assert.match(readFileSync(file, 'utf8'), /data-page-heading/, file);
   }
 });
+
+test('a pop-up shows one way to close it', () => {
+  assert.match(readFileSync('components/shared/popup.tsx', 'utf8'), /if \(inPopup\) return null;/);
+  for (const file of [
+    'components/system/user-form.tsx',
+    'components/system/plan-form.tsx',
+    'components/ministry/view-account.tsx',
+    'components/ministry/member-overview.tsx',
+    'components/ministry/add-member.tsx',
+    'components/ministry/new-message-form.tsx',
+    'components/sermon-admin/sermon-form.tsx',
+    'components/ministry-admin/event-form.tsx',
+    'app/ministry/(portal)/members/[id]/edit/page.tsx',
+  ]) {
+    const source = readFileSync(file, 'utf8');
+    assert.match(source, /<BackArrow /, file);
+    assert.doesNotMatch(source, /aria-label="Go back"/, file);
+  }
+});

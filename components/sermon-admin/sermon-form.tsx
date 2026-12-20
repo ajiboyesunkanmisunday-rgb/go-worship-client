@@ -8,8 +8,8 @@ import {
 } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
 import { SheetPage } from '@/components/ui/sheet-page';
-import { ArrowLeft, Pencil, UploadCloud, CheckCircle2, Loader2 } from 'lucide-react';
-import { useLeave } from '@/components/shared/popup';
+import { Pencil, UploadCloud, CheckCircle2, Loader2 } from 'lucide-react';
+import { BackArrow, useLeave } from '@/components/shared/popup';
 import { FormEvent, useCallback, useState, useRef } from 'react';
 import {
   getTenantSeries,
@@ -200,14 +200,7 @@ export function SermonForm({
   return (
     <SheetPage className="w-full max-w-[665px]!" backLink={back} title={copy.title}>
       <div className="flex h-full w-full flex-col gap-6 overflow-y-auto px-6 pt-[64px] pb-10 md:px-[60px]">
-        <button
-          type="button"
-          onClick={() => leave(back)}
-          aria-label="Go back"
-          className="text-black transition-opacity hover:opacity-70"
-        >
-          <ArrowLeft className="size-6" />
-        </button>
+        <BackArrow onClick={() => leave(back)} />
 
         <div className="text-center">
           <h1 className="text-page-title">{copy.title}</h1>

@@ -9,8 +9,8 @@ import {
   isStepUpChallenge,
   type StepUpMfaChallengeResponse,
 } from '@/components/shared/step-up-mfa-dialog';
-import { ArrowLeft, Pencil } from 'lucide-react';
-import { useLeave } from '@/components/shared/popup';
+import { Pencil } from 'lucide-react';
+import { BackArrow, useLeave } from '@/components/shared/popup';
 import { FormEvent, use, useCallback, useEffect, useState } from 'react';
 import {
   assignTenantUserRole,
@@ -96,14 +96,7 @@ export default function MinistryEditMemberPage({
   return (
     <SheetPage className="w-full max-w-[665px]!" backLink={back} title="Edit member">
       <div className="flex h-full w-full flex-col gap-6 overflow-y-auto px-6 pt-[64px] pb-10 md:px-[60px]">
-        <button
-          type="button"
-          onClick={() => leave(`${back}/${id}`)}
-          aria-label="Go back"
-          className="w-fit text-black transition-opacity hover:opacity-70"
-        >
-          <ArrowLeft className="size-6" />
-        </button>
+        <BackArrow onClick={() => leave(`${back}/${id}`)} />
 
         <div className="text-center">
           <h1 className="text-page-title">Edit member</h1>

@@ -11,8 +11,7 @@ import {
   isStepUpChallenge,
   type StepUpMfaChallengeResponse,
 } from '@/components/shared/step-up-mfa-dialog';
-import { ArrowLeft } from 'lucide-react';
-import { useLeave } from '@/components/shared/popup';
+import { BackArrow, useLeave } from '@/components/shared/popup';
 import { FormEvent, useCallback, useState } from 'react';
 import {
   createTenantEvent,
@@ -189,14 +188,7 @@ export function EventForm({ backPath = '/ministry-admin/events', eventId }: { ba
   return (
     <SheetPage className="w-full max-w-[665px]!" backLink={backPath} title={title}>
       <div className="flex h-full w-full flex-col gap-6 overflow-y-auto px-6 pt-[64px] pb-10 md:px-[60px]">
-        <button
-          type="button"
-          onClick={() => leave(backPath)}
-          aria-label="Go back"
-          className="w-fit text-black transition-opacity hover:opacity-70"
-        >
-          <ArrowLeft className="size-6" />
-        </button>
+        <BackArrow onClick={() => leave(backPath)} />
 
         <h1 className="text-page-title text-center">{title}</h1>
 

@@ -4,10 +4,10 @@ import { SectionHeading } from '@/components/shared/section-heading';
 import { Button } from '@/components/ui/button';
 import { SheetPage } from '@/components/ui/sheet-page';
 import { cn } from '@/lib/utils';
-import { ArrowLeft, ChevronDown } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { useLeave } from '@/components/shared/popup';
+import { BackArrow, useLeave } from '@/components/shared/popup';
 import { useCallback, useState, useEffect, useRef } from 'react';
 import { useStepUp } from '@/components/ministry/use-step-up';
 import { ConfirmModal } from '@/components/shared/confirm-modal';
@@ -162,14 +162,7 @@ export function MemberOverview({ id }: { id?: string }) {
     >
       <div className="flex h-full w-full flex-col gap-6 overflow-y-auto px-6 pt-[64px] pb-10 md:px-[60px]">
         <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => leave(back)}
-            aria-label="Go back"
-            className="text-black transition-opacity hover:opacity-70"
-          >
-            <ArrowLeft className="size-6" />
-          </button>
+          <BackArrow onClick={() => leave(back)} />
           <h1 className="text-page-title text-brand-blue">
             Member Overview
           </h1>

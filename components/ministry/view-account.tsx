@@ -5,8 +5,8 @@ import { Input } from '@/components/ui/input';
 import { SheetPage } from '@/components/ui/sheet-page';
 import { LoadError } from '@/components/shared/load-error';
 import { formatDate } from '@/components/sermon-admin/content';
-import { ArrowLeft, Loader2, UserRound } from 'lucide-react';
-import { useLeave } from '@/components/shared/popup';
+import { Loader2, UserRound } from 'lucide-react';
+import { BackArrow, useLeave } from '@/components/shared/popup';
 import { useCallback } from 'react';
 import { getTenantRoleById } from '@/lib/api/tenant';
 import { useLoad } from '@/lib/api/use-load';
@@ -41,14 +41,7 @@ export function ViewAccount({ id }: { id: string }) {
       title="Role details"
     >
       <div className="flex h-full w-full flex-col gap-6 overflow-y-auto px-6 pt-[64px] pb-10 md:px-[60px]">
-        <button
-          type="button"
-          onClick={() => leave(back)}
-          aria-label="Go back"
-          className="w-fit text-black transition-opacity hover:opacity-70"
-        >
-          <ArrowLeft className="size-6" />
-        </button>
+        <BackArrow onClick={() => leave(back)} />
 
         {role.failed ? (
           <LoadError message="This role could not be loaded." onRetry={role.reload} />
