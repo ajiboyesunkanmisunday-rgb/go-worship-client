@@ -494,10 +494,6 @@ export const continueSession = () => api.post<{ ok: boolean }>('/auth/refresh', 
 export const getPasswordPolicyMaxAge = () =>
   api.get<Record<string, unknown>>('/auth/password-policy/max-age');
 
-/** GET /auth/status */
-export const getAuthStatus = () =>
-  api.get<Record<string, unknown>>('/auth/status');
-
 /* -------- In-App Communications (/in-app/communications) --------------- */
 
 export type InAppCommunicationType = 'MESSAGE' | 'NOTIFICATION' | 'CHAT';
@@ -662,10 +658,6 @@ export async function streamInAppCommunications(
 export const getAuthCaptchaSiteKey = () =>
   api.get<{ siteKey?: string; [key: string]: unknown }>('/auth/captcha/site-key');
 
-/** GET /auth/routes */
-export const getAuthRoutes = () =>
-  api.get<Record<string, unknown>>('/auth/routes');
-
 /* -------- Public central authentication -------- */
 
 export type CentralAuthContextResponse = {
@@ -695,24 +687,6 @@ export const getPublicAuthCentralContext = (contextReference: string) =>
 /** POST /public/auth/central/start */
 export const startPublicAuthCentral = (payload: CentralAuthStartRequest) =>
   api.post<CentralAuthStartResponse>('/public/auth/central/start', payload);
-
-/** POST /public/auth/central/workspace-context?workspace=<slug> */
-export const getPublicAuthCentralWorkspaceContext = (workspace: string) =>
-  api.post<CentralAuthContextResponse>(
-    `/public/auth/central/workspace-context?workspace=${encodeURIComponent(workspace)}`
-  );
-
-/** POST /public/auth/central/custom-domain-context — accepts ?ref= or ?claimId= */
-export const getPublicAuthCentralCustomDomainContext = (params?: { ref?: string; claimId?: string; workspace?: string }) => {
-  const qs = new URLSearchParams();
-  if (params?.ref) qs.set('ref', params.ref);
-  if (params?.claimId) qs.set('claimId', params.claimId);
-  if (params?.workspace) qs.set('workspace', params.workspace);
-  const q = qs.toString();
-  return api.post<CentralAuthContextResponse>(
-    `/public/auth/central/custom-domain-context${q ? `?${q}` : ''}`
-  );
-};
 
 /* -------- Live Chat profiles (/in-app/communications/chat-profiles) ---------- */
 

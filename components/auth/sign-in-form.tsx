@@ -32,7 +32,7 @@ import { Suspense, useState, useEffect } from 'react';
 import { FormAlert } from '@/components/ui/form-alert';
 import { portalForRoles, isRoleAllowedForPortal, type PortalKind } from '@/lib/portal';
 import { executeRecaptcha } from '@/lib/recaptcha';
-import { login, logout, googleLogin, getAuthStatus, getAuthRoutes, getPublicAuthCentralContext, startPublicAuthCentral, getPublicAuthCentralWorkspaceContext, getPublicAuthCentralCustomDomainContext } from '@/lib/api/auth';
+import { login, logout, googleLogin, getPublicAuthCentralContext, startPublicAuthCentral } from '@/lib/api/auth';
 import { GOOGLE_CLIENT_ID } from '@/lib/google-identity';
 import { GoogleSignInButton } from '@/components/auth/google-sign-in-button';
 import { useSiteContext } from '@/lib/site-context';
@@ -145,14 +145,6 @@ function SignInFormInner({
   const [submitting, setSubmitting] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
   const [sessionBanner, setSessionBanner] = useState<string | null>(null);
-
-  // Prime auth infrastructure once on mount — none of these affect UI state.
-  useEffect(() => {
-    getAuthStatus().catch(() => {});
-    getAuthRoutes().catch(() => {});
-    getPublicAuthCentralWorkspaceContext(window.location.hostname).catch(() => {});
-    getPublicAuthCentralCustomDomainContext().catch(() => {});
-  }, []);
 
   // Set session-expiry banner and handle central-auth ?ctx= redirect.
   // Uses primitive string deps so this only re-runs when the actual param values change.
