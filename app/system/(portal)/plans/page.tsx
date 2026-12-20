@@ -105,11 +105,11 @@ export default function SystemPlansPage() {
         <button
           key="view"
           type="button"
-          aria-label={`View history for ${tenantName}`}
+          aria-label={`History for ${tenantName}`}
           onClick={() => openSubDetail({ tenantId, tenantName })}
           className="whitespace-nowrap font-medium text-brand-blue"
         >
-          View
+          History
         </button>,
       ],
     };

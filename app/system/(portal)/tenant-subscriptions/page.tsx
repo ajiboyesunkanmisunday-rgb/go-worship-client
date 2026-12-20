@@ -11,7 +11,8 @@ import {
 import { UnavailableNotice, isUnavailableError } from '@/components/shared/unavailable-notice';
 import { LoadError } from '@/components/shared/load-error';
 import { FinancialHistory, type TenantFocus } from '@/components/shared/financial-history';
-import { HISTORY_BUTTON, HistoryExport } from '@/components/shared/history-export';
+import { HistoryExport } from '@/components/shared/history-export';
+import { RecordDialog } from '@/components/shared/popup';
 import { ListSkeleton } from '@/components/shared/list-skeleton';
 import { EmptyState } from '@/components/shared/empty-state';
 
@@ -114,19 +115,6 @@ export default function TenantSubscriptionsPage() {
     reload(next, filter);
   };
 
-  if (opened) {
-    return (
-      <div className="flex flex-col gap-5">
-        <div>
-          <button type="button" className={HISTORY_BUTTON} onClick={() => setOpened(null)}>
-            Back to tenant subscriptions
-          </button>
-        </div>
-        <FinancialHistory key={opened.id} scope="system" tenant={opened} />
-      </div>
-    );
-  }
-
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -211,11 +199,11 @@ export default function TenantSubscriptionsPage() {
                         {row.tenantId && (
                           <button
                             type="button"
-                            aria-label={`View history for ${row.tenantName}`}
+                            aria-label={`History for ${row.tenantName}`}
                             className="whitespace-nowrap font-medium text-brand-blue"
                             onClick={() => setOpened({ id: row.tenantId, name: row.tenantName })}
                           >
-                            View history
+                            History
                           </button>
                         )}
                       </td>
@@ -253,6 +241,12 @@ export default function TenantSubscriptionsPage() {
           </>
         )}
       </div>
+
+      {opened && (
+        <RecordDialog title={`History for ${opened.name}`} size="large" onClose={() => setOpened(null)}>
+          <FinancialHistory key={opened.id} scope="system" tenant={opened} />
+        </RecordDialog>
+      )}
     </div>
   );
 }
