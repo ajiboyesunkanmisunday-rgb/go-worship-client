@@ -24,6 +24,7 @@ services:
       # real values in docker/.env (do NOT commit them).
       LOGIN_HMAC_SECRET: "${LOGIN_HMAC_SECRET}"
       API_TENANT_ID: "${API_TENANT_ID}"
+      RECAPTCHA_SECRET_KEY: "${RECAPTCHA_SECRET_KEY}"
     expose:
       - "3000"
     restart: unless-stopped

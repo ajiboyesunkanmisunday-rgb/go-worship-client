@@ -37,8 +37,26 @@ const API_ADDRESSES = [
   { source: '/tenant/custom-domain', destination: '/ministry/custom-domain' },
 ];
 
+/**
+ * Sent with every page. HSTS leaves out includeSubDomains because the
+ * certificate names each church, so a church added before the certificate is
+ * extended has to stay reachable past the browser's warning.
+ */
+const SECURITY_HEADERS = [
+  { key: 'Strict-Transport-Security', value: 'max-age=31536000' },
+  { key: 'Content-Security-Policy', value: "frame-ancestors 'self'; base-uri 'self'; object-src 'none'" },
+  { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+  { key: 'X-Content-Type-Options', value: 'nosniff' },
+  { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+  { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+];
+
 const nextConfig: NextConfig = {
   reactStrictMode: false,
+  poweredByHeader: false,
+  async headers() {
+    return [{ source: '/:path*', headers: SECURITY_HEADERS }];
+  },
   // Emit a self-contained server bundle (.next/standalone) for Docker/DigitalOcean.
   output: 'standalone',
   experimental: {
@@ -46,6 +64,8 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      // A development utility in public/ that asks for a password; it is not for visitors.
+      { source: '/tools/captcha/:path*', destination: '/', permanent: false },
       ...MOVED_TO_MINISTRY_ADMIN.map((path) => ({
         source: `/group-leader/${path}`,
         destination: `/ministry-admin/${path}`,
