@@ -68,12 +68,16 @@ export function forwardedHeaders(incoming: Headers): Headers {
   return headers;
 }
 
+/** Types a browser may open from this site's address without running anything in them. */
+const OPENED_AS_IS = /^(application\/(json|problem\+json|pdf)|image\/(png|jpeg|gif|webp))$/;
+
 /**
- * Files come through this site's own address, so anything a browser might run
- * is sandboxed. PDF is left out because the browser's viewer needs to run.
+ * The disposition of a reply. Uploaded files come through this site's own
+ * address, so any other type is downloaded and never opened as a page.
  */
-export function replyPolicy(contentType: string): Record<string, string> {
+export function replyDisposition(contentType: string, disposition: string | null): string | null {
   const type = contentType.split(';')[0].trim().toLowerCase();
-  if (type === 'application/json' || type === 'application/pdf') return {};
-  return { 'Content-Security-Policy': "sandbox; frame-ancestors 'self'" };
+  if (OPENED_AS_IS.test(type)) return disposition;
+  const filename = disposition?.match(/;\s*filename\*?=.*$/i)?.[0] ?? '';
+  return `attachment${filename}`;
 }

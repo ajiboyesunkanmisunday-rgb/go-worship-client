@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { visitedDomain } from '../lib/api/church-domain.ts';
-import { forwardedHeaders, gatewayPath, replyPolicy } from '../lib/api/gateway-rules.ts';
+import { forwardedHeaders, gatewayPath, replyDisposition } from '../lib/api/gateway-rules.ts';
 import { trustedHostCheck } from '../lib/api/trusted-host.ts';
 import { crossSiteChange, rateLimiter } from '../lib/request-guard.ts';
 
@@ -47,12 +47,13 @@ test('a browser cannot name a tenant, a host, an address or a token', () => {
   assert.equal(headers.get('x-forwarded-for'), '203.0.113.9');
 });
 
-test('files that could run script are sandboxed', () => {
-  for (const type of ['text/html;charset=UTF-8', 'image/svg+xml', 'application/xml', '']) {
-    assert.match(replyPolicy(type)['Content-Security-Policy'], /^sandbox/, type);
+test('a file that could run script is downloaded, never opened', () => {
+  for (const type of ['text/html;charset=UTF-8', 'image/svg+xml', 'application/xml', 'text/csv']) {
+    assert.equal(replyDisposition(type, null), 'attachment', type);
   }
-  assert.deepEqual(replyPolicy('application/json;charset=UTF-8'), {});
-  assert.deepEqual(replyPolicy('application/pdf'), {});
+  assert.equal(replyDisposition('text/html', 'inline; filename="page.html"'), 'attachment; filename="page.html"');
+  assert.equal(replyDisposition('application/json;charset=UTF-8', null), null);
+  assert.equal(replyDisposition('application/pdf', 'inline; filename="a.pdf"'), 'inline; filename="a.pdf"');
 });
 
 test('a change sent by another site is refused', () => {

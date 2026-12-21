@@ -4,7 +4,7 @@ import { createGunzip, createInflate, createBrotliDecompress } from 'node:zlib';
 import { revalidateTag } from 'next/cache';
 import { cookies } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
-import { forwardedHeaders, gatewayPath, replyPolicy } from '@/lib/api/gateway-rules';
+import { forwardedHeaders, gatewayPath, replyDisposition } from '@/lib/api/gateway-rules';
 import { changesSite, SITE_CHANGED_HEADER, SITE_CONTEXT_TAG } from '@/lib/api/site-changed';
 import {
   ACCESS_COOKIE,
@@ -301,13 +301,13 @@ async function proxy(req: NextRequest, path: string[]) {
     pathStr.startsWith('auth/') && contentType.includes('json')
       ? withoutSessionTokens(new TextDecoder().decode(payload))
       : payload;
-  const disposition = upstream.headers.get('content-disposition');
+  const replyType = contentType || 'application/json';
+  const disposition = replyDisposition(replyType, upstream.headers.get('content-disposition'));
   const res = new NextResponse(payload.byteLength ? reply : null, {
     status: upstream.status,
     headers: {
-      'Content-Type': contentType || 'application/json',
+      'Content-Type': replyType,
       'X-Content-Type-Options': 'nosniff',
-      ...replyPolicy(contentType),
       ...(disposition ? { 'Content-Disposition': disposition } : {}),
     },
   });
