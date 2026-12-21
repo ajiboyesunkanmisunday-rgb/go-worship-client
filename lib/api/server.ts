@@ -68,6 +68,8 @@ export const API_PREFIX = '/api/v1';
 export const ACCESS_COOKIE = 'gw_access';
 export const REFRESH_COOKIE = 'gw_refresh';
 
+const PUBLIC_HOSTNAME = /^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z]{2,63}|xn--[a-z0-9-]{2,59})$/;
+
 /**
  * Option A (2026-08-27 backend decision): each church uses its own host.
  *
@@ -77,7 +79,8 @@ export const REFRESH_COOKIE = 'gw_refresh';
  */
 export function resolveUpstream(host: string): string {
   const h = (host || '').split(':')[0].toLowerCase().trim();
-  if (!h || h === 'localhost' || h === '127.0.0.1' || h === '[::1]' || SO_FRONTEND_HOSTS.includes(h)) {
+  // Only a domain name can be a church's host: never an IP address or a machine on this network.
+  if (!PUBLIC_HOSTNAME.test(h) || SO_FRONTEND_HOSTS.includes(h)) {
     return UPSTREAM;
   }
   return `https://${h}`;
@@ -117,6 +120,8 @@ export function upstreamFetch(
   return fetch(`${upstreamBase}${API_PREFIX}${path}`, {
     ...init,
     headers,
+    // The API does not redirect; following one would let a reply choose what this server fetches.
+    redirect: 'manual',
     cache: 'no-store',
     signal: init.signal ?? AbortSignal.timeout(29000),
   });

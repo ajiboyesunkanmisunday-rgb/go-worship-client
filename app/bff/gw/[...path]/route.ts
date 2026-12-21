@@ -4,6 +4,7 @@ import { createGunzip, createInflate, createBrotliDecompress } from 'node:zlib';
 import { revalidateTag } from 'next/cache';
 import { cookies } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
+import { forwardedHeaders, gatewayPath, replyPolicy } from '@/lib/api/gateway-rules';
 import { changesSite, SITE_CHANGED_HEADER, SITE_CONTEXT_TAG } from '@/lib/api/site-changed';
 import {
   ACCESS_COOKIE,
@@ -30,29 +31,9 @@ import { withoutSessionTokens } from '@/lib/api/session-tokens';
  *  2. Token security — access/refresh tokens live in httpOnly cookies and are
  *     attached here; they're never readable from page JavaScript.
  *  3. Tenant routing — for authenticated requests the backend resolves the
- *     tenant from the JWT claims. X-Tenant-Domain is only set by the browser
- *     for specific public flows (central auth start) and forwarded as-is.
+ *     tenant from the JWT claims. A browser cannot name a tenant or a host here:
+ *     only the headers listed in lib/api/gateway-rules.ts are forwarded.
  */
-
-const HOP_BY_HOP = new Set([
-  'connection',
-  'keep-alive',
-  'transfer-encoding',
-  'upgrade',
-  'host',
-  'content-length',
-  // Strip these so the backend's CORS filter sees the upstream as same-origin,
-  // not a cross-origin browser request (confirmed fix for 403 Invalid CORS on
-  // authed writes through the proxy — 2026-08-27).
-  'origin',
-  'referer',
-  // Strip the NGINX-forwarded x-forwarded-host so we can re-set it explicitly
-  // below with the original frontend host value (e.g. app.go-worship.com).
-  // This prevents NGINX at api.go-worship.com from overwriting it with
-  // api.go-worship.com, which the backend does not recognise as a system-owner
-  // domain.
-  'x-forwarded-host',
-]);
 
 /**
  * http.request-based fetch for UPSTREAM_DIRECT calls.
@@ -103,8 +84,11 @@ function directHttpFetch(
             respHeaders[k] = Array.isArray(v) ? v.join(', ') : v;
           }
         }
+        // A Response with one of these statuses may not have a body.
+        const empty = [204, 205, 304].includes(res.statusCode ?? 200);
+        if (empty) res.resume();
         resolve(
-          new Response(Readable.toWeb(bodyStream as Readable) as ReadableStream, {
+          new Response(empty ? null : (Readable.toWeb(bodyStream as Readable) as ReadableStream), {
             status: res.statusCode ?? 200,
             headers: respHeaders,
           }),
@@ -121,6 +105,9 @@ function directHttpFetch(
 }
 
 async function proxy(req: NextRequest, path: string[]) {
+  const apiPath = gatewayPath(path);
+  if (apiPath === null) return NextResponse.json({ message: 'Not found' }, { status: 404 });
+
   const jar = await cookies();
   const search = req.nextUrl.search ?? '';
 
@@ -128,7 +115,7 @@ async function proxy(req: NextRequest, path: string[]) {
   const upstreamBase = resolveUpstreamFromHeaders(req.headers);
   const isPublic = path[0] === 'public';
   const effectiveUpstream = resolveEffectiveUpstream(upstreamBase, isPublic);
-  const url = `${effectiveUpstream}${API_PREFIX}/${path.join('/')}${search}`;
+  const url = `${effectiveUpstream}${API_PREFIX}/${apiPath}${search}`;
 
   // Read the original frontend host before building outbound headers. The backend
   // uses X-Forwarded-Host to resolve tenant/SO context, and the value must match
@@ -138,16 +125,12 @@ async function proxy(req: NextRequest, path: string[]) {
   const originalHost = (req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? '')
     .split(':')[0].toLowerCase().trim();
 
-  const inbound = new Headers();
-  req.headers.forEach((v, k) => {
-    if (!HOP_BY_HOP.has(k.toLowerCase())) inbound.set(k, v);
-  });
+  const inbound = forwardedHeaders(req.headers);
   // Preserve text/event-stream for SSE endpoints; default everything else to JSON.
   if (!(req.headers.get('accept') ?? '').includes('text/event-stream')) {
     inbound.set('Accept', 'application/json');
   }
   inbound.set('X-Requested-With', 'XMLHttpRequest');
-  inbound.delete('cookie');
 
   // Always forward the original frontend host so the backend resolves the correct
   // tenant context regardless of which upstream path is used.
@@ -162,7 +145,7 @@ async function proxy(req: NextRequest, path: string[]) {
     inbound.set('X-Forwarded-Port', '443');
   }
 
-  const pathStr = path.join('/');
+  const pathStr = apiPath;
   // A 401 from the step-up MFA endpoints is a failed verification: keep the
   // session cookies and skip the refresh-and-replay.
   const isMfaPath = pathStr.startsWith('auth/mfa/');
@@ -324,6 +307,7 @@ async function proxy(req: NextRequest, path: string[]) {
     headers: {
       'Content-Type': contentType || 'application/json',
       'X-Content-Type-Options': 'nosniff',
+      ...replyPolicy(contentType),
       ...(disposition ? { 'Content-Disposition': disposition } : {}),
     },
   });

@@ -9,8 +9,27 @@ import { NextRequest, NextResponse } from 'next/server';
  *     API call renews it from the refresh cookie.
  *  2. Login / auth pages → redirect to the appropriate dashboard when the user
  *     already has a valid session cookie (avoids double login).
- *  3. BFF routes (/bff/*) and public assets pass through unconditionally.
+ *  3. BFF routes (/bff/*) are refused when another site sends a change, or one
+ *     address tries a sign-in route too often; public assets pass through.
  */
+
+import { crossSiteChange, rateLimiter } from '@/lib/request-guard';
+
+const retryAfter = rateLimiter();
+
+/** The refusal for a call to /bff that should not reach its route, if any. */
+function refusal(req: NextRequest): NextResponse | null {
+  const host = req.headers.get('x-forwarded-host') ?? req.headers.get('host');
+  if (crossSiteChange(req.method, req.headers.get('origin'), host)) {
+    return NextResponse.json({ message: 'This request came from another site.' }, { status: 403 });
+  }
+  const wait = req.method === 'POST' ? retryAfter(req.nextUrl.pathname, req.headers.get('x-real-ip')) : 0;
+  if (!wait) return null;
+  return NextResponse.json(
+    { message: 'Too many attempts. Wait a minute and try again.' },
+    { status: 429, headers: { 'Retry-After': String(wait) } }
+  );
+}
 
 const ACCESS_COOKIE = 'gw_access';
 const REFRESH_COOKIE = 'gw_refresh';
@@ -61,9 +80,10 @@ const MFA_ROUTES = [
 export default function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
-  // Always pass BFF calls, static files, and Next internals.
+  if (pathname.startsWith('/bff/')) return refusal(req) ?? NextResponse.next();
+
+  // Always pass static files and Next internals.
   if (
-    pathname.startsWith('/bff/') ||
     pathname.startsWith('/_next/') ||
     pathname.startsWith('/api/') ||
     pathname.includes('.') // static assets
