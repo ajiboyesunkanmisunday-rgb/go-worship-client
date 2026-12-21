@@ -43,7 +43,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const upstreamBase = domain ? UPSTREAM : resolveUpstreamFromHeaders(req.headers);
+  const upstreamBase = domain ? UPSTREAM : await resolveUpstreamFromHeaders(req.headers);
   const timestamp = Date.now();
   const nonce = hex16();
 

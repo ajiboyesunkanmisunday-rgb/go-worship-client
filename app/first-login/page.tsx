@@ -7,7 +7,7 @@ import { FirstLoginContent } from './first-login-content';
 
 export default async function FirstLoginPage() {
   const hdrs = await headers();
-  const upstream = resolveUpstreamFromHeaders(hdrs);
+  const upstream = await resolveUpstreamFromHeaders(hdrs);
   const context = await fetchSiteContext(upstream);
   const host = hdrs.get('x-forwarded-host') ?? hdrs.get('host') ?? '';
   const loginPath = isSystemOwnerFrontendHost(host) ? '/system/login' : '/auth/login';

@@ -71,7 +71,7 @@ export async function POST(req: NextRequest) {
 
   const churchTenantId =
     church?.tenantId ?? (tenantId ? null : await churchForAccount(req, String(identifier)));
-  const upstreamBase = church ? UPSTREAM : resolveUpstreamFromHeaders(req.headers);
+  const upstreamBase = church ? UPSTREAM : await resolveUpstreamFromHeaders(req.headers);
 
   // Captcha verification headers (separate ts/nonce from tenant signature).
   const captchaTs = Date.now();

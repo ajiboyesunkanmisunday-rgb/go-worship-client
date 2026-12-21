@@ -17,7 +17,7 @@ const PLACES = [
 
 // The API gives guests no sign-in, so a guest visit is the church's public pages.
 export default async function GuestPage() {
-  const context = await fetchSiteContext(resolveUpstreamFromHeaders(await headers()));
+  const context = await fetchSiteContext(await resolveUpstreamFromHeaders(await headers()));
   if (context?.contextType !== 'TENANT') redirect('/auth/login');
 
   return (

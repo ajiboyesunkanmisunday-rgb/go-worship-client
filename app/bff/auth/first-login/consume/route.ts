@@ -24,7 +24,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ message: 'Missing link token' }, { status: 400 });
   }
 
-  const upstreamBase = resolveUpstreamFromHeaders(req.headers);
+  const upstreamBase = await resolveUpstreamFromHeaders(req.headers);
   let upstream: Response;
   try {
     upstream = await upstreamFetch('/auth/first-login/link/consume', {

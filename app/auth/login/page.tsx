@@ -6,7 +6,7 @@ import { resolveUpstreamFromHeaders } from '@/lib/api/server';
 
 /** The platform's address signs in the Go Worship team only; churches sign in on their own address. */
 export default async function LoginPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const context = await fetchSiteContext(resolveUpstreamFromHeaders(await headers()));
+  const context = await fetchSiteContext(await resolveUpstreamFromHeaders(await headers()));
   if (context?.contextType === 'SYSTEM_OWNER') {
     const query = new URLSearchParams();
     for (const [key, value] of Object.entries(await searchParams)) {

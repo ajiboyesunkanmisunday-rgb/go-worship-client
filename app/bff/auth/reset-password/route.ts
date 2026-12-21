@@ -17,7 +17,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const upstreamBase = resolveUpstreamFromHeaders(req.headers);
+  const upstreamBase = await resolveUpstreamFromHeaders(req.headers);
 
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',

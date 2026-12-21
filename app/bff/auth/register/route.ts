@@ -37,7 +37,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const upstreamBase = resolveUpstreamFromHeaders(req.headers);
+  const upstreamBase = await resolveUpstreamFromHeaders(req.headers);
   const timestamp = Date.now();
   const nonce = hex16();
 

@@ -112,7 +112,7 @@ async function proxy(req: NextRequest, path: string[]) {
   const search = req.nextUrl.search ?? '';
 
   // Resolve the upstream base from the browser's host — Option A multi-tenant.
-  const upstreamBase = resolveUpstreamFromHeaders(req.headers);
+  const upstreamBase = await resolveUpstreamFromHeaders(req.headers);
   const isPublic = path[0] === 'public';
   const effectiveUpstream = resolveEffectiveUpstream(upstreamBase, isPublic);
   const url = `${effectiveUpstream}${API_PREFIX}/${apiPath}${search}`;

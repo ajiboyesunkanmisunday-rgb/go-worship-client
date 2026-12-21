@@ -7,7 +7,7 @@ import { createAccountHref } from '@/lib/header-links';
 
 /** Member sign-up belongs to a church's own address; the platform's address registers a church. */
 export default async function SignupLayout({ children }: { children: React.ReactNode }) {
-  const context = await fetchSiteContext(resolveUpstreamFromHeaders(await headers()));
+  const context = await fetchSiteContext(await resolveUpstreamFromHeaders(await headers()));
   if (context?.contextType === 'SYSTEM_OWNER') redirect(createAccountHref(context));
 
   return <SignupDraftCleanup>{children}</SignupDraftCleanup>;

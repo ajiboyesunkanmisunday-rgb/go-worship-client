@@ -42,7 +42,7 @@ export async function POST(req: NextRequest) {
   // The backend's example sends the tenant explicitly on this call.
   if (tenantId) headers['X-Tenant-Id'] = tenantId;
 
-  const upstreamBase = resolveUpstreamFromHeaders(req.headers);
+  const upstreamBase = await resolveUpstreamFromHeaders(req.headers);
   let upstream: Response;
   try {
     upstream = await upstreamFetch('/auth/first-login/password/complete', {

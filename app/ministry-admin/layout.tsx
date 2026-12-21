@@ -9,7 +9,7 @@ export default async function MinistryAdminRootLayout({
   children: React.ReactNode;
 }) {
   const hdrs = await headers();
-  const upstream = resolveUpstreamFromHeaders(hdrs);
+  const upstream = await resolveUpstreamFromHeaders(hdrs);
   const context = await fetchSiteContext(upstream);
 
   if (context?.contextType === 'UNKNOWN') {

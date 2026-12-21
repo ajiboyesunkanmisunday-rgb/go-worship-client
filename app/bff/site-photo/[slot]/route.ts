@@ -9,7 +9,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ slot
 
   let photo: string | undefined;
   try {
-    photo = (await fetchTemplatePhotos(resolveUpstreamFromHeaders(req.headers)))[slot];
+    photo = (await fetchTemplatePhotos(await resolveUpstreamFromHeaders(req.headers)))[slot];
   } catch {
     return new NextResponse(null, { status: 503 });
   }

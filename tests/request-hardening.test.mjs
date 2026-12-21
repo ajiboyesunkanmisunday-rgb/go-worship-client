@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { visitedDomain } from '../lib/api/church-domain.ts';
 import { forwardedHeaders, gatewayPath, replyPolicy } from '../lib/api/gateway-rules.ts';
+import { trustedHostCheck } from '../lib/api/trusted-host.ts';
 import { crossSiteChange, rateLimiter } from '../lib/request-guard.ts';
 
 test('the gateway reaches only endpoints under the API prefix', () => {
@@ -74,10 +76,65 @@ test('a sign-in route stops one address after its limit and lets it back a minut
   assert.equal(wait('/bff/auth/forgot-password', 'a'), 0);
 });
 
-test('the upstream is never an address, a machine name or a redirect target', () => {
-  const server = readFileSync('lib/api/server.ts', 'utf8');
-  const pattern = new RegExp(server.match(/const PUBLIC_HOSTNAME = \/(.+)\/;/)[1]);
-  for (const host of ['grace.go-worship.com', 'gracecity.online', 'church.example.xn--p1ai']) assert.ok(pattern.test(host), host);
-  for (const host of ['169.254.169.254', '127.0.0.1', 'localhost', 'go-worship-api', '[::1]', 'a@b.com', 'a.com/x']) assert.ok(!pattern.test(host), host);
-  assert.match(server, /redirect: 'manual'/);
+test('only a public host name can be a church address', () => {
+  const ours = (name) => name === 'go-worship.com';
+  assert.equal(visitedDomain('Grace.go-worship.com:443', ours), 'grace.go-worship.com');
+  for (const host of ['169.254.169.254', '127.0.0.1', 'localhost', 'go-worship-api', '[::1]', 'a@b.com', 'a.com/x', 'go-worship.com']) {
+    assert.equal(visitedDomain(host, ours), null, host);
+  }
+});
+
+const ADDRESSES = {
+  'custom-domains.go-worship.com': ['203.0.113.10'],
+  'grace.example': ['203.0.113.10', '2001:db8:0:0:0:0:0:1'],
+  'parked.example': ['198.51.100.5'],
+  'half.example': ['203.0.113.10', '198.51.100.5'],
+  'nobody.example': ['203.0.113.10'],
+};
+
+test('a host is fetched from only when it is ours and a church is there', async () => {
+  let time = 0;
+  const asked = [];
+  const trusted = trustedHostCheck({
+    addressesOf: async (name) => {
+      if (!ADDRESSES[name]) throw new Error('ENOTFOUND');
+      return ADDRESSES[name];
+    },
+    findChurch: async (name) => {
+      asked.push(name);
+      return name === 'grace.example' ? 'church' : null;
+    },
+    extraAddresses: ['2001:db8::1', ''],
+    now: () => time,
+  });
+  assert.equal(await trusted('qa.go-worship.com'), true);
+  assert.equal(await trusted('grace.example'), true);
+  for (const name of ['parked.example', 'half.example', 'missing.example', 'nobody.example']) {
+    assert.equal(await trusted(name), false, name);
+  }
+  assert.deepEqual(asked, ['grace.example', 'nobody.example']);
+  await trusted('grace.example');
+  assert.equal(asked.length, 2);
+  time = 60_000;
+  await trusted('grace.example');
+  assert.equal(asked.length, 3);
+});
+
+test('a host that cannot be checked is refused and checked again later', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  let down = true;
+  const trusted = trustedHostCheck({
+    addressesOf: async (name) => ADDRESSES[name],
+    findChurch: async () => {
+      if (down) throw new Error('unreachable');
+      return 'church';
+    },
+  });
+  assert.equal(await trusted('nobody.example'), false);
+  down = false;
+  assert.equal(await trusted('nobody.example'), true);
+});
+
+test('the server does not follow a redirect from the API', () => {
+  assert.match(readFileSync('lib/api/server.ts', 'utf8'), /redirect: 'manual'/);
 });

@@ -7,7 +7,7 @@ import { SystemLandingPage } from '@/components/landing/system-landing-page';
 
 export default async function Home() {
   const hdrs = await headers();
-  const upstream = resolveUpstreamFromHeaders(hdrs);
+  const upstream = await resolveUpstreamFromHeaders(hdrs);
   const context = await fetchSiteContext(upstream);
 
   if (context?.contextType === 'SYSTEM_OWNER') {

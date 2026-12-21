@@ -5,7 +5,7 @@ import { resolveUpstreamFromHeaders } from '@/lib/api/server';
 
 /** The public page frame, filled in from the website this request is for. */
 export async function PublicPageShell(props: PublicPageProps) {
-  const context = await fetchSiteContext(resolveUpstreamFromHeaders(await headers()));
+  const context = await fetchSiteContext(await resolveUpstreamFromHeaders(await headers()));
 
   return <PublicPageFrame context={context} {...props} />;
 }

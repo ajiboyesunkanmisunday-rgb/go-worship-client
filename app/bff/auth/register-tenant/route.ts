@@ -1,9 +1,8 @@
 import { randomBytes } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
-import { findChurchTenantId } from '@/lib/api/church-sign-in';
 import { rememberChurch } from '@/lib/api/known-church';
 import { checkCaptcha } from '@/lib/captcha-check';
-import { readJson, resolveUpstreamFromHeaders, upstreamFetch } from '@/lib/api/server';
+import { readJson, resolveUpstreamFromHeaders, upstreamFetch, findChurchTenantId } from '@/lib/api/server';
 import { webAddressHost } from '@/lib/web-address';
 
 /**
@@ -63,7 +62,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const upstreamBase = resolveUpstreamFromHeaders(req.headers);
+  const upstreamBase = await resolveUpstreamFromHeaders(req.headers);
   const timestamp = Date.now();
   const nonce = hex16();
 

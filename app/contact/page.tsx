@@ -12,7 +12,7 @@ export const metadata = {
 
 export default async function ContactPage() {
   const hdrs = await headers();
-  const upstream = resolveUpstreamFromHeaders(hdrs);
+  const upstream = await resolveUpstreamFromHeaders(hdrs);
   const context = await fetchSiteContext(upstream);
 
   const branding = context?.branding;

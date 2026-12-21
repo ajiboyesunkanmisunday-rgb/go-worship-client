@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
   }
 
   const church = readSignInChurch(req);
-  const upstreamBase = church ? UPSTREAM : resolveUpstreamFromHeaders(req.headers);
+  const upstreamBase = church ? UPSTREAM : await resolveUpstreamFromHeaders(req.headers);
   let upstream: Response;
   try {
     upstream = await upstreamFetch(

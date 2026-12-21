@@ -59,7 +59,7 @@ export const fetchTemplatePhotos = unstable_cache(
 
 /** Public branding (logo, name, contact details) of the church serving the current request host. */
 export async function fetchRequestBranding(): Promise<SiteBranding | undefined> {
-  const context = await fetchSiteContext(resolveUpstreamFromHeaders(await headers()));
+  const context = await fetchSiteContext(await resolveUpstreamFromHeaders(await headers()));
   return context?.branding;
 }
 

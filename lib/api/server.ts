@@ -1,4 +1,7 @@
+import { lookup } from 'node:dns/promises';
 import { NextResponse } from 'next/server';
+import { visitedDomain } from './church-domain';
+import { trustedHostCheck } from './trusted-host';
 
 /** Server-only helpers shared by the BFF route handlers. */
 
@@ -68,31 +71,44 @@ export const API_PREFIX = '/api/v1';
 export const ACCESS_COOKIE = 'gw_access';
 export const REFRESH_COOKIE = 'gw_refresh';
 
-const PUBLIC_HOSTNAME = /^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z]{2,63}|xn--[a-z0-9-]{2,59})$/;
+const isTrustedHost = trustedHostCheck({
+  addressesOf: async (name) => (await lookup(name, { all: true })).map((record) => record.address),
+  findChurch: findChurchTenantId,
+  extraAddresses: [process.env.CUSTOM_DOMAIN_INGRESS_IPV6 ?? ''],
+});
 
 /**
  * Option A (2026-08-27 backend decision): each church uses its own host.
  *
- * - SO frontend hosts or localhost → canonical SO API (UPSTREAM)
- * - Any other host → that host itself serves the tenant API (backend resolves
- *   tenant from the Host header it receives)
+ * - A church's subdomain or custom domain → that host itself serves the tenant
+ *   API (the backend resolves the tenant from the Host header it receives)
+ * - Every other host, including one this server does not trust → UPSTREAM
  */
-export function resolveUpstream(host: string): string {
-  const h = (host || '').split(':')[0].toLowerCase().trim();
-  // Only a domain name can be a church's host: never an IP address or a machine on this network.
-  if (!PUBLIC_HOSTNAME.test(h) || SO_FRONTEND_HOSTS.includes(h)) {
-    return UPSTREAM;
-  }
-  return `https://${h}`;
+export async function resolveUpstream(host: string): Promise<string> {
+  const name = visitedDomain(host, isSystemOwnerFrontendHost);
+  return name && (await isTrustedHost(name)) ? `https://${name}` : UPSTREAM;
 }
 
 /** Read the X-Forwarded-Host (or Host) header and resolve the upstream base URL. */
 export function resolveUpstreamFromHeaders(
   headers: Headers | { get(name: string): string | null }
-): string {
-  const host =
-    (headers.get('x-forwarded-host') ?? headers.get('host') ?? '').split(':')[0].toLowerCase().trim();
-  return resolveUpstream(host);
+): Promise<string> {
+  return resolveUpstream(headers.get('x-forwarded-host') ?? headers.get('host') ?? '');
+}
+
+/**
+ * The tenant ID of the church at a web address, or null when there is none.
+ * Throws when the API cannot be reached.
+ *
+ * The API has no lookup for this. It states the tenant it resolved in every reply
+ * from the public checkout settings, including the error for a church that has
+ * no checkout.
+ */
+export async function findChurchTenantId(domain: string): Promise<string | null> {
+  const res = await upstreamFetch('/public/checkout/config', { headers: { 'X-Tenant-Domain': domain } });
+  if (res.status >= 500) throw new Error(`Church lookup failed with ${res.status}`);
+  const body = await readJson(res);
+  return typeof body?.tenantId === 'string' ? body.tenantId : null;
 }
 
 /**

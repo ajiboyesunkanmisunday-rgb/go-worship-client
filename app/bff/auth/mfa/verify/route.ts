@@ -49,7 +49,7 @@ export async function POST(req: NextRequest) {
   }
 
   const church = readSignInChurch(req);
-  const upstreamBase = church ? UPSTREAM : resolveUpstreamFromHeaders(req.headers);
+  const upstreamBase = church ? UPSTREAM : await resolveUpstreamFromHeaders(req.headers);
 
   const mfaHeaders: Record<string, string> = {
     'Content-Type': 'application/json',

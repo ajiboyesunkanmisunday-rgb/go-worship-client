@@ -13,6 +13,7 @@ services:
       COOKIE_SECURE: "${COOKIE_SECURE:-true}"
       HOSTNAME: "0.0.0.0"
       API_DIRECT_URL: "http://go-worship-api:8585"
+      CUSTOM_DOMAIN_INGRESS_IPV6: "${CUSTOM_DOMAIN_INGRESS_IPV6:-2604:a880:0:202a:0:1:2091:2000}"
     env_file:
       - .env.local
     networks:

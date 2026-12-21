@@ -1,6 +1,6 @@
 import type { NextRequest, NextResponse } from 'next/server';
 import { visitedDomain } from './church-domain';
-import { isSystemOwnerFrontendHost, readJson, upstreamFetch } from './server';
+import { findChurchTenantId, isSystemOwnerFrontendHost, upstreamFetch, readJson } from './server';
 
 /**
  * Server-only. Signs a church account in on the church's own address.
@@ -12,21 +12,6 @@ import { isSystemOwnerFrontendHost, readJson, upstreamFetch } from './server';
  */
 const COOKIE = 'gw_signin_church';
 const SETUP_COOKIE = 'gw_domain_setup';
-
-/**
- * The tenant ID of the church at a web address, or null when there is none.
- * Throws when the API cannot be reached.
- *
- * The API has no lookup for this. It states the tenant it resolved in every reply
- * from the public checkout settings, including the error for a church that has
- * no checkout.
- */
-export async function findChurchTenantId(domain: string): Promise<string | null> {
-  const res = await upstreamFetch('/public/checkout/config', { headers: { 'X-Tenant-Domain': domain } });
-  if (res.status >= 500) throw new Error(`Church lookup failed with ${res.status}`);
-  const body = await readJson(res);
-  return typeof body?.tenantId === 'string' ? body.tenantId : null;
-}
 
 /**
  * The church whose address a request arrived on, or null when it is not a

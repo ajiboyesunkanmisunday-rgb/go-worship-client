@@ -3,8 +3,7 @@ import { isChurchAdmin } from '@/lib/church-access';
 import { emailDomain, knownChurch, withKnownChurch } from '@/lib/known-church';
 import { PLATFORM_DOMAIN } from '@/lib/web-address';
 import { visitedDomain } from './church-domain';
-import { findChurchTenantId } from './church-sign-in';
-import { isSystemOwnerFrontendHost } from './server';
+import { isSystemOwnerFrontendHost, findChurchTenantId } from './server';
 
 /**
  * Server-only. Church administrators sign in on the platform's address, where

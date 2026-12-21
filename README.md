@@ -37,6 +37,7 @@ All runtime config is via environment variables. Copy `.env.example` to `.env.lo
 | `LOGIN_HMAC_SECRET` | Yes | HMAC key for signed BFF login requests |
 | `RECAPTCHA_SECRET_KEY` | Yes in production | Secret key of the reCAPTCHA v3 site the API uses; church sign-up is refused without it |
 | `RECAPTCHA_THRESHOLD` | No | Lowest CAPTCHA score accepted on church sign-up (default `0.5`) |
+| `CUSTOM_DOMAIN_INGRESS_IPV6` | No (`.env` only) | IPv6 address custom domains may also point at; Docker Compose has the current server's as its default |
 | `COOKIE_SECURE` | No | `true` under Docker Compose unless set to `false` in `.env`; `false` for plain-HTTP local development |
 | `BIND_HOST` | No (`.env` only) | Defaults to `127.0.0.1`, behind the web server; `0.0.0.0` exposes the container directly. Must be in `.env`, not `.env.local` — Compose reads it from the shell environment file before `env_file` is applied. |
 
