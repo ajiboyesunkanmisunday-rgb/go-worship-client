@@ -35,6 +35,8 @@ All runtime config is via environment variables. Copy `.env.example` to `.env.lo
 | `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | Yes | Google OAuth client ID |
 | `API_TENANT_ID` | Yes | System owner tenant ID |
 | `LOGIN_HMAC_SECRET` | Yes | HMAC key for signed BFF login requests |
+| `RECAPTCHA_SECRET_KEY` | Yes in production | Secret key of the reCAPTCHA v3 site the API uses; church sign-up is refused without it |
+| `RECAPTCHA_THRESHOLD` | No | Lowest CAPTCHA score accepted on church sign-up (default `0.5`) |
 | `COOKIE_SECURE` | Yes | `true` (HTTPS/production), `false` (HTTP/local) |
 | `BIND_HOST` | Yes (`.env` only) | `127.0.0.1` on DO (nginx proxies by container name); `0.0.0.0` for direct access. Must be in `.env`, not `.env.local` — Compose reads it from the shell environment file before `env_file` is applied. |
 
@@ -73,6 +75,7 @@ cp .env.example .env.local
 #   NEXT_PUBLIC_GOOGLE_CLIENT_ID=<from secrets>
 #   API_TENANT_ID=<from secrets>
 #   LOGIN_HMAC_SECRET=<from secrets>
+#   RECAPTCHA_SECRET_KEY=<from secrets>
 
 # Create .env for docker compose variable interpolation (BIND_HOST is used in
 # ports:, which is evaluated by compose before env_file is applied)

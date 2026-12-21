@@ -2,6 +2,7 @@ import { randomBytes } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { findChurchTenantId } from '@/lib/api/church-sign-in';
 import { rememberChurch } from '@/lib/api/known-church';
+import { checkCaptcha } from '@/lib/captcha-check';
 import { readJson, resolveUpstreamFromHeaders, upstreamFetch } from '@/lib/api/server';
 import { webAddressHost } from '@/lib/web-address';
 
@@ -18,6 +19,8 @@ import { webAddressHost } from '@/lib/web-address';
  *   { tenant{name,shortName,slug,billingEmail,subDomain|customDomain,
  *            legalName,countryCode,currency},
  *     adminEmail, rawPassword, confirmPassword, displayName, phone }
+ *
+ * The API does not check the token on this endpoint, so this route does.
  *
  * This is a public endpoint — no Bearer token, no session cookies needed.
  * The upstream Origin header is set to satisfy the backend's Origin check
@@ -39,6 +42,24 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       { message: 'Please complete the security check.' },
       { status: 400 }
+    );
+  }
+
+  const verdict = await checkCaptcha(String(captchaToken), 'register', {
+    secret: process.env.RECAPTCHA_SECRET_KEY,
+    threshold: process.env.RECAPTCHA_THRESHOLD,
+    production: process.env.NODE_ENV === 'production',
+  });
+  if (verdict === 'refused') {
+    return NextResponse.json(
+      { message: 'The security check did not pass. Reload the page and try again, or try another browser or network.' },
+      { status: 403 }
+    );
+  }
+  if (verdict === 'unavailable') {
+    return NextResponse.json(
+      { message: 'The security check is unavailable. Try again in a few minutes.' },
+      { status: 503 }
     );
   }
 
