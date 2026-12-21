@@ -6,3 +6,5 @@ npm-debug.log*
 .env.local
 *.log
 tests
+public/design-sa.svg
+public/dv.html

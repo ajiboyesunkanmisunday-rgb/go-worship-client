@@ -37,6 +37,7 @@ import {
   getRecurringGivingOptions,
   type RecurringGivingOptions,
 } from '@/lib/api/customer';
+import { openPaymentPage } from '@/lib/secure-address';
 
 const schema = z.object({
   fullName: z.string().optional(),
@@ -121,10 +122,10 @@ export function DonateForm() {
         const paymentToken = await startCollectJs(config.publicKey);
         const tokenSession = await exchangeCustomerCollectJsToken(session.paymentReference, paymentToken);
         if (!tokenSession.redirectUrl) throw new Error('Checkout session did not return a redirect URL. Please try again.');
-        window.location.href = tokenSession.redirectUrl;
+        openPaymentPage(tokenSession.redirectUrl);
       } else {
         if (!session.redirectUrl) throw new Error('Checkout session did not return a redirect URL. Please try again.');
-        window.location.href = session.redirectUrl;
+        openPaymentPage(session.redirectUrl);
       }
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Payment failed');

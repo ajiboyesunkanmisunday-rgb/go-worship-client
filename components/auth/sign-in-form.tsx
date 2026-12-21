@@ -41,6 +41,7 @@ import { createAccountHref } from '@/lib/header-links';
 import { noteSignIn } from '@/lib/sign-in-method';
 import { domainSetupReference } from '@/lib/domain-setup';
 import { rememberActivationAccount } from '@/lib/activation-account';
+import { secureAddress } from '@/lib/secure-address';
 
 const formSchema = z.object({
   // The API signs people in by email address or by username.
@@ -166,8 +167,9 @@ function SignInFormInner({
             entryPoint: ctx.entryPoint,
             returnPath: ctx.returnPath,
           });
-          if (!authenticationUrl) return handoffFailed();
-          window.location.replace(authenticationUrl);
+          const address = authenticationUrl && secureAddress(authenticationUrl, window.location.href);
+          if (!address) return handoffFailed();
+          window.location.replace(address);
         })
         .catch(handoffFailed);
     }

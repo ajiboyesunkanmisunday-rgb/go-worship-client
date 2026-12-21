@@ -9,6 +9,7 @@ import { useTopbarQuery } from './topbar-search';
 import { matchesSearch } from '@/lib/list-search';
 import { pageSummary, sortRows } from '@/lib/table-view';
 import { SortToggle } from './sort-toggle';
+import { csvCell } from '@/lib/csv';
 
 export type SmartRow = {
   /** Rendered cells. */
@@ -24,10 +25,9 @@ export type SmartRow = {
 };
 
 function toCsv(headers: string[], rows: SmartRow[]) {
-  const esc = (v: string) => `"${String(v).replace(/"/g, '""')}"`;
   return [
-    headers.map(esc).join(','),
-    ...rows.map((r) => r.text.map(esc).join(',')),
+    headers.map(csvCell).join(','),
+    ...rows.map((r) => r.text.map(csvCell).join(',')),
   ].join('\n');
 }
 

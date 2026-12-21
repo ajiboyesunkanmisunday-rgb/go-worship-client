@@ -4,6 +4,7 @@ import { EmptyState } from '@/components/shared/empty-state';
 import { Search } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { matchesSearch } from '@/lib/list-search';
+import { csvCell } from '@/lib/csv';
 
 function download(filename: string, contents: string) {
   const blob = new Blob([contents], { type: 'text/csv;charset=utf-8;' });
@@ -64,16 +65,15 @@ export function TableCard({
   const exportCsv = () => {
     const table = ref.current?.querySelector('table');
     if (!table) return;
-    const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
     const lines: string[] = [];
     const head = [...table.querySelectorAll('thead th')].map((th) =>
-      esc((th.textContent ?? '').trim())
+      csvCell((th.textContent ?? '').trim())
     );
     lines.push(head.join(','));
     table.querySelectorAll('tbody tr').forEach((tr) => {
       if ((tr as HTMLElement).style.display === 'none') return;
       const cells = [...tr.querySelectorAll('td')].map((td) =>
-        esc((td.textContent ?? '').trim())
+        csvCell((td.textContent ?? '').trim())
       );
       lines.push(cells.join(','));
     });

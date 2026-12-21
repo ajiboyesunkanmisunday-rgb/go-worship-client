@@ -46,6 +46,7 @@ import {
   DropdownMenuTrigger,
 } from './dropdown-menu';
 import { LoadError } from '../shared/load-error';
+import { csvCell } from '@/lib/csv';
 
 type DataTableRef = {
   resetPagination(): void;
@@ -102,10 +103,9 @@ export function DataTable<
     const keys = Object.keys(rows[0]).filter(
       (k) => typeof rows[0][k] !== 'object'
     );
-    const escape = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
     const csv = [
       keys.join(','),
-      ...rows.map((r) => keys.map((k) => escape(r[k])).join(',')),
+      ...rows.map((r) => keys.map((k) => csvCell(r[k])).join(',')),
     ].join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);

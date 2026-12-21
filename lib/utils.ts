@@ -9,7 +9,9 @@ export function cn(...inputs: ClassValue[]) {
 export function safeNextPath(path: string | null): string | null {
   if (!path?.startsWith('/')) return null;
   const base = 'https://same-site.invalid';
-  return new URL(path, base).origin === base ? path : null;
+  const url = new URL(path, base);
+  // "/..//host" stays on this origin but leaves a path the next step could read as another site.
+  return url.origin === base && !url.pathname.startsWith('//') ? path : null;
 }
 
 export function formatCurrency(

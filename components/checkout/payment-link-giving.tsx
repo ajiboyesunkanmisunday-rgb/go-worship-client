@@ -19,6 +19,7 @@ import {
 } from '@/lib/api/checkout';
 import { ApiError } from '@/lib/api/client';
 import { useLoad } from '@/lib/api/use-load';
+import { openPaymentPage } from '@/lib/secure-address';
 
 const TOKEN = /^[A-Za-z0-9_-]{16,128}$/;
 
@@ -108,7 +109,7 @@ export function PaymentLinkGiving({ token }: { token: string }) {
         session = await submitDonationToken(session.paymentReference, paymentToken);
       }
 
-      if (session.redirectUrl) window.location.assign(session.redirectUrl);
+      if (session.redirectUrl) openPaymentPage(session.redirectUrl);
       else setResult(session);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'The payment could not be started.');

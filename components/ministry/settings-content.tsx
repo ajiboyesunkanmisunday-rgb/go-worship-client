@@ -54,6 +54,7 @@ import { StackTabs } from '@/components/shared/stack-tabs';
 import { toast } from 'sonner';
 import { EmptyState } from '@/components/shared/empty-state';
 import { useUndoableDelete } from '@/components/shared/use-undoable-delete';
+import { openPaymentPage } from '@/lib/secure-address';
 
 const TABS = [
   'Profile',
@@ -312,7 +313,7 @@ function SubscriptionTab() {
   const openPayment = async (start: () => Promise<CheckoutSessionResponse>) => {
     try {
       await runWithStepUp(start, (session) => {
-        if (session?.redirectUrl) window.location.assign(session.redirectUrl);
+        if (session?.redirectUrl) openPaymentPage(session.redirectUrl);
         else toast.error('The payment page did not open. Try again.');
       });
     } catch (e) {
