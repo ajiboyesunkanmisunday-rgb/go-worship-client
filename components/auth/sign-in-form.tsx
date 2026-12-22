@@ -31,7 +31,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState, useEffect } from 'react';
 import { FormAlert } from '@/components/ui/form-alert';
 import { portalForRoles, isRoleAllowedForPortal, type PortalKind } from '@/lib/portal';
-import { executeRecaptcha, SECURITY_CHECK_FAILED } from '@/lib/recaptcha';
+import { securityCheck, SECURITY_CHECK_FAILED } from '@/lib/recaptcha';
 import { login, logout, getPublicAuthCentralContext, startPublicAuthCentral } from '@/lib/api/auth';
 import { useSiteContext } from '@/lib/site-context';
 import { welcomeLine } from '@/lib/welcome-line';
@@ -167,8 +167,8 @@ function SignInFormInner({
     setSubmitting(true);
     try {
       // reCAPTCHA v3: mint a fresh token per submit (no checkbox).
-      const captchaToken = await executeRecaptcha('login');
-      if (!captchaToken) {
+      const { passed, token: captchaToken } = await securityCheck('login');
+      if (!passed) {
         setFormError(SECURITY_CHECK_FAILED);
         setSubmitting(false);
         return;

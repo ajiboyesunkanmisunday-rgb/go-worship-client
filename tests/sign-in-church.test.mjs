@@ -18,3 +18,11 @@ test('no sign-in page offers Google sign-in', () => {
   }
   assert.equal(existsSync(new URL('../app/bff/auth/google/route.ts', import.meta.url)), false);
 });
+
+test('sign-in and password reset skip the security check only when the API says the church does not need it', () => {
+  for (const file of ['app/bff/auth/login/route.ts', 'app/bff/auth/forgot-password/route.ts', 'app/bff/auth/register/route.ts']) {
+    assert.match(source(file), /!captchaToken && \(await captchaSettingFor\(/, file);
+  }
+  assert.match(source('components/auth/sign-in-form.tsx'), /securityCheck\('login'\)/);
+  assert.match(source('app/auth/forgot-password/page.tsx'), /securityCheck\('forgot_password'\)/);
+});

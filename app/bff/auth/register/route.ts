@@ -1,5 +1,7 @@
 import { randomBytes } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
+import { captchaSettingFor } from '@/lib/api/church-captcha';
+import { findVisitedChurch } from '@/lib/api/church-sign-in';
 import { readJson, resolveUpstreamFromHeaders, upstreamFetch } from '@/lib/api/server';
 
 /**
@@ -30,7 +32,16 @@ export async function POST(req: NextRequest) {
 
   const { captchaToken, ...provisionPayload } = body ?? {};
 
-  if (!captchaToken) {
+  let domain: string | null;
+  try {
+    domain = (await findVisitedChurch(req))?.domain ?? null;
+  } catch {
+    return NextResponse.json(
+      { message: 'Service temporarily unavailable. Please try again.' },
+      { status: 503 }
+    );
+  }
+  if (!captchaToken && (await captchaSettingFor(domain)).required) {
     return NextResponse.json(
       { message: 'Please complete the security check.' },
       { status: 400 }
@@ -50,11 +61,13 @@ export async function POST(req: NextRequest) {
         headers: {
           'Content-Type': 'application/json',
           Accept: 'application/json',
-          'X-Captcha-Token': captchaToken,
-          'X-Captcha-Action': 'register',
-          'X-Captcha-Ts': String(timestamp),
-          'X-Captcha-Nonce': nonce,
           'X-Correlation-Id': hex16(),
+          ...(captchaToken && {
+            'X-Captcha-Token': captchaToken,
+            'X-Captcha-Action': 'register',
+            'X-Captcha-Ts': String(timestamp),
+            'X-Captcha-Nonce': nonce,
+          }),
         },
         body: JSON.stringify(provisionPayload),
       },

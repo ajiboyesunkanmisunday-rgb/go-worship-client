@@ -76,6 +76,6 @@ The HTTPS certificate for `*.go-worship.com` names each church rather than cover
 | Support, documentation and downloads pages | Show only what is published under Website information |
 | Tenant payment keys | If the API asks for verification while staging credentials and does not return a secret reference, the public key is not saved |
 | Invoices, receipts and exports | Open only when the API returns a file address |
-| Sign-in on a church's own web address | The reCAPTCHA key used for sign-in, sign-up and password reset works only on the addresses registered for it in Google reCAPTCHA. A church's own domain must be added there, or sign-in on it stops at "The security check could not run" |
+| Sign-in on a church's own web address | The API reports per address whether the security check applies (`GET /auth/captcha/site-key` with `X-Tenant-Domain`). Sign-in, sign-up and password reset skip the check where it reports `captchaRequired: false`. Where it reports the check as required, the reCAPTCHA key must list that address in Google reCAPTCHA, or the page stops at "The security check could not run" |
 | Held actions the API cannot run | After a correct verification code, assigning permissions to a role and activating a brand are refused by the API ("Failed to execute action", "No executor registered for action: TENANT_BRAND_ACTIVATE"); nothing is saved |
 | Profile photo on another browser | The API stores the photo but offers no way to read it back, so only the browser that uploaded it shows it |

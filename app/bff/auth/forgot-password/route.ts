@@ -1,5 +1,6 @@
 import { randomBytes } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
+import { captchaSettingFor } from '@/lib/api/church-captcha';
 import { findVisitedChurch } from '@/lib/api/church-sign-in';
 import { churchForAccount } from '@/lib/api/known-church';
 import { readJson, resolveUpstreamFromHeaders, UPSTREAM, upstreamFetch } from '@/lib/api/server';
@@ -26,13 +27,6 @@ export async function POST(req: NextRequest) {
   if (!email) {
     return NextResponse.json({ message: 'Email is required' }, { status: 400 });
   }
-  if (!captchaToken) {
-    return NextResponse.json(
-      { message: 'Please complete the security check.' },
-      { status: 400 }
-    );
-  }
-
   let domain: string | null;
   try {
     domain = (await findVisitedChurch(req))?.domain ?? null;
@@ -43,6 +37,13 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  if (!captchaToken && (await captchaSettingFor(domain)).required) {
+    return NextResponse.json(
+      { message: 'Please complete the security check.' },
+      { status: 400 }
+    );
+  }
+
   const upstreamBase = domain ? UPSTREAM : await resolveUpstreamFromHeaders(req.headers);
   const timestamp = Date.now();
   const nonce = hex16();
@@ -50,11 +51,13 @@ export async function POST(req: NextRequest) {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     Accept: 'application/json',
-    'X-Captcha-Token': captchaToken,
-    'X-Captcha-Action': 'forgot_password',
-    'X-Captcha-Ts': String(timestamp),
-    'X-Captcha-Nonce': nonce,
     'X-Correlation-Id': hex16(),
+    ...(captchaToken && {
+      'X-Captcha-Token': captchaToken,
+      'X-Captcha-Action': 'forgot_password',
+      'X-Captcha-Ts': String(timestamp),
+      'X-Captcha-Nonce': nonce,
+    }),
   };
 
   // The API only looks for the account in one church, or on the platform itself.

@@ -7,6 +7,7 @@ import {
   UPSTREAM,
   upstreamFetch,
 } from '@/lib/api/server';
+import { captchaSettingFor } from '@/lib/api/church-captcha';
 import { findChurchForDomainSetup, findVisitedChurch, keepSignInChurch } from '@/lib/api/church-sign-in';
 import { tenantHeaders } from '@/lib/api/tenant-headers';
 import { refusedOnPlatform } from '@/lib/api/platform-sign-in';
@@ -47,13 +48,6 @@ export async function POST(req: NextRequest) {
       { status: 400 }
     );
   }
-  if (!captchaToken) {
-    return NextResponse.json(
-      { message: 'Please complete the security check.' },
-      { status: 400 }
-    );
-  }
-
   let church: Awaited<ReturnType<typeof findVisitedChurch>>;
   let viaDomainSetup = false;
   try {
@@ -69,6 +63,13 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  if (!captchaToken && (await captchaSettingFor(church?.domain ?? null)).required) {
+    return NextResponse.json(
+      { message: 'Please complete the security check.' },
+      { status: 400 }
+    );
+  }
+
   const churchTenantId =
     church?.tenantId ?? (tenantId ? null : await churchForAccount(req, String(identifier)));
   const upstreamBase = church ? UPSTREAM : await resolveUpstreamFromHeaders(req.headers);
@@ -78,11 +79,13 @@ export async function POST(req: NextRequest) {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     Accept: 'application/json',
-    'X-Captcha-Token': captchaToken,
-    'X-Captcha-Action': 'login',
-    'X-Captcha-Ts': String(captchaTs),
-    'X-Captcha-Nonce': hex16(),
     'X-Correlation-Id': hex16(),
+    ...(captchaToken && {
+      'X-Captcha-Token': captchaToken,
+      'X-Captcha-Action': 'login',
+      'X-Captcha-Ts': String(captchaTs),
+      'X-Captcha-Nonce': hex16(),
+    }),
   };
 
   // Forward the browser's host as X-Forwarded-Host so the backend applies

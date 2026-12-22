@@ -17,7 +17,7 @@ import Link from 'next/link';
 import { PasswordInput } from '@/components/ui/password-input';
 import { useState } from 'react';
 import { useSessionStorage } from 'usehooks-ts';
-import { executeRecaptcha, SECURITY_CHECK_FAILED } from '@/lib/recaptcha';
+import { securityCheck, SECURITY_CHECK_FAILED } from '@/lib/recaptcha';
 import { FormAlert } from '@/components/ui/form-alert';
 import {
   registerCustomer,
@@ -80,8 +80,8 @@ export function PasswordForm({ onSuccess }: Props) {
     setSubmitting(true);
     try {
       // reCAPTCHA v3: mint a fresh token per submit (no checkbox).
-      const captchaToken = await executeRecaptcha('register');
-      if (!captchaToken) {
+      const { passed, token: captchaToken } = await securityCheck('register');
+      if (!passed) {
         setFormError(SECURITY_CHECK_FAILED);
         setSubmitting(false);
         return;

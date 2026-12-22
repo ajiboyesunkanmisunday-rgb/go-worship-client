@@ -1,4 +1,5 @@
 import { recallPhoto } from '../profile-photo-cache';
+import { captchaSettingFailure, readCaptchaSetting, type CaptchaSetting } from '../captcha-setting';
 import { api, ApiError } from './client';
 
 /** Endpoints from the Go-Worship backend (auth, self-service, MFA). */
@@ -6,7 +7,8 @@ import { api, ApiError } from './client';
 export type LoginRequest = {
   email: string;
   password: string;
-  captchaToken: string;
+  /** Absent when the church has switched the security check off for its own address. */
+  captchaToken?: string | null;
   rememberMe?: boolean;
   tenantId?: string | null;
   /** Names the church when signing in from a custom domain setup email. */
@@ -158,7 +160,7 @@ export const verifyLoginMfa = (payload: MfaVerifyRequest) =>
 
 /* ---------------- Password recovery ---------------- */
 
-export const forgotPassword = (email: string, captchaToken: string) =>
+export const forgotPassword = (email: string, captchaToken: string | null) =>
   authRoute<{ ok: true }>('/bff/auth/forgot-password', { email, captchaToken });
 
 export const resetPassword = (token: string, newPassword: string, tenantId?: string | null) =>
@@ -645,6 +647,16 @@ export async function streamInAppCommunications(
 }
 
 /* -------- Auth utility endpoints -------- */
+
+/** GET /bff/auth/captcha. Whether the security check applies on the address this page was opened on. */
+export async function getCaptchaSetting(): Promise<CaptchaSetting> {
+  try {
+    const res = await fetch('/bff/auth/captcha', { credentials: 'same-origin', cache: 'no-store' });
+    return readCaptchaSetting(res.status, await res.json().catch(() => null));
+  } catch {
+    return captchaSettingFailure();
+  }
+}
 
 /** GET /auth/captcha/site-key */
 export const getAuthCaptchaSiteKey = () =>

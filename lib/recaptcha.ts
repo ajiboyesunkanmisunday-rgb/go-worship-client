@@ -7,7 +7,7 @@
  * The script is only loaded once the key is resolved.
  */
 
-import { getAuthCaptchaSiteKey } from './api/auth';
+import { getAuthCaptchaSiteKey, getCaptchaSetting } from './api/auth';
 
 const FALLBACK_KEY =
   process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY ??
@@ -89,4 +89,16 @@ export async function executeRecaptcha(action: string): Promise<string | null> {
   } catch {
     return null;
   }
+}
+
+/**
+ * Runs the security check for a form submit. `passed` is false only when the
+ * check applies and could not run; `token` is null when the church has switched
+ * the check off for its own address.
+ */
+export async function securityCheck(action: string): Promise<{ passed: boolean; token: string | null }> {
+  const setting = await getCaptchaSetting();
+  if (!setting.required) return { passed: true, token: null };
+  const token = await executeRecaptcha(action);
+  return { passed: token !== null, token };
 }

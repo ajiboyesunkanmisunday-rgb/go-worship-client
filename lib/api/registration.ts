@@ -31,7 +31,7 @@ export type CustomerProvisionRequest = {
   displayName: string;
   password: string;
   confirmPassword: string;
-  captchaToken: string;
+  captchaToken: string | null;
   profile: {
     fullName: string;
     email: string;
@@ -55,7 +55,7 @@ export function toProvisionRequest(
   details: SignUpDetails,
   password: string,
   confirmPassword: string,
-  captchaToken: string
+  captchaToken: string | null
 ): CustomerProvisionRequest {
   const fullName = `${details.firstName} ${details.lastName}`.trim();
   return {

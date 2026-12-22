@@ -24,7 +24,7 @@ import {
 import Link from 'next/link';
 import { ResetProgress } from '@/components/auth/reset-progress';
 import { useEffect, useState } from 'react';
-import { executeRecaptcha, SECURITY_CHECK_FAILED } from '@/lib/recaptcha';
+import { securityCheck, SECURITY_CHECK_FAILED } from '@/lib/recaptcha';
 import { forgotPassword } from '@/lib/api/auth';
 import { FormAlert } from '@/components/ui/form-alert';
 
@@ -56,9 +56,9 @@ export default function ForgotPasswordPage() {
   }, [countdown]);
 
   const send = async (email: string) => {
-    const captchaToken = await executeRecaptcha('forgot_password');
-    if (!captchaToken) throw new Error(SECURITY_CHECK_FAILED);
-    await forgotPassword(email, captchaToken);
+    const { passed, token } = await securityCheck('forgot_password');
+    if (!passed) throw new Error(SECURITY_CHECK_FAILED);
+    await forgotPassword(email, token);
   };
 
   const onSubmit: SubmitHandler<FormSchema> = async (data) => {
