@@ -16,6 +16,7 @@ import { portalForRoles } from '@/lib/portal';
 import { FormAlert } from '@/components/ui/form-alert';
 import { QRCodeSVG } from 'qrcode.react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { toast } from 'sonner';
 import { Suspense, useState } from 'react';
 
 const METHOD_LABELS: Record<string, string> = {
@@ -83,6 +84,19 @@ function MfaEnrollInner({ shellProps }: { shellProps?: ShellProps }) {
       setError(e instanceof Error ? e.message : 'Could not start enrollment');
     } finally {
       setBusy(false);
+    }
+  };
+
+  const handleResendEmail = async () => {
+    try {
+      const res = (await beginMfaEnrollment({ method: 'OTP_EMAIL' })) as OtpEmailEnrollBeginResponse;
+      setEmailTokenId(res.tokenId ?? null);
+      toast.success('We sent a new code to your email.', { position: 'bottom-right', duration: 4000 });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Could not send a new code. Try again in a moment.', {
+        position: 'bottom-right',
+        duration: 5000,
+      });
     }
   };
 
@@ -202,6 +216,7 @@ function MfaEnrollInner({ shellProps }: { shellProps?: ShellProps }) {
           <OtpForm
             digits={6}
             onVerify={handleVerify}
+            onResend={chosen === 'OTP_EMAIL' ? handleResendEmail : undefined}
             header={null}
             label={
               chosen === 'TOTP'

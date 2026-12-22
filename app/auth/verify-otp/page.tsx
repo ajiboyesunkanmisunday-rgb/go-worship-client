@@ -25,6 +25,11 @@ function methodLabel(m: string) {
   }
 }
 
+const CODE_SENT_MESSAGE: Record<string, string> = {
+  OTP_EMAIL: 'We sent a code to your email.',
+  OTP_SMS: 'We sent a code to your phone by text message.',
+};
+
 function methodDescription(m: string) {
   switch (m) {
     case 'TOTP':
@@ -136,16 +141,31 @@ function LoginMfaPage({
         } else {
           setPhase('enter_code');
         }
-        if (method === 'OTP_EMAIL') {
-          toast.success('We sent a code to your email.', { position: 'bottom-right', duration: 4000 });
-        } else if (method === 'OTP_SMS') {
-          toast.success('We sent a code to your phone by text message.', { position: 'bottom-right', duration: 4000 });
-        } else if (method === 'PUSH_FCM') {
+        if (method === 'PUSH_FCM') {
           toast.success('Push notification sent. Approve on your device.', { position: 'bottom-right', duration: 6000 });
+        } else if (CODE_SENT_MESSAGE[method]) {
+          toast.success(CODE_SENT_MESSAGE[method], { position: 'bottom-right', duration: 4000 });
         }
       } catch (e) {
         setBeginError(e instanceof Error ? e.message : 'Failed to start verification');
         setPhase('enter_code');
+      }
+    },
+    [mfaSessionId]
+  );
+
+  // Sends a new code without leaving the code screen, so typed digits stay.
+  const resend = useCallback(
+    async (method: string) => {
+      try {
+        const res = await beginLoginMfa({ mfaSessionId, method });
+        setTokenId(sentCodeId(res) || null);
+        toast.success(CODE_SENT_MESSAGE[method] ?? 'We sent a new code.', { position: 'bottom-right', duration: 4000 });
+      } catch (e) {
+        toast.error(e instanceof Error ? e.message : 'Could not send a new code. Try again in a moment.', {
+          position: 'bottom-right',
+          duration: 5000,
+        });
       }
     },
     [mfaSessionId]
@@ -253,7 +273,7 @@ function LoginMfaPage({
         <OtpForm
           digits={6}
           onVerify={handleVerify}
-          onResend={['OTP_EMAIL', 'OTP_SMS'].includes(selectedMethod) ? () => begin(selectedMethod) : undefined}
+          onResend={['OTP_EMAIL', 'OTP_SMS'].includes(selectedMethod) ? () => resend(selectedMethod) : undefined}
           header={methodTabsHeader}
           title="Two-step verification"
           footer={

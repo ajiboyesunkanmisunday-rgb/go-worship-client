@@ -13,7 +13,7 @@ import { toast } from 'sonner';
 
 type OtpFormProps = {
   onVerify(otp: string): void | Promise<void>;
-  onResend?(): void;
+  onResend?(): void | Promise<void>;
   verifyLabel?: string;
   /** Number of OTP slots. */
   digits?: number;
@@ -43,6 +43,7 @@ export function OtpForm({
   const [otp, setOtp] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [resending, setResending] = useState(false);
   const [timeLeft, setTimeLeft] = useState(onResend ? 60 : 0);
 
   useEffect(() => {
@@ -52,7 +53,15 @@ export function OtpForm({
   }, [timeLeft]);
 
   const handleResend = onResend
-    ? () => { onResend(); setTimeLeft(60); }
+    ? async () => {
+        setResending(true);
+        try {
+          await onResend();
+          setTimeLeft(60);
+        } finally {
+          setResending(false);
+        }
+      }
     : undefined;
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
@@ -118,21 +127,23 @@ export function OtpForm({
           {submitting ? 'Verifying…' : verifyLabel}
         </Button>
 
-        <div className="flex w-full items-center justify-between gap-4">
-          <button
-            type="button"
-            onClick={handleResend}
-            disabled={!handleResend || timeLeft > 0}
-            className={`text-[15px] font-medium text-brand-blue ${handleResend && timeLeft === 0 ? 'hover:underline' : 'cursor-default opacity-50'}`}
-          >
-            Resend code
-          </button>
-          {timeLeft > 0 && (
-            <span className="text-[15px] text-brand-gray-500">
-              {String(Math.floor(timeLeft / 60)).padStart(2, '0')}:{String(timeLeft % 60).padStart(2, '0')}
-            </span>
-          )}
-        </div>
+        {handleResend && (
+          <div className="flex w-full items-center justify-between gap-4">
+            <button
+              type="button"
+              onClick={() => void handleResend()}
+              disabled={resending || timeLeft > 0}
+              className={`text-[15px] font-medium text-brand-blue ${resending || timeLeft > 0 ? 'cursor-default opacity-50' : 'hover:underline'}`}
+            >
+              {resending ? 'Sending…' : 'Resend code'}
+            </button>
+            {timeLeft > 0 && (
+              <span className="text-[15px] text-brand-gray-500">
+                {String(Math.floor(timeLeft / 60)).padStart(2, '0')}:{String(timeLeft % 60).padStart(2, '0')}
+              </span>
+            )}
+          </div>
+        )}
 
         {footer}
       </form>
