@@ -1,5 +1,5 @@
 import { recallPhoto } from '../profile-photo-cache';
-import { captchaSettingFailure, readCaptchaSetting, type CaptchaSetting } from '../captcha-setting';
+import { captchaSettingFailure, readServedCaptchaSetting, type CaptchaSetting } from '../captcha-setting';
 import { api, ApiError } from './client';
 
 /** Endpoints from the Go-Worship backend (auth, self-service, MFA). */
@@ -652,7 +652,7 @@ export async function streamInAppCommunications(
 export async function getCaptchaSetting(): Promise<CaptchaSetting> {
   try {
     const res = await fetch('/bff/auth/captcha', { credentials: 'same-origin', cache: 'no-store' });
-    return readCaptchaSetting(res.status, await res.json().catch(() => null));
+    return readServedCaptchaSetting(res.status, await res.json().catch(() => null));
   } catch {
     return captchaSettingFailure();
   }
