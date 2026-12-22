@@ -3,11 +3,10 @@
 import { cn } from '@/lib/utils';
 import { Button } from '../ui/button';
 import { CameraIcon } from '@/icons/media';
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 import Image from 'next/image';
 import { UserProfile } from '@/types/user';
-import { uploadSelfAvatar } from '@/lib/api/auth';
-import { toast } from 'sonner';
+import { useProfilePhoto } from './use-profile-photo';
 
 type Props = {
   user: UserProfile;
@@ -15,36 +14,7 @@ type Props = {
 
 export function ProfileImageSection({ user }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
-
-  const [selected, setSelected] = useState<{ file: File; url: string } | null>(null);
-  const [uploadedUrl, setUploadedUrl] = useState<string>();
-  const [brokenUrl, setBrokenUrl] = useState<string>();
-  const [uploading, setUploading] = useState(false);
-
-  const handleUpload = async () => {
-    if (!selected) return;
-    setUploading(true);
-    try {
-      const saved = await uploadSelfAvatar(selected.file);
-      setUploadedUrl(saved.avatarUrl ?? selected.url);
-      setSelected(null);
-      toast.success('Profile photo updated.');
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Could not upload photo.');
-    } finally {
-      setUploading(false);
-    }
-  };
-
-  const storedUrl = uploadedUrl ?? user.profileImage;
-  const photo = selected?.url ?? (storedUrl !== brokenUrl ? storedUrl : undefined);
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      setSelected({ file, url: URL.createObjectURL(file) });
-    }
-  };
+  const { photo, selected, uploading, choose, save, markBroken } = useProfilePhoto(user.profileImage);
 
   return (
     <div
@@ -64,7 +34,7 @@ export function ProfileImageSection({ user }: Props) {
           className="hidden"
           ref={inputRef}
           accept="image/*"
-          onChange={handleFileChange}
+          onChange={(e) => choose(e.target.files?.[0])}
         />
 
         <Image
@@ -73,7 +43,7 @@ export function ProfileImageSection({ user }: Props) {
           width={photo ? 115 : 77}
           height={photo ? 115 : 77}
           unoptimized={Boolean(photo)}
-          onError={() => setBrokenUrl(photo)}
+          onError={markBroken}
           className={cn('object-cover shrink-0', photo ? 'w-full h-full rounded-full' : 'w-[77px] h-[77px]')}
         />
 
@@ -101,7 +71,7 @@ export function ProfileImageSection({ user }: Props) {
           <Button
             size="sm"
             disabled={uploading}
-            onClick={() => void handleUpload()}
+            onClick={() => void save()}
             className="mt-1 h-[34px] px-4 text-[13px]"
           >
             {uploading ? 'Saving…' : 'Save photo'}

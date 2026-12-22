@@ -233,7 +233,7 @@ function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
         <PageJumpButton tone="dark" />
         <NotificationsBell tone="dark" viewAllHref="/system/notifications" />
         <AdminProfileMenu
-          profileHref="/system/settings"
+          profileHref="/system/profile"
           settingsHref="/system/settings"
           tone="dark"
         />

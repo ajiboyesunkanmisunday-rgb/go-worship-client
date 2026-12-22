@@ -300,7 +300,7 @@ function Topbar({ staff, onMenuClick }: { staff: boolean; onMenuClick: () => voi
         <ChurchIdentity />
 
         <AdminProfileMenu
-          profileHref={staff ? '/ministry/my-account' : '/ministry/settings'}
+          profileHref={staff ? '/ministry/my-account' : '/ministry/profile'}
           settingsHref={staff ? undefined : '/ministry/settings'}
         />
       </div>

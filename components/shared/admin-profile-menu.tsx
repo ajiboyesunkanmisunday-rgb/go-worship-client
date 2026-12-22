@@ -5,6 +5,8 @@ import { LogOut, Settings, UserRound } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { getProfile, getSessionRoles } from '@/lib/api/auth';
+import { AccountAvatar } from '@/components/profile/account-avatar';
+import { initialsOf, onProfilePhoto } from '@/lib/profile-photo';
 import { useSignOut } from '@/components/shared/use-sign-out';
 
 function roleLabel(roles: string[]): string {
@@ -31,11 +33,15 @@ export function AdminProfileMenu({
   const ref = useRef<HTMLDivElement>(null);
   const [displayName, setDisplayName] = useState('');
   const [displayRole, setDisplayRole] = useState('');
+  const [photoUrl, setPhotoUrl] = useState<string>();
+
+  useEffect(() => onProfilePhoto(setPhotoUrl), []);
 
   useEffect(() => {
     getProfile()
       .then((p) => {
         if (p.displayName) setDisplayName(p.displayName);
+        if (p.avatarUrl) setPhotoUrl(p.avatarUrl);
       })
       .catch(() => {});
     getSessionRoles()
@@ -64,11 +70,7 @@ export function AdminProfileMenu({
     void signOut();
   };
 
-  const initials = displayName
-    .split(' ')
-    .slice(0, 2)
-    .map((w) => w[0]?.toUpperCase() ?? '')
-    .join('');
+  const initials = initialsOf(displayName);
 
   return (
     <div className="relative" ref={ref}>
@@ -84,16 +86,16 @@ export function AdminProfileMenu({
             : 'hover:bg-[#f4f4f4]'
         )}
       >
-        <span
+        <AccountAvatar
+          url={photoUrl}
+          initials={initials}
           className={cn(
-            'flex size-8 shrink-0 items-center justify-center rounded-full text-[12px] font-bold',
+            'size-8 text-[12px] font-bold',
             tone === 'dark'
               ? 'bg-white/20 text-white'
               : 'bg-brand-blue/15 text-brand-blue'
           )}
-        >
-          {initials || <UserRound className="size-4" />}
-        </span>
+        />
         <span className="hidden flex-col items-start md:flex">
           <span
             className={cn(
@@ -134,9 +136,11 @@ export function AdminProfileMenu({
 
           {/* User identity */}
           <div className="flex items-center gap-3 border-b border-[#f0f0f0] px-4 py-3">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-blue/15 text-[12px] font-bold text-brand-blue">
-              {initials || <UserRound className="size-4 text-brand-blue" />}
-            </span>
+            <AccountAvatar
+              url={photoUrl}
+              initials={initials}
+              className="size-9 bg-brand-blue/15 text-[12px] font-bold text-brand-blue"
+            />
             <span className="min-w-0">
               <span className="block truncate text-[13px] font-semibold text-[#1a1a1a]">
                 {displayName}
