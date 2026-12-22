@@ -25,7 +25,7 @@ import {
   type StepUpMfaChallengeResponse,
   type StepUpVerifyResponse,
 } from '@/lib/api/auth';
-import { sentCodeId } from '@/lib/sign-in-method';
+import { openingMethod, rememberedDefaultMethod, sentCodeId } from '@/lib/sign-in-method';
 import { getPasskey, passkeyError, passkeyOptions } from '@/lib/passkey';
 import { ApiError } from '@/lib/api/client';
 
@@ -46,7 +46,7 @@ const METHOD_LABELS: Record<string, string> = {
 
 export function StepUpMfaDialog({ challenge, onSuccess, onClose, onError }: Props) {
   const methods = challenge.allowedMethods ?? ['TOTP'];
-  const [method, setMethod] = useState(methods[0] ?? 'TOTP');
+  const [method, setMethod] = useState(() => openingMethod(methods, rememberedDefaultMethod()));
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [requesting, setRequesting] = useState(false);

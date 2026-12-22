@@ -63,6 +63,16 @@ export function rememberDefaultMethod(method: string | null | undefined): void {
   }
 }
 
+/** The default remembered for whoever signed in on this browser, if the server has told us. */
+export function rememberedDefaultMethod(): string | null {
+  try {
+    const account = localStorage.getItem(SIGNING_IN);
+    return account ? (readDefaults()[account] ?? null) : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * The id of an emailed or texted code, which verifying it requires. The server
  * puts it inside `payloadJson` as JSON text.
