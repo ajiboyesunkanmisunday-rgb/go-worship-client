@@ -23,3 +23,12 @@ test('permission ids are read from a list or from an object holding one', () => 
   assert.equal(permissionIdsOf(null).size, 0);
   assert.equal(permissionIdsOf({}).size, 0);
 });
+
+test('a role holds exactly the intended permissions when only the assignable ones are compared', async () => {
+  const { holdsExactly } = await import('../lib/api/role-permissions.ts');
+  assert.equal(holdsExactly(new Set(['a', 'b']), ['a', 'b'], ['a', 'b', 'c']), true);
+  assert.equal(holdsExactly(new Set(['a']), ['a', 'b'], ['a', 'b', 'c']), false);
+  assert.equal(holdsExactly(new Set(['a', 'b', 'c']), ['a', 'b'], ['a', 'b', 'c']), false);
+  assert.equal(holdsExactly(new Set(['a', 'other']), ['a'], ['a', 'b']), true);
+  assert.equal(holdsExactly(new Set(), [], ['a']), true);
+});

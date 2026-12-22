@@ -12,6 +12,7 @@ import {
   getSystemRole,
   getSystemRolePermissions,
   updateSystemRole,
+  assignSystemRolePermissions,
   getSystemPermissionById,
   getSystemPermissionByCode,
   getSystemPermissionsByType,
@@ -20,7 +21,7 @@ import {
   type SystemPermission,
 } from '@/lib/api/system';
 import { useLoad } from '@/lib/api/use-load';
-import { assignablePermissions, permissionIdsOf } from '@/lib/api/role-permissions';
+import { assignablePermissions, holdsExactly, permissionIdsOf } from '@/lib/api/role-permissions';
 import { byRank, isSystemCreated } from '@/lib/platform-roles';
 import { LoadError } from '@/components/shared/load-error';
 import { toast } from 'sonner';
@@ -107,6 +108,8 @@ function RoleDetailDrawer({
   const [allPerms, setAllPerms] = useState<SystemPermission[]>([]);
   const [assigned, setAssigned] = useState<Set<string>>(new Set());
   const [details, setDetails] = useState<{ name: string; description: string } | null>(null);
+  const [assigning, setAssigning] = useState(false);
+  const [pendingIds, setPendingIds] = useState<string[] | null>(null);
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState(false);
@@ -137,7 +140,7 @@ function RoleDetailDrawer({
 
   useEffect(() => {
     if (open) load();
-    else { setRole(null); setDetails(null); setAssigned(new Set()); setLoadError(false); }
+    else { setRole(null); setDetails(null); setAssigning(false); setPendingIds(null); setAssigned(new Set()); setLoadError(false); }
   }, [open, load]);
 
   const applicable = assignablePermissions(allPerms, role?.authorityScope);
@@ -145,6 +148,7 @@ function RoleDetailDrawer({
 
   const finishSave = () => {
     setDetails(null);
+    setAssigning(false);
     onSaved();
     load();
   };
@@ -169,6 +173,53 @@ function RoleDetailDrawer({
       setSaving(false);
     }
   };
+
+  const togglePermission = (permissionId: string) => {
+    setAssigned((prev) => {
+      const next = new Set(prev);
+      if (next.has(permissionId)) next.delete(permissionId);
+      else next.add(permissionId);
+      return next;
+    });
+  };
+
+  const cancelAssigning = () => {
+    setAssigning(false);
+    load();
+  };
+
+  // The API answers with no body, so the saved permissions are read back before success is reported.
+  const confirmAssigned = async (roleKey: string, permissionIds: string[]) => {
+    const held = permissionIdsOf(await getSystemRolePermissions(roleKey));
+    if (holdsExactly(held, permissionIds, applicable.map((p) => String(p.id ?? p.code ?? '')))) {
+      toast.success('Permissions assigned.');
+      finishSave();
+    } else {
+      toast.error('The permissions were not saved. Try again.');
+      load();
+    }
+  };
+
+  const assignPermissions = async (permissionIds: string[], verified = false) => {
+    if (!roleId) return;
+    setSaving(true);
+    try {
+      const result = await assignSystemRolePermissions(roleId, { permissionIds });
+      if (isStepUpChallenge(result)) {
+        if (verified) toast.error('The verification code did not unlock this change. Try again.');
+        else { setPendingIds(permissionIds); setChallenge(result); }
+        return;
+      }
+      await confirmAssigned(roleId, permissionIds);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'The permissions were not saved.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const selectedPermissionIds = () =>
+    applicable.map((p) => String(p.id ?? p.code ?? '')).filter((id) => assigned.has(id));
 
   const grouped = applicable.reduce<Record<string, SystemPermission[]>>((acc, p) => {
     const cat = String(p.resource ?? 'Other');
@@ -251,10 +302,16 @@ function RoleDetailDrawer({
                   </div>
                 )}
 
-                <p className="mt-4 text-[13px] font-semibold text-[#333]">Permissions</p>
-                <p className="mt-1 text-[12px] text-brand-gray-500">
-                  Changing a role&apos;s permissions is not available yet.
+                <p className="mt-4 text-[13px] font-semibold text-[#333]">
+                  Permissions
+                  {assigning && <span className="ml-2 text-[11px] font-normal text-brand-gray-500">(check to assign)</span>}
                 </p>
+                {locked && (
+                  <p className="mt-1 text-[12px] text-brand-gray-500">
+                    These permissions are locked so that you cannot lose access to the platform.
+                    Choose another role to change what it can do.
+                  </p>
+                )}
 
                 {Object.entries(grouped).map(([cat, perms]) => (
                   <div key={cat} className="mt-3">
@@ -268,12 +325,16 @@ function RoleDetailDrawer({
                         return (
                           <label
                             key={pid}
-                            className={cn('flex items-start gap-3 rounded-[8px] px-3 py-2.5', checked && 'bg-[#f4f7ff]')}
+                            className={cn(
+                              'flex items-start gap-3 rounded-[8px] px-3 py-2.5 transition-colors',
+                              assigning ? 'cursor-pointer hover:bg-[#f4f7ff]' : checked && 'bg-[#f4f7ff]'
+                            )}
                           >
                             <input
                               type="checkbox"
                               checked={checked}
-                              disabled
+                              disabled={!assigning}
+                              onChange={() => togglePermission(pid)}
                               className="mt-0.5 size-4 shrink-0 accent-brand-blue"
                             />
                             <span className="flex flex-col">
@@ -293,7 +354,26 @@ function RoleDetailDrawer({
 
             {!loading && !loadError && (
               <div className="flex items-center justify-between gap-3 border-t border-[#eee] px-6 py-4">
-                {details ? (
+                {assigning ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={cancelAssigning}
+                      className="text-[13px] text-brand-gray-500 hover:opacity-70"
+                    >
+                      Cancel
+                    </button>
+                    <Button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => void assignPermissions(selectedPermissionIds())}
+                      className="h-[38px]"
+                    >
+                      {saving && <Loader2 className="size-4 animate-spin" />}
+                      {saving ? 'Saving…' : 'Save assignments'}
+                    </Button>
+                  </>
+                ) : details ? (
                   <>
                     <button
                       type="button"
@@ -317,13 +397,19 @@ function RoleDetailDrawer({
                     Created by the system. It cannot be edited or deleted.
                   </p>
                 ) : (
-                  <Button
-                    type="button"
-                    onClick={() => setDetails({ name: role?.name ?? '', description: role?.description ?? '' })}
-                    className="ml-auto h-9"
-                  >
-                    Edit name and description <ChevronRight className="size-4" />
-                  </Button>
+                  <>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setDetails({ name: role?.name ?? '', description: role?.description ?? '' })}
+                      className="h-9"
+                    >
+                      Edit name and description
+                    </Button>
+                    <Button type="button" onClick={() => setAssigning(true)} className="h-9">
+                      Assign permissions <ChevronRight className="size-4" />
+                    </Button>
+                  </>
                 )}
               </div>
             )}
@@ -334,8 +420,15 @@ function RoleDetailDrawer({
       {challenge && (
         <StepUpMfaDialog
           challenge={challenge}
-          onSuccess={() => { setChallenge(null); finishSave(); }}
-          onClose={() => setChallenge(null)}
+          onSuccess={() => {
+            setChallenge(null);
+            if (pendingIds) {
+              const ids = pendingIds;
+              setPendingIds(null);
+              void assignPermissions(ids, true);
+            } else finishSave();
+          }}
+          onClose={() => { setChallenge(null); setPendingIds(null); }}
         />
       )}
     </>
@@ -435,7 +528,7 @@ export default function SystemRolesPage() {
           onClick={() => openRoleDrawer(r.id)}
           className="text-brand-blue hover:opacity-70"
         >
-          {r.locked ? 'View' : 'View / Edit'}
+          {r.locked ? 'View' : 'View / Assign permissions'}
         </button>
       </span>,
     ],

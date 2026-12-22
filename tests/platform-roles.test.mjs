@@ -50,7 +50,7 @@ test('the Super System Administrator role has no edit button', () => {
   const source = readFileSync('app/system/(portal)/roles/page.tsx', 'utf8');
   assert.match(source, /locked: isSystemCreated\(\[String\(r\.code/);
   assert.match(source, /\) : locked \? \(/);
-  assert.match(source, /r\.locked \? 'View' : 'View \/ Edit'/);
+  assert.match(source, /r\.locked \? 'View' : 'View \/ Assign permissions'/);
 });
 
 test('a platform user opens in a pop-up that holds the password reset', () => {

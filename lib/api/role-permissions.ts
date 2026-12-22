@@ -27,3 +27,11 @@ export function permissionIdsOf(response: unknown): Set<string> {
   }
   return ids;
 }
+
+/** Whether a role holds exactly the intended permissions, looking only at the ids that can be assigned. */
+export function holdsExactly(held: Set<string>, intended: string[], assignable: string[]): boolean {
+  const allowed = new Set(assignable);
+  const heldHere = [...held].filter((id) => allowed.has(id));
+  const wanted = new Set(intended);
+  return heldHere.length === wanted.size && heldHere.every((id) => wanted.has(id));
+}

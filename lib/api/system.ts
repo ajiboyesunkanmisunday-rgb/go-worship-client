@@ -803,6 +803,10 @@ export const getSystemRolePermissions = (id: string) =>
     `/system/roles/${encodeURIComponent(id)}/permissions`
   );
 
+/** PUT /system/roles/{id}/permissions. Replaces the role's permissions with the ids given. */
+export const assignSystemRolePermissions = (id: string, payload: { permissionIds: string[] }) =>
+  api.put<unknown>(`/system/roles/${encodeURIComponent(id)}/permissions`, payload);
+
 /* -------- System Permissions (/system/permissions) ----------------------- */
 
 export type SystemPermission = {
