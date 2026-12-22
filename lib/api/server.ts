@@ -1,5 +1,7 @@
 import { lookup } from 'node:dns/promises';
 import { NextResponse } from 'next/server';
+import { holdRefreshToken, replyHeaderBytes, wouldOverflow } from '../deferred-refresh';
+import { ACCESS_COOKIE, baseCookie, REFRESH_COOKIE, REFRESH_MAX_AGE } from '../session-cookie';
 import { visitedDomain } from './church-domain';
 import { trustedHostCheck } from './trusted-host';
 
@@ -68,8 +70,7 @@ export const isSystemOwnerFrontendHost = (host: string) =>
 
 export const API_PREFIX = '/api/v1';
 
-export const ACCESS_COOKIE = 'gw_access';
-export const REFRESH_COOKIE = 'gw_refresh';
+export { ACCESS_COOKIE, REFRESH_COOKIE };
 
 const isTrustedHost = trustedHostCheck({
   addressesOf: async (name) => (await lookup(name, { all: true })).map((record) => record.address),
@@ -154,14 +155,6 @@ export async function readJson(res: Response): Promise<any> {
   }
 }
 
-// COOKIE_SECURE=false lets Docker/localhost HTTP override the production default.
-const baseCookie = {
-  httpOnly: true,
-  secure: process.env.COOKIE_SECURE === 'false' ? false : process.env.NODE_ENV === 'production',
-  sameSite: 'strict' as const,
-  path: '/',
-};
-
 export function setSessionCookies(
   res: NextResponse,
   accessToken: string,
@@ -172,12 +165,12 @@ export function setSessionCookies(
   // so the session ends when the backend token expires or the browser closes.
   const accessMaxAge = rememberMe ? 60 * 60 * 24 * 30 : 60 * 30;
   res.cookies.set(ACCESS_COOKIE, accessToken, { ...baseCookie, maxAge: accessMaxAge });
-  if (refreshToken) {
-    res.cookies.set(REFRESH_COOKIE, refreshToken, {
-      ...baseCookie,
-      maxAge: 60 * 60 * 24 * 30,
-    });
+  if (!refreshToken) return;
+  if (wouldOverflow(replyHeaderBytes(res.headers), refreshToken)) {
+    holdRefreshToken(accessToken, refreshToken);
+    return;
   }
+  res.cookies.set(REFRESH_COOKIE, refreshToken, { ...baseCookie, maxAge: REFRESH_MAX_AGE });
 }
 
 export function clearSessionCookies(res: NextResponse) {

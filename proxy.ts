@@ -13,7 +13,9 @@ import { NextRequest, NextResponse } from 'next/server';
  *     address tries a sign-in route too often; public assets pass through.
  */
 
+import { deliverHeldRefresh } from '@/lib/deferred-refresh';
 import { crossSiteChange, rateLimiter } from '@/lib/request-guard';
+import { ACCESS_COOKIE, REFRESH_COOKIE } from '@/lib/session-cookie';
 
 const retryAfter = rateLimiter();
 
@@ -30,9 +32,6 @@ function refusal(req: NextRequest): NextResponse | null {
     { status: 429, headers: { 'Retry-After': String(wait) } }
   );
 }
-
-const ACCESS_COOKIE = 'gw_access';
-const REFRESH_COOKIE = 'gw_refresh';
 
 /** Each portal: { prefix, login, home } */
 const PORTALS = [
@@ -77,7 +76,7 @@ const MFA_ROUTES = [
   '/ministry-admin/mfa-enroll',
 ];
 
-export default function proxy(req: NextRequest) {
+function route(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
   if (pathname.startsWith('/bff/')) return refusal(req) ?? NextResponse.next();
@@ -127,6 +126,12 @@ export default function proxy(req: NextRequest) {
   }
 
   return NextResponse.next();
+}
+
+export default function proxy(req: NextRequest) {
+  const res = route(req);
+  deliverHeldRefresh(req, res);
+  return res;
 }
 
 export const config = {
