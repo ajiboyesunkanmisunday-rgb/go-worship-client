@@ -24,6 +24,7 @@ import { useLoad } from '@/lib/api/use-load';
 import { assignablePermissions, holdsExactly, permissionIdsOf } from '@/lib/api/role-permissions';
 import { byRank, isSystemCreated } from '@/lib/platform-roles';
 import { LoadError } from '@/components/shared/load-error';
+import { RolePermissionBoard } from '@/components/system/role-permission-board';
 import { toast } from 'sonner';
 import { StepUpMfaDialog, isStepUpChallenge, type StepUpMfaChallengeResponse } from '@/components/shared/step-up-mfa-dialog';
 import { Button } from '@/components/ui/button';
@@ -175,25 +176,15 @@ function RoleDetailDrawer({
     }
   };
 
-  const togglePermission = (permissionId: string) => {
-    setAssigned((prev) => {
-      const next = new Set(prev);
-      if (next.has(permissionId)) next.delete(permissionId);
-      else next.add(permissionId);
-      return next;
-    });
-  };
-
   const applicableIds = applicable.map((p) => String(p.id ?? p.code ?? ''));
   const changeCount = applicableIds.filter((id) => assigned.has(id) !== saved.has(id)).length;
   const discardChanges = () => setAssigned(saved);
 
-  const setCategory = (perms: SystemPermission[], on: boolean) => {
+  const setPermissions = (ids: string[], assign: boolean) => {
     setAssigned((prev) => {
       const next = new Set(prev);
-      for (const p of perms) {
-        const id = String(p.id ?? p.code ?? '');
-        if (on) next.add(id);
+      for (const id of ids) {
+        if (assign) next.add(id);
         else next.delete(id);
       }
       return next;
@@ -231,12 +222,6 @@ function RoleDetailDrawer({
   };
 
   const selectedPermissionIds = () => applicableIds.filter((id) => assigned.has(id));
-
-  const grouped = applicable.reduce<Record<string, SystemPermission[]>>((acc, p) => {
-    const cat = String(p.resource ?? 'Other');
-    (acc[cat] ??= []).push(p);
-    return acc;
-  }, {});
 
   return (
     <>
@@ -326,56 +311,17 @@ function RoleDetailDrawer({
                   </p>
                 ) : (
                   <p className="mt-1 text-[12px] text-brand-gray-500">
-                    Tick the permissions this role should have, then choose Save changes.
+                    Drag a permission into Assigned to give it to this role, or out to take it away. You can also
+                    tick its checkbox. Then choose Save changes.
                   </p>
                 )}
 
-                {Object.entries(grouped).map(([cat, perms]) => (
-                  <div key={cat} className="mt-3">
-                    <div className="mb-1.5 flex items-center justify-between rounded bg-[#f4f7ff] px-2 py-1">
-                      <p className="text-[11px] font-semibold uppercase tracking-wide text-brand-blue">{cat}</p>
-                      {!locked && (
-                        <button
-                          type="button"
-                          onClick={() => setCategory(perms, !perms.every((p) => assigned.has(String(p.id ?? p.code ?? ''))))}
-                          className="text-[11px] font-medium text-brand-blue hover:underline"
-                        >
-                          {perms.every((p) => assigned.has(String(p.id ?? p.code ?? ''))) ? 'Clear all' : 'Select all'}
-                        </button>
-                      )}
-                    </div>
-                    <div className="flex flex-col gap-1">
-                      {perms.map((p) => {
-                        const pid = String(p.id ?? p.code ?? '');
-                        const checked = assigned.has(pid);
-                        return (
-                          <label
-                            key={pid}
-                            className={cn(
-                              'flex items-start gap-3 rounded-[8px] px-3 py-2.5 transition-colors',
-                              !locked && 'cursor-pointer hover:bg-[#f4f7ff]',
-                              checked && 'bg-[#f4f7ff]'
-                            )}
-                          >
-                            <input
-                              type="checkbox"
-                              checked={checked}
-                              disabled={locked}
-                              onChange={() => togglePermission(pid)}
-                              className="mt-0.5 size-4 shrink-0 accent-brand-blue"
-                            />
-                            <span className="flex flex-col">
-                              <span className="field-label">{p.name ?? p.code}</span>
-                              {p.description && (
-                                <span className="text-[11px] text-brand-gray-500">{p.description}</span>
-                              )}
-                            </span>
-                          </label>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ))}
+                <RolePermissionBoard
+                  permissions={applicable}
+                  assigned={assigned}
+                  locked={locked}
+                  onChange={setPermissions}
+                />
               </div>
             )}
 
