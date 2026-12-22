@@ -137,9 +137,21 @@ export function StepUpMfaDialog({ challenge, onSuccess, onClose, onError }: Prop
       } else if (e.status === 401) {
         setSessionSpent(true);
         setError('This verification has expired or was already used. Close this dialog and start the action again.');
-      } else if (e.status === 400 || e.status >= 500) {
+      } else if (e.status === 400) {
+        const msg = (e.body as Record<string, string> | null)?.message ?? '';
+        if (isActionNotApplied(msg)) {
+          setSessionSpent(true);
+          setError('Your code was accepted, but the server could not apply the change. Nothing was saved. Close this dialog and try again later.');
+        } else {
+          setError(
+            msg
+              ? `The code was not accepted: ${msg}. Wait for a new code, then try again.`
+              : 'The code was not accepted. Wait for a new code, then try again.'
+          );
+        }
+      } else if (e.status >= 500) {
         setSessionSpent(true);
-        setError('Your code was accepted, but the server could not apply the change. Nothing was saved. Close this dialog and try again later.');
+        setError('The server could not complete this action. Nothing was saved. Close this dialog and try again later.');
       } else {
         setError(e.message);
       }

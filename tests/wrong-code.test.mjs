@@ -24,3 +24,11 @@ test('the name of a held action is not shown as the reason a change failed', () 
   const dialog = readFileSync('components/shared/step-up-mfa-dialog.tsx', 'utf8');
   assert.match(dialog, /isActionNotApplied\(msg\)/);
 });
+
+test('a rejected code shows the server\'s own message and can be retried; only a held change that fails to apply ends the attempt', () => {
+  const dialog = readFileSync(new URL('../components/shared/step-up-mfa-dialog.tsx', import.meta.url), 'utf8');
+  const branch = dialog.slice(dialog.indexOf('e.status === 400'), dialog.indexOf('e.status >= 500'));
+  assert.match(branch, /The code was not accepted: \$\{msg\}/);
+  assert.ok(branch.indexOf('isActionNotApplied(msg)') < branch.indexOf('The code was not accepted'));
+  assert.equal((branch.match(/setSessionSpent\(true\)/g) ?? []).length, 1);
+});
