@@ -31,7 +31,7 @@ import { ChurchRegistered } from '@/components/auth/church-registered';
 import { provisionedDnsRecords } from '@/lib/dns-records';
 import type { CustomDomainDnsRecord } from '@/lib/api/tenant';
 import { getPublicCountries, getPublicCurrencies, type CountryOption, type CurrencyOption } from '@/lib/api/public';
-import { executeRecaptcha } from '@/lib/recaptcha';
+import { executeRecaptcha, SECURITY_CHECK_FAILED } from '@/lib/recaptcha';
 import { typedSubdomain, webAddressError } from '@/lib/web-address';
 
 type Step = 1 | 2;
@@ -157,7 +157,7 @@ export function RegisterChurchForm() {
     try {
       const captchaToken = await executeRecaptcha('register');
       if (!captchaToken) {
-        setError('Security check failed. Please try again.');
+        setError(SECURITY_CHECK_FAILED);
         return;
       }
       const response = await registerTenant({

@@ -22,6 +22,10 @@ declare global {
   }
 }
 
+/** Shown when no token could be minted, for example when the key is not registered for this web address. */
+export const SECURITY_CHECK_FAILED =
+  'The security check could not run. Check your connection and try again. If it keeps failing on this web address, tell the church or Go-Worship support.';
+
 /** Cached promise for the resolved site key. */
 let keyPromise: Promise<string> | null = null;
 
