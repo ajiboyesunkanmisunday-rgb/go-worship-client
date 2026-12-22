@@ -394,6 +394,7 @@ function SignInFormInner({
                   <FormControl>
                     <PasswordInput
                       placeholder="Password (min. 8 character)"
+                      autoComplete="current-password"
                       containerProps={{ className: 'h-[52px]' }}
                       {...field}
                     />
