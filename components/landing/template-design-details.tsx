@@ -9,7 +9,7 @@ import { isNewDesign } from '@/lib/template-catalog';
 export function NewDesignBadge({ addedAt }: { addedAt: string | undefined }) {
   if (!isNewDesign(addedAt)) return null;
   return (
-    <span className="pointer-events-none absolute left-2 top-2 z-10 rounded-full bg-brand-navy px-2.5 py-0.5 text-[10px] font-semibold tracking-wide text-white">
+    <span className="pointer-events-none absolute left-2 top-2 z-10 rounded-full bg-brand-red px-2.5 py-0.5 text-[10px] font-semibold tracking-wide text-white">
       NEW
     </span>
   );
