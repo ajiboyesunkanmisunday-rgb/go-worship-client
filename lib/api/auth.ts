@@ -1,3 +1,4 @@
+import { recallPhoto } from '../profile-photo-cache';
 import { api, ApiError } from './client';
 
 /** Endpoints from the Go-Worship backend (auth, self-service, MFA). */
@@ -200,7 +201,7 @@ export type Profile = SelfProfile & {
   lastName?: string;
   displayName?: string;
   mobilePhone?: string;
-  /** Set only when `avatarPath` is an address a browser can load, not a storage key. */
+  /** An address a browser can load, or the copy this browser kept; the stored `avatarPath` is a storage key. */
   avatarUrl?: string;
 };
 
@@ -213,7 +214,7 @@ function toProfile(stored: SelfProfile): Profile {
     lastName: otherNames.join(' '),
     displayName: stored.fullName,
     mobilePhone: stored.phone,
-    avatarUrl: /^(https:\/\/|\/(?!\/))/i.test(path) ? path : undefined,
+    avatarUrl: /^(https:\/\/|\/(?!\/))/i.test(path) ? path : recallPhoto(stored.id, path),
   };
 }
 

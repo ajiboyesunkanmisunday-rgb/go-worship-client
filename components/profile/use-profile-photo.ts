@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { uploadSelfAvatar } from '@/lib/api/auth';
 import { announceProfilePhoto, photoProblem } from '@/lib/profile-photo';
+import { photoPreviewDataUrl, rememberPhoto } from '@/lib/profile-photo-cache';
 
 /** Choosing, previewing and saving the signed-in user's profile photo. */
 export function useProfilePhoto(storedUrl?: string) {
@@ -36,7 +37,9 @@ export function useProfilePhoto(storedUrl?: string) {
     setUploading(true);
     try {
       const saved = await uploadSelfAvatar(selected.file);
-      const url = saved.avatarUrl ?? selected.url;
+      const copy = await photoPreviewDataUrl(selected.file).catch(() => undefined);
+      if (copy && saved.id && saved.avatarPath) rememberPhoto(saved.id, saved.avatarPath, copy);
+      const url = saved.avatarUrl ?? copy ?? selected.url;
       setSavedUrl(url);
       setSelected(null);
       announceProfilePhoto(url);
