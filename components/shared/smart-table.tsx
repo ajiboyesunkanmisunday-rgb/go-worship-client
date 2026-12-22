@@ -2,7 +2,7 @@
 
 import { EmptyState } from '@/components/shared/empty-state';
 import { cn } from '@/lib/utils';
-import { ChevronDown, ChevronUp, GripVertical, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTopbarQuery } from './topbar-search';
@@ -22,15 +22,6 @@ export type SmartRow = {
   href?: string;
   /** One value for each of the table's `sortOptions`, in the same order. */
   sortValues?: string[];
-  /** Identifies the row when the table lets the reader rearrange its rows. */
-  id?: string;
-};
-
-export type RowReorder = {
-  onMove: (fromId: string, toId: string) => void;
-  onReset: () => void;
-  /** True once the reader has rearranged the rows. */
-  arranged: boolean;
 };
 
 function toCsv(headers: string[], rows: SmartRow[]) {
@@ -78,7 +69,6 @@ export function SmartTable({
   className,
   tableClassName = 'min-w-[760px]',
   emptyNode,
-  reorder,
 }: {
   title?: string;
   headers: string[];
@@ -109,8 +99,6 @@ export function SmartTable({
   className?: string;
   /** The width below which the table scrolls sideways. */
   tableClassName?: string;
-  /** Lets the reader drag rows, or use the arrows, to arrange them in their own view. */
-  reorder?: RowReorder;
 }) {
   const router = useRouter();
   const [query, setQuery] = useState('');
@@ -123,8 +111,6 @@ export function SmartTable({
   const [descending, setDescending] = useState(false);
   const sortable = Boolean(sortOptions?.length);
   const topbarQuery = useTopbarQuery();
-  const [dragging, setDragging] = useState<string>();
-  const [dropTarget, setDropTarget] = useState<string>();
 
   const visible = useMemo(() => {
     const terms = [query, topbarQuery].map((t) => t.trim().toLowerCase()).filter(Boolean);
@@ -246,7 +232,6 @@ export function SmartTable({
         <table data-filters-own-rows className={cn('grid-table', tableClassName)}>
           <thead>
             <tr>
-              {reorder && <th className="w-[84px]">Order</th>}
               {headers.map((h) => (
                 <th key={h}>{h}</th>
               ))}
@@ -255,55 +240,10 @@ export function SmartTable({
           <tbody>
             {pageRows.map((r, i) => (
               <tr
-                key={r.id ?? i}
-                className={cn(
-                  r.href && 'cursor-pointer',
-                  reorder && r.id === dragging && 'opacity-40',
-                  reorder && r.id === dropTarget && r.id !== dragging && 'shadow-[inset_0_2px_0_0_var(--color-brand-blue)]'
-                )}
+                key={i}
+                className={cn(r.href && 'cursor-pointer')}
                 onClick={r.href ? () => router.push(r.href!) : undefined}
-                {...(reorder && r.id
-                  ? {
-                      onDragOver: (e: React.DragEvent) => {
-                        if (!dragging) return;
-                        e.preventDefault();
-                        setDropTarget(r.id);
-                      },
-                      onDrop: (e: React.DragEvent) => {
-                        e.preventDefault();
-                        if (dragging && r.id) reorder.onMove(dragging, r.id);
-                        setDragging(undefined);
-                        setDropTarget(undefined);
-                      },
-                    }
-                  : {})}
               >
-                {reorder && (
-                  <td>
-                    {r.id && (
-                      <RowOrderControls
-                        label={r.text[0]}
-                        onDragStart={(e) => {
-                          e.dataTransfer.effectAllowed = 'move';
-                          e.dataTransfer.setData('text/plain', r.id!);
-                          setDragging(r.id);
-                        }}
-                        onDragEnd={() => {
-                          setDragging(undefined);
-                          setDropTarget(undefined);
-                        }}
-                        onUp={() => {
-                          const above = visible[visible.findIndex((v) => v.id === r.id) - 1];
-                          if (above?.id) reorder.onMove(r.id!, above.id);
-                        }}
-                        onDown={() => {
-                          const below = visible[visible.findIndex((v) => v.id === r.id) + 1];
-                          if (below?.id) reorder.onMove(r.id!, below.id);
-                        }}
-                      />
-                    )}
-                  </td>
-                )}
                 {r.cells.map((c, j) => (
                   <td key={j}>{c}</td>
                 ))}
@@ -311,7 +251,7 @@ export function SmartTable({
             ))}
             {pageRows.length === 0 && (
               <tr>
-                <td colSpan={headers.length + (reorder ? 1 : 0)}>
+                <td colSpan={headers.length}>
                   {emptyNode ?? (
                     <EmptyState title="No results found" hint="Try a different search or clear the filters." />
                   )}
@@ -321,17 +261,6 @@ export function SmartTable({
           </tbody>
         </table>
       </div>
-
-      {reorder && (
-        <p className="mt-3 flex flex-wrap items-center gap-x-3 text-[12px] text-brand-gray-500">
-          Drag a row, or use the arrows, to arrange this list. The order is kept in this browser only.
-          {reorder.arranged && (
-            <button type="button" onClick={reorder.onReset} className="font-medium text-brand-blue hover:underline">
-              Reset order
-            </button>
-          )}
-        </p>
-      )}
 
       <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
         {itemName && (
@@ -389,39 +318,5 @@ export function SmartTable({
         )}
       </div>
     </div>
-  );
-}
-
-function RowOrderControls({
-  label,
-  onDragStart,
-  onDragEnd,
-  onUp,
-  onDown,
-}: {
-  label: string;
-  onDragStart: (e: React.DragEvent) => void;
-  onDragEnd: () => void;
-  onUp: () => void;
-  onDown: () => void;
-}) {
-  return (
-    <span className="flex items-center gap-0.5 text-brand-gray-500">
-      <span
-        draggable
-        onDragStart={onDragStart}
-        onDragEnd={onDragEnd}
-        title="Drag to move"
-        className="flex size-7 cursor-grab items-center justify-center rounded-[6px] hover:bg-[#f2f2f2] active:cursor-grabbing"
-      >
-        <GripVertical className="size-4" aria-hidden="true" />
-      </span>
-      <button type="button" onClick={onUp} aria-label={`Move ${label} up`} className="flex size-6 items-center justify-center rounded-[6px] hover:bg-[#f2f2f2]">
-        <ChevronUp className="size-4" />
-      </button>
-      <button type="button" onClick={onDown} aria-label={`Move ${label} down`} className="flex size-6 items-center justify-center rounded-[6px] hover:bg-[#f2f2f2]">
-        <ChevronDown className="size-4" />
-      </button>
-    </span>
   );
 }
