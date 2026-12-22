@@ -359,9 +359,13 @@ export async function deleteTenantBranding(): Promise<unknown> {
   return api.del<unknown>('/tenant/branding');
 }
 
-/** PATCH /tenant/branding/activate */
-export async function activateTenantBranding(): Promise<TenantBrandingFull> {
-  return api.patch<TenantBrandingFull>('/tenant/branding/activate');
+/**
+ * Activates the brand by saving it with status ACTIVE. The dedicated
+ * PATCH /tenant/branding/activate has no handler once the verification code is
+ * accepted ("No executor registered for action: TENANT_BRAND_ACTIVATE").
+ */
+export async function activateTenantBranding(current: TenantBrandingFull): Promise<TenantBrandingFull> {
+  return updateTenantBranding({ ...current, status: 'ACTIVE' });
 }
 
 /** GET /tenant/branding/assets */

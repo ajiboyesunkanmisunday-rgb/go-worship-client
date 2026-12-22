@@ -267,7 +267,14 @@ export default function MinistryBrandingPage() {
             </div>
             <button
               type="button"
-              onClick={() => void change(activateTenantBranding, 'Branding activated.', 'Activation failed.', loaded.reload)}
+              onClick={() =>
+                void change(
+                  () => activateTenantBranding(loaded.data!),
+                  'Branding activated.',
+                  'Activation failed.',
+                  loaded.reload
+                )
+              }
               className="h-10 rounded-[8px] border border-brand-blue px-5 text-[13px] font-medium text-brand-blue hover:bg-brand-blue/10"
             >
               Activate
