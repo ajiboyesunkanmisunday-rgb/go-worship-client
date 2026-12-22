@@ -11,8 +11,8 @@ afterEach(() => {
 
 test('names the church and signs the request for the path it is sent to', () => {
   process.env.LOGIN_HMAC_SECRET = 'test-only-secret';
-  const headers = tenantHeaders('church-1', '/api/v1/auth/google');
-  const canonical = `church-1|${headers['X-Tenant-Timestamp']}|${headers['X-Tenant-Nonce']}|POST|/api/v1/auth/google`;
+  const headers = tenantHeaders('church-1', '/api/v1/auth/login');
+  const canonical = `church-1|${headers['X-Tenant-Timestamp']}|${headers['X-Tenant-Nonce']}|POST|/api/v1/auth/login`;
 
   assert.equal(headers['X-Tenant-Id'], 'church-1');
   assert.equal(headers['X-Tenant-Signature'], createHmac('sha256', 'test-only-secret').update(canonical).digest('base64'));

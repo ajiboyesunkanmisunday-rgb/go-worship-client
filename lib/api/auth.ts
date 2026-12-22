@@ -84,15 +84,6 @@ async function authRoute<T>(path: string, body?: unknown, attempt = 0): Promise<
 export const login = (payload: LoginRequest) =>
   authRoute<LoginResponse>('/bff/auth/login', payload);
 
-export type GoogleLoginRequest = {
-  idToken: string;
-  captchaToken: string;
-  rememberMe?: boolean;
-};
-
-export const googleLogin = (payload: GoogleLoginRequest) =>
-  authRoute<LoginResponse>('/bff/auth/google', payload);
-
 export const logout = () => authRoute<{ ok: true }>('/bff/auth/logout');
 
 /** GET /bff/auth/roles. The signed-in user's roles, for choosing which portal links to show. */

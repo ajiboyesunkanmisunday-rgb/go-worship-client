@@ -19,9 +19,7 @@ COPY . .
 
 # Build-time env vars (public only — no secrets)
 ARG NEXT_PUBLIC_USE_LIVE_API=true
-ARG NEXT_PUBLIC_GOOGLE_CLIENT_ID=
 ENV NEXT_PUBLIC_USE_LIVE_API=$NEXT_PUBLIC_USE_LIVE_API
-ENV NEXT_PUBLIC_GOOGLE_CLIENT_ID=$NEXT_PUBLIC_GOOGLE_CLIENT_ID
 
 # next.config.ts sets output: 'standalone'
 RUN corepack enable pnpm && pnpm build

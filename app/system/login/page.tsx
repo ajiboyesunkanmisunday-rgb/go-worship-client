@@ -9,7 +9,6 @@ export default function SystemLoginPage() {
       imgClassName="object-cover"
       logoSrc="/leadremit-logo-white.svg"
       subtitle="Go-Worship church administration and giving platform."
-      disableGoogle
       hideBrandLogo
       mfaBasePath="/system"
       flat

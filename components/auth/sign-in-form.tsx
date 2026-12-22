@@ -31,10 +31,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState, useEffect } from 'react';
 import { FormAlert } from '@/components/ui/form-alert';
 import { portalForRoles, isRoleAllowedForPortal, type PortalKind } from '@/lib/portal';
-import { executeRecaptcha } from '@/lib/recaptcha';
-import { login, logout, googleLogin, getPublicAuthCentralContext, startPublicAuthCentral } from '@/lib/api/auth';
-import { GOOGLE_CLIENT_ID } from '@/lib/google-identity';
-import { GoogleSignInButton } from '@/components/auth/google-sign-in-button';
+import { executeRecaptcha, SECURITY_CHECK_FAILED } from '@/lib/recaptcha';
+import { login, logout, getPublicAuthCentralContext, startPublicAuthCentral } from '@/lib/api/auth';
 import { useSiteContext } from '@/lib/site-context';
 import { welcomeLine } from '@/lib/welcome-line';
 import { createAccountHref } from '@/lib/header-links';
@@ -58,8 +56,6 @@ type Props = {
   redirectTo?: string;
   /** Where the "Create an account" link points. Omit to hide member-facing links. */
   signupHref?: string;
-  /** Force Google button off — use for TENANT_ADMIN / SYSTEM_OWNER portals. */
-  disableGoogle?: boolean;
   /** Show a "Register your church" link — only relevant on the platform root login. */
   showRegisterChurch?: boolean;
   /** Override the left-panel background image (default: church photo). */
@@ -92,7 +88,6 @@ type Props = {
 function SignInFormInner({
   redirectTo = '/dashboard',
   signupHref,
-  disableGoogle = false,
   showRegisterChurch = false,
   imgSrc,
   imgAlt,
@@ -118,14 +113,6 @@ function SignInFormInner({
   // Set by /first-login after consuming the invitation link.
   const tenantId = searchParams.get('tenant');
   const isFirstLogin = searchParams.get('firstLogin') === '1';
-  // Google sign-in is for a church's members: never on administrators' pages, on the
-  // platform's address or for someone arriving from an invitation.
-  const showGoogle =
-    !disableGoogle &&
-    !tenantId &&
-    context?.contextType === 'TENANT' &&
-    (context.authentication?.customerGoogleLogin ?? true) &&
-    Boolean(GOOGLE_CLIENT_ID);
   // The "Sign in" links all lead to the member page, so it points administrators on to theirs.
   const adminSignIn =
     portalKind !== 'member' || tenantId
@@ -144,7 +131,6 @@ function SignInFormInner({
   const [rememberMe, setRememberMe] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [googleBusy, setGoogleBusy] = useState(false);
   const [sessionBanner, setSessionBanner] = useState<string | null>(null);
 
   // Set session-expiry banner and handle central-auth ?ctx= redirect.
@@ -175,57 +161,6 @@ function SignInFormInner({
     }
   }, [reason, ctxRef]);
 
-  const handleGoogleSignIn = async (idToken: string) => {
-    setFormError(null);
-    setGoogleBusy(true);
-    try {
-      const captchaToken = await executeRecaptcha('google_login');
-      if (!captchaToken) {
-        setFormError('Security check failed. Please try again.');
-        return;
-      }
-      const res = await googleLogin({ idToken, captchaToken, rememberMe });
-      noteSignIn();
-      if (res.activationRequired) {
-        setFormError(
-          res.message ??
-            'Your account requires activation. Please check your email for a verification link.'
-        );
-        return;
-      }
-      if (res.mfaEnrollmentRequired) {
-        const qs = new URLSearchParams({ enroll: '1' });
-        if (res.mfaSessionId) qs.set('mfa', res.mfaSessionId);
-        if (res.eligibleMethods?.length) qs.set('methods', res.eligibleMethods.join(','));
-        if (nextPath) qs.set('next', nextPath);
-        router.push(`${mfaBasePath}/mfa-enroll?${qs.toString()}`);
-        return;
-      }
-      if (res.mfaRequired) {
-        const qs = new URLSearchParams({ mfa: res.mfaSessionId ?? '' });
-        if (res.allowedMethods?.length) qs.set('methods', res.allowedMethods.join(','));
-        if (res.primaryFactor) qs.set('primary', res.primaryFactor);
-        if (nextPath) qs.set('next', nextPath);
-        if (rememberMe) qs.set('remember', '1');
-        router.push(`${mfaBasePath}/verify-otp?${qs.toString()}`);
-        return;
-      }
-      if (portalKind) {
-        const gate = isRoleAllowedForPortal(res.roles, portalKind);
-        if (!gate.allowed) {
-          logout().catch(() => {});
-          setFormError(gate.message);
-          return;
-        }
-      }
-      router.push(nextPath ?? (res.roles?.length ? portalForRoles(res.roles) : redirectTo));
-    } catch (e) {
-      setFormError(e instanceof Error ? e.message : 'Google sign-in failed');
-    } finally {
-      setGoogleBusy(false);
-    }
-  };
-
   const onSubmit: SubmitHandler<FormSchema> = async (data) => {
     setFormError(null);
 
@@ -234,7 +169,7 @@ function SignInFormInner({
       // reCAPTCHA v3: mint a fresh token per submit (no checkbox).
       const captchaToken = await executeRecaptcha('login');
       if (!captchaToken) {
-        setFormError('Security check failed. Please try again.');
+        setFormError(SECURITY_CHECK_FAILED);
         setSubmitting(false);
         return;
       }
@@ -437,21 +372,6 @@ function SignInFormInner({
               {submitting ? 'Signing in…' : 'Sign in'}
             </Button>
 
-            {showGoogle && (
-              <>
-                <div className="flex w-full items-center justify-center gap-4">
-                  <div className="h-px w-full bg-brand-gray-300" />
-                  <span className="text-[15px] text-black">or</span>
-                  <div className="h-px w-full bg-brand-gray-300" />
-                </div>
-
-                <GoogleSignInButton onCredential={handleGoogleSignIn} />
-                {googleBusy && (
-                  <p role="status" className="w-full text-center text-[13px] text-brand-gray-500">Signing in…</p>
-                )}
-              </>
-            )}
-
             {signupHref && (
               <p className="text-[15px] font-light">
                 Don&apos;t have any?{' '}
@@ -509,9 +429,4 @@ export function SignInForm(props: Props) {
       <SignInFormInner {...props} />
     </Suspense>
   );
-}
-
-/** Ministry/Tenant-Admin login — identical to SignInForm but Google is always disabled. */
-export function MinistrySignInForm(props: Omit<Props, 'disableGoogle'>) {
-  return <SignInForm {...props} disableGoogle />;
 }
