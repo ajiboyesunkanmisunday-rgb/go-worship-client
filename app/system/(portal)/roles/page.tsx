@@ -203,14 +203,14 @@ function RoleDetailDrawer({
     }
   };
 
-  const assignPermissions = async (permissionIds: string[], verified = false) => {
+  const assignPermissions = async (permissionIds: string[]) => {
     if (!roleId) return;
     setSaving(true);
     try {
       const result = await assignSystemRolePermissions(roleId, { permissionIds });
       if (isStepUpChallenge(result)) {
-        if (verified) toast.error('The verification code did not unlock this change. Try again.');
-        else { setPendingIds(permissionIds); setChallenge(result); }
+        setPendingIds(permissionIds);
+        setChallenge(result);
         return;
       }
       await confirmAssigned(roleId, permissionIds);
@@ -393,9 +393,10 @@ function RoleDetailDrawer({
           onSuccess={() => {
             setChallenge(null);
             if (pendingIds) {
+              // The server applies the held change itself once the code is accepted.
               const ids = pendingIds;
               setPendingIds(null);
-              void assignPermissions(ids, true);
+              confirmAssigned(roleId ?? '', ids).catch(() => toast.error('The permissions could not be checked. Reload and look again.'));
             } else finishSave();
           }}
           onClose={() => { setChallenge(null); setPendingIds(null); }}

@@ -24,8 +24,9 @@ test('success is reported only after the saved permissions are read back', () =>
   assert.ok(confirm.indexOf('holdsExactly') < confirm.indexOf("toast.success('Permissions assigned.')"));
 });
 
-test('a change held for a verification code is sent again once the code is accepted', () => {
-  assert.match(page, /void assignPermissions\(ids, true\)/);
+test('a change held for a verification code is read back once the code is accepted, not sent again', () => {
+  assert.doesNotMatch(page, /assignPermissions\(ids, true\)/);
+  assert.match(page, /confirmAssigned\(roleId \?\? '', ids\)/);
 });
 
 test('permission checkboxes can be ticked straight away and saved from a changes bar', () => {
