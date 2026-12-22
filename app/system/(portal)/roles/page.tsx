@@ -107,8 +107,8 @@ function RoleDetailDrawer({
   const [role, setRole] = useState<SystemRole | null>(null);
   const [allPerms, setAllPerms] = useState<SystemPermission[]>([]);
   const [assigned, setAssigned] = useState<Set<string>>(new Set());
+  const [saved, setSaved] = useState<Set<string>>(new Set());
   const [details, setDetails] = useState<{ name: string; description: string } | null>(null);
-  const [assigning, setAssigning] = useState(false);
   const [pendingIds, setPendingIds] = useState<string[] | null>(null);
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -131,7 +131,9 @@ function RoleDetailDrawer({
         // A failure here must reach the error state: saving an unloaded set would clear the role.
         return getSystemRolePermissions(roleId)
           .then((rp) => {
-            setAssigned(permissionIdsOf(rp));
+            const ids = permissionIdsOf(rp);
+            setAssigned(ids);
+            setSaved(ids);
           });
       })
       .catch(() => { setLoadError(true); })
@@ -140,7 +142,7 @@ function RoleDetailDrawer({
 
   useEffect(() => {
     if (open) load();
-    else { setRole(null); setDetails(null); setAssigning(false); setPendingIds(null); setAssigned(new Set()); setLoadError(false); }
+    else { setRole(null); setDetails(null); setPendingIds(null); setAssigned(new Set()); setSaved(new Set()); setLoadError(false); }
   }, [open, load]);
 
   const applicable = assignablePermissions(allPerms, role?.authorityScope);
@@ -148,7 +150,6 @@ function RoleDetailDrawer({
 
   const finishSave = () => {
     setDetails(null);
-    setAssigning(false);
     onSaved();
     load();
   };
@@ -183,15 +184,26 @@ function RoleDetailDrawer({
     });
   };
 
-  const cancelAssigning = () => {
-    setAssigning(false);
-    load();
+  const applicableIds = applicable.map((p) => String(p.id ?? p.code ?? ''));
+  const changeCount = applicableIds.filter((id) => assigned.has(id) !== saved.has(id)).length;
+  const discardChanges = () => setAssigned(saved);
+
+  const setCategory = (perms: SystemPermission[], on: boolean) => {
+    setAssigned((prev) => {
+      const next = new Set(prev);
+      for (const p of perms) {
+        const id = String(p.id ?? p.code ?? '');
+        if (on) next.add(id);
+        else next.delete(id);
+      }
+      return next;
+    });
   };
 
   // The API answers with no body, so the saved permissions are read back before success is reported.
   const confirmAssigned = async (roleKey: string, permissionIds: string[]) => {
     const held = permissionIdsOf(await getSystemRolePermissions(roleKey));
-    if (holdsExactly(held, permissionIds, applicable.map((p) => String(p.id ?? p.code ?? '')))) {
+    if (holdsExactly(held, permissionIds, applicableIds)) {
       toast.success('Permissions assigned.');
       finishSave();
     } else {
@@ -218,8 +230,7 @@ function RoleDetailDrawer({
     }
   };
 
-  const selectedPermissionIds = () =>
-    applicable.map((p) => String(p.id ?? p.code ?? '')).filter((id) => assigned.has(id));
+  const selectedPermissionIds = () => applicableIds.filter((id) => assigned.has(id));
 
   const grouped = applicable.reduce<Record<string, SystemPermission[]>>((acc, p) => {
     const cat = String(p.resource ?? 'Other');
@@ -302,22 +313,37 @@ function RoleDetailDrawer({
                   </div>
                 )}
 
-                <p className="mt-4 text-[13px] font-semibold text-[#333]">
-                  Permissions
-                  {assigning && <span className="ml-2 text-[11px] font-normal text-brand-gray-500">(check to assign)</span>}
-                </p>
-                {locked && (
+                <div className="mt-4 flex items-baseline justify-between gap-3">
+                  <p className="text-[13px] font-semibold text-[#333]">Permissions</p>
+                  <p className="text-[12px] text-brand-gray-500" aria-live="polite">
+                    {applicableIds.filter((id) => assigned.has(id)).length} of {applicableIds.length} assigned
+                  </p>
+                </div>
+                {locked ? (
                   <p className="mt-1 text-[12px] text-brand-gray-500">
                     These permissions are locked so that you cannot lose access to the platform.
                     Choose another role to change what it can do.
+                  </p>
+                ) : (
+                  <p className="mt-1 text-[12px] text-brand-gray-500">
+                    Tick the permissions this role should have, then choose Save changes.
                   </p>
                 )}
 
                 {Object.entries(grouped).map(([cat, perms]) => (
                   <div key={cat} className="mt-3">
-                    <p className="mb-1.5 rounded bg-[#f4f7ff] px-2 py-1 text-[11px] font-semibold uppercase tracking-wide text-brand-blue">
-                      {cat}
-                    </p>
+                    <div className="mb-1.5 flex items-center justify-between rounded bg-[#f4f7ff] px-2 py-1">
+                      <p className="text-[11px] font-semibold uppercase tracking-wide text-brand-blue">{cat}</p>
+                      {!locked && (
+                        <button
+                          type="button"
+                          onClick={() => setCategory(perms, !perms.every((p) => assigned.has(String(p.id ?? p.code ?? ''))))}
+                          className="text-[11px] font-medium text-brand-blue hover:underline"
+                        >
+                          {perms.every((p) => assigned.has(String(p.id ?? p.code ?? ''))) ? 'Clear all' : 'Select all'}
+                        </button>
+                      )}
+                    </div>
                     <div className="flex flex-col gap-1">
                       {perms.map((p) => {
                         const pid = String(p.id ?? p.code ?? '');
@@ -327,13 +353,14 @@ function RoleDetailDrawer({
                             key={pid}
                             className={cn(
                               'flex items-start gap-3 rounded-[8px] px-3 py-2.5 transition-colors',
-                              assigning ? 'cursor-pointer hover:bg-[#f4f7ff]' : checked && 'bg-[#f4f7ff]'
+                              !locked && 'cursor-pointer hover:bg-[#f4f7ff]',
+                              checked && 'bg-[#f4f7ff]'
                             )}
                           >
                             <input
                               type="checkbox"
                               checked={checked}
-                              disabled={!assigning}
+                              disabled={locked}
                               onChange={() => togglePermission(pid)}
                               className="mt-0.5 size-4 shrink-0 accent-brand-blue"
                             />
@@ -354,14 +381,14 @@ function RoleDetailDrawer({
 
             {!loading && !loadError && (
               <div className="flex items-center justify-between gap-3 border-t border-[#eee] px-6 py-4">
-                {assigning ? (
+                {changeCount > 0 && !details ? (
                   <>
                     <button
                       type="button"
-                      onClick={cancelAssigning}
+                      onClick={discardChanges}
                       className="text-[13px] text-brand-gray-500 hover:opacity-70"
                     >
-                      Cancel
+                      Discard
                     </button>
                     <Button
                       type="button"
@@ -370,7 +397,7 @@ function RoleDetailDrawer({
                       className="h-[38px]"
                     >
                       {saving && <Loader2 className="size-4 animate-spin" />}
-                      {saving ? 'Saving…' : 'Save assignments'}
+                      {saving ? 'Saving…' : `Save changes (${changeCount})`}
                     </Button>
                   </>
                 ) : details ? (
@@ -402,12 +429,9 @@ function RoleDetailDrawer({
                       type="button"
                       variant="outline"
                       onClick={() => setDetails({ name: role?.name ?? '', description: role?.description ?? '' })}
-                      className="h-9"
+                      className="ml-auto h-9"
                     >
-                      Edit name and description
-                    </Button>
-                    <Button type="button" onClick={() => setAssigning(true)} className="h-9">
-                      Assign permissions <ChevronRight className="size-4" />
+                      Edit name and description <ChevronRight className="size-4" />
                     </Button>
                   </>
                 )}

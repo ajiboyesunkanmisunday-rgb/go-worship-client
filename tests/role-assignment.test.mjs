@@ -26,3 +26,10 @@ test('success is reported only after the saved permissions are read back', () =>
 test('a change held for a verification code is sent again once the code is accepted', () => {
   assert.match(page, /void assignPermissions\(ids, true\)/);
 });
+
+test('permission checkboxes can be ticked straight away and saved from a changes bar', () => {
+  assert.doesNotMatch(page, /setAssigning/);
+  assert.match(page, /disabled=\{locked\}/);
+  assert.match(page, /Save changes \(\$\{changeCount\}\)/);
+  assert.match(page, /Select all/);
+});
