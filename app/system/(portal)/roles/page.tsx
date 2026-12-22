@@ -23,6 +23,7 @@ import {
 import { useLoad } from '@/lib/api/use-load';
 import { assignablePermissions, holdsExactly, permissionIdsOf } from '@/lib/api/role-permissions';
 import { byRank, isSystemCreated } from '@/lib/platform-roles';
+import { useViewOrder } from '@/lib/use-view-order';
 import { LoadError } from '@/components/shared/load-error';
 import { toast } from 'sonner';
 import { StepUpMfaDialog, isStepUpChallenge, type StepUpMfaChallengeResponse } from '@/components/shared/step-up-mfa-dialog';
@@ -33,6 +34,8 @@ function statusClass(status: string) {
   if (status === 'Inactive') return 'bg-[#fde8e8] text-[#eb0000]';
   return 'bg-[#f2f2f2] text-[#555]';
 }
+
+const rowId = (item: { id: string }) => item.id;
 
 function EmptyState({ label }: { label: string }) {
   return (
@@ -481,7 +484,7 @@ export default function SystemRolesPage() {
   const [permCodeSearch, setPermCodeSearch] = useState('');
   const [permCodeResult, setPermCodeResult] = useState<SystemPermission | null>(null);
 
-  const roles = byRank(roleList.data ?? [])
+  const rankedRoles = byRank(roleList.data ?? [])
     .map((r) => ({
       id: String(r.id ?? r.code ?? ''),
       name: String(r.name ?? r.code ?? ''),
@@ -491,8 +494,10 @@ export default function SystemRolesPage() {
       status: activeLabel(r.active),
     }))
     .filter((r) => r.name);
+  const roleOrder = useViewOrder('roles', rankedRoles, rowId);
+  const roles = roleOrder.ordered;
 
-  const permissions = (filteredByType ?? permissionList.data ?? [])
+  const listedPermissions = (filteredByType ?? permissionList.data ?? [])
     .map((p) => ({
       id: String(p.id ?? p.code ?? ''),
       name: String(p.name ?? p.code ?? ''),
@@ -502,6 +507,8 @@ export default function SystemRolesPage() {
       status: activeLabel(p.active),
     }))
     .filter((p) => p.name);
+  const permissionOrder = useViewOrder('permissions', listedPermissions, rowId);
+  const permissions = permissionOrder.ordered;
 
   const openRoleDrawer = (id: string) => {
     setSelectedRoleId(id);
@@ -529,6 +536,7 @@ export default function SystemRolesPage() {
   };
 
   const roleRows: SmartRow[] = roles.map((r) => ({
+    id: r.id,
     group: r.status,
     text: [r.name, r.type, r.scope, r.status],
     cells: [
@@ -559,6 +567,7 @@ export default function SystemRolesPage() {
   }));
 
   const permRows: SmartRow[] = permissions.map((p) => ({
+    id: p.id,
     group: p.category,
     text: [p.name, p.category, p.scope, p.description, p.status],
     cells: [
@@ -615,6 +624,7 @@ export default function SystemRolesPage() {
             rows={roleRows}
             filterOptions={['Active', 'Inactive']}
             filterAll="All roles"
+            reorder={{ onMove: roleOrder.move, onReset: roleOrder.reset, arranged: roleOrder.arranged }}
           />
         )
       ) : (
@@ -658,6 +668,7 @@ export default function SystemRolesPage() {
               headers={['Permission', 'Category', 'Scope', 'Description', 'Status', 'Action']}
               rows={permRows}
               filterAll="All categories"
+              reorder={{ onMove: permissionOrder.move, onReset: permissionOrder.reset, arranged: permissionOrder.arranged }}
             />
           )}
         </>

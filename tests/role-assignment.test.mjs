@@ -33,3 +33,11 @@ test('permission checkboxes can be ticked straight away and saved from a changes
   assert.match(page, /Save changes \(\$\{changeCount\}\)/);
   assert.match(page, /Select all/);
 });
+
+test('roles and permissions can be arranged in the reader\'s own view without calling the API', () => {
+  assert.match(page, /useViewOrder\('roles'/);
+  assert.match(page, /useViewOrder\('permissions'/);
+  assert.match(page, /reorder=\{\{ onMove: roleOrder\.move/);
+  const hook = readFileSync(new URL('../lib/use-view-order.ts', import.meta.url), 'utf8');
+  assert.doesNotMatch(hook, /api\.|fetch\(/);
+});
