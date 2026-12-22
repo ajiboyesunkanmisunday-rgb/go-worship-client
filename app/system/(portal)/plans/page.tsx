@@ -10,21 +10,24 @@ import Link from 'next/link';
 import React, { useState } from 'react';
 import {
   getSystemBillingPlans,
+  getSystemInvoiceHistory,
   getSystemSubscriptionOverview,
   getSystemTenantSubscription,
   getSystemTenantSubscriptionLifecycle,
   getSystemTenants,
+  type SystemInvoice,
   type SystemSubscription,
 } from '@/lib/api/system';
 import { readableValue } from '@/lib/api/dashboard-display';
 import { useLoad } from '@/lib/api/use-load';
-import { mostUsedPlan } from '@/lib/plan-view';
+import { invoiceDate, monthYear, monthYearOptions } from '@/lib/invoice-view';
+import { mostUsedPlan, planPrice } from '@/lib/plan-view';
 import * as Dialog from '@radix-ui/react-dialog';
 import { toast } from 'sonner';
 import { ListSkeleton } from '@/components/shared/list-skeleton';
 import { EmptyState } from '@/components/shared/empty-state';
 
-const TABS = ['Plans', 'Features', 'Subscriptions'];
+const TABS = ['Plans', 'Features', 'Subscriptions', 'Invoices'];
 
 const COUNTS: { status: string; label: string; tone: Tone }[] = [
   { status: 'ACTIVE', label: 'Active subscriptions', tone: 'grey' },
@@ -36,9 +39,14 @@ type SubRow = { tenantId: string; tenantName: string };
 
 const STATUS_DOT: Record<string, string> = {
   ACTIVE: 'text-[#1c7c46]',
+  PAID: 'text-[#1c7c46]',
   TRIALING: 'text-brand-blue',
+  PENDING: 'text-brand-blue',
+  ISSUED: 'text-brand-blue',
   PAST_DUE: 'text-[#b45f00]',
+  OVERDUE: 'text-[#b45f00]',
   SUSPENDED: 'text-[#c40000]',
+  FAILED: 'text-[#c40000]',
 };
 
 const statusName = (status: string) => {
@@ -64,6 +72,12 @@ function fmtDate(iso?: string) {
 
 const loadPlans = () => getSystemBillingPlans().then((plans) => plans.filter((plan) => plan.name));
 
+const loadInvoices = () =>
+  Promise.all([getSystemInvoiceHistory(), getSystemTenants(0, 200)]).then(([history, tenants]) => ({
+    ...history,
+    tenantNames: Object.fromEntries(tenants.map((t) => [t.id, t.name ?? t.slug ?? t.id])) as Record<string, string>,
+  }));
+
 const loadSubscriptions = () =>
   Promise.all([getSystemSubscriptionOverview(), getSystemTenants(0, 200)]).then(([overview, tenants]) => ({
     ...overview,
@@ -75,6 +89,8 @@ export default function SystemPlansPage() {
   const [tab, setTab] = useState(0);
   const plans = useLoad(loadPlans);
   const subscriptions = useLoad(loadSubscriptions);
+  const invoices = useLoad(loadInvoices);
+  const [invoiceOpen, setInvoiceOpen] = useState<{ invoice: SystemInvoice; tenantName: string } | null>(null);
   const [subSelected, setSubSelected] = useState<SubRow | null>(null);
   const [subDetail, setSubDetail] = useState<SystemSubscription | null>(null);
   const [subState, setSubState] = useState<Record<string, unknown> | null>(null);
@@ -110,6 +126,45 @@ export default function SystemPlansPage() {
           className="whitespace-nowrap font-medium text-brand-blue"
         >
           History
+        </button>,
+      ],
+    };
+  });
+
+  const autoRenewByTenant = new Map(subs.map((s) => [String(s.tenantId ?? ''), s.autoRenewEnabled ? 'On' : 'Off']));
+  const invoiceList = invoices.data?.invoices ?? [];
+  const invoiceMonths = monthYearOptions(invoiceList.map(invoiceDate));
+
+  const invoiceRows: SmartRow[] = invoiceList.map((invoice) => {
+    const tenantId = String(invoice.tenantId ?? '');
+    const tenantName = invoices.data?.tenantNames[tenantId] ?? (tenantId || '—');
+    const status = String(invoice.status ?? 'UNKNOWN').toUpperCase();
+    const plan = invoice.planName ?? invoice.planNameSnapshot ?? '—';
+    const amount = planPrice(invoice.amount, invoice.currency);
+    const renews = autoRenewByTenant.get(tenantId) ?? '—';
+    const number = invoice.invoiceNumber ?? invoice.id ?? '—';
+    const start = fmtDate(invoice.billingPeriodStart);
+    const end = fmtDate(invoice.billingPeriodEnd);
+    return {
+      group: monthYear(invoiceDate(invoice)),
+      text: [number, tenantName, plan, amount, statusName(status), start, end, renews],
+      cells: [
+        number,
+        <span key="church" className="font-medium">{tenantName}</span>,
+        plan,
+        amount,
+        <SubStatus key="status" status={status} />,
+        start,
+        end,
+        renews,
+        <button
+          key="view"
+          type="button"
+          aria-label={`View invoice ${number}`}
+          onClick={() => setInvoiceOpen({ invoice, tenantName })}
+          className="whitespace-nowrap font-medium text-brand-blue"
+        >
+          View
         </button>,
       ],
     };
@@ -184,7 +239,36 @@ export default function SystemPlansPage() {
           </Link>
         </div>
 
-        {tab === 2 ? (
+        {tab === 3 ? (
+          <div className="mt-6">
+            {invoices.loading ? (
+              <p role="status" className="py-10 text-center text-[13px] text-brand-gray-500">Loading invoices…</p>
+            ) : invoices.failed ? (
+              <LoadError message="Invoices could not be loaded." onRetry={invoices.reload} />
+            ) : invoiceList.length === 0 ? (
+              <EmptyState title="No invoices yet" />
+            ) : (
+              <>
+                <SmartTable
+                  title="Invoices"
+                  headers={['Invoice', 'Church', 'Plan', 'Amount', 'Status', 'Start date', 'End date', 'Auto-renew', 'Action']}
+                  csvHeaders={['Invoice', 'Church', 'Plan', 'Amount', 'Status', 'Start date', 'End date', 'Auto-renew']}
+                  rows={invoiceRows}
+                  filterOptions={invoiceMonths}
+                  filterAll="All months"
+                  sortToggle
+                  itemName="invoice"
+                  tableClassName="min-w-[960px]"
+                />
+                {invoices.data && invoices.data.total > invoiceList.length && (
+                  <p className="mt-2 text-[12px] text-brand-gray-500">
+                    Showing the first {invoiceList.length} of {invoices.data.total} invoices.
+                  </p>
+                )}
+              </>
+            )}
+          </div>
+        ) : tab === 2 ? (
           <div className="mt-6">
             {subscriptions.loading ? (
               <p role="status" className="py-10 text-center text-[13px] text-brand-gray-500">Loading subscriptions…</p>
@@ -257,6 +341,49 @@ export default function SystemPlansPage() {
           </div>
         )}
       </div>
+
+      {/* Invoice detail modal */}
+      <Dialog.Root open={!!invoiceOpen} onOpenChange={(open) => { if (!open) setInvoiceOpen(null); }}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm" />
+          <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-[16px] bg-white p-6 shadow-xl">
+            <div className="mb-4 flex items-start justify-between gap-4">
+              <Dialog.Title className="text-[17px] font-semibold text-[#111]">
+                Invoice {invoiceOpen?.invoice.invoiceNumber ?? ''}
+              </Dialog.Title>
+              <Dialog.Close
+                aria-label="Close"
+                className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[#f2f2f2] text-[#333] hover:bg-[#e6e6e6]"
+              >
+                <X className="size-4" />
+              </Dialog.Close>
+            </div>
+            {invoiceOpen && (
+              <div className="grid grid-cols-2 gap-3 text-[12px]">
+                {([
+                  ['Church', invoiceOpen.tenantName],
+                  ['Plan', invoiceOpen.invoice.planName ?? invoiceOpen.invoice.planNameSnapshot ?? '—'],
+                  ['Status', <SubStatus key="s" status={invoiceOpen.invoice.status ?? 'UNKNOWN'} />],
+                  ['Amount', planPrice(invoiceOpen.invoice.amount, invoiceOpen.invoice.currency)],
+                  ['Subtotal', planPrice(invoiceOpen.invoice.subtotal, invoiceOpen.invoice.currency)],
+                  ['Tax', planPrice(invoiceOpen.invoice.taxAmount, invoiceOpen.invoice.currency)],
+                  ['Paid', planPrice(invoiceOpen.invoice.amountPaid, invoiceOpen.invoice.currency)],
+                  ['Balance due', planPrice(invoiceOpen.invoice.balanceDue, invoiceOpen.invoice.currency)],
+                  ['Issued', fmtDate(invoiceOpen.invoice.issuedAt)],
+                  ['Due', fmtDate(invoiceOpen.invoice.dueAt)],
+                  ['Paid on', fmtDate(invoiceOpen.invoice.paidAt)],
+                  ['Period', `${fmtDate(invoiceOpen.invoice.billingPeriodStart)} to ${fmtDate(invoiceOpen.invoice.billingPeriodEnd)}`],
+                ] as [string, React.ReactNode][]).map(([label, value]) => (
+                  <div key={label} className="flex flex-col gap-0.5">
+                    <span className="text-brand-gray-400">{label}</span>
+                    <span className="font-medium text-[#333]">{value}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
 
       {/* Subscription detail modal */}
       <Dialog.Root open={!!subSelected} onOpenChange={(open) => { if (!open) setSubSelected(null); }}>

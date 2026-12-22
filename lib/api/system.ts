@@ -616,6 +616,48 @@ export const getSystemSubscriptionOverview = async (perStatus = 200) => {
   };
 };
 
+/** One invoice from GET /system/subscriptions/history. */
+export type SystemInvoice = {
+  id?: string;
+  tenantId?: string;
+  invoiceNumber?: string;
+  planName?: string;
+  planNameSnapshot?: string;
+  status?: string;
+  subtotal?: number;
+  taxAmount?: number;
+  amount?: number;
+  amountPaid?: number;
+  balanceDue?: number;
+  currency?: string;
+  billingPeriodStart?: string;
+  billingPeriodEnd?: string;
+  issuedAt?: string;
+  dueAt?: string;
+  paidAt?: string;
+  createdAt?: string;
+};
+
+const INVOICE_PAGE_SIZE = 100;
+const INVOICE_PAGE_LIMIT = 5;
+
+/** Invoices of every church, up to 500, and how many exist. */
+export const getSystemInvoiceHistory = async (): Promise<{ invoices: SystemInvoice[]; total: number }> => {
+  const invoices: SystemInvoice[] = [];
+  let total = 0;
+  for (let page = 0; page < INVOICE_PAGE_LIMIT; page++) {
+    const params = new URLSearchParams({ page: String(page), size: String(INVOICE_PAGE_SIZE) });
+    const reply = await api.get<{ content?: SystemInvoice[]; totalElements?: number; last?: boolean } | SystemInvoice[]>(
+      `/system/subscriptions/history?${params.toString()}`
+    );
+    const rows = Array.isArray(reply) ? reply : (reply.content ?? []);
+    invoices.push(...rows);
+    total = Array.isArray(reply) ? invoices.length : (reply.totalElements ?? invoices.length);
+    if (Array.isArray(reply) || reply.last !== false || rows.length === 0) break;
+  }
+  return { invoices, total };
+};
+
 /** GET /system/subscriptions/tenant/{tenantId} */
 export const getSystemTenantSubscription = (tenantId: string) =>
   api.get<SystemSubscription>(`/system/subscriptions/tenant/${encodeURIComponent(tenantId)}`);
