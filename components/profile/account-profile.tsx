@@ -92,7 +92,7 @@ function ProfileHero({ user }: { user: UserProfile }) {
             </div>
 
             <div className="flex min-w-0 flex-col gap-2 sm:pb-1">
-              <h2 className="truncate text-section-title">{name}</h2>
+              <h2 className="break-words text-section-title sm:truncate">{name}</h2>
               <div className="flex flex-wrap items-center gap-2 text-[13px]">
                 {user.role && (
                   <span className="rounded-full bg-brand-blue/10 px-3 py-1 font-semibold text-brand-blue">{user.role}</span>
