@@ -10,3 +10,4 @@ overrides:
   browserslist@<4.28.7: ^4.28.7
   baseline-browser-mapping@<2.11.0: ^2.11.0
   "picomatch@>=4.0.0 <4.0.4": ^4.0.4
+  "semver@>=6.0.0 <6.3.2": ^6.3.2
