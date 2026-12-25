@@ -8,7 +8,7 @@ import { themeColours } from '@/lib/api/template-design';
 import type { SiteContext } from '@/lib/api/bootstrap';
 import { getPublicChurchEvents, type ChurchEvent } from '@/lib/api/church';
 import { cn } from '@/lib/utils';
-import { accountLink, headerLinks } from '@/lib/header-links';
+import { accountLink, headerLinks, headerMenu } from '@/lib/header-links';
 import { NavLinks } from './nav-links';
 import { HorizonGiving } from './horizon-sections';
 import { LandingSections, NextSteps } from './landing-content';
@@ -41,7 +41,7 @@ export function ChurchLandingPage({ context }: { context: SiteContext }) {
   const orgName = context.branding?.organizationName ?? context.displayName ?? 'Our Church';
   const logoUrl = context.branding?.logoUrl;
   const say = siteWords(context.siteText, orgName);
-  const links = headerLinks(context.navigation ?? [], say('header.contactLabel'));
+  const links = headerMenu(headerLinks(context.navigation ?? [], say('header.contactLabel')));
   const account = accountLink(context, { join: say('header.joinLabel') });
   const content = context.landing;
   const design = context.design && context.design.layout !== 'classic' ? context.design : undefined;

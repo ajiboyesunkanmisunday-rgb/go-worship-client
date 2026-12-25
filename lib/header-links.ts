@@ -36,3 +36,62 @@ export function accountLink(
   }
   return null;
 }
+
+export type MenuLink = { href: string; label: string };
+/** A menu entry: a page, or a heading that opens several pages. */
+export type MenuEntry = MenuLink & { children?: MenuLink[] };
+
+/** The most entries a church's header shows in its row. */
+export const MAX_HEADER_ENTRIES = 5;
+
+// Pages that belong together, tested against a link's label and address.
+const MENU_GROUPS: RegExp[] = [
+  /story|about|plan a visit|visit|new here|belief|leader|team|staff|history|mission|vision/,
+  /communit|support|ministr|group|prayer|serve|volunteer|care|connect|giving|donat|resource/,
+  /sermon|message|worship|live|watch|stream|media|video|series|podcast|listen/,
+];
+
+function groupOf(link: MenuLink): number {
+  const text = `${link.label} ${link.href}`.toLowerCase();
+  return MENU_GROUPS.findIndex((pattern) => pattern.test(text));
+}
+
+/**
+ * A church header's menu in at most five entries. Related pages share one
+ * heading, named after the first of them, and the pages that are left over go
+ * under "More" when there are still too many.
+ */
+export function headerMenu(links: MenuLink[], moreLabel = 'More'): MenuEntry[] {
+  const entries: MenuEntry[] = [];
+  const pagesByGroup = new Map<number, MenuLink[]>();
+  for (const link of links) {
+    const group = groupOf(link);
+    if (group < 0 || link.href === '/contact') {
+      entries.push({ ...link });
+      continue;
+    }
+    const pages = pagesByGroup.get(group);
+    if (pages) {
+      pages.push(link);
+      continue;
+    }
+    pagesByGroup.set(group, [link]);
+    entries.push({ ...link });
+  }
+  const grouped = entries.map((entry) => {
+    const pages = [...pagesByGroup.values()].find(([first]) => first.href === entry.href);
+    return pages && pages.length > 1 ? { ...entry, children: pages } : entry;
+  });
+
+  const contact = grouped.filter((entry) => entry.href === '/contact');
+  const rest = grouped.filter((entry) => entry.href !== '/contact');
+  const room = MAX_HEADER_ENTRIES - contact.length;
+  if (rest.length <= room) return [...rest, ...contact];
+
+  const folded = rest.slice(room - 1).flatMap((entry) => entry.children ?? [entry]);
+  return [
+    ...rest.slice(0, room - 1),
+    { label: moreLabel, href: folded[0].href, children: folded },
+    ...contact,
+  ];
+}

@@ -6,7 +6,7 @@ import Image from 'next/image';
 import { cn } from '@/lib/utils';
 import type { SiteContext } from '@/lib/api/bootstrap';
 import { themeColours } from '@/lib/api/template-design';
-import { accountLink, headerLinks } from '@/lib/header-links';
+import { accountLink, headerLinks, headerMenu } from '@/lib/header-links';
 import { NavLinks } from './nav-links';
 import { PhoneMenu } from './phone-menu';
 import { brandInitials } from '@/lib/brand-asset';
@@ -31,7 +31,9 @@ export function PublicNav({
   const { primary } = themeColours(context?.design, context?.branding);
   const platformName = context?.branding?.organizationName ?? 'Go Worship';
   const say = siteWords(context?.siteText, platformName);
-  const links = headerLinks(context?.navigation ?? [], say('header.contactLabel'));
+  const flatLinks = headerLinks(context?.navigation ?? [], say('header.contactLabel'));
+  // A church's own header groups related pages; the platform's stays a plain row.
+  const links = context?.contextType === 'TENANT' ? headerMenu(flatLinks) : flatLinks;
   const account = accountLink(context, { create: say('header.createLabel'), join: say('header.joinLabel') });
 
   const primaryStyle = { background: primary };
