@@ -23,6 +23,7 @@ type GoogleIdConfig = {
   client_id: string;
   callback: (response: { credential: string }) => void;
   ux_mode?: 'popup' | 'redirect';
+  nonce?: string;
 };
 
 export const GOOGLE_CLIENT_ID =
@@ -55,13 +56,18 @@ function loadGisScript(): Promise<void> {
 }
 
 /** Draws Google's button inside `element`. Rejects if Google's script cannot load. */
-export function renderGoogleButton(element: HTMLElement, onCredential: (idToken: string) => void): Promise<void> {
+export function renderGoogleButton(
+  element: HTMLElement,
+  onCredential: (idToken: string) => void,
+  nonce?: string
+): Promise<void> {
   return loadGisScript().then(() => {
     const identity = window.google!.accounts.id;
     identity.initialize({
       client_id: GOOGLE_CLIENT_ID,
       callback: ({ credential }) => onCredential(credential),
       ux_mode: 'popup',
+      nonce,
     });
     identity.renderButton(element, {
       theme: 'outline',

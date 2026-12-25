@@ -18,7 +18,11 @@ const SETUP_COOKIE = 'gw_domain_setup';
  * church's. Throws when the API cannot be reached.
  */
 export async function findVisitedChurch(req: NextRequest) {
-  const host = req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? '';
+  return findChurchByHost(req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? '');
+}
+
+/** The church that owns a host name, or null when it is not a church's address. Throws when the API cannot be reached. */
+export async function findChurchByHost(host: string) {
   const domain = visitedDomain(host, isSystemOwnerFrontendHost);
   if (!domain) return null;
   const tenantId = await findChurchTenantId(domain);

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { renderGoogleButton } from '@/lib/google-identity';
 
 /** Google's own sign-in button. `onCredential` receives the ID token. */
-export function GoogleSignInButton({ onCredential }: { onCredential: (idToken: string) => void }) {
+export function GoogleSignInButton({ onCredential, nonce }: { onCredential: (idToken: string) => void; nonce?: string }) {
   const box = useRef<HTMLDivElement>(null);
   const handler = useRef(onCredential);
   const [failed, setFailed] = useState(false);
@@ -15,8 +15,8 @@ export function GoogleSignInButton({ onCredential }: { onCredential: (idToken: s
 
   useEffect(() => {
     if (!box.current) return;
-    renderGoogleButton(box.current, (idToken) => handler.current(idToken)).catch(() => setFailed(true));
-  }, []);
+    renderGoogleButton(box.current, (idToken) => handler.current(idToken), nonce).catch(() => setFailed(true));
+  }, [nonce]);
 
   if (failed) {
     return (

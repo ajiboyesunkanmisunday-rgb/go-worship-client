@@ -6,7 +6,7 @@ Next.js 16 App Router front end for the Go Worship platform. Runs as a BFF-proxi
 
 - **Framework**: Next.js 16 (App Router, standalone output)
 - **UI**: React 19, Tailwind CSS v4, shadcn/ui (new-york)
-- **Auth**: JWT via BFF cookies, Google sign-in for church members, TOTP MFA
+- **Auth**: JWT via BFF cookies, Google sign-in for church members (run in a window on `https://auth.go-worship.com`, the only address registered with Google, so no church address needs registering), TOTP MFA
 - **Build**: Docker (multi-stage, non-root)
 
 ## Local development
