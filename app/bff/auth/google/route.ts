@@ -81,6 +81,8 @@ export async function POST(req: NextRequest) {
           }),
           'X-Correlation-Id': hex16(),
           'X-Forwarded-Host': church.domain,
+          // Names the church so the API applies its own security-check setting.
+          'X-Tenant-Domain': church.domain,
           ...tenantHeaders(church.tenantId, '/api/v1/auth/google'),
         },
         body: JSON.stringify({ idToken, timestamp, nonce, rememberMe: !!rememberMe }),

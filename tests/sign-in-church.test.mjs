@@ -24,6 +24,7 @@ test('Google sign-in is offered to members only, on a church address, and the BF
   assert.match(source('app/auth/signup/page.tsx'), /<GoogleMemberButton/);
   const route = source('app/bff/auth/google/route.ts');
   assert.match(route, /isStaffOnlyAccount\(roles\)/);
+  assert.match(route, /'X-Tenant-Domain': church\.domain/);
   assert.match(route, /!captchaToken && \(await captchaSettingFor\(church\.domain\)\)\.required/);
   assert.match(source('lib/request-guard.ts'), /'\/bff\/auth\/google'/);
 });
