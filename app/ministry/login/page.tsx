@@ -1,16 +1,7 @@
-import { SignInForm } from '@/components/auth/sign-in-form';
+import { redirect } from 'next/navigation';
+import { pathWithQuery } from '@/lib/login-redirect';
 
-/**
- * Ministry (Tenant Admin) login page.
- *
- * Per go-worship-frontend-spec.md: TENANT admin/staff = username/password ONLY.
- */
-export default function MinistryLoginPage() {
-  return (
-    <SignInForm
-      redirectTo="/ministry/dashboard"
-      mfaBasePath="/ministry"
-      portalKind="ministry"
-    />
-  );
+/** Administrators, staff and members all sign in on one page. */
+export default async function StaffLoginPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  redirect(pathWithQuery('/auth/login', await searchParams));
 }

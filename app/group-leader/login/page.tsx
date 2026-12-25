@@ -1,7 +1,7 @@
-import { SignInForm } from '@/components/auth/sign-in-form';
+import { redirect } from 'next/navigation';
+import { pathWithQuery } from '@/lib/login-redirect';
 
-export default function GroupLeaderLoginPage() {
-  return (
-    <SignInForm redirectTo="/group-leader/dashboard" mfaBasePath="/group-leader" portalKind="ministry" />
-  );
+/** Administrators, staff and members all sign in on one page. */
+export default async function StaffLoginPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  redirect(pathWithQuery('/auth/login', await searchParams));
 }

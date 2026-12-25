@@ -2,6 +2,8 @@
 
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
+import Link from 'next/link';
+import { House } from 'lucide-react';
 import { NeedHelpButton } from '@/components/shared/need-help';
 import { useSiteContext } from '@/lib/site-context';
 import { BrandMark } from '@/components/shared/brand-mark';
@@ -107,6 +109,15 @@ export function AuthShell({
           className="absolute top-8 left-8 z-10 max-w-[200px]"
         />
       </div>
+
+      <Link
+        href="/"
+        aria-label="Go to the home page"
+        title="Home"
+        className="absolute right-6 top-6 z-20 flex size-11 items-center justify-center rounded-full border border-brand-gray-300 bg-white text-brand-black transition-colors hover:bg-brand-gray-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue lg:right-10 lg:top-10"
+      >
+        <House className="size-5" aria-hidden="true" />
+      </Link>
 
       {/* Right: content column */}
       <div

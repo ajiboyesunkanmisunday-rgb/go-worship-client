@@ -6,7 +6,7 @@ Next.js 16 App Router front end for the Go Worship platform. Runs as a BFF-proxi
 
 - **Framework**: Next.js 16 (App Router, standalone output)
 - **UI**: React 19, Tailwind CSS v4, shadcn/ui (new-york)
-- **Auth**: JWT via BFF cookies, TOTP MFA
+- **Auth**: JWT via BFF cookies, Google sign-in for church members, TOTP MFA
 - **Build**: Docker (multi-stage, non-root)
 
 ## Local development
@@ -32,6 +32,7 @@ All runtime config is via environment variables. Copy `.env.example` to `.env.lo
 | Variable | Required | Description |
 |---|---|---|
 | `NEXT_PUBLIC_USE_LIVE_API` | Yes | `true` to proxy to `api.go-worship.com` |
+| `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | Yes | Google OAuth client ID for member sign-in; must be the one the API verifies |
 | `API_TENANT_ID` | Yes | System owner tenant ID |
 | `LOGIN_HMAC_SECRET` | Yes | HMAC key for signed BFF login requests |
 | `RECAPTCHA_SECRET_KEY` | Yes in production | Secret key of the reCAPTCHA v3 site the API uses; church sign-up is refused without it |

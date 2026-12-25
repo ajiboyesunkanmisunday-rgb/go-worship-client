@@ -13,6 +13,7 @@ export function crossSiteChange(method: string, origin: string | null, host: str
 /** Calls allowed from one address in a minute, on routes that try secrets or send email. */
 const LIMITS: Record<string, number> = {
   '/bff/auth/login': 30,
+  '/bff/auth/google': 30,
   '/bff/auth/mfa/begin': 8,
   '/bff/auth/mfa/verify': 12,
   '/bff/auth/forgot-password': 6,

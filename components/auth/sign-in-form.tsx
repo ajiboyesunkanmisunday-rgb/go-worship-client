@@ -30,7 +30,11 @@ import { PasswordInput } from '@/components/ui/password-input';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState, useEffect } from 'react';
 import { FormAlert } from '@/components/ui/form-alert';
-import { portalForRoles, isRoleAllowedForPortal, type PortalKind } from '@/lib/portal';
+import { type PortalKind } from '@/lib/portal';
+import { nextStepAfterSignIn } from '@/lib/sign-in-next-step';
+import { googleOffered } from '@/lib/member-google';
+import { GOOGLE_CLIENT_ID } from '@/lib/google-identity';
+import { GoogleMemberButton } from '@/components/auth/google-member-button';
 import { securityCheck, SECURITY_CHECK_FAILED } from '@/lib/recaptcha';
 import { login, logout, getPublicAuthCentralContext, startPublicAuthCentral } from '@/lib/api/auth';
 import { useSiteContext } from '@/lib/site-context';
@@ -113,15 +117,8 @@ function SignInFormInner({
   // Set by /first-login after consuming the invitation link.
   const tenantId = searchParams.get('tenant');
   const isFirstLogin = searchParams.get('firstLogin') === '1';
-  // The "Sign in" links all lead to the member page, so it points administrators on to theirs.
-  const adminSignIn =
-    portalKind !== 'member' || tenantId
-      ? undefined
-      : context?.contextType === 'TENANT'
-        ? { href: '/ministry/login', question: 'Church administrator or staff?' }
-        : context?.contextType === 'SYSTEM_OWNER'
-          ? { href: '/system/login', question: 'Platform administrator?' }
-          : undefined;
+  // Google is for a church's members: not for someone arriving from an invitation.
+  const showGoogle = !tenantId && googleOffered(context, GOOGLE_CLIENT_ID);
   // Set by the route proxy when an unauthenticated user is bounced to login.
   const nextPath = safeNextPath(searchParams.get('next') ?? searchParams.get('from'));
   // Extract as primitives so effects can use stable string deps instead of the
@@ -192,46 +189,20 @@ function SignInFormInner({
         return;
       }
 
-      // Account needs activation before it can log in.
-      if (res.activationRequired) {
-        setFormError(
-          res.message ??
-            'Your account requires activation. Please check your email for a verification link.'
-        );
+      const step = nextStepAfterSignIn(res, {
+        mfaBasePath,
+        nextPath,
+        rememberMe,
+        rememberedMethod,
+        portalKind,
+        redirectTo,
+      });
+      if (step.kind === 'go') {
+        router.push(step.href);
         return;
       }
-
-      // Must enroll in MFA before continuing.
-      if (res.mfaEnrollmentRequired) {
-        const qs = new URLSearchParams({ enroll: '1' });
-        if (res.mfaSessionId) qs.set('mfa', res.mfaSessionId);
-        if (res.eligibleMethods?.length) qs.set('methods', res.eligibleMethods.join(','));
-        if (nextPath) qs.set('next', nextPath);
-        router.push(`${mfaBasePath}/mfa-enroll?${qs.toString()}`);
-        return;
-      }
-
-      if (res.mfaRequired) {
-        const qs = new URLSearchParams({ mfa: res.mfaSessionId ?? '' });
-        if (res.allowedMethods?.length) qs.set('methods', res.allowedMethods.join(','));
-        const preferred = res.primaryFactor ?? rememberedMethod;
-        if (preferred) qs.set('primary', preferred);
-        if (nextPath) qs.set('next', nextPath);
-        if (rememberMe) qs.set('remember', '1');
-        router.push(`${mfaBasePath}/verify-otp?${qs.toString()}`);
-        return;
-      }
-      // Honour ?next= from the route proxy, then role-based routing, then
-      // the page's own redirectTo default.
-      if (portalKind) {
-        const gate = isRoleAllowedForPortal(res.roles, portalKind);
-        if (!gate.allowed) {
-          logout().catch(() => {});
-          setFormError(gate.message);
-          return;
-        }
-      }
-      router.push(nextPath ?? (res.roles?.length ? portalForRoles(res.roles) : redirectTo));
+      if (step.kind === 'denied') logout().catch(() => {});
+      setFormError(step.message);
     } catch (e) {
       setFormError(
         signInError(
@@ -372,6 +343,24 @@ function SignInFormInner({
               {submitting ? 'Signing in…' : 'Sign in'}
             </Button>
 
+            {showGoogle && (
+              <>
+                <div className="flex w-full items-center justify-center gap-4">
+                  <div className="h-px w-full bg-brand-gray-300" />
+                  <span className="text-[15px] text-black">or</span>
+                  <div className="h-px w-full bg-brand-gray-300" />
+                </div>
+                <GoogleMemberButton
+                  rememberMe={rememberMe}
+                  nextPath={nextPath}
+                  mfaBasePath={mfaBasePath}
+                  redirectTo={redirectTo}
+                  portalKind={portalKind}
+                  onError={setFormError}
+                />
+              </>
+            )}
+
             {signupHref && (
               <p className="text-[15px] font-light">
                 Don&apos;t have any?{' '}
@@ -389,15 +378,6 @@ function SignInFormInner({
                   className="font-medium text-brand-blue hover:underline"
                 >
                   Register your church
-                </Link>
-              </p>
-            )}
-
-            {adminSignIn && (
-              <p className="text-center text-[14px] font-light text-brand-gray-500">
-                {adminSignIn.question}{' '}
-                <Link href={adminSignIn.href} className="font-medium text-brand-blue hover:underline">
-                  Sign in here
                 </Link>
               </p>
             )}

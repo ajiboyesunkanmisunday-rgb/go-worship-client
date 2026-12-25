@@ -89,6 +89,7 @@ export type SiteTemplatePage = {
 
 export type SiteAuthentication = {
   customerPasswordLogin?: boolean;
+  customerGoogleLogin?: boolean;
   tenantUserLogin?: boolean;
   systemOwnerLogin?: boolean;
 };
@@ -238,6 +239,7 @@ export function siteContextFrom(json: R, { inlinePhotos = false } = {}): SiteCon
     },
     authentication: {
       customerPasswordLogin: bool(auth.customerPasswordLogin),
+      customerGoogleLogin: bool(auth.customerGoogleLogin),
       tenantUserLogin: bool(auth.tenantUserLogin),
       systemOwnerLogin: bool(auth.systemOwnerLogin),
     },

@@ -119,7 +119,8 @@ function route(req: NextRequest) {
              !pathname.startsWith(p.login)
     );
     if (portal) {
-      const loginUrl = new URL(portal.login, req.url);
+      // Church portals share one sign-in page; only the platform portal has its own.
+      const loginUrl = new URL(portal.prefix === '/system' ? portal.login : '/auth/login', req.url);
       loginUrl.searchParams.set('next', pathname + req.nextUrl.search);
       return NextResponse.redirect(loginUrl);
     }

@@ -99,7 +99,7 @@ test('the platform address lets an administrator through only for a first passwo
 });
 
 test('the platform address sends its sign-in page to the platform sign-in', () => {
-  assert.match(read('app/auth/login/page.tsx'), /redirect\(`\/system\/login/);
+  assert.match(read('app/auth/login/page.tsx'), /redirect\(pathWithQuery\('\/system\/login'/);
 });
 
 test('a token that cannot be read names no role, so it is refused', () => {
