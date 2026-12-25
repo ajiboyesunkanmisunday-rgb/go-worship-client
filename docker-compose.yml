@@ -5,7 +5,7 @@ services:
       context: .
       args:
         NEXT_PUBLIC_USE_LIVE_API: "${NEXT_PUBLIC_USE_LIVE_API:-true}"
-        NEXT_PUBLIC_GOOGLE_CLIENT_ID: "${NEXT_PUBLIC_GOOGLE_CLIENT_ID:-1028269465568-le67sfbemmqskcce29otu746pt1hh3ss.apps.googleusercontent.com}"
+        NEXT_PUBLIC_GOOGLE_CLIENT_ID: "${NEXT_PUBLIC_GOOGLE_CLIENT_ID:-186971327364-m3noha1t0nk7autfia7017c041fb45fa.apps.googleusercontent.com}"
     ports:
       - "${BIND_HOST:-127.0.0.1}:3000:3000"
     environment:
