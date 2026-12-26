@@ -5,8 +5,8 @@
  * address, which hands Google's credential back to the church page that opened it.
  */
 
-/** The address registered with Google for the platform's client. */
-export const CENTRAL_SIGN_IN_ORIGIN = 'https://auth.go-worship.com';
+/** An address of the platform's own that is registered with Google for the client the API verifies. */
+export const CENTRAL_SIGN_IN_ORIGIN = 'https://app.go-worship.com';
 
 export const GOOGLE_CREDENTIAL_MESSAGE = 'gw-google-credential';
 
